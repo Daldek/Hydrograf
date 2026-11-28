@@ -5,6 +5,12 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.3] - 2026-11-29
+
+### Changed
+- **Nogat's kit 1.4.0** (Nogat ECO-099; `frontend/nogat/nogat-chart.js`, `nogat-command-form.js`, `nogat-basemaps.js` and the hashes of `nogat-kit.json`, copied byte for byte from Nogat develop at `920603b`; the pages and `js/nogat.js`, `admin/processing.js` load them with new `?v=`): the chart's readout steps over the x values of every series it reads and its box picks its side from its measured width, so a box near the right edge no longer runs out of the chart; the command form carries the kit's K1 fix. Every Hydrograf chart reads one series (the profile its terrain and the hietogram its total through `readout.series`, the hypsometric curve and the hydrograph their only series), so what the readout shows does not change.
+- **Nogat's tokens and error registry** (`frontend/css/tokens.css` of Nogat `design/tokens.css` at `14466a1`, with the colours of Goniec and Latarnik; `schemas/nogat/error_registry.json` of Nogat `standards/error_registry.json` at `14466a1`), copied byte for byte. The registry names the standard 1.4 (its codes are unchanged); `backend/core/_errors.py` regenerated from it (`STANDARD_VERSION` 1.4).
+
 ## [0.7.2] - 2026-11-28
 
 ### Changed

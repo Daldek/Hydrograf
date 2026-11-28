@@ -1,8 +1,8 @@
 # SCOPE.md - Project Scope
 ## Hydrological Analysis System
 
-**Version:** 1.30
-**Date:** 2026-11-28
+**Version:** 1.31
+**Date:** 2026-11-29
 **Status:** Approved
 
 ---
@@ -969,13 +969,14 @@ PHASE 3: Hydrograph generation
 
 ---
 
-**Document version:** 1.30
-**Date of the last update:** 2026-11-28
-**Current version:** v0.7.2 (`backend/pyproject.toml`): Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with Obserwator `v3.3.1` and Kartograf `v0.9.0`
+**Document version:** 1.31
+**Date of the last update:** 2026-11-29
+**Current version:** v0.7.3 (`backend/pyproject.toml`): Nogat's kit 1.4.0 (ECO-099); Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with Obserwator `v3.3.1` and Kartograf `v0.9.0`
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
+- 1.31 (2026-11-29): the release of Hydrograf 0.7.3 (Nogat's kit 1.4.0, ECO-099): the current version v0.7.3; the header and the footer 1.31
 - 1.30 (2026-11-28): the release of Hydrograf 0.7.2: Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17 in 5.1, the current version v0.7.2; the header and the footer 1.30 (the footer said 1.28)
 - 1.29 (2026-11-28): the release of Hydrograf 0.7.1: Obserwator's tag `v3.3.1` of Nogat's release set candidate-17 in 3.1.4 and 5.1, the current version v0.7.1; the header 1.29
 - 1.28 (2026-11-25): the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16, Obserwator `v3.3.0` and Hydrolog `v0.10.0` (range `>=0.10.0,<0.11`) with Kartograf's tag `v0.9.0`, in 3.1.4 and 5.1, the current version v0.7.0; the header 1.28 like this history (it said 1.26)
