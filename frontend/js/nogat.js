@@ -27,7 +27,7 @@
  */
 import { entries } from '../nogat/nogat-app-menu.js?v=951a2798ee';
 import { BASEMAP_TEXTS, leafletBasemap, repaintMaplibreBasemap } from '../nogat/nogat-basemaps.js?v=f9df0ea391';
-import { chartFormat, drawChart, toPng } from '../nogat/nogat-chart.js?v=dbbde3840e';
+import { chartFormat, drawChart, toPng } from '../nogat/nogat-chart.js?v=7f8d7e103a';
 import * as handoff from '../nogat/nogat-handoff.js?v=ee555c209f';
 import { fillSources } from '../nogat/nogat-sources.js?v=47514bf6ce';
 

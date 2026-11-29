@@ -1183,7 +1183,8 @@ function bandPath(px, hi, lo) {
 
 /**
  * The value of a series at an x of the viewBox: linear between points, the last one before it
- * (steps), the bar that holds it (bars), the nearest point within `snap` (points); none of a rug.
+ * (steps), the bar that holds it (bars), the nearest point within `snap` (points); none of a rug,
+ * and none between two points of which one has no value (a gap breaks the line).
  */
 function valueAt(geometry, at, snap = 6) {
   const { kind, px, values, spans } = geometry;
@@ -1205,6 +1206,7 @@ function valueAt(geometry, at, snap = 6) {
   if (Math.abs(px[hi] - at) <= 1e-6) return values[hi];
   const lo = hi - 1;
   if (kind === "step") return values[lo];
+  if (!Number.isFinite(values[lo]) || !Number.isFinite(values[hi])) return null;
   const share = (at - px[lo]) / (px[hi] - px[lo]);
   return values[lo] + share * (values[hi] - values[lo]);
 }
