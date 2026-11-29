@@ -41,7 +41,12 @@
 //   a mark on the second axis.
 // - legend: true (the labelled series) or items {label, kind, cls, shape}; kind "text" a
 //   note, "stroke" a line drawn as the curves are, "break" a new line of the legend.
-// - readout: true or {series, x: (x) => text, value: (value, series) => text}.
+// - readout: true or {series, x: (x) => text, value: (value, series) => text}: the readout
+//   steps over the x values of all the series it reads together (each but a rug and one with
+//   `readout: false`), or over those of `series` alone. At an x a series shows its point
+//   there, else its value as drawn: a line, area or band interpolated between its points, a
+//   step the value of its point before, bars the bar over x, points one within 6 units; no
+//   row beyond its first and last point or in a gap.
 // - zoom: by default on a date, datetime, time, linear or log x, never on a gumbel x or a band
 //   y; false for none (a chart of a year's months or days); "xy" zooms and pans x and y alike.
 // - size: "wide" (760 × 432, the default), "small" (360 × 178) or {width, height}; `fit:
@@ -49,7 +54,9 @@
 //   860 px at its size's ratio. `title` (its aria-label) or `labelledBy` (an element's id).
 // - texts: words over CHART_TEXTS; locale: the language of numbers and dates ("pl-PL");
 //   dateFormat: "YYYY.MM.DD" and the like, the dates written so instead of the locale's way.
-// - onReadout(index | null): the readout moved to that index of its series' data, or hid;
+// - onReadout(index, x), onReadout(null): the readout moved to x, or hid; `index` is that of
+//   the point in the data of `readout.series` or of the one series read, else that of x among
+//   the distinct x values of the series read, in their order along the axis;
 //   onRange({min, max, width, y} | null): a person settled a range (null: the whole), `width`
 //   the plot's width [CSS px], `y` the range of y of a "xy" chart.
 
@@ -94,9 +101,9 @@ const NOTCH_DELTA = 100;
 const LINE_DELTA = NOTCH_DELTA / 3;
 /** The wheel is idle, its range settled, after this many milliseconds. */
 const WHEEL_IDLE = 200;
-/** A zoom in stops at this many points of the readout's series in the range... */
+/** A zoom in stops at this many x values of the readout with a value in the range... */
 const LEAST_POINTS = 4;
-/** ...or, without a readout series, at this share of the whole. */
+/** ...or, without a readout, at this share of the whole. */
 const LEAST_SHARE = 1 / 1000;
 /** Up to this width a zoomable chart is drawn at its container's width. */
 const PHONE = "(max-width: 860px)";
@@ -1176,7 +1183,8 @@ function bandPath(px, hi, lo) {
 
 /**
  * The value of a series at an x of the viewBox: linear between points, the last one before it
- * (steps), the bar that holds it (bars), the nearest point within `snap` (points); none of a rug.
+ * (steps), the bar that holds it (bars), the nearest point within `snap` (points); none of a rug,
+ * and none between two points of which one has no value (a gap breaks the line).
  */
 function valueAt(geometry, at, snap = 6) {
   const { kind, px, values, spans } = geometry;
@@ -1198,6 +1206,7 @@ function valueAt(geometry, at, snap = 6) {
   if (Math.abs(px[hi] - at) <= 1e-6) return values[hi];
   const lo = hi - 1;
   if (kind === "step") return values[lo];
+  if (!Number.isFinite(values[lo]) || !Number.isFinite(values[hi])) return null;
   const share = (at - px[lo]) / (px[hi] - px[lo]);
   return values[lo] + share * (values[hi] - values[lo]);
 }
@@ -1628,11 +1637,8 @@ function headingText(layout, x, spec, format, texts) {
   return `${spec.x?.short ?? "x"} = ${xText(spec, type, x, format)}`;
 }
 
-/** The lines of the readout at an index of the readout series' points. */
-function readoutAt(spec, layout, geometries, master, index, format, texts) {
-  const middleOf = (span) => (span[0] + span[1]) / 2;
-  const at = master.kind === "bars" ? middleOf(master.spans[index]) : master.px[index];
-  const where = master.kind === "bars" ? master.spans[index][0] : at;
+/** The lines of the readout at a stop: the heading of its x, then each series read there. */
+function readoutAt(spec, layout, geometries, stop, format, texts) {
   const rows = [];
   for (const geometry of geometries) {
     if (geometry.series.readout === false) continue;
@@ -1645,18 +1651,19 @@ function readoutAt(spec, layout, geometries, master, index, format, texts) {
     const unit = geometry.series.unit ?? axisSpec.unit;
     const label = geometry.series.label ?? geometry.series.id;
     const suffix = unit ? `\u00a0${unit}` : "";
+    // The series' point at the stop, else its value as drawn there
+    const own = pointAt(stop, geometry);
     if (geometry.kind === "band") {
       // A band reads as its two ends: "min–maks: 12–40 cm"
-      const own = geometry === master;
-      const high = own ? geometry.values[index] : valueAt(geometry, where);
+      const high = own >= 0 ? geometry.values[own] : valueAt(geometry, stop.where);
       const lows = { ...geometry, values: geometry.lows };
-      const low = own ? geometry.lows[index] : valueAt(lows, where);
+      const low = own >= 0 ? geometry.lows[own] : valueAt(lows, stop.where);
       if (!Number.isFinite(low) || !Number.isFinite(high)) continue;
       const line = `${label}: ${text(low)}–${text(high)}${suffix}`;
       rows.push({ id: geometry.series.id, cls: geometry.cls, kind: "band", text: line, py: null });
       continue;
     }
-    const value = geometry === master ? master.values[index] : valueAt(geometry, where);
+    const value = own >= 0 ? geometry.values[own] : valueAt(geometry, stop.where);
     if (value === null || !Number.isFinite(value)) continue;
     rows.push({
       id: geometry.series.id,
@@ -1666,23 +1673,73 @@ function readoutAt(spec, layout, geometries, master, index, format, texts) {
       py: geometry.kind === "bars" ? null : axisSpec.scale(value),
     });
   }
-  return { heading: headingText(layout, master.xs[index], spec, format, texts), at, rows };
+  return { heading: headingText(layout, stop.x, spec, format, texts), at: stop.at, rows };
 }
 
-/** The series the readout steps over: `readout.series`, else the first line, else a band. */
-function readoutSeries(spec, band) {
-  if (!spec.readout || band) return null;
-  const readable = (series) => series.kind !== "rug" && points(series).length > 0;
-  const usable = (spec.series ?? []).filter(readable);
+/**
+ * The series the readout steps over: `readout.series`, else every series it reads, each but
+ * a rug, an empty one and one with `readout: false`; none without a readout or on a band y.
+ */
+function readSeries(spec, band) {
+  if (!spec.readout || band) return [];
+  const usable = (series) => series.kind !== "rug" && points(series).length > 0;
   const wanted = spec.readout?.series;
-  if (wanted) return usable.find((series) => series.id === wanted) ?? null;
-  const kind = (series) => series.kind ?? "line";
-  return (
-    usable.find((series) => kind(series) !== "bars" && kind(series) !== "band") ??
-    usable.find((series) => kind(series) === "band") ??
-    usable[0] ??
-    null
-  );
+  if (wanted) {
+    const one = (spec.series ?? []).find((series) => series.id === wanted && usable(series));
+    return one ? [one] : [];
+  }
+  return (spec.series ?? []).filter((series) => usable(series) && series.readout !== false);
+}
+
+/** A hair at two values, 1e-9 of the larger and at least 1e-9: values closer are one. */
+function hair(a, b = a) {
+  return 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+/**
+ * The stops of the readout: the points of the series it steps over in their order along x,
+ * the points of different series at one x (a hair apart) one stop, two points of one series
+ * two stops. A stop has its x, its points ([geometry, index]), where its line stands (`at`)
+ * and where a series without a point there is read (`where`): both at its point, or on a
+ * stop of bars alone at the bar's middle and at its left edge.
+ */
+function readoutStops(geometries) {
+  const entries = [];
+  for (const geometry of geometries) {
+    geometry.px.forEach((px, at) => entries.push({ geometry, at, px }));
+  }
+  entries.sort((a, b) => a.px - b.px);
+  const stops = [];
+  // The first stop of the x being gathered
+  let group = 0;
+  for (const { geometry, at } of entries) {
+    const x = geometry.xs[at];
+    const near = group < stops.length && Math.abs(stops[group].x - x) <= hair(stops[group].x, x);
+    if (!near) group = stops.length;
+    let into = group;
+    while (into < stops.length && pointAt(stops[into], geometry) >= 0) into += 1;
+    if (into === stops.length) stops.push({ x, points: [], at: 0, where: 0 });
+    stops[into].points.push([geometry, at]);
+  }
+  for (const stop of stops) {
+    const point = stop.points.find(([geometry]) => geometry.kind !== "bars");
+    if (point) {
+      stop.at = point[0].px[point[1]];
+      stop.where = stop.at;
+    } else {
+      const [geometry, at] = stop.points[0];
+      const [left, right] = geometry.spans[at];
+      stop.at = (left + right) / 2;
+      stop.where = left;
+    }
+  }
+  return stops;
+}
+
+/** The index of a series' point at a stop of the readout, or -1. */
+function pointAt(stop, geometry) {
+  for (const [own, at] of stop.points) if (own === geometry) return at;
+  return -1;
 }
 
 function legendItems(spec, geometries) {
@@ -1742,13 +1799,12 @@ function framed(id, plot, nodes) {
   return [clip, svgEl("g", { class: "framed", "clip-path": `url(#${id})` }, nodes)];
 }
 
-/** The first and the last index of the readout series' points within the frame, or null. */
-function withinFrame(master, plot) {
+/** The first and the last stop of the readout within the frame, or null. */
+function withinFrame(stops, plot) {
   let first = -1;
   let last = -1;
-  master.px.forEach((x, at) => {
-    const middle = master.kind === "bars" ? (master.spans[at][0] + master.spans[at][1]) / 2 : x;
-    if (middle < plot.left - 0.5 || middle > plot.right + 0.5) return;
+  stops.forEach((stop, at) => {
+    if (stop.at < plot.left - 0.5 || stop.at > plot.right + 0.5) return;
     if (first < 0) first = at;
     last = at;
   });
@@ -1827,6 +1883,26 @@ function sortedXs(series) {
   return xs;
 }
 
+/**
+ * The x values of the points of several series, sorted and each once (a hair apart counting
+ * as one): of every point, or of those with a value.
+ */
+function distinctXs(list, valued) {
+  const parts = list.map((series) =>
+    valued ? sortedXs(series) : points(series).map((point) => point.x).filter(Number.isFinite),
+  );
+  const xs = new Float64Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let count = 0;
+  for (const part of parts) for (const x of part) xs[count++] = x;
+  xs.sort();
+  let kept = 0;
+  for (let at = 0; at < xs.length; at += 1) {
+    const x = xs[at];
+    if (kept === 0 || x - xs[kept - 1] > hair(xs[kept - 1], x)) xs[kept++] = x;
+  }
+  return xs.subarray(0, kept);
+}
+
 /** The first index of sorted values above `value` (`after`) or not below it. */
 function bound(xs, value, after) {
   let lo = 0;
@@ -1844,8 +1920,8 @@ function bound(xs, value, after) {
  * hold four points holds them still once it is written back from zoom coordinates.
  */
 function countWithin(xs, lo, hi) {
-  const hair = 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi));
-  return Math.max(0, bound(xs, hi - hair, true) - bound(xs, lo + hair, false));
+  const inside = hair(lo, hi);
+  return Math.max(0, bound(xs, hi - inside, true) - bound(xs, lo + inside, false));
 }
 
 function barButton(cls, text) {
@@ -1866,7 +1942,7 @@ function barButton(cls, text) {
  *   readout: {show: (index: number) => void, hide: () => void, index: () => number | null},
  *   zoom: {set: (min: number, max: number, y?: {min: number, max: number}) => void,
  *     reset: () => void, range: () => {min: number, max: number, y?: object} | null}
- * }} `readout` takes and gives an index of its series' data; `zoom.set` and `zoom.reset` take
+ * }} `readout` takes and gives the index `onReadout` gives; `zoom.set` and `zoom.reset` take
  *   a range back without calling `onRange`
  */
 export function drawChart(container, spec) {
@@ -1892,11 +1968,13 @@ export function drawChart(container, spec) {
   let mode = null;
   let layout;
   let geometries;
-  // The readout: its series, its geometry, the indexes within the frame, the index shown
-  let wanted = null;
-  let master = null;
+  // The readout: the series it steps over, its stops, the stops within the frame, the one
+  // shown, and the x values of a readout over several series, once per data (`unionOf`)
+  let read = [];
+  let stops = null;
   let shown = null;
   let index = null;
+  let unions = null;
   let layer = null;
   let readText = "";
   // The x the readout read last, around which + and − zoom after it hid
@@ -1942,10 +2020,11 @@ export function drawChart(container, spec) {
     return out;
   }
 
-  function tell(at) {
+  function tell(at, x) {
     if (at === told) return;
     told = at;
-    current.onReadout?.(at);
+    if (at === null) current.onReadout?.(null);
+    else current.onReadout?.(at, x);
   }
 
   function hide() {
@@ -1958,10 +2037,11 @@ export function drawChart(container, spec) {
   }
 
   function show(next) {
-    if (!master || !layer) return;
+    if (!stops || !layer) return;
     index = Math.max(shown.first, Math.min(shown.last, next));
-    anchor = master.xs[index];
-    const reading = readoutAt(current, layout, geometries, master, index, format, texts);
+    const stop = stops[index];
+    anchor = stop.x;
+    const reading = readoutAt(current, layout, geometries, stop, format, texts);
     const { plot } = layout;
     const top = layout.upper ? layout.upper.top : layout.main.top;
     layer.replaceChildren();
@@ -1979,9 +2059,10 @@ export function drawChart(container, spec) {
     const lineHeight = size + 4;
     const boxWidth = Math.max(...lines.map((line) => line.length)) * size * 0.56 + 16;
     const boxHeight = lines.length * lineHeight + 8;
-    // Right of the cursor when it fits, else left of it, never past the chart's left edge
-    const right = reading.at + 10 + boxWidth <= plot.right;
-    const left = right ? reading.at + 10 : Math.max(0, reading.at - 10 - boxWidth);
+    // Right of the cursor when it fits, else left of it, never past the chart's left edge: by
+    // the estimated width, then again by the measured one, which may be wider
+    const leftOf = (wide) => (at + 10 + wide <= plot.right ? at + 10 : Math.max(0, at - 10 - wide));
+    const left = leftOf(boxWidth);
     const boxTop = top + 4;
     const boxAttrs = { class: "readout-box", x: left, y: boxTop, rx: 4 };
     layer.append(svgEl("rect", { ...boxAttrs, width: boxWidth, height: boxHeight }));
@@ -1995,7 +2076,7 @@ export function drawChart(container, spec) {
         const fitted = Math.max(...measured.map((text) => text.getComputedTextLength())) + 16;
         if (fitted > 16) {
           const box = layer.querySelector(".readout-box");
-          const fitLeft = right ? reading.at + 10 : Math.max(0, reading.at - 10 - fitted);
+          const fitLeft = leftOf(fitted);
           box.setAttribute("width", String(c1(fitted)));
           box.setAttribute("x", String(c1(fitLeft)));
           for (const text of measured) text.setAttribute("x", String(c1(fitLeft + 8)));
@@ -2006,7 +2087,7 @@ export function drawChart(container, spec) {
     }
     readText = lines.join(" · ");
     live.textContent = readText;
-    tell(master.data[index][AT]);
+    tell(indexOf(stop), stop.x);
   }
 
   /** The marks within the range shown (a zoomed chart leaves out those beyond it). */
@@ -2062,7 +2143,7 @@ export function drawChart(container, spec) {
   }
 
   function render(next) {
-    const kept = master && index !== null ? master.xs[index] : null;
+    const kept = stops && index !== null ? stops[index].x : null;
     current = next;
     texts = { ...CHART_TEXTS, ...next.texts };
     format = chartFormat({ locale: next.locale, dateFormat: next.dateFormat });
@@ -2074,11 +2155,14 @@ export function drawChart(container, spec) {
     if (!view) whole = { min: layout.x.min, max: layout.x.max };
     if (mode === "xy" && !view && !viewY) wholeY = { min: layout.y.min, max: layout.y.max };
     geometries = seriesGeometry(next, layout);
-    wanted = readoutSeries(next, layout.band);
-    const readable = (geometry) => geometry.series === wanted && geometry.px.length > 0;
-    master = (wanted && geometries.find(readable)) || null;
-    shown = master ? withinFrame(master, layout.plot) : null;
-    if (!shown) master = null;
+    // The x values of a readout over several series are built again for new data only
+    const before = read;
+    read = readSeries(next, layout.band);
+    const moved = (series, at) => series.data !== before[at]?.data;
+    if (read.length !== before.length || read.some(moved)) unions = null;
+    stops = readoutStops(geometries.filter((geometry) => read.includes(geometry.series)));
+    shown = withinFrame(stops, layout.plot);
+    if (!shown) stops = null;
     const zoomed = Boolean(view || viewY);
     container.classList.toggle("nogat-chart-wide", !layout.small);
     container.classList.toggle("nogat-chart-fit", Boolean(fitOf(next)));
@@ -2089,15 +2173,15 @@ export function drawChart(container, spec) {
     else svg.removeAttribute("aria-label");
     if (next.labelledBy) svg.setAttribute("aria-labelledby", next.labelledBy);
     else svg.removeAttribute("aria-labelledby");
-    if (master || mode) {
+    if (stops || mode) {
       svg.setAttribute("tabindex", "0");
-      const hint = [master ? texts.keysReadout : "", mode ? texts.keysZoom : ""];
+      const hint = [stops ? texts.keysReadout : "", mode ? texts.keysZoom : ""];
       svg.setAttribute("aria-description", hint.filter(Boolean).join(" "));
     } else {
       svg.removeAttribute("tabindex");
       svg.removeAttribute("aria-description");
     }
-    layer = master ? svgEl("g", { class: "readout", visibility: "hidden" }) : null;
+    layer = stops ? svgEl("g", { class: "readout", visibility: "hidden" }) : null;
     index = null;
     const series = drawSeries(geometries, layout);
     const framedSeries = layout.band
@@ -2114,7 +2198,7 @@ export function drawChart(container, spec) {
     fitBoxes(svg, layout.plot);
     drawBar(zoomed);
     legendSlot.replaceChildren(...(next.legend ? [drawLegend(next, geometries)] : []));
-    if (kept !== null && master && document.activeElement === svg) show(indexOfX(kept));
+    if (kept !== null && stops && document.activeElement === svg) show(indexOfX(kept));
     else if (kept !== null) {
       readText = "";
       live.textContent = "";
@@ -2136,13 +2220,48 @@ export function drawChart(container, spec) {
     }
   }
 
-  /** The index of the readout series' point within the frame nearest to an x value. */
+  /** The stop of the readout within the frame nearest to an x value. */
   function indexOfX(value) {
     let best = shown.first;
     for (let at = shown.first; at <= shown.last; at += 1) {
-      if (Math.abs(master.xs[at] - value) < Math.abs(master.xs[best] - value)) best = at;
+      if (Math.abs(stops[at].x - value) < Math.abs(stops[best].x - value)) best = at;
     }
     return best;
+  }
+
+  /** Whether x runs backwards, its larger values on the left (a probability axis). */
+  function backwards() {
+    const [from, to] = layout.x.scale.domain;
+    return to < from;
+  }
+
+  /** The sorted distinct x values of the series read: of every point, or of those with a value. */
+  function unionOf(valued) {
+    unions ??= {};
+    const key = valued ? "valued" : "all";
+    unions[key] ??= distinctXs(read, valued);
+    return unions[key];
+  }
+
+  /**
+   * The index the readout gives for a stop: of its point in the data of the one series read,
+   * else of its x among the distinct x values of the series read, in their order along x.
+   */
+  function indexOf(stop) {
+    if (read.length === 1) {
+      const [geometry, at] = stop.points[0];
+      return geometry.data[at][AT];
+    }
+    const xs = unionOf(false);
+    const at = bound(xs, stop.x - hair(stop.x), false);
+    return backwards() ? xs.length - 1 - at : at;
+  }
+
+  /** The x value of an index the readout gives (`indexOf`), undefined where none. */
+  function xOf(at) {
+    if (read.length === 1) return points(read[0])[at]?.x;
+    const xs = unionOf(false);
+    return xs[backwards() ? xs.length - 1 - at : at];
   }
 
   function svgPoint(clientX, clientY) {
@@ -2157,18 +2276,16 @@ export function drawChart(container, spec) {
     return at.x >= left && at.x <= right && at.y >= top && at.y <= bottom;
   }
 
-  /** The readout at a point of the viewBox: the nearest point by x, hidden off the plot. */
+  /** The readout at a point of the viewBox: the nearest stop by x, hidden off the plot. */
   function readAt(at) {
-    if (!master) return;
+    if (!stops) return;
     if (at.x < layout.plot.left - 8 || at.x > layout.plot.right + 8) {
       hide();
       return;
     }
-    const middle = (i) =>
-      master.kind === "bars" ? (master.spans[i][0] + master.spans[i][1]) / 2 : master.px[i];
     let best = shown.first;
     for (let i = shown.first; i <= shown.last; i += 1) {
-      if (Math.abs(middle(i) - at.x) < Math.abs(middle(best) - at.x)) best = i;
+      if (Math.abs(stops[i].at - at.x) < Math.abs(stops[best].at - at.x)) best = i;
     }
     show(best);
   }
@@ -2207,15 +2324,15 @@ export function drawChart(container, spec) {
   }
 
   /**
-   * A zoom in to `size` with `at` at `share`, stopped at its limit: four points of the readout's
-   * series in the range (x), else a thousandth of the whole. Null when the range shown is at
-   * the limit already.
+   * A zoom in to `size` with `at` at `share`, stopped at its limit: four x values of the
+   * readout with a value in the range (x), else a thousandth of the whole. Null when the
+   * range shown is at the limit already.
    */
   function narrowed(axis, at, share, size, now, all) {
     const place = (wide) => placed(at, share, wide, all);
     const nowSize = now[1] - now[0];
-    if (axis === "x" && wanted) {
-      const xs = sortedXs(wanted);
+    if (axis === "x" && read.length) {
+      const xs = read.length === 1 ? sortedXs(read[0]) : unionOf(true);
       const s = space("x");
       const count = (t) => countWithin(xs, s.from(t[0]), s.from(t[1]));
       if (count(place(size)) >= LEAST_POINTS) return place(size);
@@ -2329,9 +2446,10 @@ export function drawChart(container, spec) {
 
   /** Where „+” and „−” zoom: the readout, or the x it read last, else the middle. */
   function anchorPoint() {
-    if (master && index !== null) {
-      const value = master.values[index];
-      return { x: master.xs[index], y: Number.isFinite(value) ? value : undefined };
+    if (stops && index !== null) {
+      const [geometry, at] = stops[index].points[0];
+      const value = geometry.values[at];
+      return { x: stops[index].x, y: Number.isFinite(value) ? value : undefined };
     }
     return { x: anchor ?? undefined };
   }
@@ -2539,10 +2657,10 @@ export function drawChart(container, spec) {
 
   /** The readout past the edge of a zoomed range: the range moves a quarter on. */
   function stepBeyond(direction, step) {
-    const kept = master.xs[index];
+    const kept = stops[index].x;
     if (!panBy(direction * 0.25)) return false;
     redraw(true);
-    if (master) show(indexOfX(kept) + direction * step);
+    if (stops) show(indexOfX(kept) + direction * step);
     announce();
     settle();
     return true;
@@ -2559,7 +2677,7 @@ export function drawChart(container, spec) {
     if (mode && (key === "+" || key === "=")) return press(event, () => zoomBy(0.5, anchorPoint()));
     if (mode && (key === "-" || key === "_")) return press(event, () => zoomBy(2, anchorPoint()));
     if (mode && key === "0") return press(event, resetView);
-    if (!master) {
+    if (!stops) {
       // Without a readout the arrows move a zoomed range
       const moves = { ArrowLeft: ["x", -0.25], ArrowRight: ["x", 0.25] };
       if (mode === "xy") Object.assign(moves, { ArrowDown: ["y", -0.25], ArrowUp: ["y", 0.25] });
@@ -2589,7 +2707,7 @@ export function drawChart(container, spec) {
   }
 
   function onFocus() {
-    if (master && anchor !== null) show(indexOfX(anchor));
+    if (stops && anchor !== null) show(indexOfX(anchor));
   }
 
   function onBlur() {
@@ -2676,15 +2794,15 @@ export function drawChart(container, spec) {
     plotWidth,
     readout: {
       show(at) {
-        if (!master) return;
-        const point = points(master.series)[at];
-        if (point) show(indexOfX(point.x));
+        if (!stops) return;
+        const x = xOf(at);
+        if (x !== undefined) show(indexOfX(x));
       },
       hide() {
         anchor = null;
         hide();
       },
-      index: () => (master && index !== null ? master.data[index][AT] : null),
+      index: () => (stops && index !== null ? indexOf(stops[index]) : null),
     },
     zoom: {
       set(min, max, y) {

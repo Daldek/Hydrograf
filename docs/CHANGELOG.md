@@ -5,6 +5,13 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.3] - 2026-11-29
+
+### Changed
+- **Nogat's kit 1.4.0** (Nogat ECO-099; `frontend/nogat/nogat-chart.js`, `nogat-command-form.js`, `nogat-basemaps.js` and the hashes of `nogat-kit.json`, copied byte for byte from Nogat develop at `3d68439`, whose readout shows no value of a line, area or band between a point and a gap; the pages and `js/nogat.js`, `admin/processing.js` load them with new `?v=`): the chart's readout steps over the x values of every series it reads and its box picks its side from its measured width, so a box near the right edge no longer runs out of the chart; the command form carries the kit's K1 fix. Every Hydrograf chart reads one series (the profile its terrain and the hietogram its total through `readout.series`, the hypsometric curve and the hydrograph their only series), so what the readout shows does not change.
+- **Nogat's tokens and error registry** (`frontend/css/tokens.css` of Nogat `design/tokens.css` at `14466a1`, with the colours of Goniec and Latarnik; `schemas/nogat/error_registry.json` of Nogat `standards/error_registry.json` at `14466a1`), copied byte for byte. The registry names the standard 1.4 (its codes are unchanged); `backend/core/_errors.py` regenerated from it (`STANDARD_VERSION` 1.4).
+- **Obserwator 3.3.2 and Hydrolog 0.10.2 of Nogat's release set candidate-18, pinned by tag** (`backend/pyproject.toml`, `backend/uv.lock`; the release round of 2026-11-29, REL-5.3, REL-6.4): Obserwator `v3.3.2` (3.3.2, was `v3.3.1`) within the unchanged `obserwator>=3.1.0,<4` and Hydrolog `v0.10.2` (0.10.2, was `v0.10.1`) within the unchanged `hydrolog>=0.10.0,<0.11`; Kartograf `v0.9.0` stays. What Hydrograf calls does not change: `fetch_pmaxtp`, `build_pmaxtp_url` and the `Obserwator*Error` exceptions it catches are those of 3.3.1 (3.3.2 reads Parquet series without Arrow's thread pools, so `series read` no longer aborts at exit, and carries Nogat's copies of standard 1.4 and kit 1.4.0 and fixes of its GUI's chart readout); of Hydrolog `runoff`, `precipitation`, `morphometry`, `time`, `exceptions`, `catalog.NOTICES` and `nogat_formulas` are those of 0.10.1 (0.10.2 brings Nogat's GUI kit 1.4.0 and its chart readout over every series to its GUI, the copies of standard 1.4, `_errors.py` with `STANDARD_VERSION` 1.4 and the codes unchanged, and the Obserwator it installs, the tag `v3.3.2` that Hydrograf pins too).
+
 ## [0.7.2] - 2026-11-28
 
 ### Changed
