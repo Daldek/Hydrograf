@@ -115,7 +115,12 @@ A:
   tile endpoints answer a quarter of the requests, each over a larger box.
   `tests/performance/test_tile_load.py` times them at each layer's first level and at
   1:10 000 against the level above; on the synthetic data of the browser tests each ratio
-  was between 0.90 and 1.68, and a run on a deployment's database is still to be made.
+  was between 0.90 and 1.68. On the deployment's database (`hydro_db` of the Kaczawa, read
+  only, 2026-11-25; Nogat's plan, Results) the streams at their first level took 0.94 to
+  1.01 times the p95 of the level above (at most 2,155 ms, at 10 000 m²) and 1.43 to 2.45
+  times at 1:10 000 (at most 23.6 ms), the land cover 0.88 and 1.59 times (p95 378 ms at its
+  first level); the sewer has no data there. Every ratio is within the plan's budget of four
+  times and every p95 far under nginx's 15 s, so the land cover stays a dynamic layer.
 - MapLibre draws a remote image only with CORS: the flood hazard map's WMS, GUGiK's
   orthophoto and OSM tiles and OpenFreeMap all answered `Access-Control-Allow-Origin: *` on
   2026-11-24; a provider that drops it loses its layer.
