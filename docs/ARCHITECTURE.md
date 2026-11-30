@@ -176,7 +176,7 @@ backend/
 │
 ├── core/
 │   ├── __init__.py
-│   ├── _errors.py                 # The error registry of the Nogat standard 1.1, generated from schemas/nogat/error_registry.json by scripts/generate_errors.py (ERR-3)
+│   ├── _errors.py                 # The error registry of the Nogat standard 1.5, generated from schemas/nogat/error_registry.json by scripts/generate_errors.py (ERR-3)
 │   ├── active_run.py              # The pointer <output_dir>/active_run.json to the published run by PGW units, whose VRT mosaics the raster resolvers of core/config.py return (ADR-071)
 │   ├── analysis_results.py        # Manifest of the analysis results (frontend/data/results/index.json): water level along the terrain profile, the providers' lines of a result (provider_lines, ADR-083)
 │   ├── attribution.py             # The lines the providers' terms require (Nogat DEV §20, ADR-083, ADR-085): PMAXTP's PS, PP, M and the terms line RK, GUGiK's G with the dates of core/data_sources.py, ISRIC's SG; ProviderLines, merge, is_terms, data_lines
@@ -1448,13 +1448,13 @@ frontend/
 │                            #   resources.js, processing.js with the MapLibre area map over the kit's first raster base map, cleanup.js, boundaries.js; IIFE scripts)
 ├── img/
 │   └── hydrograf.svg         # Hydrograf mark (top bar, favicon)
-├── nogat/                    # Copies of Nogat's GUI kit 1.3.0 (design/kit/, ADR-082 to ADR-086, ADR-089) — do NOT edit, copy them again
+├── nogat/                    # Copies of Nogat's GUI kit 1.4.1 (design/kit/, ADR-082 to ADR-086, ADR-089) — do NOT edit, copy them again
 │   ├── nogat-admin.js        # <nogat-admin> and its views „Zgłoszenia”, „Statystyki” (the days shown saved as hydrograf_stats_<first>_<last>.csv, Nogat DEV-19.21), „Stan” (ES module, ADR-086)
 │   ├── nogat-admin.css       # Their styles, in the tokens
 │   ├── nogat-app-menu.js     # <nogat-app-menu>: the menu „Aplikacje” of the deployment's GUIs (ES module)
 │   ├── nogat-app-menu.css    # Its styles, in the tokens
 │   ├── nogat-basemaps.json   # The catalogue of the shared base maps (Nogat DEV-15.15): ids, labels, tiles, origins, bounds, credits, the regulamin's blocks; read by core/basemaps.py (ADR-089)
-│   ├── nogat-basemaps.js     # <nogat-basemaps> (the switcher, the choice kept as nogat-basemap), BASEMAP_TEXTS, maplibreBasemap and removeMaplibreBasemap (which empty MapLibre's credit once no source is credited), leafletBasemap (no user since ADR-092), the kit's grey style and its repaint (ES module)
+│   ├── nogat-basemaps.js     # <nogat-basemaps> (the switcher, the choice kept as nogat-basemap), BASEMAP_TEXTS, maplibreBasemap (a base map whose tiles fail with none loaded, once every tile asked has answered, comes off with onFailure) and removeMaplibreBasemap (which empty MapLibre's credit once no source is credited), leafletBasemap (no user since ADR-092), the kit's grey style and its repaint (ES module)
 │   ├── nogat-basemaps.css    # The switcher, the credit in the map's attribution control (12 px, folded behind „i” up to 860 px), the grey style's colours
 │   ├── nogat-chart.js        # The kit's chart module (Nogat DEV-15.16, ADR-090): every chart of js/charts.js (ES module, through nogat.js)
 │   ├── nogat-chart.css       # Its styles, in the tokens (Hydrograf's series classes in css/app.css)
@@ -2599,7 +2599,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
-- 2.35 (2026-11-30): the map on MapLibre GL JS 6.14.0 (ADR-092, Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2, for 0.8.0): §1 the frontend's box, §1.2 ADR-092 (ADR-003 superseded, ADR-065 and ADR-089 amended); §2.3 the frontend's step of the delineation; §4.1 `vendor/maplibre-gl-6.14.0/` instead of Leaflet, VectorGrid, `maplibre-gl-leaflet` and MapLibre 4.7.1, `map.js`, `layers.js`, `nogat.js`, the kit's `nogat-basemaps.js` of Nogat `1a68cc7`, `sewer.js` removed (24 IIFE modules), `admin/processing.js`; §4.2.0 the results' rows and their hint; §4.2.1 „Map (MapLibre GL JS)”: the one owner, `ready`, the map without WebGL 2, the slots, overlays, vector tiles, raster and images, pointer, credit, the base maps, the MZP's raster source and its zoom, the excerpt of `map.js`, `describe()`; §5.2 the nginx file with `.mjs` and the CSP of MapLibre (`connect-src` with the MZP, `worker-src 'self'`, the admin page without `data:`); §10.2 the vector tiles; §13 the frontend; the header and the footer 2.35
+- 2.35 (2026-11-30): the map on MapLibre GL JS 6.14.0 (ADR-092, Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2, for 0.8.0): §1 the frontend's box, §1.2 ADR-092 (ADR-003 superseded, ADR-065 and ADR-089 amended); §2.3 the frontend's step of the delineation; §4.1 `vendor/maplibre-gl-6.14.0/` instead of Leaflet, VectorGrid, `maplibre-gl-leaflet` and MapLibre 4.7.1, `map.js`, `layers.js`, `nogat.js`, the kit's `nogat-basemaps.js` of Nogat `1a68cc7`, `sewer.js` removed (24 IIFE modules), `admin/processing.js`; §4.2.0 the results' rows and their hint; §4.2.1 „Map (MapLibre GL JS)”: the one owner, `ready`, the map without WebGL 2, the slots, overlays, vector tiles, raster and images, pointer, credit, the base maps, the MZP's raster source and its zoom, the excerpt of `map.js`, `describe()`; §5.2 the nginx file with `.mjs` and the CSP of MapLibre (`connect-src` with the MZP, `worker-src 'self'`, the admin page without `data:`); §10.2 the vector tiles; §13 the frontend; then §2.1 `core/_errors.py` of the standard 1.5 and §4.1 the kit 1.4.1 (`nogat-basemaps.js` and its watch of the first tiles); the header and the footer 2.35
 - 2.34 (2026-11-29): the release of Hydrograf 0.7.3: §2.4.7 Hydrolog pinned by its tag `v0.10.2` (0.10.2) of Nogat's release set candidate-18, range `>=0.10.0,<0.11`; the header and the footer 2.34
 - 2.33 (2026-11-28): the release of Hydrograf 0.7.2: §2.4.7 Hydrolog pinned by its tag `v0.10.1` (0.10.1) of Nogat's release set candidate-17, range `>=0.10.0,<0.11`; the header and the footer 2.33
 - 2.32 (2026-11-25): the release of Hydrograf 0.7.0: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.7.0; §2.4.7 Hydrolog pinned by its tag `v0.10.0` (0.10.0) of Nogat's release set candidate-16, range `>=0.10.0,<0.11`; the header and the footer 2.32

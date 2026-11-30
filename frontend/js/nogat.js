@@ -32,7 +32,7 @@ import {
     maplibreBasemap,
     removeMaplibreBasemap,
     repaintMaplibreBasemap,
-} from '../nogat/nogat-basemaps.js?v=f9df0ea391';
+} from '../nogat/nogat-basemaps.js?v=d95860bfb6';
 import { chartFormat, drawChart, toPng } from '../nogat/nogat-chart.js?v=7f8d7e103a';
 import * as handoff from '../nogat/nogat-handoff.js?v=ee555c209f';
 import { fillSources } from '../nogat/nogat-sources.js?v=47514bf6ce';
