@@ -1,8 +1,8 @@
 # SCOPE.md - Project Scope
 ## Hydrological Analysis System
 
-**Version:** 1.31
-**Date:** 2026-11-29
+**Version:** 1.32
+**Date:** 2026-11-30
 **Status:** Approved
 
 ---
@@ -540,13 +540,13 @@ This document defines precisely:
 
 #### Frontend
 **Languages:** HTML5, CSS3, JavaScript (ES6+) — Vanilla JS, no framework
-**Map:** Leaflet.js 1.9.4; vector base layer through MapLibre GL 4.7.1 + `@maplibre/maplibre-gl-leaflet` 0.0.22 (the kit's Leaflet adapter), its names in Noto Sans 2.0 (`vendor/openmaptiles-fonts-2.0/`); Leaflet.VectorGrid 1.3.0
+**Map:** MapLibre GL JS 6.14.0 (ADR-092; the same files as Obserwator and Archiwista), the base maps through the kit's `maplibreBasemap`, their names in Noto Sans 2.0 (`vendor/openmaptiles-fonts-2.0/`); it needs WebGL 2 (Chrome 56, Firefox 51, Edge 79, Safari 15), without which the panels work without a map
 **Charts:** Nogat's kit `nogat-chart.js` and `nogat-chart.css` (DEV-15.16, ADR-090): SVG in the tokens' classes, zoom and pan of a time, distance or share axis, readout by pointer, finger and keys, PNG with the providers' lines
-**Libraries:** served by Hydrograf from `frontend/vendor/` with their licences and `integrity`; the CSP allows scripts, styles and fonts from the site only, no CDN (ADR-085)
+**Libraries:** served by Hydrograf from `frontend/vendor/` with their licences and `integrity` (MapLibre's module and worker, loaded by `import()`, checked by their SHA-256 in the contract tests); the CSP allows scripts, styles and fonts from the site only, no CDN (ADR-085)
 **UI framework:** none (own shell `chrome.css` + `app.css` on the main page; Nogat's kit `nogat-admin.css` and `admin/admin.css` on the admin page), in the tokens
 **Nogat's GUI kit:** 1.3.0 in `frontend/nogat/` (`nogat-kit.json`; copied, never edited): the menu „Aplikacje”, the hand-off to Hydrolog, the strip of the providers' lines, the base maps and their catalogue (ADR-089), the charts (ADR-090), the regulamin template 1.1 and the admin panel; its command form is not used yet
 **Style:** Nogat visual identity (DEV-15.3, ECO-055, ADR-065): tokens in `css/tokens.css` (a copy of Nogat's `design/tokens.css`), the Archiwista shell (top bar, navigation rail, the panels „Warstwy” and „Zlewnia”, phone layout ≤ 860 px), light and dark theme
-**Modules:** 26 JS modules of `js/` on `window.Hydrograf` (IIFE): api, map, charts, layers, profile, hydrograph, custom-rain, rain-export, info, info-texts, advanced, depressions, sewer, results, identify, coords, network, handoff, attribution, instance, nogat, terms, feedback, welcome, shell, app; the admin page's 5 modules in `frontend/admin/` (admin, resources, processing, cleanup, boundaries) on `window.Hydrograf.admin`; outside the namespace: `theme-init.js`, `theme-switch.js`
+**Modules:** 25 JS modules of `js/` on `window.Hydrograf` (IIFE): api, map, charts, layers, profile, hydrograph, custom-rain, rain-export, info, info-texts, advanced, depressions, results, identify, coords, network, handoff, attribution, instance, nogat, terms, feedback, welcome, shell, app; the admin page's 5 modules in `frontend/admin/` (admin, resources, processing, cleanup, boundaries) on `window.Hydrograf.admin`; outside the namespace: `theme-init.js`, `theme-switch.js`
 **Map base layers:** the entries of the kit's catalogue `nogat-basemaps.json` the deployment allows (`basemaps`, `basemap_mirrors`, `basemap_extra` of its nogat.toml; `GET /api/v1/basemaps`; ADR-089): OpenFreeMap grey (vector, the kit's grey style with Polish names), OSM GUGiK grey (Poland only), „Ortofotomapa GUGiK” (WMTS of geoportal.gov.pl, Poland only), no base layer; overlay: flood hazard map (MZP) of Wody Polskie (WMS)
 **Pages:** `index.html` (main), `admin/index.html` (admin panel at `/admin/`), `instrukcja/index.html` (user guide), `regulamin.html` (the regulamin of a public deployment, filled by the API; ADR-084)
 
@@ -818,7 +818,7 @@ PHASE 3: Hydrograph generation
 
 ### 11.2 Non-Functional (Must Pass)
 
-- ✅ **NF1:** The system works in Chrome, Firefox, Edge (latest versions)
+- ✅ **NF1:** The system works in Chrome, Firefox, Edge, Safari (latest versions); the map needs WebGL 2
 - ✅ **NF2:** UI responsiveness < 100ms for interactions
 - ✅ **NF3:** Test coverage > 80%
 - ✅ **NF4:** The user documentation is complete (setup, usage, troubleshooting)
@@ -969,13 +969,14 @@ PHASE 3: Hydrograph generation
 
 ---
 
-**Document version:** 1.31
-**Date of the last update:** 2026-11-29
+**Document version:** 1.32
+**Date of the last update:** 2026-11-30
 **Current version:** v0.7.3 (`backend/pyproject.toml`): Nogat's kit 1.4.0 (ECO-099); the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, with Kartograf `v0.9.0`
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
+- 1.32 (2026-11-30): the map on MapLibre GL JS 6.14.0 instead of Leaflet (ADR-092, step 2 of Nogat's plan `2026-11-24-hydrograf-maplibre`, for 0.8.0) in 5.1, without `sewer.js` (25 modules); WebGL 2 in 11.2 NF1; the header and the footer 1.32
 - 1.31 (2026-11-29): the release of Hydrograf 0.7.3 (Nogat's kit 1.4.0, ECO-099): the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18 in 3.1.4 and 5.1; the current version v0.7.3; the header and the footer 1.31
 - 1.30 (2026-11-28): the release of Hydrograf 0.7.2: Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17 in 5.1, the current version v0.7.2; the header and the footer 1.30 (the footer said 1.28)
 - 1.29 (2026-11-28): the release of Hydrograf 0.7.1: Obserwator's tag `v3.3.1` of Nogat's release set candidate-17 in 3.1.4 and 5.1, the current version v0.7.1; the header 1.29
