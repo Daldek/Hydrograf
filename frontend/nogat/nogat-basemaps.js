@@ -407,8 +407,11 @@ function forgetCredit(map) {
 
 /**
  * Watch a MapLibre map's base map until a first tile loads: when tiles fail (a 404 is a tile
- * without data, not a failure) and none has loaded once those asked are settled, `failed`
- * runs once. Obserwator's check of its basemap's first tiles.
+ * without data, not a failure) and none has loaded once every tile the map asked has
+ * answered, `failed` runs once. Obserwator's check of its basemap's first tiles. The tiles
+ * are read by their own states (`areTilesLoaded`), at each failure and when the map is idle:
+ * from a failed tile until the next tile asked, MapLibre reads the source as loaded
+ * (`isSourceLoaded`), its other tiles still loading.
  *
  * @param {object} map a MapLibre map with the kit's source
  * @param {Function} failed called on a failure
@@ -416,22 +419,13 @@ function forgetCredit(map) {
  */
 function watchTiles(map, failed) {
   let errors = false;
-  const settled = () => {
-    try {
-      return map.isSourceLoaded(SOURCE);
-    } catch {
-      return true;
-    }
-  };
   const check = () => {
-    if (!errors || !settled()) return;
+    if (!errors || !map.areTilesLoaded()) return;
     unwatch();
     setTimeout(failed, 0);
   };
   const onData = (event) => {
-    if (event.sourceId !== SOURCE) return;
-    if (event.dataType === "source" && event.tile) unwatch();
-    else check();
+    if (event.sourceId === SOURCE && event.dataType === "source" && event.tile) unwatch();
   };
   const onError = (event) => {
     if (event.sourceId !== SOURCE) return;
@@ -441,9 +435,11 @@ function watchTiles(map, failed) {
   const unwatch = () => {
     map.off("data", onData);
     map.off("error", onError);
+    map.off("idle", check);
   };
   map.on("data", onData);
   map.on("error", onError);
+  map.on("idle", check);
   return unwatch;
 }
 

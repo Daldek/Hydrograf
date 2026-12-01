@@ -11,7 +11,8 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
 - `error_registry.json` (Nogat `standards/error_registry.json`): error codes, exit codes
   and HTTP statuses, with the meanings of `job_expired`, `job_running` and `run_as_job`.
   `backend/core/_errors.py` is generated from it with
-  `cd backend && uv run python -m scripts.generate_errors`.
+  `cd backend && uv run python -m scripts.generate_errors`. Copied again from Nogat's
+  `develop` `1fc158e` (standard 1.5, its codes those of 1.3) for Hydrograf 0.8.0.
 - `result-1.schema.json`, `error-1.schema.json`, `commands-1.schema.json`,
   `command-list-1.schema.json` (Nogat `schemas/agent/`): the schemas of the result
   envelope `hydrograf-result/1` of every command, the error document, the full catalog

@@ -1,15 +1,17 @@
 """
 Contract: nginx's Content-Security-Policy names the kit's base maps (Nogat DEV-15.13,
-DEV-15.15; ADR-089).
+DEV-15.15; ADR-089) and MapLibre's worker (Nogat's plan 2026-11-24-hydrograf-maplibre,
+M2).
 
 Hydrograf's CSP is nginx's (`docker/nginx.conf`, the same in the TLS variant
 `docker/nginx-ssl.conf.template`), not built by the API from its settings, so the page's
 `img-src` and `connect-src` name the origin of every entry of the kit's catalogue
 `frontend/nogat/nogat-basemaps.json` (the setting `basemaps` narrows the switcher, not
-these lines), `img-src` besides the flood hazard map's WMS, the map's own layer, and no
-directive a remote scheme source or `*`. The admin page's policy admits in `img-src`
-only the origin of the first raster entry, the one its area map draws without a
-switcher, and `data:`, the empty image Leaflet gives each tile it removes.
+these lines) and of the flood hazard map's WMS, the map's own layer, whose tiles
+MapLibre fetches, and no directive a remote scheme source or `*`; MapLibre's worker is
+a file of the site (`worker-src 'self'`). The admin page's policy admits in `img-src`
+and `connect-src` only the origin of the first raster entry, the one its area map
+draws without a switcher, and its worker the site's own file.
 """
 
 import json
@@ -66,7 +68,7 @@ def test_the_page_names_the_origins_of_every_base_map_of_the_catalogue(name):
     origins = {entry["origin"] for entry in CATALOGUE}
 
     assert _remote(page["img-src"]) == origins | MAP_LAYERS
-    assert _remote(page["connect-src"]) == origins
+    assert _remote(page["connect-src"]) == origins | MAP_LAYERS
 
 
 @pytest.mark.parametrize("name", CONFIGURATIONS)
@@ -75,6 +77,8 @@ def test_no_directive_of_the_page_holds_a_remote_scheme_source(name):
 
     assert _schemes(page["img-src"]) == {"data:", "blob:"}
     assert _schemes(page["connect-src"]) == set()
+    assert page["worker-src"] == ["'self'"]
+    assert "child-src" not in page
 
 
 @pytest.mark.parametrize("name", CONFIGURATIONS)
@@ -82,7 +86,7 @@ def test_the_admin_page_admits_only_the_base_map_of_its_area_map(name):
     admin = _policies(name)["admin"]
     first_raster = next(entry for entry in CATALOGUE if entry["kind"] == "raster")
 
-    assert _remote(admin["img-src"]) == {first_raster["origin"]}
-    assert _schemes(admin["img-src"]) == {"data:"}
-    assert "connect-src" not in admin
+    assert admin["img-src"] == ["'self'", first_raster["origin"]]
+    assert admin["connect-src"] == ["'self'", first_raster["origin"]]
+    assert admin["worker-src"] == ["'self'"]
     assert admin["default-src"] == ["'self'"]
