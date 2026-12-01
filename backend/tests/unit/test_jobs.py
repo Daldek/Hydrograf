@@ -481,6 +481,11 @@ class TestRestart:
         runs.finish(2)
         for job in (running, queued):
             _end_of(job)
+        # The store marks a job ended before it writes the file, under its lock
+        _until(
+            lambda: json.loads(path.read_text(encoding="utf-8"))["active"] == [],
+            "the jobs file without the ended jobs",
+        )
         # A restart after they ended knows neither
         install(path).interrupt_previous()
         known = [
