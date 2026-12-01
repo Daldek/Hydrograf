@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.35
-**Date:** 2026-11-30
+**Version:** 2.36
+**Date:** 2026-12-01
 **Status:** Approved
 
 ---
@@ -1021,7 +1021,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.10.2` (0.10.2, Nogat's release set candidate-18 of the release round of 2026-11-29, Hydrograf 0.7.3) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.10.0,<0.11`, REL-5.2; Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.11.0` (0.11.0, Nogat's release set candidate-19 of the release round of 2026-12-01, Hydrograf 0.8.0) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.12`, REL-5.2; Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block, Euler II)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
@@ -2594,11 +2594,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.35
-**Date of the last update:** 2026-11-30
+**Document version:** 2.36
+**Date of the last update:** 2026-12-01
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.36 (2026-12-01): the pins of Hydrograf 0.8.0: §2.4.7 Hydrolog pinned by its tag `v0.11.0` (0.11.0) of Nogat's release set candidate-19, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`); the header and the footer 2.36
 - 2.35 (2026-11-30): the map on MapLibre GL JS 6.14.0 (ADR-092, Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2, for 0.8.0): §1 the frontend's box, §1.2 ADR-092 (ADR-003 superseded, ADR-065 and ADR-089 amended); §2.3 the frontend's step of the delineation; §4.1 `vendor/maplibre-gl-6.14.0/` instead of Leaflet, VectorGrid, `maplibre-gl-leaflet` and MapLibre 4.7.1, `map.js`, `layers.js`, `nogat.js`, the kit's `nogat-basemaps.js` of Nogat `1a68cc7`, `sewer.js` removed (24 IIFE modules), `admin/processing.js`; §4.2.0 the results' rows and their hint; §4.2.1 „Map (MapLibre GL JS)”: the one owner, `ready`, the map without WebGL 2, the slots, overlays, vector tiles, raster and images, pointer, credit, the base maps, the MZP's raster source and its zoom, the excerpt of `map.js`, `describe()`; §5.2 the nginx file with `.mjs` and the CSP of MapLibre (`connect-src` with the MZP, `worker-src 'self'`, the admin page without `data:`); §10.2 the vector tiles; §13 the frontend; then §2.1 `core/_errors.py` of the standard 1.5 and §4.1 the kit 1.4.1 (`nogat-basemaps.js` and its watch of the first tiles); the header and the footer 2.35
 - 2.34 (2026-11-29): the release of Hydrograf 0.7.3: §2.4.7 Hydrolog pinned by its tag `v0.10.2` (0.10.2) of Nogat's release set candidate-18, range `>=0.10.0,<0.11`; the header and the footer 2.34
 - 2.33 (2026-11-28): the release of Hydrograf 0.7.2: §2.4.7 Hydrolog pinned by its tag `v0.10.1` (0.10.1) of Nogat's release set candidate-17, range `>=0.10.0,<0.11`; the header and the footer 2.33

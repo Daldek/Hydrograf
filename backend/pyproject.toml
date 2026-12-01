@@ -59,11 +59,12 @@ dependencies = [
     # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
     # the calculations of Hydrolog. The range is the one the code supports from the
     # producer's release (REL-5.6): Hydrolog 0.9.0 builds Euler II from a depth-duration
-    # curve and gives the equal-area slope, and Hydrolog's range is the minor of its 0.10.0
-    # in Nogat's release set candidate-16 (REL-5.2); the pin is in `[tool.uv.sources]`.
+    # curve and gives the equal-area slope, and the ranges of Hydrolog and Kartograf are the
+    # minors of their 0.11.0 and 0.10.0 in Nogat's release set candidate-19 (REL-5.2); the
+    # pin is in `[tool.uv.sources]`.
     "obserwator>=3.1.0,<4",
-    "kartograf>=0.9.0,<0.10",
-    "hydrolog>=0.10.0,<0.11",
+    "kartograf>=0.10.0,<0.11",
+    "hydrolog>=0.11.0,<0.12",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -100,11 +101,11 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# The tags of Nogat's release set candidate-18 (the release round of 2026-11-29, REL-5.3):
-# Kartograf v0.9.0, which the round keeps, Obserwator v3.3.2 and Hydrolog v0.10.2.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.3.2" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.9.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.10.2" }
+# The tags of Nogat's release set candidate-19 (the release round of 2026-12-01, REL-5.3):
+# Kartograf v0.10.0, Obserwator v3.5.0 and Hydrolog v0.11.0.
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.5.0" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.10.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.0" }
 
 [tool.ruff]
 target-version = "py312"
