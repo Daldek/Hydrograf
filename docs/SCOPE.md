@@ -971,12 +971,12 @@ PHASE 3: Hydrograph generation
 
 **Document version:** 1.33
 **Date of the last update:** 2026-12-01
-**Current version:** v0.7.3 (`backend/pyproject.toml`): Nogat's kit 1.4.0 (ECO-099); the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, with Kartograf `v0.9.0`
+**Current version:** v0.8.0 (`backend/pyproject.toml`): the map on MapLibre GL JS 6.14.0 (ADR-092), Nogat's kit 1.4.1 and the error registry of the standard 1.5; the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19, the release round of 2026-12-01
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
-- 1.33 (2026-12-01): the pins of Hydrograf 0.8.0: the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` (range `>=0.11.0,<0.12`) and Kartograf `v0.10.0` (range `>=0.10.0,<0.11`) of Nogat's release set candidate-19 in 3.1.4 and 5.1; the header and the footer 1.33
+- 1.33 (2026-12-01): the release of Hydrograf 0.8.0: the current version v0.8.0; the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` (range `>=0.11.0,<0.12`) and Kartograf `v0.10.0` (range `>=0.10.0,<0.11`) of Nogat's release set candidate-19 in 3.1.4 and 5.1; the header and the footer 1.33
 - 1.32 (2026-11-30): the map on MapLibre GL JS 6.14.0 instead of Leaflet (ADR-092, step 2 of Nogat's plan `2026-11-24-hydrograf-maplibre`, for 0.8.0) in 5.1, without `sewer.js` (25 modules); WebGL 2 in 11.2 NF1; the header and the footer 1.32
 - 1.31 (2026-11-29): the release of Hydrograf 0.7.3 (Nogat's kit 1.4.0, ECO-099): the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18 in 3.1.4 and 5.1; the current version v0.7.3; the header and the footer 1.31
 - 1.30 (2026-11-28): the release of Hydrograf 0.7.2: Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17 in 5.1, the current version v0.7.2; the header and the footer 1.30 (the footer said 1.28)

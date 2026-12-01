@@ -5,7 +5,7 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-01
 
 ### Added
 - **Browser tests of what only MapLibre has, and a timing test of the tile endpoints** (Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2; new `backend/tests/e2e/test_maplibre.py`, `backend/tests/performance/test_tile_load.py`): the worker is MapLibre's file of `vendor/` and never a `blob:`; with WebGL 2 refused `Hydrograf.map.ready` resolves to false with no unhandled rejection, the map's area and the admin dialog say so, the layers panel and the theme work and the four fields take input; at the first scale of each tiled vector layer the tiles asked are one level below those of 256 px; a result farther out than its first level says „Przybliż mapę” and asks no tile. The `benchmark` test times the dynamic tile endpoints over a deployment's database at each layer's first level and at 1:10 000 against the level above over the same ground: its p95 within four times that level's and under nginx's 15 s.
@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Zooming out past 1:50 000 with the flood hazard map on asks its service nothing** (defect 2 of the browser tests of Nogat's plan `2026-11-24-hydrograf-maplibre`; `js/layers.js`, `js/map.js`): Leaflet's WMS layer asked the first view farther out for its tiles as the zoom began, before the layer was taken off at its end; MapLibre's layer is drawn from 1:50 000 on and asks nothing farther out, and a zoom in asks the service only for the view it ends at. The browser test is a plain test instead of a strict xfail.
+
+### Deployment
+Not deployed with the release; a deployment of 0.8.0 needs:
+- **The vector tiles generated again** (`scripts/generate_tiles.py`, ADR-092): the pre-generated streams start one level lower, at level 7 (those of 1000 m² at 13); without it the streams appear one scale step later.
+- **WebGL 2 in the browser** (MapLibre GL JS 6.14.0, ADR-092): a browser without it gets the page's message „Mapa wymaga przeglądarki z WebGL 2.” instead of the map.
+- **nginx serving `.mjs` as JavaScript** (`docker/nginx.conf`, `docker/nginx-ssl.conf.template`): the `types { application/javascript mjs; }` line, `.mjs` in the location of the static code and both CSP values with `worker-src 'self'` for MapLibre's module and worker; a deployment that mounts `docker/nginx.conf` takes them when its nginx is recreated, one with its own nginx file copies them.
+- **The guide's and the slides' pictures retaken** from the live service once it runs 0.8.0: they were taken on Leaflet (its zoom buttons and the credit „Leaflet” show), and those of the charts on Chart.js.
+- **The API image built again** (`uv sync --locked` of the Dockerfile) for the pins of Obserwator 3.5.0, Hydrolog 0.11.0 and Kartograf 0.10.0: a deployment that mounts only the code keeps the libraries of its image. The pins need no migration, no new setting and no data processed again (Kartograf 0.10.0 never rewrites the sidecars it wrote before).
 
 ## [0.7.3] - 2026-11-29
 
@@ -1323,6 +1331,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - DATA_MODEL.md - Database schema
 - PRD.md - Product requirements
 
+[0.8.0]: https://github.com/Daldek/Hydrograf/compare/v0.7.3...v0.8.0
+[0.7.3]: https://github.com/Daldek/Hydrograf/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/Daldek/Hydrograf/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/Daldek/Hydrograf/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Daldek/Hydrograf/compare/v0.6.1...v0.7.0
