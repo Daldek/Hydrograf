@@ -20,7 +20,9 @@ store (`HYDROGRAF_KARTOGRAF_ROOT`, read only
 through a closed set of an Archiwista project, `bootstrap --project --set`), the other GUIs of
 the ecosystem that the top bar's „Aplikacje” lists (`HYDROGRAF_GUI`, a JSON object such as
 `{"hydrolog": "http://127.0.0.1:8070/"}`; without it the table `gui` of `[nogat]` in the file
-of `NOGAT_CONFIG`, and without both there is no menu), the public service (`NOGAT_CONFIG`, the
+of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is also the
+address the start page's `og:url` and `og:image` name, which a page without it leaves out),
+the public service (`NOGAT_CONFIG`, the
 deployment's `nogat.toml`; `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
 requests in 60 s per client address by default; `HYDROGRAF_DATA_DIR`, the directory of the
 daily statistics, `/data` in Docker), the base maps (`HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`;

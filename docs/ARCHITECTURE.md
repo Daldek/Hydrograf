@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.37
+**Version:** 2.38
 **Date:** 2026-12-02
 **Status:** Approved
 
@@ -134,6 +134,7 @@ Summary of the key ADRs:
 | [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): 14 commands of `api/catalog.py` at `/api/v1/<group>/<verb>`, `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, `precipitation depth`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
+| [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
 
 ---
 
@@ -171,7 +172,7 @@ backend/
 │       ├── precipitation.py       # The command precipitation depth: a catchment's PMAXTP design depth, the Thiessen mean that hydrograph generate takes (ADR-069, ADR-091)
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
-│       ├── site.py                # The pages answered with X-Accel-Redirect, /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
+│       ├── site.py                # The pages answered with X-Accel-Redirect, the start page /index.html with its Open Graph tags filled (ADR-094), /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
 │       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
@@ -458,6 +459,7 @@ Response: 200 OK
  "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
             "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
 
+GET /index.html                — the start page (text/html, Cache-Control: no-cache), read from frontend/index.html on every request; `/` and the SPA's fallback reach it through nginx (ADR-094)
 GET /terms.html                — the regulamin of the deployment (text/html); 404 without an operator; GET /regulamin.html answers 308 to it
 POST /api/v1/downloads         — 204: count one file the interface saved (the daily total downloads)
 
@@ -471,6 +473,8 @@ limit, window_s}; a third active job of a client: rate_limited, details {reason:
 retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
 `core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`pmaxtp`, `gugik`, `isric`, `wody-polskie`), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; ADR-085, ADR-089). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
+
+The start page carries the Open Graph tags of Nogat DEV-15.18 (ADR-094): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/`, `/index.html` and the SPA's fallback are all the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
 
 The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, ADR-091): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
@@ -1469,6 +1473,8 @@ frontend/
 │   ├── nogat-terms.md        # The regulamin's text for review
 │   ├── nogat-terms-operator.md # The kit's draft regulamin for an operator's instance (Nogat ECO-079), not linked
 │   ├── nogat-kit.json        # Kit version and SHA-256 of each file
+│   ├── nogat.json            # Nogat's files copied beside the kit (DEV-15.6): og-image.png, from design/social/hydrograf/ at develop 843f8dc, with its SHA-256 (ADR-094)
+│   ├── og-image.png          # The social preview image, 1200 × 630, which the start page's og:image names (Nogat DEV-15.18)
 │   └── marks/                # The marks of the four GUIs (Nogat design/marks/): archiwista, hydrograf, hydrolog, obserwator
 ├── guide/
 │   ├── index.html            # Scrolling user guide (/guide/; /instrukcja/ answers 308) with TOC and chapters; its anchors are English, the former Polish ones aliases of js/guide.js (ADR-093)
@@ -1877,11 +1883,14 @@ services:
       - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
       # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
       - ${HYDROGRAF_DATA_PATH:-./data}:/data
+      # The front end, read-only: the start page the API fills (api/endpoints/site.py,
+      # ADR-094) and the kit's regulamin template (core/terms.py); the instance's data
+      # and tiles inside it, at their tracked mountpoints, as nginx's
+      - ./frontend:/frontend:ro
       - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/frontend/data
       - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/frontend/tiles
-      # The kit's regulamin template (core/terms.py) and the deployment's nogat.toml
-      # (NOGAT_CONFIG of .env; none: an empty file, no regulamin)
-      - ./frontend/nogat:/frontend/nogat:ro
+      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file, no
+      # regulamin)
       - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
       # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
       # file, which ADMIN_API_KEY_FILE then does not name)
@@ -2606,11 +2615,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.37
+**Document version:** 2.38
 **Date of the last update:** 2026-12-02
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.38 (2026-12-02): the start page's social preview (ADR-094, Nogat's plan `2026-12-02-social-preview-images`, step HG1s, Nogat DEV-15.18 and ECO-102 of the standard 1.7, for the patch 0.8.1): §1.2 ADR-094 (ADR-082 and ADR-084 amended); §2.1 `site.py`; §2.2.1b `GET /index.html` and the tags; §4.1 `nogat/nogat.json` and `nogat/og-image.png`; §5 the API's mount of `./frontend` at `/frontend`. Hydrolog pinned by the commit `20b3f67` of its `hotfix/english-identifiers`, its green head (§2.4.7).
 - 2.37 (2026-12-02): English identifiers (ADR-093, Nogat's plan `2026-12-02-english-identifiers`, step HG1, for the patch 0.8.1): §1.2 ADR-093 (ADR-065, ADR-067, ADR-068, ADR-082 and ADR-084 amended); the guide at `/guide/` (`frontend/guide/`, `js/guide.js` with the 50 old anchors as aliases), `/instrukcja` answering `308` in nginx's configuration and the terms at `/terms.html` with `/regulamin.html` answering `308`; `utils/archiwista_project.py` reading the area under `areas/` or `obszary/`; the request fields `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta` of `hydrograph generate`, the old `hietogram_*` deprecated with the notice `deprecated` until 0.9.0, the outputs `metadata.hyetograph_type`, `hyetograph_types` and `unknown_hyetograph_type`, and the page's element ids `…hyetograph…`; §2.4.7 Hydrolog 0.11.1's names (`BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `hydrolog.precipitation.hyetograph`), pinned by the commit of its branch `hotfix/english-identifiers` until its tag `v0.11.1`, and the hand-off's `hyetograph_type`; the header and the footer 2.37
 - 2.36 (2026-12-01): the release of Hydrograf 0.8.0: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.0; §2.4.7 Hydrolog pinned by its tag `v0.11.0` (0.11.0) of Nogat's release set candidate-19, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`); the header and the footer 2.36
 - 2.35 (2026-11-30): the map on MapLibre GL JS 6.14.0 (ADR-092, Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2, for 0.8.0): §1 the frontend's box, §1.2 ADR-092 (ADR-003 superseded, ADR-065 and ADR-089 amended); §2.3 the frontend's step of the delineation; §4.1 `vendor/maplibre-gl-6.14.0/` instead of Leaflet, VectorGrid, `maplibre-gl-leaflet` and MapLibre 4.7.1, `map.js`, `layers.js`, `nogat.js`, the kit's `nogat-basemaps.js` of Nogat `1a68cc7`, `sewer.js` removed (24 IIFE modules), `admin/processing.js`; §4.2.0 the results' rows and their hint; §4.2.1 „Map (MapLibre GL JS)”: the one owner, `ready`, the map without WebGL 2, the slots, overlays, vector tiles, raster and images, pointer, credit, the base maps, the MZP's raster source and its zoom, the excerpt of `map.js`, `describe()`; §5.2 the nginx file with `.mjs` and the CSP of MapLibre (`connect-src` with the MZP, `worker-src 'self'`, the admin page without `data:`); §10.2 the vector tiles; §13 the frontend; then §2.1 `core/_errors.py` of the standard 1.5 and §4.1 the kit 1.4.1 (`nogat-basemaps.js` and its watch of the first tiles); the header and the footer 2.35

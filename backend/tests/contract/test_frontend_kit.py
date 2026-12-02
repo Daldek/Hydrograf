@@ -1,6 +1,6 @@
 """
 Nogat's GUI kit in the front end (ADR-082, ADR-086), the view's strip of provider
-lines and the link to the regulamin.
+lines, the link to the regulamin and the start page's social preview (ADR-094).
 
 The kit in `frontend/nogat/` is copied byte for byte from Nogat `design/kit/`
 (DEV-15.6): every file has the SHA-256 its manifest `nogat-kit.json` names. The map is
@@ -11,6 +11,12 @@ left navigation (DEV-15.7), opens a new tab and stays hidden until `js/terms.js`
 address of a deployment with an operator. The admin page is the kit's shell
 `<nogat-admin>` alone with Hydrograf's sections in it (DEV-15.13): no app menu or
 regulamin of the public views, no inline script or style (CSP `'self'`), not indexed.
+
+The start page's file carries the Open Graph tags that name no address after its title,
+then the marker line the API replaces with those that do (Nogat DEV-15.18): nginx sends
+that file itself while the API is down (`@page_file`), so it is a whole page with no
+field left to fill. The social preview image is Nogat's, listed with its SHA-256 in
+`nogat.json` beside the kit's manifest.
 """
 
 import hashlib
@@ -23,6 +29,18 @@ import pytest
 
 FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
 KIT = FRONTEND / "nogat"
+
+TAGLINE = "Watershed delineation and design hydrographs on the web"
+# The start page's tags that name no address, in its order (DEV-15.18)
+FIXED_TAGS = [
+    ("description", TAGLINE),
+    ("og:type", "website"),
+    ("og:site_name", "Hydrograf"),
+    ("og:title", "Hydrograf"),
+    ("og:description", TAGLINE),
+    ("twitter:card", "summary_large_image"),
+]
+PREVIEW_KEYS = re.compile(r"description$|og:|twitter:")
 
 
 class _Page(HTMLParser):
@@ -84,6 +102,18 @@ def _children(page: _Page, class_name: str) -> list[tuple[str, dict[str, str]]]:
     return children
 
 
+def preview_tags(text: str) -> list[tuple[str, str]]:
+    """The description, Open Graph and Twitter `<meta>` tags of a page, in order."""
+    page = _Page()
+    page.feed(text)
+    tags = []
+    for _, tag, attrs in page.elements:
+        key = attrs.get("name") or attrs.get("property") or ""
+        if tag == "meta" and PREVIEW_KEYS.match(key):
+            tags.append((key, attrs.get("content", "")))
+    return tags
+
+
 def test_the_admin_page_is_the_kit_shell():
     _, page = _admin_page()
     tags = [(tag, attrs) for _, tag, attrs in page.elements]
@@ -136,6 +166,43 @@ def test_every_kit_file_is_the_copy_its_manifest_names():
     }
 
     assert hashes == manifest["files"]
+
+
+def test_every_copy_of_nogats_files_is_the_one_its_manifest_names():
+    manifest = json.loads((KIT / "nogat.json").read_text(encoding="utf-8"))
+
+    hashes = {
+        name: hashlib.sha256((KIT / name).read_bytes()).hexdigest()
+        for name in manifest["files"]
+    }
+
+    assert hashes == {name: f["sha256"] for name, f in manifest["files"].items()}
+    assert manifest["files"]["og-image.png"]["from"] == (
+        "design/social/hydrograf/og-image.png"
+    )
+
+
+def test_the_social_preview_image_is_a_png_of_1200_by_630():
+    image = (KIT / "og-image.png").read_bytes()
+
+    assert image[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (1200, 630)
+    assert len(image) < 1_000_000
+
+
+def test_the_start_page_file_is_whole_without_the_api():
+    text, page = _page("index.html")
+    head = [tag for _, tag, _ in page.elements]
+    title = head.index("title")
+
+    assert head[title + 1 : title + 7] == ["meta"] * 6
+    assert preview_tags(text) == FIXED_TAGS
+    assert re.search(
+        r'<meta name="twitter:card" content="summary_large_image">\n\s*'
+        r"<!-- og:address -->\n",
+        text,
+    )
+    assert "{{" not in text
 
 
 def test_the_map_view_has_one_strip_of_provider_lines():

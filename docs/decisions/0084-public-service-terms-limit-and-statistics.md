@@ -22,6 +22,11 @@
 > `GET /api/v1/terms` and `nogat-server/1`'s `terms.url` name `/terms.html`. Its title and text
 > stay „Regulamin”.
 
+> **Amended by ADR-094 (2026-12-02):** the API answers `/index.html` itself, the start page
+> read from `./frontend` (mounted at `/frontend`, not only `./frontend/nogat`) with its Open
+> Graph tags filled from the entry `hydrograf` of `[nogat] gui` (Nogat DEV-15.18), not with
+> `X-Accel-Redirect`; the admin page and the guide keep it.
+
 **Date:** 2026-11-13
 **Status:** accepted; amended 2026-11-13 (kit 0.6.0 without the block `imgw-terms`: Nogat
 ECO-065; below)

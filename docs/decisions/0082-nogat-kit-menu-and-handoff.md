@@ -10,6 +10,10 @@
 > **Amended by ADR-093 (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
 > `instrukcja/index.html`; it loads `js/nogat.js` as before.
 
+> **Amended by ADR-094 (2026-12-02):** `frontend/nogat/` also holds Nogat's social preview
+> image `og-image.png`, listed with its SHA-256 in `nogat.json` beside the kit's
+> `nogat-kit.json` (Nogat DEV-15.6, DEV-15.18).
+
 **Date:** 2026-11-12
 **Status:** accepted; amended 2026-11-21 (the hand-off file `hydrograf_handoff_<subject>.json`,
 Nogat DEV-19.21; see the amendment at the end)
