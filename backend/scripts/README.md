@@ -303,7 +303,7 @@ cd backend
 ### `write_instance_info.py`: the description of the instance
 
 Writes `frontend/data/instance.json`, which the welcome screen (`js/welcome.js`) and the guide
-`/instrukcja/` (`js/instance.js`) read to name the data area of the instance, and whose `sources`
+`/guide/` (`js/instance.js`) read to name the data area of the instance, and whose `sources`
 the API reads to date the line G of GUGiK's data (Nogat DEV §20, `core.data_sources`). The bootstrap
 writes it at the end of a run; this script (re)writes it for data that already exist, without a run.
 Without the file the front end shows a neutral text („Obszar danych: ten, który mapa pokazuje po

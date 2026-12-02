@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 import pytest
 
 FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
-PAGES = ("index.html", "admin/index.html", "instrukcja/index.html")
+PAGES = ("index.html", "admin/index.html", "guide/index.html")
 # MapLibre GL JS 6.14.0 as npm publishes it (package/dist/, package/LICENSE.txt), the
 # SHA-256 of Obserwator's and Archiwista's vendor.json (Nogat's plan
 # 2026-11-24-hydrograf-maplibre, M1)
@@ -122,7 +122,7 @@ def test_every_vendored_file_has_the_integrity_of_its_bytes(name):
         if not REMOTE.match(tag["url"])
         and _local_file(name, tag["url"]).is_relative_to(FRONTEND / "vendor")
     ]
-    assert vendored or name == "instrukcja/index.html"
+    assert vendored or name == "guide/index.html"
 
     for tag in vendored:
         integrity = tag.get("integrity", "")

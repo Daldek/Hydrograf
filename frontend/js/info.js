@@ -27,7 +27,7 @@
     var GAP = 6;            // px between the button and the panel
     var EDGE = 8;           // px kept free at the panel edges
     var MAX_WIDTH = 360;    // px
-    var GUIDE_URL = '/instrukcja/';
+    var GUIDE_URL = '/guide/';
 
     /** Form controls whose static <label for> gets an (i). */
     var FORM_FIELDS = [

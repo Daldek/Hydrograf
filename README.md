@@ -19,7 +19,7 @@ Hydrograf is a web application for watershed delineation, catchment parameters a
 - Work in a map interface in the Nogat visual identity: light and dark theme, a phone
   layout, (i) explanations with formulas next to the results, and a welcome dialog. The
   "Instrukcja" button in the top bar opens that dialog and links to the scrolling guide
-  at `/instrukcja/`.
+  at `/guide/` (its former address `/instrukcja/` answers 308 to it).
 - Run your own instance, for a municipality or a consultancy: the data stay in your
   PostGIS database.
 
@@ -49,7 +49,7 @@ docker compose up -d      # PostGIS, API and web server
 
 The map is at `http://localhost:8080` (the port is `HYDROGRAF_PORT`), the admin panel at
 `/admin/` (it asks for the admin key; see [Admin panel](#admin-panel)), and the scrolling user
-guide at `/instrukcja/` (on the test server: https://hydrograf-test.debever.pl/instrukcja),
+guide at `/guide/` (on the test server: https://hydrograf-test.debever.pl/guide/),
 linked from the map's top-bar "Instrukcja" button via the welcome dialog. The API is under
 `/api/v1` (see [API](#api)), the map's vector tiles under `/api/tiles/` and the health
 check at `/health`. The web server listens on the loopback interface
@@ -360,8 +360,8 @@ results when you publish them.
   [Obserwator](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/OBSERWATOR.md)
 - [Current state and next steps](https://github.com/Daldek/Hydrograf/blob/main/docs/PROGRESS.md)
   and [backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
-- For users: the scrolling guide at `/instrukcja/` of a running instance
-  (`frontend/instrukcja/`) and the separate
+- For users: the scrolling guide at `/guide/` of a running instance
+  (`frontend/guide/`) and the separate
   [slide presentation](https://github.com/Daldek/Hydrograf/blob/main/docs/Hydrograf-prezentacja.html)
   (also as PDF; the PDF is not regenerated for guide edits).
 

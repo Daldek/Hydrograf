@@ -26,7 +26,7 @@ CP (DEV-20.3), and every line the series brings from its file must be one of the
 This module is the one place of the lines in the code (DEV-20.4): the API responses
 carry them and the front end shows and exports what a response carries; the strip of
 the view draws the short forms GK and SK from G and SG itself (Nogat's kit). The user
-guide (``frontend/instrukcja/index.html``) and the slides
+guide (``frontend/guide/index.html``) and the slides
 (``docs/Hydrograf-prezentacja.html``) quote the PMAXTP lines under their screenshots
 of PMAXTP results. Lines that Hydrograf reads, those of the results manifest and of an
 older ``ATTRIBUTION.txt``, are merged as Nogat's standard writes them today: a CP

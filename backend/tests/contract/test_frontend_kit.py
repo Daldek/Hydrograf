@@ -147,7 +147,7 @@ def test_the_map_view_has_one_strip_of_provider_lines():
 
 @pytest.mark.parametrize(
     ("name", "navigation"),
-    [("index.html", "rail"), ("instrukcja/index.html", "guide-toc")],
+    [("index.html", "rail"), ("guide/index.html", "guide-toc")],
 )
 def test_a_public_view_links_the_regulamin_at_the_bottom_of_its_navigation(
     name, navigation

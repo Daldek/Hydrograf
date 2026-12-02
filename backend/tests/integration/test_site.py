@@ -83,9 +83,7 @@ def pmaxtp():
     app.dependency_overrides.pop(get_db, None)
 
 
-@pytest.mark.parametrize(
-    "page", ["index.html", "admin/index.html", "instrukcja/index.html"]
-)
+@pytest.mark.parametrize("page", ["index.html", "admin/index.html", "guide/index.html"])
 @pytest.mark.parametrize("method", ["GET", "HEAD"])
 def test_nginx_sends_the_file_of_a_page(client, page, method):
     response = client.request(method, f"/{page}")

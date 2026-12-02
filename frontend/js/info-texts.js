@@ -12,7 +12,7 @@
  * read the value in one or two sentences and the sources; Polish and
  * impersonal, at most about 400 characters without the formula and the
  * sources. A longer explanation is a section of the guide's part
- * „Objaśnienia wielkości i metod” (instrukcja/index.html#objasnienia-wielkosci),
+ * „Objaśnienia wielkości i metod” (guide/index.html#quantities-explained),
  * which the entry links. The fields, all optional but the definition:
  *
  *   title       name of the quantity (the label of the row when missing)
@@ -121,7 +121,7 @@
             unit: 'km',
             reading: 'Przy tej samej powierzchni mniejsza szerokość oznacza zlewnię bardziej wydłużoną: czasy dopływu wody z różnych części zlewni do ujścia rozkładają się na dłuższy okres, więc fala jest zwykle niższa, późniejsza i dłuższa niż w zlewni zwartej. Efekt zależy też od układu sieci rzecznej, położenia ujścia i kierunku przemieszczania się opadu.',
             sources: 'Horton 1932; Baścik 2006; USDA-NRCS 2007 (NEH 630-16); Wisler i Brater 1959; Linsley i in. 1949',
-            guide: 'o-ksztalt',
+            guide: 'o-shape',
         },
         elevation_min_m: {
             title: 'Wysokość minimalna',
@@ -406,7 +406,7 @@
             unit: '–',
             reading: '0 – zlewnia symetryczna względem cieku głównego; wartość dodatnia – przewaga części lewobrzeżnej, ujemna – prawobrzeżnej.',
             sources: 'Radczuk 2008; Flerko i Valova 2015',
-            guide: 'o-rzezba',
+            guide: 'o-relief',
         },
         hypsometric_integral: {
             title: 'Całka hipsometryczna',
@@ -452,7 +452,7 @@
             unit: '–',
             reading: 'Duża wartość – zlewnia jednocześnie stroma i gęsto pocięta ciekami; zlewnie skłonne do gwałtownych wezbrań mają zwykle większe $R_n$, choć zależność nie jest uniwersalna.',
             sources: 'Strahler 1958 (za Carlston 1963); Patton i Baker 1976; Carlston 1963',
-            guide: 'o-siec-rzeczna',
+            guide: 'o-river-network',
         },
         max_strahler_order: {
             title: 'Maksymalny rząd cieku wg Strahlera',
@@ -594,7 +594,7 @@
             unit: 'mm w kroku',
             reading: 'Przy tej samej sumie rozkład zmienia wysokość i czas kulminacji: blok spadający później daje więcej odpływu (straty $I_a$ są już pokryte). W Eulerze II każde $m$ bloków wokół szczytu ma opad PMAXTP dla $m·Δt$. Nie dotyczy własnej serii opadu.',
             sources: 'KZGW 2017; ATV-DVWK 2001 (A 118, za Thewes 2005); Malitz 2009; Kaźmierczak i Kotowski 2012; Chow i in. 1988; Wachulec i in. 2016',
-            guide: 'o-hydro-hietogram-type',
+            guide: 'o-hydro-hyetograph-type',
         },
         'hydro-alpha': {
             title: 'Parametr α rozkładu Beta',
