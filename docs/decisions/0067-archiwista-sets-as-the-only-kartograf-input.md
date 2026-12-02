@@ -10,6 +10,11 @@
 > lacks (GUGiK publishes some sheets only at 1 m) may come from the segment of a finer resolution
 > pinned in the set (for `5m`: `nmt/pl_1992_1m_evrf2007`); step 3 averages it onto the run's cells,
 > and the run records the sheets (`inputs.nmt.finer_sheets`).
+>
+> **Amended by ADR-093 (2026-12-02):** the area file lies under `areas/` (Archiwista 0.5.1's
+> name) or `obszary/` (a project not yet migrated), as `area.path` records it, within
+> `archiwista-project/1`; any other folder stays `project_file_invalid`, `/2` stays
+> `project_schema_unsupported`, and the manifest's member `layout` is ignored.
 
 **Date:** 2026-11-02
 **Status:** accepted

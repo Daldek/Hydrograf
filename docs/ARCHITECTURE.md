@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.36
-**Date:** 2026-12-01
+**Version:** 2.37
+**Date:** 2026-12-02
 **Status:** Approved
 
 ---
@@ -133,6 +133,7 @@ Summary of the key ADRs:
 | [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit | The kit's catalogue and `<nogat-basemaps>` fed by `GET /api/v1/basemaps` (settings `basemaps`, `basemap_mirrors`, `basemap_extra`), drawn by the kit's `maplibreBasemap` (ADR-092); OpenFreeMap in the kit's grey style with vendored glyphs; the choice kept in the browser; a static nginx CSP checked against the catalogue |
 | [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): 14 commands of `api/catalog.py` at `/api/v1/<group>/<verb>`, `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, `precipitation depth`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
+| [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
 
 ---
 
@@ -265,7 +266,7 @@ backend/
 │
 ├── utils/
 │   ├── __init__.py
-│   ├── archiwista_project.py      # The project file of Archiwista (archiwista-project/1), read strictly for a bootstrap from a set (ADR-067)
+│   ├── archiwista_project.py      # The project file of Archiwista (archiwista-project/1), read strictly for a bootstrap from a set (ADR-067); the area under areas/ or obszary/ (ADR-093)
 │   ├── dem_color.py               # DEM color palette, hillshade blending
 │   ├── geometry.py                # Geometric operations, CRS transforms
 │   ├── kartograf_store.py         # Where Kartograf writes (store, metadata cache), describe_error(), download_bdot10k() (ADR-061), the HSG rules of soil.hsg_depth_rule (ADR-079)
@@ -1021,7 +1022,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.11.0` (0.11.0, Nogat's release set candidate-19 of the release round of 2026-12-01, Hydrograf 0.8.0) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.12`, REL-5.2; Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned on the branch of the patch 0.8.1 by the commit `171ac19` of Hydrolog's branch `hotfix/english-identifiers`, which carries the names of 0.11.1 (ADR-093); its release moves the pin to the tag `v0.11.1`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (0.11.0, Nogat's release set candidate-19 of the release round of 2026-12-01) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.12`, REL-5.2; Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block, Euler II)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
@@ -2605,11 +2606,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.36
-**Date of the last update:** 2026-12-01
+**Document version:** 2.37
+**Date of the last update:** 2026-12-02
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.37 (2026-12-02): English identifiers (ADR-093, Nogat's plan `2026-12-02-english-identifiers`, step HG1, for the patch 0.8.1): §1.2 ADR-093 (ADR-065, ADR-067, ADR-068, ADR-082 and ADR-084 amended); the guide at `/guide/` (`frontend/guide/`, `js/guide.js` with the 50 old anchors as aliases), `/instrukcja` answering `308` in nginx's configuration and the terms at `/terms.html` with `/regulamin.html` answering `308`; `utils/archiwista_project.py` reading the area under `areas/` or `obszary/`; the request fields `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta` of `hydrograph generate`, the old `hietogram_*` deprecated with the notice `deprecated` until 0.9.0, the outputs `metadata.hyetograph_type`, `hyetograph_types` and `unknown_hyetograph_type`, and the page's element ids `…hyetograph…`; §2.4.7 Hydrolog 0.11.1's names (`BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `hydrolog.precipitation.hyetograph`), pinned by the commit of its branch `hotfix/english-identifiers` until its tag `v0.11.1`, and the hand-off's `hyetograph_type`; the header and the footer 2.37
 - 2.36 (2026-12-01): the release of Hydrograf 0.8.0: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.0; §2.4.7 Hydrolog pinned by its tag `v0.11.0` (0.11.0) of Nogat's release set candidate-19, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`); the header and the footer 2.36
 - 2.35 (2026-11-30): the map on MapLibre GL JS 6.14.0 (ADR-092, Nogat's plan `2026-11-24-hydrograf-maplibre`, step 2, for 0.8.0): §1 the frontend's box, §1.2 ADR-092 (ADR-003 superseded, ADR-065 and ADR-089 amended); §2.3 the frontend's step of the delineation; §4.1 `vendor/maplibre-gl-6.14.0/` instead of Leaflet, VectorGrid, `maplibre-gl-leaflet` and MapLibre 4.7.1, `map.js`, `layers.js`, `nogat.js`, the kit's `nogat-basemaps.js` of Nogat `1a68cc7`, `sewer.js` removed (24 IIFE modules), `admin/processing.js`; §4.2.0 the results' rows and their hint; §4.2.1 „Map (MapLibre GL JS)”: the one owner, `ready`, the map without WebGL 2, the slots, overlays, vector tiles, raster and images, pointer, credit, the base maps, the MZP's raster source and its zoom, the excerpt of `map.js`, `describe()`; §5.2 the nginx file with `.mjs` and the CSP of MapLibre (`connect-src` with the MZP, `worker-src 'self'`, the admin page without `data:`); §10.2 the vector tiles; §13 the frontend; then §2.1 `core/_errors.py` of the standard 1.5 and §4.1 the kit 1.4.1 (`nogat-basemaps.js` and its watch of the first tiles); the header and the footer 2.35
 - 2.34 (2026-11-29): the release of Hydrograf 0.7.3: §2.4.7 Hydrolog pinned by its tag `v0.10.2` (0.10.2) of Nogat's release set candidate-18, range `>=0.10.0,<0.11`; the header and the footer 2.34

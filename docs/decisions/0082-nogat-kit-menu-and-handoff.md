@@ -7,6 +7,9 @@
 > the kit's `<nogat-admin>` and does not load `js/nogat.js`, which `index.html` and
 > `instrukcja/index.html` load.
 
+> **Amended by ADR-093 (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
+> `instrukcja/index.html`; it loads `js/nogat.js` as before.
+
 **Date:** 2026-11-12
 **Status:** accepted; amended 2026-11-21 (the hand-off file `hydrograf_handoff_<subject>.json`,
 Nogat DEV-19.21; see the amendment at the end)
