@@ -20,7 +20,8 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
   `GET /api/v1/commands/schema`, `GET /api/v1/commands/list`). REST errors are
   `application/problem+json` with the members of the error document (AGI-6.3).
 - `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`): `nogat-server/1`,
-  the answer of `GET /api/v1/server`.
+  the answer of `GET /api/v1/server`. Copied again from Nogat's `develop` `18a9f81`
+  (standard 1.7, whose examples name the regulamin `/terms.html`) for Hydrograf 0.8.1.
 - `job-1.schema.json` (Nogat `schemas/exchange/job-1.schema.json`): `nogat-job/1`, the job
   of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`).
 

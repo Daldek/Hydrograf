@@ -1448,7 +1448,7 @@ frontend/
 │                            #   resources.js, processing.js with the MapLibre area map over the kit's first raster base map, cleanup.js, boundaries.js; IIFE scripts)
 ├── img/
 │   └── hydrograf.svg         # Hydrograf mark (top bar, favicon)
-├── nogat/                    # Copies of Nogat's GUI kit 1.4.1 (design/kit/, ADR-082 to ADR-086, ADR-089) — do NOT edit, copy them again
+├── nogat/                    # Copies of Nogat's GUI kit 1.4.2 (design/kit/, ADR-082 to ADR-086, ADR-089) — do NOT edit, copy them again
 │   ├── nogat-admin.js        # <nogat-admin> and its views „Zgłoszenia”, „Statystyki” (the days shown saved as hydrograf_stats_<first>_<last>.csv, Nogat DEV-19.21), „Stan” (ES module, ADR-086)
 │   ├── nogat-admin.css       # Their styles, in the tokens
 │   ├── nogat-app-menu.js     # <nogat-app-menu>: the menu „Aplikacje” of the deployment's GUIs (ES module)

@@ -5,6 +5,11 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Nogat's kit 1.4.2 and the server document of the standard 1.7** (Nogat's plan `2026-12-02-english-identifiers`, step HG1; `frontend/nogat/nogat-sources.js`, `nogat-sources.css`, `nogat-app-menu.js` and the hashes of `nogat-kit.json`, copied byte for byte from Nogat develop at `18a9f81`; `schemas/nogat/server-1.schema.json` of Nogat `schemas/exchange/server-1.schema.json` there, whose examples name `terms.url` `/terms.html`; `css/app.css`; the pages and `js/nogat.js` load them with new `?v=`): the strip's line of the regulamin in the welcome dialog has the kit's class `nogat-sources-terms`, no longer `nogat-sources-regulamin`; the kit's comments name a GUI's regulamin `terms.html`. Nothing a person sees changes.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

@@ -4,7 +4,7 @@
 // deployment's `[nogat.gui]` table of `nogat.toml`: registry name in lower case -> address.
 // The menu lists every GUI of that table, the current one marked and not a link; with no
 // other GUI it is not drawn. An entry opens its GUI in the tab named "nogat-<name>".
-// Its `terms` attribute, the address of the GUI's regulamin.html (DEV-15.7), ends the
+// Its `terms` attribute, the address of the GUI's terms.html (DEV-15.7), ends the
 // list with the link „Regulamin”, opened in a new tab so the GUI's own tab and its
 // session stay.
 // No shadow DOM: the page's stylesheet nogat-app-menu.css styles it with the tokens.

@@ -741,7 +741,7 @@ dialog.modal::backdrop { background: color-mix(in srgb, var(--code-bg) 45%, tran
 .welcome .check { margin-top: var(--space-1); }
 /* The full provider lines and the terms, as the dialog of the strip shows them (kit fillSources, nogat-sources.css) */
 .welcome-sources { margin: 0 0 var(--space-3); padding-top: var(--space-1); border-top: 1px solid var(--line); }
-.welcome-sources .nogat-sources-regulamin { margin: var(--space-3) 0 0; }
+.welcome-sources .nogat-sources-terms { margin: var(--space-3) 0 0; }
 
 /* ---------- Narrow desktop: panels at their minimum ---------- */
 @media (max-width: 1240px) and (min-width: 861px) {
