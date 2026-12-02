@@ -31,7 +31,7 @@
 
     /** Form controls whose static <label for> gets an (i). */
     var FORM_FIELDS = [
-        'hydro-duration', 'hydro-probability', 'hydro-hietogram-type',
+        'hydro-duration', 'hydro-probability', 'hydro-hyetograph-type',
         'hydro-alpha', 'hydro-beta', 'hydro-arf', 'hydro-amc',
         'hydro-uh-model', 'hydro-tc-method',
         'hydro-tc-runoff-coeff', 'hydro-tc-retardance',

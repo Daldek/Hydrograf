@@ -577,7 +577,7 @@
             reading: 'Mniejsze $p$ – rzadszy i wyższy opad, a przy tych samych założeniach większy odpływ; np. $p = 1 %$ to $T = 100$ lat. Hydrogramowi przypisuje się $p$ opadu – to założenie metodyki, bo opad stuletni nie zawsze wywołuje wezbranie stuletnie.',
             sources: 'IMGW-PIB 2022 (PMAXTP); KZGW 2017; USGS 2018',
         },
-        'hydro-hietogram-type': {
+        'hydro-hyetograph-type': {
             title: 'Rozkład opadu w czasie (hietogram)',
             definition: 'Rozkład opadu na $n = D/Δt$ kroków po 5 min: Beta – według rozkładu Beta ($α$, $β$), Euler II – z przyrostów krzywej PMAXTP wysokość–czas trwania, największy od 0,3 czasu trwania, Blokowy – stałe natężenie.',
             formula: [

@@ -127,7 +127,7 @@ def count_download() -> Response:
     """
     Count one file the interface saved (the daily total `downloads`, DEV-15.11).
 
-    The interface builds its files (hietogram CSV and JSON, PMAXTP points, hand-off)
+    The interface builds its files (hyetograph CSV and JSON, PMAXTP points, hand-off)
     in the browser and reports each one here; api/traffic.py adds the answer to the
     day's totals. Nothing else is stored.
     """

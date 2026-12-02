@@ -97,9 +97,12 @@ from core.watershed_service import (
 )
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
+    DEPRECATED_FIELDS_REMOVED_IN,
+    DEPRECATED_HYDROGRAPH_FIELDS,
     CustomPrecipitation,
     HydrographInfo,
     HydrographMetadata,
+    HydrographNotice,
     HydrographRequest,
     HydrographResponse,
     MorphometricParameters,
@@ -385,9 +388,9 @@ def _effective_duration_min(
     s_mm: float,
     ia_mm: float,
 ) -> float:
-    """Compute effective precipitation duration from hietogram and SCS-CN losses.
+    """Compute effective precipitation duration from hyetograph and SCS-CN losses.
 
-    Walks through the hietogram step by step, applying cumulative SCS-CN.
+    Walks through the hyetograph step by step, applying cumulative SCS-CN.
     Returns the number of minutes during which Pe(t) > 0.
     """
     intensities = np.asarray(intensities_mm)
@@ -566,7 +569,7 @@ def _estimate_nash_params(
         else:
             pe_mm = 1.0  # fallback to avoid zero
 
-        # Compute effective duration from hietogram (accounting for Ia)
+        # Compute effective duration from hyetograph (accounting for Ia)
         if precip_result is not None:
             eff_dur_min = _effective_duration_min(
                 precip_result.intensities_mm, timestep_min, s_mm, ia_mm
@@ -597,14 +600,36 @@ def _estimate_nash_params(
     return {"n": nash.n, "k": nash.k_min, "k_unit": "min"}, nash_meta
 
 
-# The design hyetographs of a PMAXTP storm (`allowed` of unknown_hietogram_type)
-HIETOGRAM_TYPES = ("beta", "block", "euler_ii")
+# The design hyetographs of a PMAXTP storm (`allowed` of unknown_hyetograph_type)
+HYETOGRAPH_TYPES = ("beta", "block", "euler_ii")
 
 # Request AMC code -> Hydrolog enum
 AMC_BY_CODE = {"I": AMC.I, "II": AMC.II, "III": AMC.III}
 
 
-def _hietogram(
+def deprecated_notices(request: HydrographRequest) -> list[HydrographNotice]:
+    """Return the notice ``deprecated`` of each field given under its old name.
+
+    The fields ``hietogram_*`` of Hydrograf 0.8.0 answer as ``hyetograph_*`` through
+    0.8.x; the notice names the new field and the version that removes the old one
+    (ADR-093, E17 of the plan).
+    """
+    given = request.deprecated_fields()
+    return [
+        HydrographNotice(
+            level="warning",
+            code="deprecated",
+            message=(
+                f"Pole {old} jest przestarzałe: użyj {new}. "
+                f"Hydrograf {DEPRECATED_FIELDS_REMOVED_IN} usunie nazwę {old}."
+            ),
+        )
+        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items()
+        if old in given
+    ]
+
+
+def _hyetograph(
     request: HydrographRequest, depth_duration_mm: Mapping[str, float] | None
 ) -> Hietogram:
     """Return Hydrolog's design hyetograph of the request.
@@ -624,25 +649,27 @@ def _hietogram(
     Raises
     ------
     InvalidRequestError
-        ``unknown_hietogram_type`` (400) for another type (the request's pattern
+        ``unknown_hyetograph_type`` (400) for another type (the request's pattern
         admits none).
     """
-    if request.hietogram_type == "beta":
-        return BetaHietogram(alpha=request.hietogram_alpha, beta=request.hietogram_beta)
-    if request.hietogram_type == "block":
+    if request.hyetograph_type == "beta":
+        return BetaHietogram(
+            alpha=request.hyetograph_alpha, beta=request.hyetograph_beta
+        )
+    if request.hyetograph_type == "block":
         return BlockHietogram()
-    if request.hietogram_type == "euler_ii" and depth_duration_mm is not None:
+    if request.hyetograph_type == "euler_ii" and depth_duration_mm is not None:
         return EulerIIHietogram(depth_duration_mm)
     raise InvalidRequestError(
-        "unknown_hietogram_type",
-        reason="unknown_hietogram_type",
-        value=request.hietogram_type,
-        allowed=list(HIETOGRAM_TYPES),
+        "unknown_hyetograph_type",
+        reason="unknown_hyetograph_type",
+        value=request.hyetograph_type,
+        allowed=list(HYETOGRAPH_TYPES),
     )
 
 
-def _custom_hietogram(depths_mm: list[float], timestep_min: float) -> HietogramResult:
-    """Wrap a user rainfall series in Hydrolog's hietogram result.
+def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> HietogramResult:
+    """Wrap a user rainfall series in Hydrolog's hyetograph result.
 
     Parameters
     ----------
@@ -655,7 +682,7 @@ def _custom_hietogram(depths_mm: list[float], timestep_min: float) -> HietogramR
     -------
     HietogramResult
         Series with interval end times ``k * timestep_min`` (k = 1..n),
-        the same convention as Hydrolog's hietogram classes.
+        the same convention as Hydrolog's hyetograph classes.
     """
     depths = np.asarray(depths_mm, dtype=np.float64)
     n_steps = len(depths)
@@ -716,7 +743,7 @@ def _design_storm(request: HydrographRequest) -> tuple[str, float]:
             duration_min=duration_min,
             timestep_min=step,
         )
-    if request.hietogram_type == "euler_ii" and step < EULER_II_SHORTEST_MIN:
+    if request.hyetograph_type == "euler_ii" and step < EULER_II_SHORTEST_MIN:
         raise InvalidRequestError(
             "euler_ii_step_below_curve",
             reason="not_covered",
@@ -802,8 +829,8 @@ def _storm_shape(request: HydrographRequest) -> dict[str, float]:
         ``alpha`` and ``beta`` of the Beta hyetograph; nothing for the block and for
         Euler II, whose shape is its depth-duration curve.
     """
-    if request.hietogram_type == "beta":
-        return {"alpha": request.hietogram_alpha, "beta": request.hietogram_beta}
+    if request.hyetograph_type == "beta":
+        return {"alpha": request.hyetograph_alpha, "beta": request.hyetograph_beta}
     return {}
 
 
@@ -902,7 +929,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     Generate the direct runoff hydrograph of a point: ``hydrograph generate``.
 
     Uses SCS-CN method (CN adjusted for the requested AMC) with either a
-    PMAXTP design storm distributed by a hietogram or a user-supplied
+    PMAXTP design storm distributed by a hyetograph or a user-supplied
     rainfall series, and a configurable time of concentration method.
     Watershed delineation via CatchmentGraph (~87k nodes, ~5-50ms BFS).
 
@@ -918,7 +945,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     -------
     Outcome
         ``HydrographResponse``: the hydrograph with the watershed, precipitation and
-        results; Hydrolog's warnings about the computation as Polish notices
+        results; Hydrolog's warnings about the computation as Polish notices, and
+        the notice ``deprecated`` for each request field given under its old name
 
     Raises
     ------
@@ -1002,8 +1030,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         # ===== Precipitation: own series or PMAXTP design storm =====
         depth: DesignDepth | None = None
         if custom is not None:
-            precip_result = _custom_hietogram(custom.depths_mm, timestep_min)
-            hietogram_type = None
+            precip_result = _custom_hyetograph(custom.depths_mm, timestep_min)
+            hyetograph_type = None
             handoff_rainfall = rainfall_series(custom.depths_mm, timestep_min)
             rainfall_origin = given_origin()
             logger.debug(
@@ -1025,23 +1053,23 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 f"{len(depth.points)} grid points, ARF {arf})"
             )
 
-            hietogram_type = request.hietogram_type
+            hyetograph_type = request.hyetograph_type
             # Euler II is built from the PMAXTP depth-duration curve of the
             # probability (Hydrolog ADR-0042), weighed as the design depth
             curve = (
                 _depth_duration_mm(
                     request, point_2180, pmaxtp_cells, design_probability, factor, db
                 )
-                if hietogram_type == "euler_ii"
+                if hyetograph_type == "euler_ii"
                 else None
             )
-            precip_result = _hietogram(request, curve).generate(
+            precip_result = _hyetograph(request, curve).generate(
                 total_mm=precip_mm,
                 duration_min=duration_min,
                 timestep_min=timestep_min,
             )
             handoff_rainfall = design_storm(
-                request.hietogram_type,
+                request.hyetograph_type,
                 precip_mm,
                 duration_min,
                 depth_duration_mm=curve,
@@ -1157,7 +1185,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         # ===== The versions of Hydrolog's formulas of the result (CMP-2.8) =====
         versions = formula_versions(
             hydrograph_specs(
-                hietogram_type=hietogram_type,
+                hyetograph_type=hyetograph_type,
                 interpolation_method=None if depth is None else depth.interpolation,
                 tc_method=tc_method if request.uh_model == "scs" else None,
                 uh_model=request.uh_model,
@@ -1247,7 +1275,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             metadata=HydrographMetadata(
                 tc_min=round(tc_min, 1) if tc_min is not None else None,
                 tc_method=tc_method,
-                hietogram_type=hietogram_type,
+                hyetograph_type=hyetograph_type,
                 amc=request.amc,
                 uh_model=request.uh_model,
                 nash_estimation=nash_meta.get("estimation"),
@@ -1272,7 +1300,13 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             f"V={hydro_result.total_volume_m3:.0f} m3"
         )
 
-        return Outcome(response, notices=hydrolog_notices.notices(caught))
+        return Outcome(
+            response,
+            notices=[
+                *deprecated_notices(request),
+                *hydrolog_notices.notices(caught),
+            ],
+        )
 
     except HydrografError:
         raise
@@ -1310,7 +1344,7 @@ def list_scenarios(options: NoOptions, db: Session) -> Outcome:
                 "kerby",
                 "kerby_kirpich",
             ],
-            hietogram_types=["beta", "block", "euler_ii"],
+            hyetograph_types=list(HYETOGRAPH_TYPES),
             uh_models=["scs", "nash", "snyder"],
             snyder_defaults={"ct": 1.5, "cp": 0.6},
             nash_estimation_methods=["from_lutz", "from_urban_regression"],

@@ -18,9 +18,20 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.precipitation import DURATION_MIN_TO_STR, VALID_PROBABILITIES
+
+# The request fields of `hydrograph generate` renamed in 0.8.1 (ADR-093): old name to
+# new. The old names stay accepted through 0.8.x with the notice `deprecated`, hidden
+# from `commands schema` and OpenAPI; Hydrograf 0.9.0 removes them.
+DEPRECATED_HYDROGRAPH_FIELDS: dict[str, str] = {
+    "hietogram_type": "hyetograph_type",
+    "hietogram_alpha": "hyetograph_alpha",
+    "hietogram_beta": "hyetograph_beta",
+}
+DEPRECATED_FIELDS_REMOVED_IN = "0.9.0"
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -1130,8 +1141,8 @@ class HydrographRequest(BaseModel):
         FAA's runoff coefficient C, required by the 'faa' method; never derived
     tc_retardance : float, optional
         Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived
-    hietogram_type : str, optional
-        Hietogram type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is
+    hyetograph_type : str, optional
+        Hyetograph type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is
         built from the PMAXTP depth-duration curve of the probability
     uh_model : str, optional
         Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'
@@ -1145,7 +1156,7 @@ class HydrographRequest(BaseModel):
     amc : {'I', 'II', 'III'}, optional
         Antecedent moisture condition applied to CN, default 'II'
     custom_precipitation : CustomPrecipitation, optional
-        Own rainfall series; replaces PMAXTP and the hietogram
+        Own rainfall series; replaces PMAXTP and the hyetograph
     morphometry_origin : MorphometryOrigin, optional
         Outlet and changed fields of the delineation `morphometry` came from
     pmaxtp_grid : list[PmaxtpGridCell], optional
@@ -1186,7 +1197,7 @@ class HydrographRequest(BaseModel):
         le=60,
         description="Time step for calculations [min]. The duration of the design "
         "storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 "
-        "min divides every PMAXTP duration), and with hietogram_type euler_ii the "
+        "min divides every PMAXTP duration), and with hyetograph_type euler_ii the "
         "step is at least 5 min, where the PMAXTP depth-duration curve starts; "
         "otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
     )
@@ -1195,20 +1206,30 @@ class HydrographRequest(BaseModel):
         pattern=r"^(kirpich|nrcs|giandotti|faa|kerby|kerby_kirpich)$",
         description="Time of concentration method",
     )
-    hietogram_type: str = Field(
+    hyetograph_type: str = Field(
         "beta",
         pattern=r"^(beta|block|euler_ii)$",
-        description="Hietogram distribution type: Beta (hietogram_alpha, "
-        "hietogram_beta), block, or Euler type II of ATV-DVWK-A 118 built from the "
+        description="Hyetograph distribution type: Beta (hyetograph_alpha, "
+        "hyetograph_beta), block, or Euler type II of ATV-DVWK-A 118 built from the "
         "PMAXTP depth-duration curve of the probability (the depths of every PMAXTP "
         "duration, weighed over the watershed as the design depth and reduced by "
         "areal_reduction_factor)",
     )
-    hietogram_alpha: float = Field(
-        2.0, gt=0, le=20, description="Beta hietogram alpha parameter"
+    hyetograph_alpha: float = Field(
+        2.0, gt=0, le=20, description="Beta hyetograph alpha parameter"
     )
-    hietogram_beta: float = Field(
-        5.0, gt=0, le=20, description="Beta hietogram beta parameter"
+    hyetograph_beta: float = Field(
+        5.0, gt=0, le=20, description="Beta hyetograph beta parameter"
+    )
+    # The deprecated names of the three fields above (DEPRECATED_HYDROGRAPH_FIELDS)
+    hietogram_type: SkipJsonSchema[str | None] = Field(
+        None, pattern=r"^(beta|block|euler_ii)$", exclude=True
+    )
+    hietogram_alpha: SkipJsonSchema[float | None] = Field(
+        None, gt=0, le=20, exclude=True
+    )
+    hietogram_beta: SkipJsonSchema[float | None] = Field(
+        None, gt=0, le=20, exclude=True
     )
     uh_model: Literal["scs", "snyder", "nash"] = Field(
         "scs",
@@ -1258,8 +1279,8 @@ class HydrographRequest(BaseModel):
     )
     custom_precipitation: CustomPrecipitation | None = Field(
         None,
-        description="Own rainfall series; replaces PMAXTP and the hietogram "
-        "(duration, probability, hietogram_* and timestep_min are then ignored)",
+        description="Own rainfall series; replaces PMAXTP and the hyetograph "
+        "(duration, probability, hyetograph_* and timestep_min are then ignored)",
     )
     morphometry_origin: MorphometryOrigin | None = Field(
         None,
@@ -1286,6 +1307,29 @@ class HydrographRequest(BaseModel):
         "estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
         examples=[0.95],
     )
+
+    @model_validator(mode="after")
+    def deprecated_names(self) -> "HydrographRequest":
+        """Take a deprecated field's value under its new name; both must agree."""
+        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items():
+            value = getattr(self, old)
+            if value is None:
+                continue
+            if new in self.model_fields_set and getattr(self, new) != value:
+                raise ValueError(
+                    f"Pola {old} i {new} mają różne wartości; podaj tylko {new} "
+                    f"({old} to jego przestarzała nazwa)."
+                )
+            setattr(self, new, value)
+        return self
+
+    def deprecated_fields(self) -> list[str]:
+        """Return the deprecated field names the request gave, in table order."""
+        return [
+            old
+            for old in DEPRECATED_HYDROGRAPH_FIELDS
+            if getattr(self, old) is not None
+        ]
 
     @model_validator(mode="after")
     def design_storm_or_custom(self) -> "HydrographRequest":
@@ -1403,8 +1447,8 @@ class HydrographMetadata(BaseModel):
 
     tc_min: float | None = Field(None, ge=0, description="Time of concentration [min]")
     tc_method: str | None = Field(None, description="TC calculation method used")
-    hietogram_type: str | None = Field(
-        ..., description="Hietogram type used (null for a custom series)"
+    hyetograph_type: str | None = Field(
+        ..., description="Hyetograph type used (null for a custom series)"
     )
     amc: Literal["I", "II", "III"] = Field(
         "II", description="Antecedent moisture condition applied to CN"
@@ -1447,7 +1491,8 @@ class HydrographNotice(BaseModel):
         ...,
         description="The code of Hydrolog's notice (hydrolog.catalog.NOTICES), "
         "e.g. outside_applicability for a value outside the applicability range "
-        "of a method",
+        "of a method; or Hydrograf's own deprecated, for a request field given "
+        "under the name Hydrograf 0.9.0 removes",
     )
     message: str = Field(
         ...,
@@ -2020,7 +2065,9 @@ class ScenariosResponse(BaseModel):
     tc_methods: list[str] = Field(
         ..., description="Methods of the time of concentration"
     )
-    hietogram_types: list[str] = Field(..., description="Hyetographs of a design storm")
+    hyetograph_types: list[str] = Field(
+        ..., description="Hyetographs of a design storm"
+    )
     uh_models: list[str] = Field(..., description="Unit hydrograph models")
     snyder_defaults: dict[str, float] = Field(
         ..., description="Snyder's coefficients Ct and Cp when the request gives none"

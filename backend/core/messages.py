@@ -451,8 +451,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wyślij pmaxtp_grid z wyznaczenia zlewni na tym serwerze albo pomiń je, by "
         "interpolować opad w punkcie.",
     ),
-    "unknown_hietogram_type": Message(
-        "Unknown hietogram type: {value}.",
+    "unknown_hyetograph_type": Message(
+        "Unknown hyetograph type: {value}.",
         "Nieznany typ hietogramu: {value}.",
         "Use one of: {allowed}.",
         "Użyj jednego z: {allowed}.",

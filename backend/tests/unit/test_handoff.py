@@ -180,21 +180,21 @@ class TestHydrographHandoff:
             {
                 "uh_model": "scs",
                 "tc_method": "kirpich",
-                "hietogram_type": "euler_ii",
+                "hyetograph_type": "euler_ii",
                 "amc": "III",
             },
             {
                 "uh_model": "scs",
                 "tc_method": "giandotti",
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "amc": "I",
             },
             {
                 "uh_model": "scs",
                 "tc_method": "kerby_kirpich",
                 "tc_retardance": 0.3,
-                "hietogram_alpha": 3.5,
-                "hietogram_beta": 2.0,
+                "hyetograph_alpha": 3.5,
+                "hyetograph_beta": 2.0,
             },
             {"uh_model": "scs", "tc_method": "faa", "tc_runoff_coeff": 0.3},
             {"uh_model": "scs", "tc_method": "kerby", "tc_retardance": 0.4},
@@ -600,14 +600,14 @@ class TestHydrolog090Storms:
 
     def test_euler_ii_needs_a_step_the_pmaxtp_curve_reaches(self, client):
         response = _post(
-            client, duration="1h", timestep_min=2, hietogram_type="euler_ii"
+            client, duration="1h", timestep_min=2, hyetograph_type="euler_ii"
         )
 
         assert response.status_code == 400
         assert response.json()["details"]["reason"] == "not_covered"
 
     def test_euler_ii_is_built_from_the_pmaxtp_curve_of_the_probability(self, client):
-        doc = _handoff(client, hietogram_type="euler_ii", areal_reduction_factor=0.9)
+        doc = _handoff(client, hyetograph_type="euler_ii", areal_reduction_factor=0.9)
 
         rainfall = doc["payload"]["nodes"][0]["rainfall"]
         curve = rainfall["depth_duration_mm"]
@@ -623,7 +623,7 @@ class TestHydrolog090Storms:
             client,
             uh_model="scs",
             tc_method="kirpich",
-            hietogram_type="euler_ii",
+            hyetograph_type="euler_ii",
             amc="III",
         )
 

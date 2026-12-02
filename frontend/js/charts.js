@@ -417,7 +417,7 @@
      *     the title, file: the PNG's name, lines: the response whose provider lines go
      *     under it }
      */
-    function renderHietogramChart(id, times, total, effective, opts) {
+    function renderHyetographChart(id, times, total, effective, opts) {
         if (!times.length) return;
         opts = opts || {};
         var step = opts.step != null ? opts.step : (times.length > 1 ? times[1] - times[0] : times[0]);
@@ -496,7 +496,7 @@
         renderHsgChart: renderHsgChart,
         renderHypsometricChart: renderHypsometricChart,
         renderProfileChart: renderProfileChart,
-        renderHietogramChart: renderHietogramChart,
+        renderHyetographChart: renderHyetographChart,
         renderHydrographChart: renderHydrographChart,
         destroyChart: destroyChart,
         landCoverColor: landCoverColor,

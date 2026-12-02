@@ -695,7 +695,7 @@ Result of the job (GET /api/v1/jobs/<id>/result): the envelope of hydrograph gen
 hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
   precipitation.source: "pmaxtp" | "custom"; probability_percent = null for your own series
   water_balance.cn_used: float (the CN after the AMC conversion)
-  metadata.amc; metadata.hietogram_type = null for your own series
+  metadata.amc; metadata.hyetograph_type = null for your own series
   attribution: PMAXTP's [PS, PP, M] for PMAXTP and a series derived from it, IMGW-PIB's [S, P] or
   ČHMÚ's [C, CP] for a series of their data, then G and SG of the watershed's data (delineated,
   or with morphometry_origin); terms_notice: [RK] with PMAXTP, [RD] with IMGW-PIB's archives;
@@ -747,7 +747,7 @@ Hydrolog ADR-0053), Snyder's L `flow_path_length_km` (Hydrolog ADR-0043).
 
 `attribution` and `terms_notice` are the lines of Nogat DEV-20.2 and DEV-20.7 for PMAXTP data, byte for byte from `core/attribution.py`: the source with the address of the PMAXTP page (PS), the note that the data were processed (PP), the monograph of the project (M) and the link to the PMAXTP terms (RK, „Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne”); no summary of the terms (Nogat ECO-065); then G of the GUGiK data of the watershed with the dates of `instance.json` and SG with its soil groups (ADR-085). A product made with the result shows them visibly and carries them on (ADR-083).
 
-`hydrograph scenarios` (§2.2.4) also returns `amc` (`["I", "II", "III"]`), `custom_precipitation_max_steps` (2000) and `area_limit_km2` (250). The messages of `errors[]` of a 400 follow `Accept-Language` like `detail`: pydantic's English without the header, a Polish text of the error type with its limits for `pl` (e.g. `/body/options/hietogram_alpha` of a job's start: „Wartość nie może być większa niż 20.”); pointers and types do not change.
+`hydrograph scenarios` (§2.2.4) also returns `amc` (`["I", "II", "III"]`), `custom_precipitation_max_steps` (2000) and `area_limit_km2` (250). The messages of `errors[]` of a 400 follow `Accept-Language` like `detail`: pydantic's English without the header, a Polish text of the error type with its limits for `pl` (e.g. `/body/options/hyetograph_alpha` of a job's start: „Wartość nie może być większa niż 20.”); pointers and types do not change.
 
 #### 2.2.3a Layer Availability
 ```
@@ -768,7 +768,7 @@ Response: 200 OK; the envelope of `hydrograph scenarios`, its result:
   "durations": ["5min","10min","15min","30min","45min","1h","1.5h","2h","3h","6h","12h","18h","24h","36h","48h","72h"],
   "probabilities": [0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9],
   "tc_methods": [...],
-  "hietogram_types": [...],
+  "hyetograph_types": [...],
   "uh_models": [...],
   "snyder_defaults": {...},
   "nash_estimation_methods": [...]
@@ -1031,7 +1031,7 @@ Details: `core/watershed_service.py`
 
 Hydrograf calls Hydrolog through the endpoint `api/endpoints/hydrograph.py`:
 ```python
-from hydrolog.precipitation import BetaHietogram
+from hydrolog.precipitation import BetaHyetograph
 from hydrolog.runoff import HydrographGenerator
 from hydrolog.morphometry import WatershedParameters
 ```

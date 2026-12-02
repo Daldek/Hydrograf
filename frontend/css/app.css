@@ -607,7 +607,7 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
    show only for a selected element (app.js: data-view, data-element) */
 #results-panel[data-view="network"] #panel-instruction,
 #results-panel[data-view="network"] #panel-auto-select-info,
-#results-panel[data-view="network"] #acc-hietogram,
+#results-panel[data-view="network"] #acc-hyetograph,
 #results-panel[data-view="network"] #acc-hydrograph,
 #results-panel[data-view="network"] #hydrograph-limit,
 #results-panel[data-view="network"] #hydrograph-notices,

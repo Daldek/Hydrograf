@@ -28,7 +28,7 @@ from hydrolog.runoff import (
 )
 from hydrolog.time import concentration
 
-# The design hyetographs by hietogram_type
+# The design hyetographs by hyetograph_type
 HYETOGRAPHS: Final[Mapping[str, FormulaSpec]] = {
     "beta": hietogram.BETA,
     "block": hietogram.BLOCK,
@@ -76,7 +76,7 @@ def formula_versions(specs: Iterable[FormulaSpec]) -> dict[str, int]:
 
 def hydrograph_specs(
     *,
-    hietogram_type: str | None,
+    hyetograph_type: str | None,
     interpolation_method: str | None,
     tc_method: str | None,
     uh_model: str,
@@ -87,7 +87,7 @@ def hydrograph_specs(
 
     Parameters
     ----------
-    hietogram_type : str or None
+    hyetograph_type : str or None
         The design hyetograph of a PMAXTP storm; None for an own series.
     interpolation_method : str or None
         How the PMAXTP depth came from the grid (``thiessen``, ``idw``); None for an
@@ -112,8 +112,8 @@ def hydrograph_specs(
         or the urban regression of its n and K.
     """
     specs = [scs_cn.RETENTION, scs_cn.RUNOFF, convolution.CONVOLUTION]
-    if hietogram_type is not None:
-        specs.append(HYETOGRAPHS[hietogram_type])
+    if hyetograph_type is not None:
+        specs.append(HYETOGRAPHS[hyetograph_type])
     if interpolation_method is not None:
         specs.append(AREAL_DEPTHS[interpolation_method])
     if amc != "II":

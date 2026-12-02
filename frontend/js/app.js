@@ -617,7 +617,7 @@
             // Show/hide hietogram + hydrograph sections based on API response;
             // a watershed above the limit of SCS-CN gets a notice instead
             var hydroAvail2 = data.watershed && data.watershed.hydrograph_available;
-            ['acc-hietogram', 'acc-hydrograph'].forEach(function (id) {
+            ['acc-hyetograph', 'acc-hydrograph'].forEach(function (id) {
                 var section = document.getElementById(id);
                 if (section) {
                     if (hydroAvail2) {
@@ -710,7 +710,7 @@
 
         // Collapse other sections
         ['acc-shape', 'acc-relief', 'acc-drainage', 'acc-landcover',
-         'acc-hietogram', 'acc-hydrograph'].forEach(function (id) {
+         'acc-hyetograph', 'acc-hydrograph'].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.open = false;
         });

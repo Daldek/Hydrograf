@@ -69,7 +69,7 @@ hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.0" }
 
 | Hydrograf module | Imports from Hydrolog | Use |
 |------------------|-----------------------|-----|
-| `api/endpoints/hydrograph.py` | `WatershedParameters`, `BetaHietogram`, `BlockHietogram`, `EulerIIHietogram` (built from the PMAXTP depth-duration curve), `Hietogram`, `HietogramResult`, `HydrographGenerator`, `SCSCN`, `AMC`, `InvalidParameterError` | The hydrograph generation endpoint |
+| `api/endpoints/hydrograph.py` | `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph` (built from the PMAXTP depth-duration curve), `Hyetograph`, `HyetographResult`, `HydrographGenerator`, `SCSCN`, `AMC`, `InvalidParameterError` | The hydrograph generation endpoint |
 | `api/endpoints/hydrograph.py` | `WatershedParameters.calculate_tc` | Time of concentration, computed only by Hydrolog: 6 methods: kirpich, nrcs, faa, kerby, kerby_kirpich, giandotti |
 | `api/endpoints/hydrograph.py` | `NashIUH` | The Nash model: 2 parameter estimations: from_lutz, from_urban_regression |
 | `api/endpoints/hydrograph.py` | `uh_model` selector | The choice of the unit hydrograph model: scs / nash / snyder |
@@ -78,11 +78,11 @@ hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.0" }
 | `core/point_info.py` | `AMC`, `SCSCN` | The CN for AMC I, II and III of „Identyfikuj” |
 | `core/precipitation.py` | `Station`, `inverse_distance_weighting`, `thiessen_polygons` | The design depth of a watershed: Thiessen weights (ADR-069), IDW without a boundary |
 | `core/divide_flow_path.py` | `equal_area_slope`, `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
-| `core/formula_versions.py` | `FormulaSpec`, the specs of `hietogram`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a watershed and of the hand-off (Nogat CMP-2.8) |
+| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a watershed and of the hand-off (Nogat CMP-2.8) |
 | `core/hydrolog_notices.py` | `NOTICES` (`hydrolog.catalog`) | Hydrolog's warnings as the Polish `notices` of the hydrograph |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals as problem documents by the standard's reasons |
 | `core/handoff.py` | none (writes Hydrolog's `hydrolog-network/1` and reads the version of the distribution `hydrolog`) | The hand-off to Hydrolog's GUI (ADR-068, ADR-080) |
-| `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHietogram`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | The CLI script of the full analysis |
+| `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHyetograph`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | The CLI script of the full analysis |
 | `scripts/export_catchment_parameters.py` | `AMC` | The control columns of the runoff (ADR-075) |
 | `core/morphometry.py` | `WatershedParameters` (in a docstring) | Documentation of the exchange format |
 | `tests/unit/test_tc_methods.py` | `WatershedParameters` | Tests of the tc methods |

@@ -295,11 +295,11 @@ Dodane klasy:
 from hydrolog.exceptions import InvalidParameterError
 from hydrolog.morphometry import WatershedParameters
 from hydrolog.precipitation import (
-    BetaHietogram,
-    BlockHietogram,
-    EulerIIHietogram,
-    Hietogram,
-    HietogramResult,
+    BetaHyetograph,
+    BlockHyetograph,
+    EulerIIHyetograph,
+    Hyetograph,
+    HyetographResult,
 )
 from hydrolog.runoff import AMC, SCSCN, HydrographGenerator, NashIUH
 ```
@@ -315,7 +315,7 @@ from hydrolog.runoff import AMC, SCSCN, HydrographGenerator, NashIUH
 8. Budowa dict morfometrycznego (build_morph_dict_from_graph)
 9. Pobranie opadu: the watershed mean of `precipitation_data` by Thiessen polygons (**Hydrolog:** `thiessen_polygons`, ADR-069); without a boundary IDW at the point (**Hydrolog:** `inverse_distance_weighting`)
 10. **Hydrolog:** `WatershedParameters.from_dict()` → `calculate_tc()`
-11. **Hydrolog:** Hietogram (`_hietogram`: Beta of the request's α and β, Block, or Euler II of the curve `_depth_duration_mm`) → `generate()`
+11. **Hydrolog:** Hietogram (`_hyetograph`: Beta of the request's α and β, Block, or Euler II of the curve `_depth_duration_mm`) → `generate()`
 12. **Hydrolog:** `HydrographGenerator` → `generate()`
 13. Budowa odpowiedzi JSON, with `hydrolog_version` and `formula_versions` (`core/formula_versions.py`)
 
@@ -327,7 +327,7 @@ A refusal of Hydrolog (`InvalidParameterError`) becomes a problem document throu
 - `probability` - the exceedance probability [%], one of the 27 PMAXTP values (0.01 to 99.9; `GET /api/v1/hydrograph/scenarios`)
 - `timestep_min` - krok czasowy (default: 5 min, 1–60): the duration of a PMAXTP storm must be a whole number of steps, and Euler II's step at least 5 min (the GUI sends none: 5 min divides every PMAXTP duration)
 - `tc_method` - metoda tc: kirpich, nrcs, giandotti, faa, kerby, kerby_kirpich
-- `hietogram_type` - typ hietogramu: beta, block, euler_ii
+- `hyetograph_type` - typ hietogramu: beta, block, euler_ii
 - `uh_model` - model hydrogramu jednostkowego: scs, snyder, nash
 - `nash_estimation` - metoda estymacji Nash IUH: from_lutz, from_urban_regression
 - `snyder_ct` - współczynnik opóźnienia Snydera (default: 1.5)
@@ -343,7 +343,7 @@ A refusal of Hydrolog (`InvalidParameterError`) becomes a problem document throu
 
 **Status:** ✅ Zaimplementowane
 
-Zwraca dostępne kombinacje parametrów hydrogramu (`durations`, `probabilities`, `tc_methods`, `hietogram_types`, `uh_models`, `snyder_defaults`, `nash_estimation_methods`, `amc`, `custom_precipitation_max_steps`, `area_limit_km2`); the route is in `api/endpoints/hydrograph.py`.
+Zwraca dostępne kombinacje parametrów hydrogramu (`durations`, `probabilities`, `tc_methods`, `hyetograph_types`, `uh_models`, `snyder_defaults`, `nash_estimation_methods`, `amc`, `custom_precipitation_max_steps`, `area_limit_km2`); the route is in `api/endpoints/hydrograph.py`.
 
 ### 8. Rozszerzenie endpointu watershed
 
@@ -358,7 +358,7 @@ Endpoint `/api/v1/watershed/delineate` zwraca teraz `morphometry` w odpowiedzi.
 Skrypt CLI do pełnej analizy zlewni (offline). Używa rozszerzonych importów Hydrologa:
 ```python
 from hydrolog.morphometry import WatershedParameters
-from hydrolog.precipitation import BetaHietogram
+from hydrolog.precipitation import BetaHyetograph
 from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
 ```
 
@@ -368,13 +368,13 @@ from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
 
 | Moduł | Importy z Hydrologa | Zastosowanie |
 |-------|---------------------|--------------|
-| `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHietogram`, `BlockHietogram`, `EulerIIHietogram`, `Hietogram`, `HietogramResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
+| `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
 | `core/hydrolog_notices.py` | `NOTICES` (`hydrolog.catalog`) | Hydrolog's warnings of a hydrograph as the `notices` of its response, in Polish (E5b-06): a warning of Hydrolog is a `Warning` with `code()` and `details` whose code `NOTICES` lists, since its class `HydrologWarning` is only in the private `hydrolog._warnings` |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals of a formula's inputs as problem documents by the standard's reasons (`refusal`) |
-| `core/formula_versions.py` | `FormulaSpec` (`hydrolog.nogat_formulas`), the specs of `hietogram`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` (`hydrolog.morphometry.profile`) | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
+| `core/formula_versions.py` | `FormulaSpec` (`hydrolog.nogat_formulas`), the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` (`hydrolog.morphometry.profile`) | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
 | `core/divide_flow_path.py` | `equal_area_slope` (`hydrolog.morphometry`), `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
 | `core/precipitation.py` | `Station`, `thiessen_polygons`, `inverse_distance_weighting` | The PMAXTP design depth: the watershed mean, IDW at a point (ADR-069) |
-| `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHietogram`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | Skrypt CLI pełnej analizy |
+| `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHyetograph`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | Skrypt CLI pełnej analizy |
 | `core/cn_tables.py` | `AMC`, `SCSCN`, `HydrologicCondition`, `LandCover`, `get_cn` | The CN of the land cover rows from Hydrolog's TR-55 table, the AMC conversion |
 | `core/land_cover.py`, `core/cn_calculator.py` | `calculate_weighted_cn` | The area-weighted CN of a watershed |
 | `core/point_info.py` | `AMC`, `SCSCN` | The CN of a point at AMC I and III |
@@ -460,11 +460,11 @@ Tc liczy wyłącznie Hydrolog: `_calculate_tc` (`api/endpoints/hydrograph.py`) b
 
 | Typ | Klucz API | Parametry | Opis |
 |-----|-----------|-----------|------|
-| Beta | `beta` | `hietogram_alpha` (default: 2.0), `hietogram_beta` (default: 5.0) | Rozkład beta — elastyczny kształt, peak zależny od alpha/beta |
+| Beta | `beta` | `hyetograph_alpha` (default: 2.0), `hyetograph_beta` (default: 5.0) | Rozkład beta — elastyczny kształt, peak zależny od alpha/beta |
 | Block | `block` | brak | Opad jednostajny (stała intensywność) |
 | Euler II | `euler_ii` | the PMAXTP depth-duration curve of the probability (`_depth_duration_mm`) | Euler type II of ATV-DVWK-A 118 (Hydrolog ADR-0042): the depth of each of the 16 PMAXTP durations (5 min–72 h) weighed as the design depth (the Thiessen mean over the watershed, IDW at the point without a boundary) and multiplied by the user's `areal_reduction_factor` when given; blocks Δh_j = h(jΔt) − h((j−1)Δt), h(0) = 0; the largest at the block from 0.3·D rounded down to the step (k = floor(0.3·n), n = D/Δt), the next ones before it back to t = 0, the rest after it, in the order of their durations; every m blocks around the peak hold h(mΔt) and the storm h(D); depths between the PMAXTP durations linear in ln D, nothing extrapolated |
 
-Every hyetograph cuts the storm into n = D/Δt whole steps (Hydrolog ADR-0046): Hydrograf refuses a duration that is not a whole number of steps before it computes anything (400 `storm_not_whole_steps`, reason `not_multiple`), and an Euler II step below 5 min, where the curve starts (400 `euler_ii_step_below_curve`, reason `not_covered`). `EulerIIHietogram(depth_duration_mm).generate(total_mm, duration_min, timestep_min)` refuses a `total_mm` other than h(D) by more than 0.005 mm; Hydrograf's total is the curve's own depth of D. Until 0.8.x Euler II took `peak_position=0.33` (alternating blocks of weights r^-0.7, the peak at 1/3 of the duration).
+Every hyetograph cuts the storm into n = D/Δt whole steps (Hydrolog ADR-0046): Hydrograf refuses a duration that is not a whole number of steps before it computes anything (400 `storm_not_whole_steps`, reason `not_multiple`), and an Euler II step below 5 min, where the curve starts (400 `euler_ii_step_below_curve`, reason `not_covered`). `EulerIIHyetograph(depth_duration_mm).generate(total_mm, duration_min, timestep_min)` refuses a `total_mm` other than h(D) by more than 0.005 mm; Hydrograf's total is the curve's own depth of D. Until 0.8.x Euler II took `peak_position=0.33` (alternating blocks of weights r^-0.7, the peak at 1/3 of the duration).
 
 ---
 
@@ -533,7 +533,7 @@ curl -X POST http://localhost:8000/api/v1/jobs \
       "duration": "1h",
       "probability": 10,
       "tc_method": "kirpich",
-      "hietogram_type": "beta"
+      "hyetograph_type": "beta"
     }
   }'
 ```
@@ -595,7 +595,7 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
   "metadata": {
     "tc_min": 32.5,
     "tc_method": "kirpich",
-    "hietogram_type": "beta",
+    "hyetograph_type": "beta",
     "uh_model": "scs"
   },
   "hydrolog_version": "0.9.0",

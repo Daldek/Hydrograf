@@ -513,7 +513,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
         )
         assert meta.uh_model == "scs"
 
@@ -522,7 +522,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
             uh_model="snyder",
         )
         assert meta.uh_model == "snyder"
@@ -532,7 +532,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
             uh_model="snyder",
         )
         data = meta.model_dump()

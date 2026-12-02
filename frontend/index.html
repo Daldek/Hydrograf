@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="nogat/nogat-sources.css?v=96c6637445">
     <link rel="stylesheet" href="nogat/nogat-basemaps.css?v=65df8e6624">
     <link rel="stylesheet" href="nogat/nogat-chart.css?v=6499bb3093">
-    <link rel="stylesheet" href="css/app.css?v=2050128b57">
+    <link rel="stylesheet" href="css/app.css?v=efe9ea0f33">
 </head>
 <body>
 <div class="shell">
@@ -323,10 +323,10 @@
                                 </div>
                             </details>
 
-                            <details class="step d-none" id="acc-hietogram">
+                            <details class="step d-none" id="acc-hyetograph">
                                 <summary><span class="step-num" aria-hidden="true"></span><span class="title">Hietogram</span><span class="meta"></span><svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4"/></svg></summary>
                                 <div class="step-body">
-                                    <div id="hietogram-form">
+                                    <div id="hyetograph-form">
                                         <div class="field">
                                             <span class="label" id="rain-source-label">Źródło opadu</span>
                                             <div class="seg full" id="rain-source" role="radiogroup" aria-labelledby="rain-source-label">
@@ -345,8 +345,8 @@
                                                     <select id="hydro-probability"></select>
                                                 </div>
                                                 <div class="field wide">
-                                                    <label for="hydro-hietogram-type">Rozkład opadu</label>
-                                                    <select id="hydro-hietogram-type">
+                                                    <label for="hydro-hyetograph-type">Rozkład opadu</label>
+                                                    <select id="hydro-hyetograph-type">
                                                         <option value="beta">Beta</option>
                                                         <option value="euler_ii">Euler II</option>
                                                         <option value="block">Blokowy</option>
@@ -424,21 +424,21 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <p id="hietogram-error" class="notice bad d-none">
+                                    <p id="hyetograph-error" class="notice bad d-none">
                                         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4M8 11v.01"/></svg>
                                         <span class="calc-error-text"></span>
                                     </p>
-                                    <div id="hietogram-results" class="d-none">
+                                    <div id="hyetograph-results" class="d-none">
                                         <div class="chart">
                                             <div class="chart-title">Opad <span class="chart-note"></span>
-                                                <button class="btn ghost sm chart-png" type="button" data-chart-png="chart-hietogram" aria-label="Pobierz wykres „Opad” jako PNG" title="Pobierz wykres, jak go widać, jako obraz PNG z liniami źródeł danych" hidden>
+                                                <button class="btn ghost sm chart-png" type="button" data-chart-png="chart-hyetograph" aria-label="Pobierz wykres „Opad” jako PNG" title="Pobierz wykres, jak go widać, jako obraz PNG z liniami źródeł danych" hidden>
                                                     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
                                                     PNG
                                                 </button>
                                             </div>
-                                            <div id="chart-hietogram"></div>
+                                            <div id="chart-hyetograph"></div>
                                         </div>
-                                        <div id="hietogram-balance"></div>
+                                        <div id="hyetograph-balance"></div>
                                         <div id="rain-export" class="rain-export d-none">
                                             <span class="rain-export-label" data-info="rain-export">Eksport</span>
                                             <button class="btn sm" type="button" id="rain-export-csv" title="Pobierz kroki hietogramu (opad, opad efektywny, opad narastający) jako CSV">
@@ -656,23 +656,23 @@
 </dialog>
 
 <!-- Application modules -->
-<script defer src="js/api.js?v=0f630a38e1"></script>
+<script defer src="js/api.js?v=16376de616"></script>
 <script defer src="js/shell.js?v=f2a568e523"></script>
 <script defer src="js/map.js?v=04c59db65b"></script>
 <script defer src="js/coords.js?v=fb99de495a"></script>
-<script defer src="js/charts.js?v=69fc1dbdb6"></script>
+<script defer src="js/charts.js?v=f5079a06e0"></script>
 <script defer src="js/attribution.js?v=2fb9e7c755"></script>
 <script defer src="js/layers.js?v=6b1fc31041"></script>
 <script defer src="js/profile.js?v=1a382c649f"></script>
-<script defer src="js/info-texts.js?v=76d35525a3"></script>
-<script defer src="js/info.js?v=9115ed1bd0"></script>
-<script defer src="js/hydrograph.js?v=d801290364"></script>
-<script defer src="js/rain-export.js?v=f36622bd37"></script>
+<script defer src="js/info-texts.js?v=ee4738a341"></script>
+<script defer src="js/info.js?v=ffe237860d"></script>
+<script defer src="js/hydrograph.js?v=c9db8f3cf8"></script>
+<script defer src="js/rain-export.js?v=f7ac217006"></script>
 <script defer src="js/advanced.js?v=4dc792c449"></script>
 <script defer src="js/custom-rain.js?v=35b5d616f4"></script>
 <script defer src="js/depressions.js?v=f68d555b78"></script>
 <script defer src="js/results.js?v=3a6f8f0bcd"></script>
-<script defer src="js/feedback.js?v=1cb938391b"></script>
+<script defer src="js/feedback.js?v=fe3b2ec43c"></script>
 <script defer src="js/instance.js?v=04b557b531"></script>
 <script defer src="js/welcome.js?v=d4ad5e9517"></script>
 <script defer src="js/identify.js?v=de978a18a0"></script>
@@ -680,6 +680,6 @@
 <script defer src="js/handoff.js?v=57448230e8"></script>
 <script defer src="js/network.js?v=f48c9d505b"></script>
 <script defer src="js/terms.js?v=8a010e90bc"></script>
-<script defer src="js/app.js?v=be39f1a561"></script>
+<script defer src="js/app.js?v=0334d543a5"></script>
 </body>
 </html>
