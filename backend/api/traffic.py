@@ -220,7 +220,9 @@ class Traffic:
 
     def count(self, method: str, path: str, status: int) -> None:
         """Add a successful answer to the day's totals (README "Statistics")."""
-        if status >= 400:
+        # Neither a refusal nor a redirect: a former address's 308 serves no page, and
+        # its page counts when the browser follows it (ADR-093)
+        if status >= 300:
             return
         if method == "GET" and path.endswith(".html"):
             self.usage.add("page_views")

@@ -341,7 +341,12 @@ class TestTotals:
 
         assert client.get("/index.html", headers=THROUGH_TUNNEL).status_code == 200
         assert client.head("/index.html", headers=THROUGH_TUNNEL).status_code == 200
-        assert client.get("/regulamin.html", headers=THROUGH_TUNNEL).status_code == 404
+        assert client.get("/terms.html", headers=THROUGH_TUNNEL).status_code == 404
+        # A former address answers 308 and serves no page (ADR-093)
+        former = client.get(
+            "/regulamin.html", headers=THROUGH_TUNNEL, follow_redirects=False
+        )
+        assert former.status_code == 308
         assert (
             client.post("/api/v1/downloads", headers=THROUGH_TUNNEL).status_code == 204
         )

@@ -6,14 +6,15 @@ pages count against the request limit and in the day's totals like the API route
 (Nogat DEV-15.9, DEV-15.11; api/traffic.py), the admin page against the limit only
 (DEV-15.13). The API then lets nginx send the page's file itself: the answer names it
 in `X-Accel-Redirect` under nginx's internal location `/_site/`. The regulamin
-(DEV-15.7) is filled by the API (core/terms.py) and sent from memory. The guide's
-former folder `/instrukcja/` answers 308 in nginx itself (Nogat DEV-2.6, ADR-093).
+(DEV-15.7) is filled by the API (core/terms.py) and sent from memory at `/terms.html`.
+The former addresses of Hydrograf 0.8.0 answer 308 (Nogat DEV-2.6, ADR-093): the
+regulamin's `/regulamin.html` here, the guide's folder `/instrukcja/` in nginx itself.
 """
 
 import logging
 
 from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -31,7 +32,7 @@ from core.data_sources import read_data_sources
 from core.database import get_db
 from core.errors import NotFoundError
 from core.precipitation import has_pmaxtp
-from core.terms import URL, current_terms
+from core.terms import FORMER_URL, URL, current_terms
 from models.schemas import LayerLines, TermsInfo
 
 logger = logging.getLogger(__name__)
@@ -52,12 +53,18 @@ def page(request: Request) -> Response:
 
 
 @pages_router.api_route(URL, methods=["GET", "HEAD"])
-def regulamin() -> HTMLResponse:
+def terms_page() -> HTMLResponse:
     """Send the regulamin of the deployment; 404 without `[nogat.operator]`."""
     terms = current_terms()
     if terms is None:
         raise NotFoundError("terms_not_configured", reason="terms_not_configured")
     return HTMLResponse(terms.page, headers={"Cache-Control": "no-cache"})
+
+
+@pages_router.api_route(FORMER_URL, methods=["GET", "HEAD"])
+def former_terms_page() -> RedirectResponse:
+    """Answer the regulamin's former address with 308 to its address, relative."""
+    return RedirectResponse(URL, status_code=308)
 
 
 def _pmaxtp_lines(db: Session) -> ProviderLines:

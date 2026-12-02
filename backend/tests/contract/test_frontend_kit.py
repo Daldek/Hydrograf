@@ -156,7 +156,7 @@ def test_a_public_view_links_the_regulamin_at_the_bottom_of_its_navigation(
 
     tag, attrs = _children(page, navigation)[-1]
 
-    assert (tag, attrs["href"]) == ("a", "/regulamin.html")
+    assert (tag, attrs["href"]) == ("a", "/terms.html")
     assert (attrs["target"], attrs["rel"]) == ("_blank", "noopener")
     # Without [nogat.operator] js/terms.js never shows it
     assert "hidden" in attrs

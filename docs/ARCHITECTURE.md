@@ -170,7 +170,7 @@ backend/
 │       ├── precipitation.py       # The command precipitation depth: a catchment's PMAXTP design depth, the Thiessen mean that hydrograph generate takes (ADR-069, ADR-091)
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
-│       ├── site.py                # The pages answered with X-Accel-Redirect, /regulamin.html, GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
+│       ├── site.py                # The pages answered with X-Accel-Redirect, /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
 │       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
@@ -385,7 +385,7 @@ Response: 200 OK (no envelope)
                "capabilities": ["watershed", "network", "hydrograph", "precipitation", "terrain", "point",
                                 "depressions", "layers", "catalog", "jobs"],
                "gui": "/",                                            // the entry hydrograf of the deployment's GUIs (§2.2.1a), else /
-               "terms": {"url": "/regulamin.html", "version": "1.1"},  // left out without an operator
+               "terms": {"url": "/terms.html", "version": "1.1"},  // left out without an operator
                "attribution": [...], "terms_notice": [...]}]}         // as GET /api/v1/terms gives them
 ```
 
@@ -451,13 +451,13 @@ The table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) of the deployment: `HYDR
 ```
 GET /api/v1/terms
 Response: 200 OK
-{"url": "/regulamin.html", "operator_email": "kontakt@debever.pl",   // both null without [nogat.operator]
+{"url": "/terms.html", "operator_email": "kontakt@debever.pl",   // both null without [nogat.operator]
  "attribution": ["Źródłem pochodzenia danych jest …", …],     // PMAXTP's lines when precipitation_data has rows (or the database cannot tell), then G and SG of the instance's data (core/attribution.py)
  "terms_notice": ["Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"],   // [] without PMAXTP data
  "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
             "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
 
-GET /regulamin.html            — the regulamin of the deployment (text/html); 404 without an operator
+GET /terms.html                — the regulamin of the deployment (text/html); 404 without an operator; GET /regulamin.html answers 308 to it
 POST /api/v1/downloads         — 204: count one file the interface saved (the daily total downloads)
 
 POST /api/v1/feedback
@@ -471,7 +471,7 @@ retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
 `core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`pmaxtp`, `gugik`, `isric`, `wody-polskie`), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; ADR-085, ADR-089). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
 
-The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, ADR-091): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/regulamin.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
+The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, ADR-091): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
 #### 2.2.1c The Base Maps (ADR-089)
 ```

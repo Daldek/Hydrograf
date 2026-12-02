@@ -1920,7 +1920,7 @@ class TermsInfo(BaseModel):
 
     url: str | None = Field(
         ...,
-        description="Address of the filled regulamin, `/regulamin.html`; null when the "
+        description="Address of the filled regulamin, `/terms.html`; null when the "
         "deployment names no operator (`[nogat.operator]` of nogat.toml), and then "
         "the interface links no „Regulamin” either",
     )

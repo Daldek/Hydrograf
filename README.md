@@ -175,7 +175,8 @@ Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, ADR
 
 - **Regulamin.** With `[nogat.operator]` in the file of `NOGAT_CONFIG` the API fills Nogat's
   regulamin (`frontend/nogat/nogat-terms.html`, kit 1.3.0, regulamin 1.1) once per process with the
-  operator and the entry `hydrograf` of the table `gui`, and serves it at `/regulamin.html`.
+  operator and the entry `hydrograf` of the table `gui`, and serves it at `/terms.html` (its
+  former address `/regulamin.html` answers 308 to it).
   The link „Regulamin” (in a new tab) is at the bottom of the left rail, under the guide's
   table of contents, in the welcome window and in the menu „Aplikacje”.
 - **Request limit.** Pages and API routes: 300 requests in 60 s per client address

@@ -52,7 +52,7 @@ is read on every request, so a new key needs no restart.
 A public deployment names its `nogat.toml` (Nogat DEV-18.1) in `.env`:
 `NOGAT_CONFIG=/home/USER/.config/nogat/nogat.toml`, which Compose mounts read-only into the
 API at `/config/nogat.toml`. With the table `[nogat.operator]` in that file Hydrograf is a
-public service with its regulamin at `/regulamin.html` (see
+public service with its regulamin at `/terms.html` (see
 [Public service](../README.md#public-service)); without it there is no regulamin and no link
 „Regulamin”. On the Docker host, name the state directory of the logs and of the jobs file
 in `.env` too, `NOGAT_STATE_DIR=/home/USER/.local/state/nogat`, and create the API's

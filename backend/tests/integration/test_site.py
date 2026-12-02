@@ -102,24 +102,37 @@ def test_regulamin_of_a_public_deployment(client, terms, pmaxtp):
     terms(TERMS)
     pmaxtp(True)
 
-    response = client.get("/regulamin.html")
+    response = client.get("/terms.html")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     assert response.headers["cache-control"] == "no-cache"
     assert response.text == TERMS.page
     assert client.get("/api/v1/terms").json() == {
-        "url": "/regulamin.html",
+        "url": "/terms.html",
         "operator_email": "op@example.pl",
         **LINES,
     }
+
+
+@pytest.mark.parametrize("operator", [TERMS, None])
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_the_former_address_of_the_regulamin_answers_308_to_it(
+    client, terms, operator, method
+):
+    terms(operator)
+
+    response = client.request(method, "/regulamin.html", follow_redirects=False)
+
+    assert response.status_code == 308
+    assert response.headers["location"] == "/terms.html"
 
 
 def test_without_an_operator_there_is_no_regulamin(client, terms, pmaxtp):
     terms(None)
     pmaxtp(True)
 
-    response = client.get("/regulamin.html")
+    response = client.get("/terms.html")
 
     assert response.status_code == 404
     assert response.json()["details"]["reason"] == "terms_not_configured"
