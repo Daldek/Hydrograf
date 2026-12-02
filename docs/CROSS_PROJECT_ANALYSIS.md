@@ -32,7 +32,7 @@
 |---------|-----------|--------------------|---------|
 | **Hydrograf** | Obserwator (package `obserwator`) | direct (pyproject.toml) | tag v3.5.0 (3.5.0), range `>=3.1.0,<4` |
 | **Hydrograf** | Kartograf | direct (pyproject.toml) | tag v0.10.0 (0.10.0), range `>=0.10.0,<0.11` |
-| **Hydrograf** | Hydrolog | direct (pyproject.toml) | commit `171ac19` of `hotfix/english-identifiers` (the names of 0.11.1, until the tag `v0.11.1`), range `>=0.11.0,<0.12` |
+| **Hydrograf** | Hydrolog | direct (pyproject.toml) | commit `20b3f67` of `hotfix/english-identifiers` (the names of 0.11.1, until the tag `v0.11.1`), range `>=0.11.0,<0.12` |
 | **Hydrolog** | Kartograf | none (the `[spatial]` extra is gone; Hydrolog reads files that Kartograf wrote) | - |
 
 **Note:** Hydrolog no longer depends on IMGWTools (removed in v0.5.2).
@@ -45,7 +45,7 @@ Hydrograf 0.8.0 pins the tags of Nogat's release set candidate-19, the release r
 # [tool.uv.sources]
 obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.5.0" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.10.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "171ac199b53dbcecf6a573f9d249785ad0d85320" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "20b3f67e1c8b09dcdb3e276e90dee4dedc837141" }
 ```
 
 ---
