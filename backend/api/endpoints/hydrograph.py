@@ -19,11 +19,11 @@ import numpy.typing as npt
 from hydrolog.exceptions import InvalidParameterError
 from hydrolog.morphometry import WatershedParameters
 from hydrolog.precipitation import (
-    BetaHietogram,
-    BlockHietogram,
-    EulerIIHietogram,
-    Hietogram,
-    HietogramResult,
+    BetaHyetograph,
+    BlockHyetograph,
+    EulerIIHyetograph,
+    Hyetograph,
+    HyetographResult,
 )
 from hydrolog.runoff import AMC, SCSCN, HydrographGenerator, NashIUH
 from numba.core.compiler_lock import global_compiler_lock
@@ -631,7 +631,7 @@ def deprecated_notices(request: HydrographRequest) -> list[HydrographNotice]:
 
 def _hyetograph(
     request: HydrographRequest, depth_duration_mm: Mapping[str, float] | None
-) -> Hietogram:
+) -> Hyetograph:
     """Return Hydrolog's design hyetograph of the request.
 
     Parameters
@@ -643,7 +643,7 @@ def _hyetograph(
 
     Returns
     -------
-    Hietogram
+    Hyetograph
         Beta of the request's α and β, the block, or Euler II of the curve.
 
     Raises
@@ -653,13 +653,13 @@ def _hyetograph(
         admits none).
     """
     if request.hyetograph_type == "beta":
-        return BetaHietogram(
+        return BetaHyetograph(
             alpha=request.hyetograph_alpha, beta=request.hyetograph_beta
         )
     if request.hyetograph_type == "block":
-        return BlockHietogram()
+        return BlockHyetograph()
     if request.hyetograph_type == "euler_ii" and depth_duration_mm is not None:
-        return EulerIIHietogram(depth_duration_mm)
+        return EulerIIHyetograph(depth_duration_mm)
     raise InvalidRequestError(
         "unknown_hyetograph_type",
         reason="unknown_hyetograph_type",
@@ -668,7 +668,7 @@ def _hyetograph(
     )
 
 
-def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> HietogramResult:
+def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> HyetographResult:
     """Wrap a user rainfall series in Hydrolog's hyetograph result.
 
     Parameters
@@ -680,13 +680,13 @@ def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> Hietogram
 
     Returns
     -------
-    HietogramResult
+    HyetographResult
         Series with interval end times ``k * timestep_min`` (k = 1..n),
         the same convention as Hydrolog's hyetograph classes.
     """
     depths = np.asarray(depths_mm, dtype=np.float64)
     n_steps = len(depths)
-    return HietogramResult(
+    return HyetographResult(
         times_min=np.arange(1, n_steps + 1, dtype=np.float64) * timestep_min,
         intensities_mm=depths,
         total_mm=float(depths.sum()),

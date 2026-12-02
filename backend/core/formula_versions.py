@@ -17,7 +17,7 @@ from typing import Final
 
 from hydrolog.morphometry.profile import EQUAL_AREA_SLOPE
 from hydrolog.nogat_formulas import FormulaSpec
-from hydrolog.precipitation import hietogram, interpolation
+from hydrolog.precipitation import hyetograph, interpolation
 from hydrolog.runoff import (
     cn_lookup,
     convolution,
@@ -30,9 +30,9 @@ from hydrolog.time import concentration
 
 # The design hyetographs by hyetograph_type
 HYETOGRAPHS: Final[Mapping[str, FormulaSpec]] = {
-    "beta": hietogram.BETA,
-    "block": hietogram.BLOCK,
-    "euler_ii": hietogram.EULER_II,
+    "beta": hyetograph.BETA,
+    "block": hyetograph.BLOCK,
+    "euler_ii": hyetograph.EULER_II,
 }
 
 # The weightings of the PMAXTP grid by interpolation (core.precipitation)

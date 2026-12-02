@@ -102,10 +102,12 @@ package = false
 
 [tool.uv.sources]
 # The tags of Nogat's release set candidate-19 (the release round of 2026-12-01, REL-5.3):
-# Kartograf v0.10.0, Obserwator v3.5.0 and Hydrolog v0.11.0.
+# Kartograf v0.10.0 and Obserwator v3.5.0. Hydrolog is the commit of its patch branch
+# hotfix/english-identifiers with the names of 0.11.1 (ADR-093) until its tag v0.11.1,
+# to which the release of Hydrograf 0.8.1 moves it.
 obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.5.0" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.10.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "171ac199b53dbcecf6a573f9d249785ad0d85320" }
 
 [tool.ruff]
 target-version = "py312"

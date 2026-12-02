@@ -196,7 +196,7 @@ def given_origin() -> dict[str, Any]:
 
 
 def design_storm(
-    hietogram_type: str,
+    hyetograph_type: str,
     total_mm: float,
     duration_min: float,
     *,
@@ -208,7 +208,7 @@ def design_storm(
 
     Parameters
     ----------
-    hietogram_type : str
+    hyetograph_type : str
         ``"beta"``, ``"block"`` or ``"euler_ii"``.
     total_mm : float
         Depth [mm].
@@ -224,11 +224,12 @@ def design_storm(
     Returns
     -------
     dict[str, Any]
-        The rainfall of kind ``design``, with the shape parameters that are given.
+        The rainfall of kind ``design``, with the shape parameters that are given;
+        its shape is Hydrolog 0.11.1's field ``hyetograph_type`` (ADR-093).
     """
     rainfall: dict[str, Any] = {
         "kind": "design",
-        "hietogram_type": hietogram_type,
+        "hyetograph_type": hyetograph_type,
         "total_mm": float(total_mm),
         "duration_min": float(duration_min),
     }

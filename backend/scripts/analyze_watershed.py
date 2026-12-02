@@ -672,7 +672,7 @@ def generate_hydrograph(
     logger.info("=" * 60)
 
     from hydrolog.morphometry import WatershedParameters
-    from hydrolog.precipitation import BetaHietogram
+    from hydrolog.precipitation import BetaHyetograph
     from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
 
     # morph niesie CN policzone w kroku 4 (determine_cn) oraz pola spoza
@@ -738,14 +738,14 @@ def generate_hydrograph(
     )
 
     # Hietogram Beta (asymetryczny - alpha=2, beta=5) z maksimum na początku
-    hietogram = BetaHietogram(alpha=2.0, beta=5.0)
+    hyetograph = BetaHyetograph(alpha=2.0, beta=5.0)
 
     # Oblicz scenariusze
     scenarios = []
     for P_mm in P_values:
         if use_convolution:
             # Generuj hietogram i hydrogram z konwolucją
-            precip_series = hietogram.generate(
+            precip_series = hyetograph.generate(
                 total_mm=P_mm,
                 duration_min=duration_min,
                 timestep_min=timestep,
@@ -771,7 +771,7 @@ def generate_hydrograph(
 
     # Generuj pełny hydrogram dla opadu projektowego
     if use_convolution:
-        precip_design = hietogram.generate(
+        precip_design = hyetograph.generate(
             total_mm=P_design,
             duration_min=duration_min,
             timestep_min=timestep,
@@ -808,7 +808,7 @@ def generate_hydrograph(
         "cn": cn,
         "duration_min": duration_min,
         "method": "convolution" if use_convolution else "instantaneous",
-        "hietogram": "Beta(2,2)" if use_convolution else None,
+        "hyetograph": "Beta(2,2)" if use_convolution else None,
         "scenarios": scenarios,
         "design_storm": {
             "P_mm": round(P_design, 1),
