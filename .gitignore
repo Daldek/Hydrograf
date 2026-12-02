@@ -110,6 +110,8 @@ notes/
 *.png
 !frontend/vendor/**/*.png
 !backend/tests/e2e/recorded/*.png
+# Nogat's social preview image, listed in frontend/nogat/nogat.json (ADR-094)
+!frontend/nogat/og-image.png
 current_task.md
 
 # Worktrees
