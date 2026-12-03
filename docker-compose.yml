@@ -138,7 +138,7 @@ services:
       - /tmp:size=2G  # BDOT10k downloads need ~1-2G temp space during bootstrap
 
   nginx:
-    image: nginx:1.31.9-alpine@sha256:0563c36f94a6d3ec3584161b77859f740f7e20b4853f52c796a864ce6908e8ea
+    image: nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_nginx
     ports:
       - "127.0.0.1:${HYDROGRAF_PORT:-8080}:80"
