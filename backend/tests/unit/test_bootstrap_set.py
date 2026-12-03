@@ -23,6 +23,7 @@ from typing import Any
 import kartograf
 import pytest
 
+from core.errors import HydrografError
 from scripts.bootstrap import main
 from tests.kartograf_offline import (
     Counties,
@@ -35,7 +36,7 @@ from tests.kartograf_offline import (
     soil_rasters,
 )
 from tests.kartograf_offline import offline as offline  # noqa: F401
-from utils.archiwista_project import Pin, pins_digest
+from utils.archiwista_project import Pin, pins_digest, project_area, read_project
 from utils.kartograf_set import set_inputs
 from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE, HSG_DEPTH_RULES
 
@@ -225,6 +226,22 @@ class Project:
                 for p in self.group["pins"]
             ),
         )
+
+    def move_area(self, folder: str, *, layout: bool = False) -> None:
+        """Move the area into ``folder`` as a migration does, marking ``layout``.
+
+        Archiwista 0.5.1's ``project-migrate`` renames ``obszary/`` to ``areas/``,
+        rewrites ``area.path`` and adds ``layout: "en"`` last (ADR-093).
+        """
+        target = self.directory / folder / self.area.name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        self.area.rename(target)
+        if not any(self.area.parent.iterdir()):
+            self.area.parent.rmdir()
+        self.area = target
+        self.document["area"]["path"] = f"{folder}/{target.name}"
+        if layout:
+            self.document["layout"] = "en"
 
     def drop(self, prefix: str) -> None:
         """Remove the pins whose version starts with ``prefix``."""
@@ -798,3 +815,65 @@ def test_the_digest_is_the_one_archiwista_writes_on_close():
     assert pins_digest(pins) == (
         "e7319a8d77a126fc2eb12f46b92ef5ac98a5b2132808474eebbb222fd5c691fe"
     )
+
+
+class TestAreaFolders:
+    """``areas/`` of Archiwista 0.5.1 and ``obszary/`` both read within /1 (ADR-093)."""
+
+    @pytest.mark.parametrize(
+        ("folder", "layout"),
+        [("obszary", False), ("obszary", True), ("areas", False), ("areas", True)],
+    )
+    def test_the_area_is_read_under_either_folder(self, project, folder, layout):
+        if folder != "obszary" or layout:
+            project.move_area(folder, layout=layout)
+
+        read = read_project(project.write())
+
+        assert read.area is not None
+        assert read.area.path == f"{folder}/{project.area.name}"
+        assert project_area(read) == project.area
+
+    @pytest.mark.parametrize("folder", ["eksport", "Areas", "areas2", "dane/areas"])
+    def test_an_area_under_another_folder_is_invalid(self, project, folder):
+        project.move_area(folder, layout=True)
+
+        with pytest.raises(HydrografError) as raised:
+            read_project(project.write())
+
+        assert raised.value.code == "data_error"
+        assert raised.value.details["reason"] == "project_file_invalid"
+        assert raised.value.details["pointer"] == "/area/path"
+        assert raised.value.details["rule"] == "area_path"
+
+    def test_a_migrated_project_stays_unsupported_as_schema_2(self, project):
+        project.move_area("areas", layout=True)
+        _schema(project)
+
+        with pytest.raises(HydrografError) as raised:
+            read_project(project.write())
+
+        assert raised.value.code == "unsupported"
+        assert raised.value.details["reason"] == "project_schema_unsupported"
+
+    @pytest.mark.usefixtures("offline")
+    def test_the_bootstrap_reads_a_migrated_copy_of_a_project(
+        self, project, bootstrap, tmp_path, monkeypatch
+    ):
+        project.close()
+        project.write()
+        copy = Project(tmp_path / "migrated" / "kaczawa", project.store)
+        copy.document = json.loads(json.dumps(project.document))
+        copy.move_area("areas", layout=True)
+        monkeypatch.setenv("HYDROGRAF_KARTOGRAF_ROOT", str(project.store.root))
+
+        original = bootstrap("--project", str(project.directory), "--set", SET)
+        migrated = bootstrap("--project", str(copy.write()), "--set", SET)
+
+        assert not (copy.directory / "obszary").exists()
+        assert original.code == migrated.code == 0, migrated.err
+        # the same plan, the area read from its new folder
+        assert migrated.out == original.out.replace(
+            str(project.area), str(copy.area)
+        ).replace(str(project.directory), str(copy.directory))
+        assert f"{copy.directory}/areas/{copy.area.name}" in migrated.out

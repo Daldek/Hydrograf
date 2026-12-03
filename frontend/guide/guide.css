@@ -75,7 +75,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: var(--text-si
 .back { margin: var(--space-6) 0 0; font-size: var(--text-sm); }
 .cols, .grid { display: grid; gap: var(--space-3); }
 .cols, .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#czym-jest .cols { grid-template-columns: minmax(0, 1fr); }
+#what-it-is .cols { grid-template-columns: minmax(0, 1fr); }
 .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .col, .stack, .steps-list { min-width: 0; }

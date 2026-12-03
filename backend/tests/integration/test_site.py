@@ -4,10 +4,13 @@ whose provider lines the welcome window shows on every deployment, with or witho
 operator.
 
 A page of the front end is sent by nginx from the file the API names in
-`X-Accel-Redirect`; the regulamin is the filled page of the deployment, or a 404 with
-no link to it when the deployment names no operator (Nogat DEV-15.7).
+`X-Accel-Redirect`, except the start page, which the API sends with the Open Graph tags
+that name Hydrograf's own address of `[nogat] gui` (Nogat DEV-15.18; ADR-094); the
+regulamin is the filled page of the deployment, or a 404 with no link to it when the
+deployment names no operator (Nogat DEV-15.7).
 """
 
+import json
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,8 +20,10 @@ from sqlalchemy.exc import OperationalError
 import api.endpoints.site
 from api.main import app
 from core.attribution import PMAXTP, SOILGRIDS_SOURCE
+from core.config import get_settings
 from core.database import get_db
 from core.terms import Terms
+from tests.contract.test_frontend_kit import FIXED_TAGS, TAGLINE, preview_tags
 
 TERMS = Terms(
     page="<!doctype html><h1>Regulamin</h1>",
@@ -83,15 +88,90 @@ def pmaxtp():
     app.dependency_overrides.pop(get_db, None)
 
 
-@pytest.mark.parametrize(
-    "page", ["index.html", "admin/index.html", "instrukcja/index.html"]
-)
+@pytest.fixture
+def gui(monkeypatch):
+    """Give the deployment the table `gui` (HYDROGRAF_GUI, DEV-15.4) as JSON."""
+
+    def give(table: dict[str, str]) -> None:
+        monkeypatch.setenv("HYDROGRAF_GUI", json.dumps(table))
+        get_settings.cache_clear()
+
+    yield give
+    get_settings.cache_clear()
+
+
+@pytest.mark.parametrize("page", ["admin/index.html", "guide/index.html"])
 @pytest.mark.parametrize("method", ["GET", "HEAD"])
 def test_nginx_sends_the_file_of_a_page(client, page, method):
     response = client.request(method, f"/{page}")
 
     assert response.status_code == 200
     assert response.headers["X-Accel-Redirect"] == f"/_site/{page}"
+    assert response.content == b""
+
+
+@pytest.mark.parametrize(
+    ("address", "base"),
+    [
+        ("https://hydrograf.example.pl/", "https://hydrograf.example.pl/"),
+        ("https://example.pl/hydrograf", "https://example.pl/hydrograf/"),
+    ],
+)
+def test_the_start_page_names_hydrograf_s_own_address(client, gui, address, base):
+    gui({"hydrolog": "https://hydrolog.example.pl/", "hydrograf": address})
+
+    # The request's Host is no address to publish
+    response = client.get(
+        "/index.html?basin=12&view=map", headers={"Host": "other.example"}
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert response.headers["cache-control"] == "no-cache"
+    assert "X-Accel-Redirect" not in response.headers
+    assert preview_tags(response.text) == [
+        *FIXED_TAGS,
+        ("og:url", f"{base}?basin=12&view=map"),
+        ("og:image", f"{base}nogat/og-image.png"),
+        ("og:image:type", "image/png"),
+        ("og:image:width", "1200"),
+        ("og:image:height", "630"),
+        ("og:image:alt", f"Hydrograf, Nogat ecosystem: {TAGLINE}"),
+    ]
+    assert f'content="{base}?basin=12&amp;view=map"' in response.text
+    assert "og:address" not in response.text
+
+
+def test_without_its_address_the_start_page_names_none(client, gui):
+    gui({"hydrolog": "https://hydrolog.example.pl/"})
+
+    response = client.get("/index.html?basin=12")
+
+    assert response.status_code == 200
+    assert preview_tags(response.text) == FIXED_TAGS
+    assert "og:address" not in response.text
+
+
+def test_the_start_page_answers_head(client, gui):
+    gui({"hydrograf": "https://hydrograf.example.pl/"})
+
+    response = client.head("/index.html")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/html; charset=utf-8"
+    assert "X-Accel-Redirect" not in response.headers
+
+
+def test_a_start_page_the_api_cannot_read_is_sent_by_nginx(
+    client, gui, monkeypatch, tmp_path
+):
+    gui({"hydrograf": "https://hydrograf.example.pl/"})
+    monkeypatch.setattr(api.endpoints.site, "START_PAGE", tmp_path / "index.html")
+
+    response = client.get("/index.html")
+
+    assert response.status_code == 200
+    assert response.headers["X-Accel-Redirect"] == "/_site/index.html"
     assert response.content == b""
 
 
@@ -104,24 +184,37 @@ def test_regulamin_of_a_public_deployment(client, terms, pmaxtp):
     terms(TERMS)
     pmaxtp(True)
 
-    response = client.get("/regulamin.html")
+    response = client.get("/terms.html")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/html; charset=utf-8"
     assert response.headers["cache-control"] == "no-cache"
     assert response.text == TERMS.page
     assert client.get("/api/v1/terms").json() == {
-        "url": "/regulamin.html",
+        "url": "/terms.html",
         "operator_email": "op@example.pl",
         **LINES,
     }
+
+
+@pytest.mark.parametrize("operator", [TERMS, None])
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_the_former_address_of_the_regulamin_answers_308_to_it(
+    client, terms, operator, method
+):
+    terms(operator)
+
+    response = client.request(method, "/regulamin.html", follow_redirects=False)
+
+    assert response.status_code == 308
+    assert response.headers["location"] == "/terms.html"
 
 
 def test_without_an_operator_there_is_no_regulamin(client, terms, pmaxtp):
     terms(None)
     pmaxtp(True)
 
-    response = client.get("/regulamin.html")
+    response = client.get("/terms.html")
 
     assert response.status_code == 404
     assert response.json()["details"]["reason"] == "terms_not_configured"

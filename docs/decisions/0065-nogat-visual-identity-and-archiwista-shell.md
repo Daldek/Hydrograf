@@ -20,6 +20,10 @@
 > Leaflet and `@maplibre/maplibre-gl-leaflet`; MapLibre's worker is a file of `vendor/`
 > under `worker-src 'self'`, and the CSP has no `blob:` worker or `child-src`.
 
+> **Amended by ADR-093 (2026-12-02):** the guide is served at `/guide/` (`frontend/guide/`,
+> `guide.css`, English picture names and anchors); `/instrukcja` and every path under it answer
+> `308` to the same path under `/guide/`, and `js/guide.js` rewrites an old anchor to its new one.
+
 **Date:** 2026-11-01
 **Status:** accepted
 

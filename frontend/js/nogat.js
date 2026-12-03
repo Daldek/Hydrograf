@@ -26,7 +26,7 @@
  * kit is on window.Hydrograf before the scripts after it run; js/charts.js, before this
  * module, reaches it only when it draws.
  */
-import { entries } from '../nogat/nogat-app-menu.js?v=951a2798ee';
+import { entries } from '../nogat/nogat-app-menu.js?v=4bc990acc7';
 import {
     BASEMAP_TEXTS,
     maplibreBasemap,
@@ -35,7 +35,7 @@ import {
 } from '../nogat/nogat-basemaps.js?v=d95860bfb6';
 import { chartFormat, drawChart, toPng } from '../nogat/nogat-chart.js?v=7f8d7e103a';
 import * as handoff from '../nogat/nogat-handoff.js?v=ee555c209f';
-import { fillSources } from '../nogat/nogat-sources.js?v=47514bf6ce';
+import { fillSources } from '../nogat/nogat-sources.js?v=0281272d29';
 
 window.Hydrograf = window.Hydrograf || {};
 

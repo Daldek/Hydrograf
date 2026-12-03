@@ -29,7 +29,7 @@ from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE
 logger = logging.getLogger(__name__)
 
 # The kit of the front end: frontend/nogat/ beside backend/ in a checkout, and the same
-# directory mounted at /frontend/nogat beside /app in the API container
+# directory of frontend/, mounted at /frontend beside /app in the API container
 KIT_DIR = Path(__file__).resolve().parents[2] / "frontend" / "nogat"
 
 # A registry name of the ecosystem in lower case, a key of the table `gui` (DEV-15.4)

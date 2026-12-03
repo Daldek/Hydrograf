@@ -352,12 +352,12 @@ class TestGenerateHydrographEndpoint:
 
             assert "tc_min" in meta
             assert "tc_method" in meta
-            assert "hietogram_type" in meta
+            assert "hyetograph_type" in meta
             assert "uh_model" in meta
 
             assert meta["tc_min"] > 0
             assert meta["tc_method"] == "nrcs"
-            assert meta["hietogram_type"] == "beta"
+            assert meta["hyetograph_type"] == "beta"
             assert meta["uh_model"] == "scs"
         finally:
             app.dependency_overrides.clear()
@@ -677,10 +677,10 @@ class TestGenerateHydrographEndpoint:
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 14. test_different_hietogram_types ----
+    # ---- 14. test_different_hyetograph_types ----
 
-    def test_different_hietogram_types(self, client):
-        """Test different hietogram types."""
+    def test_different_hyetograph_types(self, client):
+        """Test different hyetograph types."""
         mock_db = _make_precip_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
@@ -696,14 +696,14 @@ class TestGenerateHydrographEndpoint:
                             "longitude": 21.01,
                             "duration": "1h",
                             "probability": 10,
-                            "hietogram_type": htype,
+                            "hyetograph_type": htype,
                         },
                     )
                     assert response.status_code == 200, (
-                        f"Failed for hietogram_type={htype}"
+                        f"Failed for hyetograph_type={htype}"
                     )
                     result = response.json()["result"]
-                    assert result["metadata"]["hietogram_type"] == htype
+                    assert result["metadata"]["hyetograph_type"] == htype
         finally:
             app.dependency_overrides.clear()
 
@@ -821,7 +821,7 @@ class TestScenariosEndpoint:
         assert "durations" in data
         assert "probabilities" in data
         assert "tc_methods" in data
-        assert "hietogram_types" in data
+        assert "hyetograph_types" in data
         assert "area_limit_km2" in data
 
     def test_scenarios_valid_durations(self, client):

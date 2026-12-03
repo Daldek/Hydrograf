@@ -30,8 +30,8 @@
     // options of the job); `part` is the element whose choice (hydrographParts)
     // puts the field in use.
     var NUMBER_FIELDS = [
-        { id: 'hydro-alpha', key: 'hietogram_alpha', label: '\u03b1', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
-        { id: 'hydro-beta', key: 'hietogram_beta', label: '\u03b2', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
+        { id: 'hydro-alpha', key: 'hyetograph_alpha', label: '\u03b1', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
+        { id: 'hydro-beta', key: 'hyetograph_beta', label: '\u03b2', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
         { id: 'hydro-arf', key: 'areal_reduction_factor', label: 'Wsp. redukcji obszarowej', section: 'Hietogram', part: 'pmaxtp', gt: 0, max: 1, optional: true },
         // FAA's C and Kerby's N: the user's choice from the source's table, no default
         { id: 'hydro-tc-runoff-coeff', key: 'tc_runoff_coeff', label: 'C (sp\u0142yw)', section: 'Hydrogram', part: 'tc-runoff-coeff-col', gt: 0, max: 1 },
@@ -51,7 +51,7 @@
     function choices() {
         var model = document.getElementById('hydro-uh-model').value;
         return {
-            hietogram: document.getElementById('hydro-hietogram-type').value,
+            hyetograph: document.getElementById('hydro-hyetograph-type').value,
             model: model,
             estimation: document.getElementById('hydro-nash-estimation').value,
             // Tc shapes the SCS unit hydrograph alone: Snyder computes its own
@@ -77,7 +77,7 @@
 
     /** Whether the request sends the field: α and β only with a PMAXTP Beta storm. */
     function inUse(field, c, customRain) {
-        if (field.part === 'beta-params') return !customRain && c.hietogram === 'beta';
+        if (field.part === 'beta-params') return !customRain && c.hyetograph === 'beta';
         // The user's own areal reduction of the PMAXTP depth; empty = none
         if (field.part === 'pmaxtp') return !customRain;
         return hydrographParts(c)[field.part];
@@ -149,8 +149,8 @@
     // ── Errors and stale results ───────────────────────────────────────
 
     /** Messages of the calculation in the Hietogram and Hydrogram sections; '' hides one. */
-    function showCalcErrors(hietogram, hydrograph) {
-        [['hietogram-error', hietogram], ['hydro-error', hydrograph]].forEach(function (pair) {
+    function showCalcErrors(hyetograph, hydrograph) {
+        [['hyetograph-error', hyetograph], ['hydro-error', hydrograph]].forEach(function (pair) {
             var el = document.getElementById(pair[0]);
             el.querySelector('.calc-error-text').textContent = pair[1];
             el.classList.toggle('d-none', !pair[1]);
@@ -170,7 +170,7 @@
      */
     function showProviderLines(result) {
         Hydrograf.attribution.show('hydrograph', result,
-            [document.getElementById('acc-hietogram'), document.getElementById('acc-hydrograph')]);
+            [document.getElementById('acc-hyetograph'), document.getElementById('acc-hydrograph')]);
     }
 
     var NOTICE_ICONS = {
@@ -205,7 +205,7 @@
 
     /** Hide the result of an earlier calculation: it no longer matches the form. */
     function hideResults() {
-        document.getElementById('hietogram-results').classList.add('d-none');
+        document.getElementById('hyetograph-results').classList.add('d-none');
         document.getElementById('hydrograph-results').classList.add('d-none');
         document.getElementById('hydrograph-info').textContent = '';
         showNotices([]);
@@ -363,10 +363,10 @@
             } else {
                 duration = document.getElementById('hydro-duration').value;
                 probability = parseFloat(document.getElementById('hydro-probability').value);
-                opts.hietogram_type = c.hietogram;
-                if (c.hietogram === 'beta') {
-                    opts.hietogram_alpha = values.hietogram_alpha;
-                    opts.hietogram_beta = values.hietogram_beta;
+                opts.hyetograph_type = c.hyetograph;
+                if (c.hyetograph === 'beta') {
+                    opts.hyetograph_alpha = values.hyetograph_alpha;
+                    opts.hyetograph_beta = values.hyetograph_beta;
                 }
                 if (values.areal_reduction_factor != null) {
                     opts.areal_reduction_factor = values.areal_reduction_factor;
@@ -393,7 +393,7 @@
             var result = answer.result;
 
             showCalcErrors('', '');
-            document.getElementById('hietogram-results').classList.remove('d-none');
+            document.getElementById('hyetograph-results').classList.remove('d-none');
             document.getElementById('hydrograph-results').classList.remove('d-none');
 
             // Hietogram (bars per step) and hydrograph, each on its own time range; their
@@ -401,8 +401,8 @@
             var precip = result.precipitation;
             var stem = Hydrograf.rainExport.stem(result, duration);
             if (Hydrograf.customRain) Hydrograf.customRain.noteResult(data, result);
-            Hydrograf.charts.renderHietogramChart(
-                'chart-hietogram', precip.times_min,
+            Hydrograf.charts.renderHyetographChart(
+                'chart-hyetograph', precip.times_min,
                 precip.intensities_mm, precip.effective_mm || [],
                 {
                     step: precip.timestep_min,
@@ -440,9 +440,9 @@
             if (Hydrograf.rainExport) {
                 Hydrograf.rainExport.show(result, {
                     duration: duration,
-                    hietogram: rain.active ? null : c.hietogram,
-                    alpha: values.hietogram_alpha,
-                    beta: values.hietogram_beta,
+                    hyetograph: rain.active ? null : c.hyetograph,
+                    alpha: values.hyetograph_alpha,
+                    beta: values.hyetograph_beta,
                     point: { latitude: click.lat, longitude: click.lng },
                     boundary: data.watershed.boundary_geojson || null,
                 });
@@ -473,7 +473,7 @@
     }
 
     function displayPrecipBalance(wb, meta, precip) {
-        var container = document.getElementById('hietogram-balance');
+        var container = document.getElementById('hyetograph-balance');
         container.innerHTML = '';
 
         var table = document.createElement('table');
@@ -590,8 +590,8 @@
 
     // ── Visibility toggles ─────────────────────────────────────────────
 
-    function updateHietogramVisibility() {
-        var htype = document.getElementById('hydro-hietogram-type').value;
+    function updateHyetographVisibility() {
+        var htype = document.getElementById('hydro-hyetograph-type').value;
         var betaParams = document.getElementById('beta-params');
         betaParams.classList.toggle('d-none', htype !== 'beta');
     }
@@ -625,7 +625,7 @@
     // ── Init ───────────────────────────────────────────────────────────
 
     var _INPUT_IDS = [
-        'hydro-duration', 'hydro-probability', 'hydro-hietogram-type',
+        'hydro-duration', 'hydro-probability', 'hydro-hyetograph-type',
         'hydro-alpha', 'hydro-beta', 'hydro-arf', 'hydro-amc',
         'hydro-uh-model', 'hydro-tc-method',
         'hydro-nash-estimation',
@@ -636,16 +636,16 @@
     function init() {
         initScenarioForm();
 
-        var hietogramType = document.getElementById('hydro-hietogram-type');
-        if (hietogramType) {
-            hietogramType.addEventListener('change', updateHietogramVisibility);
+        var hyetographType = document.getElementById('hydro-hyetograph-type');
+        if (hyetographType) {
+            hyetographType.addEventListener('change', updateHyetographVisibility);
         }
 
         ['hydro-uh-model', 'hydro-tc-method'].forEach(function (id) {
             var select = document.getElementById(id);
             if (select) select.addEventListener('change', updateHydrographFields);
         });
-        updateHietogramVisibility();
+        updateHyetographVisibility();
         updateHydrographFields();
 
         // Auto-regenerate on any parameter change

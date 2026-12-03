@@ -30,7 +30,7 @@ from api.envelope import Outcome
 from api.jobs import JobStore
 from api.main import app
 from core.database import get_db
-from core.terms import URL, Terms
+from core.terms import Terms
 
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas" / "nogat"
 _COPIES = {
@@ -298,7 +298,7 @@ def test_server_names_the_regulamin_and_its_version_with_an_operator(client):
         document = client.get(f"{API_BASE}/server").json()
 
     assert _errors(SERVER_1, document) == []
-    assert document["services"][0]["terms"] == {"url": URL, "version": "1.1"}
+    assert document["services"][0]["terms"] == {"url": "/terms.html", "version": "1.1"}
 
 
 # ---- A job ---------------------------------------------------------------------------

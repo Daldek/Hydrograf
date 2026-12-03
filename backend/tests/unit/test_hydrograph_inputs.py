@@ -16,7 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from api.endpoints.hydrograph import _custom_hietogram
+from api.endpoints.hydrograph import _custom_hyetograph
 from api.main import app
 from core.database import get_db
 from core.precipitation import DesignDepth
@@ -139,8 +139,8 @@ class TestHydrographRequestSchema:
         assert req.morphometry.cn == 72.5
 
 
-def test_custom_hietogram_uses_interval_end_times():
-    result = _custom_hietogram([1.0, 4.0, 2.5], 10.0)
+def test_custom_hyetograph_uses_interval_end_times():
+    result = _custom_hyetograph([1.0, 4.0, 2.5], 10.0)
     assert result.times_min.tolist() == [10.0, 20.0, 30.0]
     assert result.total_mm == pytest.approx(7.5)
     assert result.duration_min == 30.0
@@ -253,7 +253,7 @@ class TestCustomPrecipitation:
         assert precip["times_min"] == [10.0, 20.0, 30.0, 40.0, 50.0]
         assert precip["intensities_mm"] == depths
         assert data["water_balance"]["total_precip_mm"] == pytest.approx(sum(depths))
-        assert data["metadata"]["hietogram_type"] is None
+        assert data["metadata"]["hyetograph_type"] is None
         # The hydrograph runs on the series' own timestep
         times = data["hydrograph"]["times_min"]
         assert times[1] - times[0] == pytest.approx(10.0)

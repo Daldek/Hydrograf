@@ -187,7 +187,7 @@ def read_with_rainfall_and_sections(payload):
         **payload,
         "rainfall": {
             "kind": "design",
-            "hietogram_type": "beta",
+            "hyetograph_type": "beta",
             "total_mm": 50.0,
             "duration_min": 120.0,
             "alpha": 2.0,
@@ -642,7 +642,7 @@ class TestShortAndFlatReaches:
             "timestep_min": 5,
             "rainfall": {
                 "kind": "design",
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "total_mm": 60.0,
                 "duration_min": 120.0,
             },

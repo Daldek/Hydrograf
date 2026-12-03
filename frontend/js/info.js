@@ -27,11 +27,11 @@
     var GAP = 6;            // px between the button and the panel
     var EDGE = 8;           // px kept free at the panel edges
     var MAX_WIDTH = 360;    // px
-    var GUIDE_URL = '/instrukcja/';
+    var GUIDE_URL = '/guide/';
 
     /** Form controls whose static <label for> gets an (i). */
     var FORM_FIELDS = [
-        'hydro-duration', 'hydro-probability', 'hydro-hietogram-type',
+        'hydro-duration', 'hydro-probability', 'hydro-hyetograph-type',
         'hydro-alpha', 'hydro-beta', 'hydro-arf', 'hydro-amc',
         'hydro-uh-model', 'hydro-tc-method',
         'hydro-tc-runoff-coeff', 'hydro-tc-retardance',

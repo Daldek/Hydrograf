@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
-PAGES = ("index.html", "admin/index.html", "instrukcja/index.html")
+PAGES = ("index.html", "admin/index.html", "guide/index.html")
 # The own scripts, whose imports are versioned (the pages' other files import nothing)
 SCRIPT_DIRS = (FRONTEND / "js", FRONTEND / "admin")
 

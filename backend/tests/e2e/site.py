@@ -723,6 +723,11 @@ class _PagesHandler(BaseHTTPRequestHandler):
             self._file(
                 FRONTEND / path[1:], [("Cache-Control", "no-store"), _SERVER_HEADERS[0]]
             )
+        elif former := re.fullmatch(r"/instrukcja(?:/(\S*))?", path):
+            # The guide's former folder: 308 with the same path below /guide/
+            query = urlsplit(self.path).query
+            location = f"/guide/{former[1] or ''}" + (f"?{query}" if query else "")
+            self._send(308, [("Location", location)], b"")
         elif re.search(r"\.(css|js|mjs|ico|svg)$", path, re.IGNORECASE):
             self._file(FRONTEND / path[1:], [_SERVER_HEADERS[0]])
         elif path.lower().endswith(".html"):

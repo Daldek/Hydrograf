@@ -20,7 +20,8 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
   `GET /api/v1/commands/schema`, `GET /api/v1/commands/list`). REST errors are
   `application/problem+json` with the members of the error document (AGI-6.3).
 - `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`): `nogat-server/1`,
-  the answer of `GET /api/v1/server`.
+  the answer of `GET /api/v1/server`. Copied again from Nogat's `develop` `18a9f81`
+  (standard 1.7, whose examples name the regulamin `/terms.html`) for Hydrograf 0.8.1.
 - `job-1.schema.json` (Nogat `schemas/exchange/job-1.schema.json`): `nogat-job/1`, the job
   of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`).
 
@@ -36,7 +37,7 @@ ECO-060, with the description and examples of ECO-065: `terms_notice` holds the 
 terms only; its first example records the result of Hydrolog 0.9.0 (57.9 m³/s and
 1 046 737.6 m³, the exact Beta storm and Kirpich's 0.0078). SHA-256
 `10de3e18aafe37d413d19bd849730a2bee2b64603eb5d2c01c992f80c662c62f`. The pinned Hydrolog
-0.11.0 (`v0.11.0`) reads the same copy (the same SHA-256), with `node_provenance`, `attribution` and
+0.11.1 (`v0.11.1`) reads the same copy (the same SHA-256), with `node_provenance`, `attribution` and
 `terms_notice`:
 
 - `handoff-1.schema.json` (Nogat `schemas/exchange/handoff-1.schema.json`): the envelope
