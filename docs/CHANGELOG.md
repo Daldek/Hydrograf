@@ -5,7 +5,7 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.1] - 2026-12-03
 
 ### Added
 - **The start page's social preview: Open Graph tags and Hydrograf's image** (Nogat's plan `2026-12-02-social-preview-images`, step HG1s, Nogat DEV-15.18 and ECO-102 of the standard 1.7; ADR-094, ADR-082 and ADR-084 amended; `index.html`, `api/endpoints/site.py`, new `frontend/nogat/og-image.png` and `frontend/nogat/nogat.json`, `docker-compose.yml`): a link to Hydrograf on LinkedIn shows its card. The start page carries a `description`, `og:type`, `og:site_name`, `og:title`, `og:description` (English, the image's name and tagline „Watershed delineation and design hydrographs on the web”) and `twitter:card` `summary_large_image`; the API answers `/index.html` (`/` and the SPA's fallback through nginx) with, when the deployment names Hydrograf in `[nogat] gui` (`HYDROGRAF_GUI` or `NOGAT_CONFIG`), `og:url` (that address with the request's query) and `og:image` (`nogat/og-image.png` under it, `image/png`, 1200 × 630, with its alt), each HTML-escaped, and without that entry neither; the request's `Host` is never used. While the API is down nginx sends the file with the fixed tags only. The image is Nogat's `design/social/hydrograf/og-image.png` at `develop` `843f8dc`, listed with its SHA-256 in the new `nogat.json`. The API container mounts `./frontend` read-only at `/frontend` (was `./frontend/nogat` at `/frontend/nogat`), so a deployment recreates it.
@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The bootstrap reads an Archiwista project whose area lies under `areas/`** (Nogat's plan `2026-12-02-english-identifiers`, step HG1, E9 and E12; ADR-093, ADR-067 amended; `utils/archiwista_project.py`): Archiwista 0.5.1 names a project's area folder `areas/` within `archiwista-project/1` (a migrated or new project, with the manifest's member `layout`), and Hydrograf 0.8.0 refused such a project as `project_file_invalid` (`/area/path`, `area_path`). `bootstrap --project … --set …` and `write_instance_info` now read the area under `areas/` or `obszary/`, as `area.path` records it; another folder is still refused, and a schema above `/1` is still `project_schema_unsupported`. Deploy Hydrograf 0.8.1 before migrating a project with Archiwista 0.5.1.
+
+### Deployment
+Not deployed with the release; a deployment of 0.8.1 needs:
+- **Hydrolog 0.11.1 deployed first** (E12, ADR-093): a hand-off of 0.8.1 writes `hyetograph_type`, which Hydrolog 0.11.0 and older refuse (`unknown_field`).
+- **nginx recreated with the new `docker/nginx.conf`** (or `docker/nginx-ssl.conf.template`): its location answers `/instrukcja`, `/instrukcja/` and every path below them with `308` to `/guide/`; a deployment with its own nginx file copies that location.
+- **The API recreated** for its mount of `./frontend` read-only at `/frontend` (`docker-compose.yml`, was `./frontend/nogat`), and its image built again (`uv sync --locked` of the Dockerfile) for the pins of Kartograf 0.10.1, Obserwator 3.5.1 and Hydrolog 0.11.1. The start page's `og:url` and `og:image` need the entry `hydrograf` of `[nogat] gui` (`HYDROGRAF_GUI` or `NOGAT_CONFIG`) with the public address.
+- **Before Archiwista 0.5.1 migrates a project** to its English folders (`areas/`): Hydrograf 0.8.0 and older cannot read such a project. No migration of the database, no new setting and no data processed again.
 
 ## [0.8.0] - 2026-12-01
 
@@ -1347,6 +1354,7 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - DATA_MODEL.md - Database schema
 - PRD.md - Product requirements
 
+[0.8.1]: https://github.com/Daldek/Hydrograf/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Daldek/Hydrograf/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/Daldek/Hydrograf/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/Daldek/Hydrograf/compare/v0.7.1...v0.7.2

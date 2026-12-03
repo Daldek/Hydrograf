@@ -320,7 +320,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.0",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.1",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -336,7 +336,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.0",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -354,7 +354,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.0",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -383,7 +383,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.8.0", "api": {"1": "/api/v1"},
+ "services": [{"tool": "hydrograf", "version": "0.8.1", "api": {"1": "/api/v1"},
                "capabilities": ["watershed", "network", "hydrograph", "precipitation", "terrain", "point",
                                 "depressions", "layers", "catalog", "jobs"],
                "gui": "/",                                            // the entry hydrograf of the deployment's GUIs (§2.2.1a), else /
@@ -2620,7 +2620,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
-- 2.39 (2026-12-03): the pins of Hydrograf 0.8.1: §2.4.7 Hydrolog pinned by its tag `v0.11.1` (0.11.1) of Nogat's release set candidate-20, range `>=0.11.0,<0.12` (was the commit `20b3f67` of its `hotfix/english-identifiers`); the header and the footer 2.39
+- 2.39 (2026-12-03): the release of Hydrograf 0.8.1: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.1; §2.4.7 Hydrolog pinned by its tag `v0.11.1` (0.11.1) of Nogat's release set candidate-20, range `>=0.11.0,<0.12` (was the commit `20b3f67` of its `hotfix/english-identifiers`); the header and the footer 2.39
 - 2.38 (2026-12-02): the start page's social preview (ADR-094, Nogat's plan `2026-12-02-social-preview-images`, step HG1s, Nogat DEV-15.18 and ECO-102 of the standard 1.7, for the patch 0.8.1): §1.2 ADR-094 (ADR-082 and ADR-084 amended); §2.1 `site.py`; §2.2.1b `GET /index.html` and the tags; §4.1 `nogat/nogat.json` and `nogat/og-image.png`; §5 the API's mount of `./frontend` at `/frontend`. Hydrolog pinned by the commit `20b3f67` of its `hotfix/english-identifiers`, its green head (§2.4.7).
 - 2.37 (2026-12-02): English identifiers (ADR-093, Nogat's plan `2026-12-02-english-identifiers`, step HG1, for the patch 0.8.1): §1.2 ADR-093 (ADR-065, ADR-067, ADR-068, ADR-082 and ADR-084 amended); the guide at `/guide/` (`frontend/guide/`, `js/guide.js` with the 50 old anchors as aliases), `/instrukcja` answering `308` in nginx's configuration and the terms at `/terms.html` with `/regulamin.html` answering `308`; `utils/archiwista_project.py` reading the area under `areas/` or `obszary/`; the request fields `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta` of `hydrograph generate`, the old `hietogram_*` deprecated with the notice `deprecated` until 0.9.0, the outputs `metadata.hyetograph_type`, `hyetograph_types` and `unknown_hyetograph_type`, and the page's element ids `…hyetograph…`; §2.4.7 Hydrolog 0.11.1's names (`BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `hydrolog.precipitation.hyetograph`), pinned by the commit of its branch `hotfix/english-identifiers` until its tag `v0.11.1`, and the hand-off's `hyetograph_type`; the header and the footer 2.37
 - 2.36 (2026-12-01): the release of Hydrograf 0.8.0: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.0; §2.4.7 Hydrolog pinned by its tag `v0.11.0` (0.11.0) of Nogat's release set candidate-19, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`); the header and the footer 2.36
