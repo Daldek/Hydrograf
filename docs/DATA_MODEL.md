@@ -1092,9 +1092,9 @@ class HydrographRequest(BaseModel):
     probability: float | None = None  # [%], one of VALID_PROBABILITIES (core/precipitation.py)
     timestep_min: float = Field(5.0, ge=1, le=60)
     tc_method: str = "nrcs"  # kirpich, nrcs, giandotti, faa, kerby, kerby_kirpich
-    hietogram_type: str = "beta"  # beta, block, euler_ii
-    hietogram_alpha: float = 2.0
-    hietogram_beta: float = 5.0
+    hyetograph_type: str = "beta"  # beta, block, euler_ii
+    hyetograph_alpha: float = 2.0
+    hyetograph_beta: float = 5.0
     uh_model: Literal["scs", "snyder", "nash"] = "scs"
     snyder_ct: float | None = None
     snyder_cp: float | None = None
@@ -1157,7 +1157,7 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
   "metadata": {
     "tc_min": 68.5,
     "tc_method": "nrcs",
-    "hietogram_type": "beta",
+    "hyetograph_type": "beta",
     "amc": "II",
     "uh_model": "scs",
     "nash_estimation": null,
@@ -1176,7 +1176,7 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
 
 `watershed` is the `WatershedResponse` of 6.2, `null` on the fast path (`morphometry` given). Models: `HydrographResponse`, `PrecipitationInfo`, `HydrographInfo`, `WaterBalance`, `HydrographMetadata` (the `nash_*` fields with the Nash model), `HydrographNotice`.
 
-Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"pmaxtp"`/`"custom"`); dla własnej serii `precipitation.probability_percent` i `metadata.hietogram_type` są `null`. Schemat bazy danych bez zmian.
+Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"pmaxtp"`/`"custom"`); dla własnej serii `precipitation.probability_percent` i `metadata.hyetograph_type` są `null`. Schemat bazy danych bez zmian.
 
 The response also has `attribution` and `terms_notice` (ADR-083): the lines the PMAXTP terms require (Nogat DEV-20.2, DEV-20.7) for a PMAXTP rainfall and for an own series with `derived_from: "pmaxtp"`, IMGW-PIB's S, P and RD for `"imgw"`, ČHMÚ's C and CP for `"chmu"`, empty lists for the user's own data; the hand-off `handoff` carries the same two fields when they are not empty.
 

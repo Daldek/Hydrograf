@@ -1,11 +1,11 @@
 // Nogat GUI kit: the providers' lines on screen (DEV-20.5, DEV-20.7, ECO-064, ECO-068).
-// <nogat-sources attribution='[…]' terms-notice='[…]' terms="regulamin.html"> once per
+// <nogat-sources attribution='[…]' terms-notice='[…]' terms="terms.html"> once per
 // view: a compact strip with the lines the providers require on the product (S, P, PS,
 // PP) and the short forms CK, WK, GK, SK and ZK of C, W, G, SG and Z, each once in the
 // order of DEV-20.4, and the button „Źródła i warunki”, which opens a dialog with every
 // line and the terms. `attribution` and `terms-notice` hold JSON arrays, the API's
 // `attribution` and `terms_notice`; the properties `attribution` and `termsNotice` take the
-// arrays themselves. `terms` is the address of the GUI's regulamin.html (DEV-15.7), linked
+// arrays themselves. `terms` is the address of the GUI's terms.html (DEV-15.7), linked
 // from the dialog in a new tab, so the GUI's own tab and its session stay.
 // `screen-lines` (a JSON array; the property `screenLines` takes the array) declares more
 // lines for the strip (DEV-20.5, ECO-087), such as the line of a provider the element does
@@ -299,12 +299,12 @@ export function fillSources(container, { attribution, termsNotice, terms } = {})
   const parts = [intro];
   if (full.length) parts.push(section(SOURCES_TEXTS.attribution, full));
   if (notice.length) parts.push(section(SOURCES_TEXTS.termsNotice, notice));
-  const regulamin = terms ? web(terms) : null;
-  if (regulamin) {
+  const termsUrl = terms ? web(terms) : null;
+  if (termsUrl) {
     const line = document.createElement("p");
-    line.className = "nogat-sources-regulamin";
+    line.className = "nogat-sources-terms";
     const a = document.createElement("a");
-    a.href = regulamin;
+    a.href = termsUrl;
     a.textContent = SOURCES_TEXTS.regulamin;
     a.target = "_blank";
     a.rel = "noopener";

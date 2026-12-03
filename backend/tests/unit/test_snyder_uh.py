@@ -326,7 +326,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_produces_valid_output(self):
         """Snyder generator produces valid times and discharge arrays."""
-        from hydrolog.precipitation import BetaHietogram
+        from hydrolog.precipitation import BetaHyetograph
         from hydrolog.runoff import HydrographGenerator
 
         gen = HydrographGenerator(
@@ -336,8 +336,8 @@ class TestHydrographGeneratorSnyder:
             uh_model="snyder",
             uh_params={"L_km": 6.5, "Lc_km": 3.0, "ct": 1.5, "cp": 0.6},
         )
-        hiet = BetaHietogram(alpha=2.0, beta=5.0)
-        precip = hiet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
+        hyet = BetaHyetograph(alpha=2.0, beta=5.0)
+        precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
         assert len(result.hydrograph.times_min) > 0
@@ -346,7 +346,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_positive_peak(self):
         """Snyder generator produces a positive peak discharge."""
-        from hydrolog.precipitation import BetaHietogram
+        from hydrolog.precipitation import BetaHyetograph
         from hydrolog.runoff import HydrographGenerator
 
         gen = HydrographGenerator(
@@ -356,8 +356,8 @@ class TestHydrographGeneratorSnyder:
             uh_model="snyder",
             uh_params={"L_km": 6.5, "Lc_km": 3.0, "ct": 1.5, "cp": 0.6},
         )
-        hiet = BetaHietogram(alpha=2.0, beta=5.0)
-        precip = hiet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
+        hyet = BetaHyetograph(alpha=2.0, beta=5.0)
+        precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
         assert result.peak_discharge_m3s > 0
@@ -366,7 +366,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_default_ct_cp(self):
         """Snyder generator works with default ct=1.5, cp=0.6 (omitted from params)."""
-        from hydrolog.precipitation import BetaHietogram
+        from hydrolog.precipitation import BetaHyetograph
         from hydrolog.runoff import HydrographGenerator
 
         gen = HydrographGenerator(
@@ -376,8 +376,8 @@ class TestHydrographGeneratorSnyder:
             uh_model="snyder",
             uh_params={"L_km": 6.5, "Lc_km": 3.0},
         )
-        hiet = BetaHietogram(alpha=2.0, beta=5.0)
-        precip = hiet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
+        hyet = BetaHyetograph(alpha=2.0, beta=5.0)
+        precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
         assert result.peak_discharge_m3s > 0
@@ -410,11 +410,11 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_vs_scs_different_peaks(self):
         """Snyder and SCS models produce different peak discharges for same input."""
-        from hydrolog.precipitation import BetaHietogram
+        from hydrolog.precipitation import BetaHyetograph
         from hydrolog.runoff import HydrographGenerator
 
-        hiet = BetaHietogram(alpha=2.0, beta=5.0)
-        precip = hiet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
+        hyet = BetaHyetograph(alpha=2.0, beta=5.0)
+        precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
 
         gen_scs = HydrographGenerator(area_km2=10.0, cn=75, tc_min=30.0, uh_model="scs")
         result_scs = gen_scs.generate(precipitation=precip, timestep_min=5.0)
@@ -435,7 +435,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_water_balance_consistency(self):
         """Snyder result has consistent water balance values."""
-        from hydrolog.precipitation import BetaHietogram
+        from hydrolog.precipitation import BetaHyetograph
         from hydrolog.runoff import HydrographGenerator
 
         gen = HydrographGenerator(
@@ -445,8 +445,8 @@ class TestHydrographGeneratorSnyder:
             uh_model="snyder",
             uh_params={"L_km": 6.5, "Lc_km": 3.0, "ct": 1.5, "cp": 0.6},
         )
-        hiet = BetaHietogram(alpha=2.0, beta=5.0)
-        precip = hiet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
+        hyet = BetaHyetograph(alpha=2.0, beta=5.0)
+        precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
         assert result.total_precip_mm == pytest.approx(45.0, rel=0.01)
@@ -513,7 +513,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
         )
         assert meta.uh_model == "scs"
 
@@ -522,7 +522,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
             uh_model="snyder",
         )
         assert meta.uh_model == "snyder"
@@ -532,7 +532,7 @@ class TestHydrographMetadataUhModel:
         meta = HydrographMetadata(
             tc_min=30.0,
             tc_method="kirpich",
-            hietogram_type="beta",
+            hyetograph_type="beta",
             uh_model="snyder",
         )
         data = meta.model_dump()

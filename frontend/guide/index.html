@@ -6,12 +6,12 @@
 <title>Hydrograf — instrukcja</title>
 <link rel="icon" type="image/svg+xml" href="../img/hydrograf.svg">
 <link rel="stylesheet" href="../css/tokens.css?v=f092a904f5">
-<link rel="stylesheet" href="../css/chrome.css?v=54f78beb83">
+<link rel="stylesheet" href="../css/chrome.css?v=e22e41b328">
 <link rel="stylesheet" href="../nogat/nogat-app-menu.css?v=2c096d0122">
-<link rel="stylesheet" href="instrukcja.css?v=77daaf3553">
+<link rel="stylesheet" href="guide.css?v=0610474964">
 </head>
 <body>
-<a class="skip" href="#tresc">Przejdź do treści</a>
+<a class="skip" href="#content">Przejdź do treści</a>
 <header class="topbar"><a class="brand" href="../" aria-label="Hydrograf: wróć do aplikacji"><img src="../img/hydrograf.svg" alt=""><span class="name">Hydrograf</span></a><nav class="crumbs" aria-label="Kontekst"><strong>Instrukcja</strong>
 </nav><div class="top-actions"><a class="btn ghost" href="../" aria-label="Wróć do aplikacji"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5"></path></svg><span class="label">Wróć do aplikacji</span></a><nogat-app-menu current="hydrograf" marks="../nogat/marks/"></nogat-app-menu><div class="seg" role="group" aria-label="Motyw">
       <button type="button" id="theme-auto" aria-pressed="true" title="Motyw systemowy">
@@ -28,15 +28,15 @@
       </button>
     </div></div></header>
 
-<main class="guide" id="tresc"><div class="guide-head" id="start"><p class="kicker">Przewodnik użytkownika</p><h1>Hydrograf na mapie</h1><p class="lead">Mapa, zlewnie, opad i odpływ — od pierwszego kliknięcia do własnych scenariuszy.</p><p class="note-box">To wersja rozwojowa: wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Masz uwagę? Przycisk „Zgłoś uwagę” jest na górnym pasku aplikacji.</p></div>
-<nav class="guide-toc" id="spis" aria-labelledby="toc-title"><h2 id="toc-title">Spis treści</h2><p class="toc-hint"><strong>Pierwszy raz?</strong> Przeczytaj część „Na start”; do szczegółów wróć, gdy będą potrzebne.</p><ol class="toc">
-<li class="toc-start"><a href="#na-start"><span class="toc-num">▶</span> Na start</a><ol><li><a href="#czym-jest">Czym jest Hydrograf</a></li><li><a href="#czego-oczekiwac">Czego się spodziewać, a czego nie</a></li><li><a href="#pytania">Na jakie pytania odpowiada</a></li><li><a href="#kto">Kto może korzystać</a></li><li><a href="#trzy-kroki">Pierwszy wynik w trzech krokach</a></li><li><a href="#slowniczek">Słowniczek</a></li>
-</ol></li><li><a href="#zanim-zaczniesz"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#ekran"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#warstwy"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#wyznaczanie"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hietogram"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#siec"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#krok-sfincs"><span class="toc-num">07</span> SFINCS w praktyce</a></li><li><a href="#profil"><span class="toc-num">08</span> Profil terenu</a></li><li><a href="#telefon"><span class="toc-num">09</span> Telefon i motyw</a></li><li><a href="#uwagi"><span class="toc-num">10</span> Zgłoś uwagę</a></li><li><a href="#problemy"><span class="toc-num">11</span> Gdy coś nie działa</a></li><li><a href="#objasnienia-wielkosci"><span class="toc-num">12</span> Objaśnienia wielkości i metod</a></li>
+<main class="guide" id="content"><div class="guide-head" id="start"><p class="kicker">Przewodnik użytkownika</p><h1>Hydrograf na mapie</h1><p class="lead">Mapa, zlewnie, opad i odpływ — od pierwszego kliknięcia do własnych scenariuszy.</p><p class="note-box">To wersja rozwojowa: wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Masz uwagę? Przycisk „Zgłoś uwagę” jest na górnym pasku aplikacji.</p></div>
+<nav class="guide-toc" id="toc" aria-labelledby="toc-title"><h2 id="toc-title">Spis treści</h2><p class="toc-hint"><strong>Pierwszy raz?</strong> Przeczytaj część „Na start”; do szczegółów wróć, gdy będą potrzebne.</p><ol class="toc">
+<li class="toc-start"><a href="#getting-started"><span class="toc-num">▶</span> Na start</a><ol><li><a href="#what-it-is">Czym jest Hydrograf</a></li><li><a href="#what-to-expect">Czego się spodziewać, a czego nie</a></li><li><a href="#questions">Na jakie pytania odpowiada</a></li><li><a href="#who">Kto może korzystać</a></li><li><a href="#three-steps">Pierwszy wynik w trzech krokach</a></li><li><a href="#glossary">Słowniczek</a></li>
+</ol></li><li><a href="#before-you-start"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#screen"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#layers"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#delineation"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hyetograph"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#network"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#step-sfincs"><span class="toc-num">07</span> SFINCS w praktyce</a></li><li><a href="#profile"><span class="toc-num">08</span> Profil terenu</a></li><li><a href="#phone"><span class="toc-num">09</span> Telefon i motyw</a></li><li><a href="#feedback"><span class="toc-num">10</span> Zgłoś uwagę</a></li><li><a href="#troubleshooting"><span class="toc-num">11</span> Gdy coś nie działa</a></li><li><a href="#quantities-explained"><span class="toc-num">12</span> Objaśnienia wielkości i metod</a></li>
 </ol>
-<a class="toc-terms" id="terms-link" href="/regulamin.html" target="_blank" rel="noopener" hidden>Regulamin</a>
+<a class="toc-terms" id="terms-link" href="/terms.html" target="_blank" rel="noopener" hidden>Regulamin</a>
 </nav><div class="guide-text">
-<section class="part" id="na-start" aria-labelledby="na-start-title"><p class="kicker">Na start</p><h2 id="na-start-title">Na start</h2>
-<section class="guide-subsection" id="czym-jest">
+<section class="part" id="getting-started" aria-labelledby="getting-started-title"><p class="kicker">Na start</p><h2 id="getting-started-title">Na start</h2>
+<section class="guide-subsection" id="what-it-is">
 
   <h3>Czym jest Hydrograf?</h3>
   <div class="cols">
@@ -49,7 +49,7 @@
 
 </section>
 
-<section class="guide-subsection" id="czego-oczekiwac">
+<section class="guide-subsection" id="what-to-expect">
 
   <h3>Czego się spodziewać — a czego nie</h3>
   <div class="cols">
@@ -70,12 +70,12 @@
 
 </section>
 
-<section class="guide-subsection" id="zastosowania">
+<section class="guide-subsection" id="uses">
 
 
   <div class="cols">
     <div class="col">
-      <h3 id="pytania">Na jakie pytania odpowiada?</h3>
+      <h3 id="questions">Na jakie pytania odpowiada?</h3>
       <dl class="defs">
         <div><dt>Skąd spływa woda do tego miejsca?</dt><dd>Granica zlewni na mapie.</dd></div>
         <div><dt>Jak duża jest zlewnia i jak ukształtowana?</dt><dd>Powierzchnia, wysokości, spadki, kształt.</dd></div>
@@ -85,7 +85,7 @@
       </dl>
     </div>
     <div class="col">
-      <h3 id="kto">Kto może korzystać?</h3>
+      <h3 id="who">Kto może korzystać?</h3>
       <div class="card"><span class="label">Przyrodnicy</span><p>Skąd pochodzi woda zasilająca potok, mokradło czy staw i jakie tereny — lasy, pola, zabudowa — ją otaczają.</p></div>
       <div class="card"><span class="label">Samorządy</span><p>Wstępnie: skąd po ulewie spływa woda w stronę dróg i zabudowy, zanim zleci się dokładne obliczenia.</p></div>
       <div class="card"><span class="label">Studenci i nauczyciele</span><p>Hydrologia na prawdziwych danych — bez instalowania programów.</p></div>
@@ -95,9 +95,9 @@
 
 </section>
 
-<section class="guide-subsection" id="jak-zaczac">
+<section class="guide-subsection" id="how-to-start">
 
-  <h3 id="trzy-kroki">Pierwszy wynik w trzech krokach</h3>
+  <h3 id="three-steps">Pierwszy wynik w trzech krokach</h3>
   <div class="grid three">
     <div class="step"><span class="number">01</span><strong>Pokaż drogi wody</strong><p>W panelu „Warstwy” (na telefonie przycisk „Warstwy” nad mapą) zaznacz „Linie spływu”. Niebieskie linie pokażą, którędy płynie woda.</p></div>
     <div class="step"><span class="number">02</span><strong>Wskaż miejsce</strong><p>Na pasku nad mapą wybierz „Wybierz zlewnię” i kliknij przy niebieskiej linii — w miejscu, dla którego chcesz poznać zlewnię.</p></div>
@@ -106,7 +106,7 @@
   <p class="hint"><strong>Gdzie są dane?</strong> Tylko w obszarze tej instancji Hydrografu<span data-instance-area=""></span>. Mapa po otwarciu sama pokazuje ten obszar; poza nim Hydrograf nie wyznaczy zlewni.</p>
   <p class="hint">Szczegóły każdej funkcji opisują kolejne rozdziały. Coś nie działa albo masz pomysł? Przycisk „Zgłoś uwagę” na górnym pasku.</p>
 
-</section><section id="slowniczek" class="guide-subsection"><h3>Słowniczek</h3><dl class="defs glossary">
+</section><section id="glossary" class="guide-subsection"><h3>Słowniczek</h3><dl class="defs glossary">
         <div><dt>Zlewnia</dt><dd>Cały obszar, z którego deszcz spływa do wybranego miejsca na rzece; jej granica biegnie grzbietami wzniesień.</dd></div>
         <div><dt>Ciek</dt><dd>Rzeka, potok lub rów, którym płynie woda.</dd></div>
         <div><dt>NMT</dt><dd>Numeryczny model terenu — cyfrowa mapa wysokości, z której Hydrograf odczytuje, dokąd spływa woda.</dd></div>
@@ -115,7 +115,7 @@
         <div><dt>Hydrogram</dt><dd>Wykres pokazujący, jak po deszczu rośnie i opada ilość wody płynącej w cieku.</dd></div>
       </dl></section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="zanim-zaczniesz">
+<section class="part" id="before-you-start">
   <p class="kicker">01 · Zanim zaczniesz</p>
   <h2>Obszar danych i status wyników</h2>
   <div class="grid three">
@@ -127,11 +127,11 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="ekran">
+<section class="part" id="screen">
   <p class="kicker">02 · Orientacja</p>
   <h2>Co jest na ekranie?</h2>
   <div class="split">
-    <figure class=""><a href="Hydrograf-v2-zlewnia.png"><img class="app-shot wide-shot" src="Hydrograf-v2-zlewnia.png" width="1800" height="1125" alt="Widok aplikacji po wyznaczeniu zlewni Kamiennika: cztery tryby nad mapą, granica zlewni, panel z powierzchnią 37,11 km² i pasek źródeł."></a><figcaption>Co jest na ekranie? Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class=""><a href="Hydrograf-v2-catchment.png"><img class="app-shot wide-shot" src="Hydrograf-v2-catchment.png" width="1800" height="1125" alt="Widok aplikacji po wyznaczeniu zlewni Kamiennika: cztery tryby nad mapą, granica zlewni, panel z powierzchnią 37,11 km² i pasek źródeł."></a><figcaption>Co jest na ekranie? Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Górny pasek</span><p>Nazwa aplikacji i kontekst („Mapa / Zlewnia … km²”), przycisk „Zgłoś uwagę”, przycisk „Instrukcja” (otwiera najpierw okno powitalne), „Aplikacje” i motyw Auto · Jasny · Ciemny. „Aplikacje” to lista innych aplikacji ekosystemu (np. Hydrologa, Archiwisty), gdy ta instalacja Hydrografa je zna; każda otwiera się we własnej karcie.</p></div>
       <div class="card"><span class="label">Panele</span><p>Po lewej szyna Mapa · Logowanie i panel „Warstwy”, po prawej panel „Zlewnia” z wynikami; w trybie sieci po prawej panel „Sieć zlewni”.</p></div>
@@ -142,15 +142,15 @@
   <p>Pod mapą pasek źródeł danych podaje źródła tego, co widać na mapie i w panelach: przy opadzie PMAXTP dwie linie IMGW-PIB, przy danych GUGiK (NMT, BDOT10k) i gleb SoilGrids krótko „Źródło: GUGiK (…)” i „Źródło: ISRIC SoilGrids, CC BY 4.0”. Przycisk „Źródła i warunki” otwiera ich pełne brzmienie z warunkami korzystania z danych; to samo pokazuje okno powitalne. W serwisie publicznym odnośnik „Regulamin” jest na dole lewego paska aplikacji (na telefonie na końcu dolnego paska), pod spisem treści tej instrukcji, na końcu listy „Aplikacje” oraz w oknach „Źródła i warunki” i powitalnym; regulamin otwiera się w nowej karcie.</p>
 
 
-<section class="guide-subsection" id="tryby">
+<section class="guide-subsection" id="modes">
 
   <h3>Cztery tryby pracy</h3>
-  <figure class="strip-figure"><a href="Hydrograf-tryby.png"><img class="app-shot strip-shot" src="Hydrograf-tryby.png" width="925" height="125" alt="Pasek nad mapą z czterema trybami: Przeglądanie, Wybierz zlewnię, Profil terenu i Identyfikuj."></a><figcaption>Cztery tryby pracy. Kliknij obraz, aby powiększyć.</figcaption></figure>
+  <figure class="strip-figure"><a href="Hydrograf-modes.png"><img class="app-shot strip-shot" src="Hydrograf-modes.png" width="925" height="125" alt="Pasek nad mapą z czterema trybami: Przeglądanie, Wybierz zlewnię, Profil terenu i Identyfikuj."></a><figcaption>Cztery tryby pracy. Kliknij obraz, aby powiększyć.</figcaption></figure>
   <div class="grid three rows">
     <div class="card"><span class="label">Przeglądanie</span><p>Przesuwaj mapę i przybliżaj ją kółkiem myszy lub przyciskami + i −. Kliknięcie niczego nie zaznacza; panel „Zlewnia” się zwija, wynik zostaje. W lewym dolnym rogu — współrzędne kursora (WGS84, PL-1992 lub PL-2000).</p></div>
-    <div class="card"><span class="label">Wybierz zlewnię · Jedna zlewnia</span><p>Kursor zmienia się w krzyżyk, a panel „Zlewnia” się otwiera; u góry mapy wybierasz, co wyznaczyć — domyślnie „Jedna zlewnia”. Kliknij przy linii spływu — Hydrograf wyznaczy zlewnię klikniętego odcinka (<a href="#wyznaczanie">zobacz odpowiednią część</a>).</p></div>
-    <div class="card"><span class="label">Wybierz zlewnię · Sieć zlewni</span><p>Kliknij przekrój zamykający, potem ujścia dopływów i wodowskazy: po każdej zmianie mapa pokaże podgląd sieci, a znaczniki — węzły J (w zbiegu cieków) i P (poza zbiegiem). „Oblicz charakterystyki” poda parametry zlewni, odcinków i węzłów dla Hydrologa (<a href="#siec">rozdział 06</a>). Zlewnia i sieć zostają, gdy przełączasz opcje; tryb wraca do opcji wybranej ostatnio.</p></div>
-    <div class="card"><span class="label">Profil terenu</span><p>Klikaj punkty linii; profil narysuje ponowne kliknięcie ostatniego punktu, dwuklik lub „Rysuj profil”. <kbd>Backspace</kbd> cofa punkt, <kbd>Esc</kbd> porzuca linię. Wykres — w szufladzie u dołu mapy (<a href="#profil">zobacz rozdział 08</a>).</p></div>
+    <div class="card"><span class="label">Wybierz zlewnię · Jedna zlewnia</span><p>Kursor zmienia się w krzyżyk, a panel „Zlewnia” się otwiera; u góry mapy wybierasz, co wyznaczyć — domyślnie „Jedna zlewnia”. Kliknij przy linii spływu — Hydrograf wyznaczy zlewnię klikniętego odcinka (<a href="#delineation">zobacz odpowiednią część</a>).</p></div>
+    <div class="card"><span class="label">Wybierz zlewnię · Sieć zlewni</span><p>Kliknij przekrój zamykający, potem ujścia dopływów i wodowskazy: po każdej zmianie mapa pokaże podgląd sieci, a znaczniki — węzły J (w zbiegu cieków) i P (poza zbiegiem). „Oblicz charakterystyki” poda parametry zlewni, odcinków i węzłów dla Hydrologa (<a href="#network">rozdział 06</a>). Zlewnia i sieć zostają, gdy przełączasz opcje; tryb wraca do opcji wybranej ostatnio.</p></div>
+    <div class="card"><span class="label">Profil terenu</span><p>Klikaj punkty linii; profil narysuje ponowne kliknięcie ostatniego punktu, dwuklik lub „Rysuj profil”. <kbd>Backspace</kbd> cofa punkt, <kbd>Esc</kbd> porzuca linię. Wykres — w szufladzie u dołu mapy (<a href="#profile">zobacz rozdział 08</a>).</p></div>
     <div class="card"><span class="label">Identyfikuj</span><p>Kliknij miejsce: okienko poda współrzędne w trzech układach („Kopiuj”), wysokość, najbliższy ciek, pokrycie terenu z CN dla AMC I–III, glebę i sieć spływu, a z wynikiem SFINCS — głębokość wody.</p></div>
   </div>
   <p class="hint"><kbd>Esc</kbd> przerywa rysowanie, potem zamyka okienko punktu; gdy nic nie rysujesz, zwija panel „Zlewnia” jak ×, a wynik zostaje na mapie: czyści go tylko kosz. W „Sieci zlewni” <kbd>Esc</kbd> też tylko chowa panel.</p>
@@ -158,11 +158,11 @@
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
 
-<section class="part" id="warstwy">
+<section class="part" id="layers">
   <p class="kicker">03 · Warstwy</p>
   <h2>Panel „Warstwy”</h2>
   <div class="split">
-    <figure class="detail"><a href="Hydrograf-v2-warstwy.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-warstwy.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, SFINCS i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody."></a><figcaption>Panel „Warstwy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="detail"><a href="Hydrograf-v2-layers.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, SFINCS i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody."></a><figcaption>Panel „Warstwy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Wiersz warstwy</span><p>Pole wyboru włącza warstwę, suwak ustawia krycie w %. Pełną nazwę skróconego wiersza pokaże najechanie kursorem.</p></div>
       <div class="card"><span class="label">Trzy grupy</span><p>Warstwy podkładowe (teren, wody, gleby, pokrycie), Wyniki analiz (linie spływu, wyniki modeli) i Podkłady kartograficzne — mapa tła, zawsze jedna, oraz nakładka „Mapa zagrożenia powodziowego”. Przeglądarka zapamięta wybrany podkład.</p></div>
@@ -182,7 +182,7 @@
   </aside>
 
 
-<section class="guide-subsection" id="podklady">
+<section class="guide-subsection" id="basemaps">
 
   <h3>Co pokazują warstwy i podkłady</h3>
   <div class="cols">
@@ -208,7 +208,7 @@
       </dl>
       <h4 class="label">Wyniki analiz</h4>
       <dl class="defs">
-        <div><dt>Linie spływu</dt><dd>Sieć wyliczona z NMT — <a href="#linie-splywu">więcej tutaj</a>.</dd></div>
+        <div><dt>Linie spływu</dt><dd>Sieć wyliczona z NMT — <a href="#flow-lines">więcej tutaj</a>.</dd></div>
         <div><dt>Głębokość wody — SFINCS…</dt><dd>Wynik modelu hydraulicznego — <a href="#sfincs">więcej tutaj</a>.</dd></div>
       </dl>
     </div>
@@ -217,7 +217,7 @@
   <p class="hint">Cieki BDOT10k pochodzą z mapy, a linie spływu Hydrograf wylicza z NMT — to na nich wyznacza zlewnie. Porównaj obie warstwy przed wyborem punktu.</p>
 
 </section>
-<section class="guide-subsection" id="linie-splywu">
+<section class="guide-subsection" id="flow-lines">
 
   <h3>Linie spływu i próg akumulacji spływu</h3>
   <div class="grid two">
@@ -272,7 +272,7 @@
 
 
 
-<section class="part" id="wyznaczanie">
+<section class="part" id="delineation">
   <p class="kicker">04 · Zlewnia</p>
   <h2>Wyznacz zlewnię w trzech krokach</h2>
   <div class="grid three">
@@ -284,7 +284,7 @@
   <p class="hint">Nowe kliknięcie od razu zastępuje poprzedni wynik. Poza obszarem danych panel pokaże „Błąd: Nie znaleziono zlewni cząstkowej w tym miejscu…”.</p>
 
 
-<section class="guide-subsection" id="wynik">
+<section class="guide-subsection" id="result">
 
   <h3>Wynik na mapie i w panelu</h3>
   <div class="cols">
@@ -307,7 +307,7 @@
   <p class="hint">Legenda „Zlewnia” w lewym dolnym rogu mapy objaśnia symbole, które są na mapie, i znika po wyczyszczeniu wyniku. Kolory: granica i ujście — morski kolor Hydrografa, ciek główny — niebieski, drogi spływu — pomarańczowe. Hietogram i Hydrogram pojawiają się tylko dla zlewni do 250&nbsp;km².</p>
 
 </section>
-<section class="guide-subsection" id="parametry">
+<section class="guide-subsection" id="parameters">
 
   <h3>Parametry podstawowe i wskaźniki kształtu</h3>
   <div class="cols">
@@ -336,11 +336,11 @@
   <p class="hint">Wiersze bez wartości są pomijane. Wydłużona zlewnia daje zwykle niższą i późniejszą falę niż zwarta. Wskaźniki zależne od obwodu bywają niespójne (np. C<sub>z</sub> &lt; 1), bo wygładzona granica jest krótsza niż obrys komórek NMT, z których liczy się powierzchnię — szczegóły w (i).</p>
 
 </section>
-<section class="guide-subsection" id="rzezba">
+<section class="guide-subsection" id="relief">
 
   <h3>Rzeźba, sieć rzeczna, pokrycie i gleby</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-rzezba.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rzezba.png" width="500" height="781" alt="Parametry rzeźby zlewni Kamiennika: wysokość minimalna i maksymalna, średnia wysokość oraz spadki."></a><figcaption>Rzeźba, sieć rzeczna, pokrycie i gleby. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-relief.png"><img class="app-shot fit-shot" src="Hydrograf-v2-relief.png" width="500" height="781" alt="Parametry rzeźby zlewni Kamiennika: wysokość minimalna i maksymalna, średnia wysokość oraz spadki."></a><figcaption>Rzeźba, sieć rzeczna, pokrycie i gleby. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">3 · Krzywa hipsometryczna</span><p>Dla każdej wysokości pokazuje, jaka część powierzchni zlewni leży wyżej (oś „Pow. powyżej [%]”). Pole pod krzywą to całka HI, podana też w nagłówku sekcji: im wyższa, tym więcej terenu wysoko nad ujściem.</p></div>
       <div class="card"><span class="label">3 · Wskaźniki rzeźby</span><p>Wsk. rzeźby R i Spadek działu wodnego R<sub>p</sub> [‰]: deniwelacja zlewni odniesiona do pierwiastka z powierzchni i do obwodu.</p></div>
@@ -350,7 +350,7 @@
   </div>
 
 </section>
-<section class="guide-subsection" id="objasnienia">
+<section class="guide-subsection" id="explanations">
 
   <h3>Objaśnienia (i)</h3>
   <div class="split">
@@ -358,7 +358,7 @@
     <div class="stack">
       <div class="card"><span class="label">Gdzie są</span><p>Przy wierszach parametrów, przy Qmax, tp, V i bilansie opadu, przy polach hietogramu i hydrogramu, przy wynikach analiz w panelu „Warstwy” oraz w „Sieci zlewni” — przy rodzajach zlewni i parametrach odcinka.</p></div>
       <div class="card"><span class="label">Jak otworzyć</span><p>Kliknij (i) albo dojdź do niego klawiszem <kbd>Tab</kbd> i naciśnij <kbd>Enter</kbd> lub spację; na telefonie dotknij (i). Ponowne kliknięcie, kliknięcie obok lub <kbd>Esc</kbd> zamyka objaśnienie. Samo najechanie kursorem go nie otwiera.</p></div>
-      <div class="card"><span class="label">Co zawiera</span><p>Definicję z symbolem, wzór, „gdzie:” ze zmiennymi i jednostkami, „Jednostka:”, zdanie lub dwa o tym, jak odczytać wartość, i „Źródła:”. „Więcej w instrukcji” otwiera w nowej karcie dłuższe objaśnienie z części <a href="#objasnienia-wielkosci">„Objaśnienia wielkości i metod”</a>.</p></div>
+      <div class="card"><span class="label">Co zawiera</span><p>Definicję z symbolem, wzór, „gdzie:” ze zmiennymi i jednostkami, „Jednostka:”, zdanie lub dwa o tym, jak odczytać wartość, i „Źródła:”. „Więcej w instrukcji” otwiera w nowej karcie dłuższe objaśnienie z części <a href="#quantities-explained">„Objaśnienia wielkości i metod”</a>.</p></div>
     </div>
   </div>
   <p class="hint">Pod polami „Model UH”, „Metoda Tc” i „Estymacja Nash” widać „Zakres stosowalności” wybranej opcji; przy modelu Snydera „Metoda Tc” jest wyłączona, a pod nią stoi uwaga, że Snyder nie używa Tc.</p>
@@ -369,7 +369,7 @@
 
 
 
-<section class="part" id="hietogram">
+<section class="part" id="hyetograph">
   <p class="kicker">05 · Opad i odpływ</p>
   <h2>Hietogram: scenariusz opadu PMAXTP</h2>
   <aside class="provider-lines" aria-label="Dane opadowe PMAXTP">
@@ -393,11 +393,11 @@
   <p class="hint">Każda zmiana pola przelicza hietogram i hydrogram po chwili — nie ma przycisku „Oblicz”. Pole „Współczynnik redukcji obszarowej (własny)” jest domyślnie puste (bez redukcji); wpisana wartość 0–1 mnoży opad PMAXTP.</p>
 
 
-<section class="guide-subsection" id="wlasna-seria">
+<section class="guide-subsection" id="custom-series">
 
   <h3>Własna seria opadu zamiast PMAXTP</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-opad.png"><img class="app-shot fit-shot" src="Hydrograf-v2-opad.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własna seria opadu zamiast PMAXTP. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własna seria opadu zamiast PMAXTP. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Tabela</span><p>W „Hietogramie” wybierz „Własna seria”. Czas trwania i krok [min] tworzą tabelę: czas trwania to wielokrotność kroku, krok do 1440&nbsp;min, najwyżej 2000&nbsp;kroków. „Czas [min]” to koniec kroku.</p></div>
       <div class="card"><span class="label">Wartości</span><p>W „Opad [mm]” wpisz wysokość opadu w kroku (≥&nbsp;0, suma&nbsp;&gt;&nbsp;0) — nie natężenie w mm/h. Kolumnę z arkusza wklejasz od wybranej komórki w dół.</p></div>
@@ -408,7 +408,7 @@
   <p class="hint">Błąd, np. czas trwania niebędący wielokrotnością kroku albo ujemny opad w wierszu, pokazuje czerwony komunikat; do czasu poprawy hydrogram nie jest przeliczany.</p>
 
 </section>
-<section class="guide-subsection" id="krok-opad">
+<section class="guide-subsection" id="step-rainfall">
 
   <h3>Własny opad z arkusza lub pliku CSV</h3>
   <div class="split">
@@ -419,16 +419,16 @@
       <div class="step"><span class="number">04</span><strong>Sprawdź komunikat i sumę</strong><p>„Wklejono … wartości od wiersza 1…” i „Suma: … mm · … kroków po … min”. Czerwony komunikat powie, co poprawić.</p></div>
       <div class="step"><span class="number">05</span><strong>Odczytaj hydrogram</strong><p>Przeliczy się sam. To odpowiedź na to jedno zdarzenie — bez przypisanego prawdopodobieństwa.</p></div>
     </div>
-    <figure class="portrait"><a href="Hydrograf-v2-opad.png"><img class="app-shot fit-shot" src="Hydrograf-v2-opad.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własny opad z arkusza lub pliku CSV. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własny opad z arkusza lub pliku CSV. Kliknij obraz, aby powiększyć.</figcaption></figure>
   </div>
   <p class="hint">Start od opadu projektowego: „Wczytaj z bieżącego hietogramu” kopiuje do tabeli ostatni hietogram PMAXTP tej zlewni — potem zmieniaj wartości.</p>
 
 </section>
-<section class="guide-subsection" id="hydrogram">
+<section class="guide-subsection" id="hydrograph">
 
   <h3>Hydrogram: model, czas koncentracji, wynik</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-hydrogram.png"><img class="app-shot fit-shot" src="Hydrograf-v2-hydrogram.png" width="500" height="781" alt="Hydrogram dla własnego opadu 45 mm: Qmax 1,65 m³/s, czas do szczytu 280 min i objętość 34 957 m³."></a><figcaption>Hydrogram: model, czas koncentracji, wynik. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-hydrograph.png"><img class="app-shot fit-shot" src="Hydrograf-v2-hydrograph.png" width="500" height="781" alt="Hydrogram dla własnego opadu 45 mm: Qmax 1,65 m³/s, czas do szczytu 280 min i objętość 34 957 m³."></a><figcaption>Hydrogram: model, czas koncentracji, wynik. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Model UH</span><p>Hydrogram jednostkowy zamienia opad efektywny w przepływ: SCS (domyślny); Nash — kaskada zbiorników, „Estymacja Nash”: Lutz lub Regresja urban.; Snyder — z najdłuższej drogi spływu i odległości L<sub>c</sub>, ze współczynnikami Ct i Cp, obok których stoi wtedy pole L<sub>c</sub>.</p></div>
       <div class="card"><span class="label">Metoda Tc</span><p>Czas koncentracji dla SCS: NRCS (SCS Lag), Kirpich, Giandotti, FAA (spływ pow.), Kerby, Kerby-Kirpich. Każdą liczy Hydrolog z danych, które podaje jej źródło, bez zastępników — najdłuższa droga spływu i jej spadek oraz spływ powierzchniowy pochodzą z wyznaczenia zlewni. FAA wymaga „C (spływ)” z tabeli FAA, obie metody Kerby’ego — „N (opór)” z tabeli Kerby’ego; pola są puste, dopóki ich nie wypełnisz. Snyder liczy własny czas opóźnienia z L i L<sub>c</sub>, więc przy nim lista jest wyłączona.</p></div>
@@ -440,7 +440,7 @@
   <p class="hint">Hydrogram powstaje tylko dla zlewni do 250&nbsp;km²; dla większych sekcji „Hietogram” i „Hydrogram” nie ma, a pod sekcjami panel podaje tę granicę metody SCS-CN i powierzchnię zlewni.</p>
 
 </section>
-<section class="guide-subsection" id="krok-amc">
+<section class="guide-subsection" id="step-amc">
 
   <h3>Porównaj uwilgotnienie AMC</h3>
   <div class="grid four">
@@ -453,11 +453,11 @@
   <p class="hint">To samo porównanie działa dla własnej serii opadu, a tryb zaawansowany pozwala osobno sprawdzić wpływ samego CN.</p>
 
 </section>
-<section class="guide-subsection" id="zaawansowany">
+<section class="guide-subsection" id="advanced">
 
   <h3>Tryb zaawansowany: własne dane wejściowe</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-zaawansowany.png"><img class="app-shot fit-shot" src="Hydrograf-v2-zaawansowany.png" width="500" height="1000" alt="Własna wartość CN równa 70 w trybie zaawansowanym i przeliczony hydrogram dla opadu PMAXTP."></a><figcaption>Tryb zaawansowany: własne dane wejściowe. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-advanced.png"><img class="app-shot fit-shot" src="Hydrograf-v2-advanced.png" width="500" height="1000" alt="Własna wartość CN równa 70 w trybie zaawansowanym i przeliczony hydrogram dla opadu PMAXTP."></a><figcaption>Tryb zaawansowany: własne dane wejściowe. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Włącz</span><p>W sekcji „Hydrogram” włącz „Tryb zaawansowany”: 16 pól z wartościami zlewni (powierzchnia, obwód, długość, wysokości, spadki, ciek główny, najdłuższa droga spływu, jej spadek i spadek wyrównany, spływ powierzchniowy — długość i spadek, odległość do środka ciężkości L<sub>c</sub>, CN) z dokładnością wyników, spadek wyrównany do 0,001&nbsp;%.</p></div>
       <div class="card"><span class="label">Zmień</span><p>Wpisz własną wartość — hydrogram przeliczy się po chwili. Pole dostaje znacznik „zmieniono” i podpis „Hydrograf: …”, przy przełączniku pojawia się licznik „Zmienione: N”, a nad wykresem — lista zmian.</p></div>
@@ -468,7 +468,7 @@
   <p class="hint">Zmiany dotyczą tylko hietogramu i hydrogramu, nie panelu parametrów. Przy Snyderze pole L<sub>c</sub> stoi obok Ct i Cp także poza trybem zaawansowanym; gdy zlewnia nie ma L<sub>c</sub>, wpisz je tam. Snyder i metoda Lutza biorą też najdłuższą drogę spływu, a Lutz — jej spadek wyrównany: gdy zlewnia ich nie ma, wpisz je w trybie zaawansowanym.</p>
 
 </section>
-<section class="guide-subsection" id="przekazanie">
+<section class="guide-subsection" id="handoff">
 
   <h3>Przekazanie do Hydrologa</h3>
   <div class="grid four">
@@ -477,7 +477,7 @@
     <div class="step"><span class="number">03</span><strong>Wczytaj w Hydrologu</strong><p>W „Hydrogramie zlewni” Hydrologa: „Wczytaj z Hydrografa”, a w nim „Wklej ze schowka” albo „Plik przekazania…”. Gdy ta instalacja zna adres Hydrologa, komunikat po skopiowaniu lub zapisie ma link „Otwórz Hydrologa”. Opad PMAXTP otwiera się z punktem i wysokością z Hydrografa, a Euler II — także z krzywą wysokość–czas trwania, z której go zbudowano.</p></div>
     <div class="step"><span class="number">04</span><strong>Porównaj wynik</strong><p>Hydrolog liczy hydrogram sam i stawia Qmax, czas do szczytu i objętość obok wyniku Hydrografa, z wersją Hydrologa, którą liczył każdy z nich.</p></div>
   </div>
-  <p class="hint">Gdy przeglądarka nie daje dostępu do schowka (strona otwarta przez zwykłe HTTP), pojawia się pole z zaznaczonym tekstem przekazania: skopiuj go <kbd>Ctrl</kbd>+<kbd>C</kbd>. Czas koncentracji przechodzi jako metoda Tc: Hydrolog liczy go sam z danych zlewni. Samą zlewnię, bez obliczonego hydrogramu, Hydrolog otwiera z opadem PMAXTP w ujściu z Hydrografa: prawdopodobieństwo i czas trwania wybierasz w Hydrologu. Całą sieć z „Wybierz zlewnię” → „Sieć zlewni” przekazują te same przyciski — <a href="#siec-wynik">więcej tutaj</a>.</p>
+  <p class="hint">Gdy przeglądarka nie daje dostępu do schowka (strona otwarta przez zwykłe HTTP), pojawia się pole z zaznaczonym tekstem przekazania: skopiuj go <kbd>Ctrl</kbd>+<kbd>C</kbd>. Czas koncentracji przechodzi jako metoda Tc: Hydrolog liczy go sam z danych zlewni. Samą zlewnię, bez obliczonego hydrogramu, Hydrolog otwiera z opadem PMAXTP w ujściu z Hydrografa: prawdopodobieństwo i czas trwania wybierasz w Hydrologu. Całą sieć z „Wybierz zlewnię” → „Sieć zlewni” przekazują te same przyciski — <a href="#network-result">więcej tutaj</a>.</p>
 
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
@@ -487,11 +487,11 @@
 
 
 
-<section class="part" id="siec">
+<section class="part" id="network">
   <p class="kicker">06 · Sieć zlewni</p>
   <h2>Sieć zlewni: przekrój zamykający, punkty, podgląd</h2>
   <div class="split">
-    <figure class=""><a href="Hydrograf-v2-siec.png"><img class="app-shot wide-shot" src="Hydrograf-v2-siec.png" width="1400" height="1119" alt="Podgląd sieci zlewni: punkty J1–J3 i P1, granice siedmiu zlewni i drzewo od przekroju zamykającego J1 w górę."></a><figcaption>Sieć zlewni: przekrój zamykający, punkty, podgląd. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class=""><a href="Hydrograf-v2-network.png"><img class="app-shot wide-shot" src="Hydrograf-v2-network.png" width="1400" height="1119" alt="Podgląd sieci zlewni: punkty J1–J3 i P1, granice siedmiu zlewni i drzewo od przekroju zamykającego J1 w górę."></a><figcaption>Sieć zlewni: przekrój zamykający, punkty, podgląd. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="steps-list">
       <div class="step"><span class="number">01</span><strong>Wybierz „Sieć zlewni”</strong><p>Na pasku nad mapą włącz „Wybierz zlewnię”, a u góry mapy — „Sieć zlewni”. Punkty trafią na najbliższy ciek progu warstwy „Linie spływu” w promieniu 100&nbsp;m.</p></div>
       <div class="step"><span class="number">02</span><strong>Kliknij przekrój zamykający</strong><p>Pierwsze kliknięcie stawia przekrój zamykający na cieku — dół całej sieci. Sam przekrój też jest siecią; w zbiegu cieków dzieli zlewnię na cieki, które się w nim łączą.</p></div>
@@ -499,13 +499,13 @@
       <div class="step"><span class="number">04</span><strong>Podgląd sieci</strong><p>Chwilę po każdej zmianie punktów znaczniki przeskoczą na cieki („w węźle sieci”, „na cieku, … m od kliknięcia”) i dostaną identyfikatory swoich węzłów: J w zbiegu, P poza nim, numerowane od przekroju zamykającego (J1 albo P1) w górę. Mapa i panel pokażą zlewnie Z, odcinki R i węzły.</p></div>
     </div>
   </div>
-  <p class="hint">Możesz wskazać punkt także na narysowanym odcinku (np. wodowskaz). Punkt poza zlewnią przekroju zamykającego albo z dala od cieku jest oznaczany jako odrzucony; drugi punkt w tym samym węźle powoduje błąd podglądu — usuń jeden z nich albo przesuń dalej niż 50&nbsp;m od zbiegu. Punkt do 50&nbsp;m od zbiegu przechodzi do niego: jeden punkt w zbiegu już dzieli zlewnię na cieki, które się w nim łączą. Zlewnie Z są dwóch rodzajów: dopływ (zlewnia cieku powyżej węzła, do którego ciek wpływa bez odcinka, także na rzece głównej) i przyrzecze odcinka. Przerywana granica i znacznik z „≈”: punkt leży wewnątrz zlewni elementarnej (1&nbsp;ha), dokładną granicę poda „Oblicz charakterystyki” (<a href="#siec-wynik">rozdział 06</a>). Nazwa punktu nie zmienia podglądu.</p>
+  <p class="hint">Możesz wskazać punkt także na narysowanym odcinku (np. wodowskaz). Punkt poza zlewnią przekroju zamykającego albo z dala od cieku jest oznaczany jako odrzucony; drugi punkt w tym samym węźle powoduje błąd podglądu — usuń jeden z nich albo przesuń dalej niż 50&nbsp;m od zbiegu. Punkt do 50&nbsp;m od zbiegu przechodzi do niego: jeden punkt w zbiegu już dzieli zlewnię na cieki, które się w nim łączą. Zlewnie Z są dwóch rodzajów: dopływ (zlewnia cieku powyżej węzła, do którego ciek wpływa bez odcinka, także na rzece głównej) i przyrzecze odcinka. Przerywana granica i znacznik z „≈”: punkt leży wewnątrz zlewni elementarnej (1&nbsp;ha), dokładną granicę poda „Oblicz charakterystyki” (<a href="#network-result">rozdział 06</a>). Nazwa punktu nie zmienia podglądu.</p>
 
 
-<section class="guide-subsection" id="siec-wynik">
+<section class="guide-subsection" id="network-result">
 
   <h3>Charakterystyki sieci i przekazanie do Hydrologa</h3>
-  <figure class="tree-figure"><a href="Hydrograf-v2-siec-drzewo.png"><img class="app-shot" src="Hydrograf-v2-siec-drzewo.png" width="900" height="1019" alt="Wynik obliczenia sieci: siedem zlewni, trzy odcinki, cztery węzły oraz zgodna suma elementów i powierzchnia przekroju J1."></a><figcaption>Obliczona sieć dla przekroju przy zbiegu Nysy Szalonej i Kaczawy: struktura drzewa i kontrola bilansu. Kliknij obraz, aby powiększyć.</figcaption></figure>
+  <figure class="tree-figure"><a href="Hydrograf-v2-network-tree.png"><img class="app-shot" src="Hydrograf-v2-network-tree.png" width="900" height="1019" alt="Wynik obliczenia sieci: siedem zlewni, trzy odcinki, cztery węzły oraz zgodna suma elementów i powierzchnia przekroju J1."></a><figcaption>Obliczona sieć dla przekroju przy zbiegu Nysy Szalonej i Kaczawy: struktura drzewa i kontrola bilansu. Kliknij obraz, aby powiększyć.</figcaption></figure>
   <div class="grid four">
     <div class="card"><span class="label">Oblicz charakterystyki</span><p>Wystarczy przekrój zamykający bez błędu podglądu; punkty powyżej niego są opcjonalne. Na mapie gruba granica „Zlewnia (całość)” obejmuje całą sieć. Panel podaje „Cała zlewnia”, liczbę zlewni, odcinków i węzłów, kontrolę „Suma elementów = zlewnia przekroju zamykającego” i „Drzewo sieci od przekroju zamykającego w górę”: węzły J i P (przekrój zamykający z powierzchnią całej zlewni; węzeł, który wpływa do innego bez odcinka, jako „J4 → J1”), zlewnie Z (Dopływ, Przyrzecze — każdy rodzaj z (i)) z powierzchnią i CN, odcinki R z długością i spadkiem [‰]. Każdą gałąź czyta się tak samo: przyrzecze, odcinek, węzeł wyżej; pod węzłem, wcięte o krok, idą cieki, które się w nim łączą, a potem rzeka główna na tym samym poziomie — gałąź jest cała, zanim zacznie się następna.</p></div>
     <div class="card"><span class="label">Wybór elementu</span><p>Kliknij etykietę na mapie (Z1, R1, …) albo wiersz drzewa, który też przybliża mapę. Zlewnia pokaże parametry w sekcjach jak w „Wybierz zlewnię”, bez hietogramu i hydrogramu; odcinek — długość, spadek, NMT na końcach i długość wzdłuż BDOT10k. W podglądzie — rodzaj, powierzchnię lub długość i węzeł poniżej. „Odznacz” zdejmuje wybór.</p></div>
@@ -517,7 +517,7 @@
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
 
-<section class="part" id="krok-sfincs">
+<section class="part" id="step-sfincs">
   <p class="kicker">07 · Krok po kroku</p>
   <h2>Odczytaj wynik SFINCS</h2>
   <div class="grid three rows">
@@ -531,7 +531,7 @@
   <p class="hint warn">Wynik wstępny, bez kalibracji: poziom wody w zbiorniku Świerzawa jest zawyżony, a w korytach zwierciadło leży średnio wyżej niż na MZP. Ta warstwa nie służy do projektowania ani do oceny ryzyka dla konkretnych budynków.</p>
 
 
-<section class="guide-subsection" id="hydrogram-sfincs">
+<section class="guide-subsection" id="hydrograph-sfincs">
 
   <h3>Hydrogram a mapa SFINCS — dwa różne wyniki</h3>
   <table class="compare">
@@ -550,11 +550,11 @@
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
 
-<section class="part" id="profil">
+<section class="part" id="profile">
   <p class="kicker">08 · Profil terenu</p>
   <h2>Przekrój terenu wzdłuż linii</h2>
   <div class="split">
-    <figure class=""><a href="Hydrograf-v2-profil.png"><img class="app-shot wide-shot" src="Hydrograf-v2-profil.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m."></a><figcaption>Przekrój terenu wzdłuż linii. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class=""><a href="Hydrograf-v2-profile.png"><img class="app-shot wide-shot" src="Hydrograf-v2-profile.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m."></a><figcaption>Przekrój terenu wzdłuż linii. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="steps-list">
       <div class="step"><span class="number">01</span><strong>Włącz „Profil terenu”</strong><p>Na pasku nad mapą; pomaga warstwa „NMT (wysokości)”. Pojawi się pasek rysowania z licznikiem punktów.</p></div>
       <div class="step"><span class="number">02</span><strong>Klikaj punkty linii</strong><p>Kliknięcie (dotknięcie) dodaje punkt; „Cofnij” lub <kbd>Backspace</kbd> usuwa ostatni, „Anuluj” lub <kbd>Esc</kbd> porzuca linię.</p></div>
@@ -566,11 +566,11 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="telefon">
+<section class="part" id="phone">
   <p class="kicker">09 · Telefon i motyw</p>
   <h2>Na telefonie i po zmroku</h2>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-telefon.png"><img class="app-shot fit-shot" src="Hydrograf-v2-telefon.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin."></a><figcaption>Na telefonie i po zmroku. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-phone.png"><img class="app-shot fit-shot" src="Hydrograf-v2-phone.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin."></a><figcaption>Na telefonie i po zmroku. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Do 860&nbsp;px szerokości</span><p>Przy szerokości do 860 px szyna nawigacji Mapa · Logowanie · Regulamin staje się dolnym paskiem. W górnym pasku pozostają ikony: „Zgłoś uwagę”, „Instrukcja” (okno powitalne), „Aplikacje” (lista rozwija się pod paskiem) i przełącznik motywu. Pasek źródeł danych pod mapą zwija się do jednego wiersza: gdy linie się w nim nie mieszczą, ucina je wielokropek, a „więcej” rozwija pasek w miejscu („zwiń” zwija go z powrotem); „Źródła i warunki” zostaje obok.</p></div>
       <div class="card"><span class="label">Arkusze</span><p>„Warstwy” i „Zlewnia” (w „Sieci zlewni” — „Sieć”) wysuwają się od dołu, zawsze jeden naraz. Otwierają je przyciski na pasku nad mapą, zamyka uchwyt u góry arkusza; po wyznaczeniu zlewni arkusz „Zlewnia” otwiera się sam.</p></div>
@@ -581,7 +581,7 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="uwagi">
+<section class="part" id="feedback">
   <p class="kicker">10 · Zgłoś uwagę</p>
   <h2>Jak przekazać uwagę?</h2>
   <div class="split">
@@ -596,10 +596,10 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="problemy"><p class="kicker">11 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Mapa głębokości wody nie wygląda jak oficjalna mapa zagrożenia</dt><dd>Warstwa SFINCS to osobna symulacja dla Kamiennika, opadu 24 h i p = 1%, a nie mapa MZP Wód Polskich. Przeczytaj (i) przy nazwie warstwy i porównaj scenariusze przed wyciągnięciem wniosków.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
-<section class="part" id="objasnienia-wielkosci" aria-labelledby="objasnienia-wielkosci-title"><p class="kicker">12 · Objaśnienia</p><h2 id="objasnienia-wielkosci-title">Objaśnienia wielkości i metod</h2>
+<section class="part" id="troubleshooting"><p class="kicker">11 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Mapa głębokości wody nie wygląda jak oficjalna mapa zagrożenia</dt><dd>Warstwa SFINCS to osobna symulacja dla Kamiennika, opadu 24 h i p = 1%, a nie mapa MZP Wód Polskich. Przeczytaj (i) przy nazwie warstwy i porównaj scenariusze przed wyciągnięciem wniosków.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
+<section class="part" id="quantities-explained" aria-labelledby="quantities-explained-title"><p class="kicker">12 · Objaśnienia</p><h2 id="quantities-explained-title">Objaśnienia wielkości i metod</h2>
 <p>Dłuższe objaśnienia wielkości z panelu „Zlewnia”, pól i wyników hietogramu i hydrogramu oraz elementów „Sieci zlewni”: z czego się je liczy, co z nich wynika dla odpływu, kiedy metoda ma zastosowanie i na jakich źródłach się opiera. Objaśnienie (i) podaje krótko definicję, wzór, sposób odczytu i źródła, a „Więcej w instrukcji” prowadzi do jego podrozdziału w tej części.</p>
-<section class="guide-subsection" id="o-parametry">
+<section class="guide-subsection" id="o-parameters">
   <h3>Parametry podstawowe</h3>
   <div class="explain" id="o-area_km2">
     <h4>Powierzchnia zlewni <math><mrow><mi>A</mi></mrow></math></h4>
@@ -662,21 +662,21 @@
   <div class="explain" id="o-flow_path_length_km">
     <h4>Najdłuższa droga spływu <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math></h4>
     <p>Najdalsza hydraulicznie komórka NMT zlewni to ta o&nbsp;największej odległości spływu do ujścia. Leży na grzbiecie – zwykle na dziale wodnym, ale może leżeć na grzbiecie wewnątrz zlewni, między dwiema dolinami.</p>
-    <p>W&nbsp;Hydrografie <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math> to długość metod NRCS i&nbsp;Kirpicha oraz długość <math><mrow><mi>L</mi></mrow></math> modelu Snydera i&nbsp;estymacji Nasha metodą Lutza, które mierzą ciek główny aż do działu wodnego; w&nbsp;Kerby-Kirpich koryto ma długość <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>L</mi><mrow><mi>sp</mi></mrow></msub></mrow></math>,</span> więc <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math> musi być większa od długości spływu powierzchniowego. Można ją zmienić w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a>.</p>
+    <p>W&nbsp;Hydrografie <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math> to długość metod NRCS i&nbsp;Kirpicha oraz długość <math><mrow><mi>L</mi></mrow></math> modelu Snydera i&nbsp;estymacji Nasha metodą Lutza, które mierzą ciek główny aż do działu wodnego; w&nbsp;Kerby-Kirpich koryto ma długość <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>L</mi><mrow><mi>sp</mi></mrow></msub></mrow></math>,</span> więc <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math> musi być większa od długości spływu powierzchniowego. Można ją zmienić w&nbsp;<a href="#advanced">trybie zaawansowanym</a>.</p>
     <p class="explain-src">Źródła: USDA-NRCS 2010&nbsp;(NEH 630-15); Roussel i&nbsp;in. 2005; USDA-SCS 1986&nbsp;(TR-55)</p>
   </div>
   <div class="explain" id="o-flow_path_slope_m_per_m">
     <h4>Spadek najdłuższej drogi spływu <math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math></h4>
     <p>U&nbsp;Kirpicha spadek to różnica wysokości najdalszego punktu zlewni i&nbsp;ujścia podzielona przez długość drogi wody między nimi; w&nbsp;Kerby-Kirpich to spadek cieku głównego od działu wodnego do ujścia, liczony na całej tej drodze.</p>
     <p>Najdalszy punkt nie musi być najwyższym, więc <math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math> nie jest deniwelacją zlewni podzieloną przez <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>;</span> nie jest też spadkiem cieku głównego <span class="nowrap"><math><mrow><msub><mi>I</mi><mi>g</mi></msub></mrow></math>,</span> który liczy się od źródła cieku w&nbsp;sieci z&nbsp;NMT. Wysokości pochodzą z&nbsp;NMT z&nbsp;wypełnionymi zagłębieniami. Pusta wartość – brak wysokości początku drogi albo spadek nie jest dodatni; Hydrograf nie podstawia wtedy innego spadku.</p>
-    <p>W&nbsp;Hydrografie to spadek metody Kirpicha i&nbsp;części korytowej Kerby-Kirpich (w Kerby-Kirpich poniżej 0,002&nbsp;Hydrolog zwiększa go o&nbsp;0,0005). Estymacja Nasha metodą Lutza bierze inny spadek tej samej drogi: <a href="#o-flow_path_equal_area_slope_m_per_m">„Spadek wyrównany najdłuższej drogi spływu”</a>. Można go zmienić w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a>.</p>
+    <p>W&nbsp;Hydrografie to spadek metody Kirpicha i&nbsp;części korytowej Kerby-Kirpich (w Kerby-Kirpich poniżej 0,002&nbsp;Hydrolog zwiększa go o&nbsp;0,0005). Estymacja Nasha metodą Lutza bierze inny spadek tej samej drogi: <a href="#o-flow_path_equal_area_slope_m_per_m">„Spadek wyrównany najdłuższej drogi spływu”</a>. Można go zmienić w&nbsp;<a href="#advanced">trybie zaawansowanym</a>.</p>
     <p class="explain-src">Źródła: Kirpich 1940&nbsp;(za Fang i&nbsp;in. 2005&nbsp;i&nbsp;Mota i&nbsp;Kobiyama 2015); Roussel i&nbsp;in. 2005; TxDOT 2019</p>
   </div>
   <div class="explain" id="o-flow_path_equal_area_slope_m_per_m">
     <h4>Spadek wyrównany najdłuższej drogi spływu <math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math></h4>
     <p>Spadek wyrównany to spadek prostej poprowadzonej z&nbsp;ujścia tak, by pola zawarte między nią a&nbsp;profilem podłużnym – nad prostą i&nbsp;pod nią – były równe. Pole <math><mrow><mi>A</mi></mrow></math> profilu nad wysokością ujścia jest wtedy równe polu trójkąta pod prostą o&nbsp;podstawie <span class="nowrap"><math><mrow><mi>L</mi></mrow></math>,</span> długości profilu, stąd <span class="nowrap"><math><mrow><msub><mi>J</mi><mi>g</mi></msub><mo>=</mo><mn>2</mn><mi>A</mi><mo lspace="0" rspace="0">/</mo><msup><mi>L</mi><mn>2</mn></msup></mrow></math>.</span> Na profilu wklęsłym, stromym w&nbsp;górnym biegu i&nbsp;łagodnym przy ujściu, spadek wyrównany jest mniejszy od spadku między końcami drogi <span class="nowrap"><math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math>,</span> który zależy tylko od wysokości dwóch punktów.</p>
     <p>W&nbsp;Hydrografie profil to wysokości NMT z&nbsp;wypełnionymi zagłębieniami, zapisanego przy przetwarzaniu danych, wzdłuż tej samej drogi D8&nbsp;co <a href="#o-flow_path_length_km">„Najdłuższa droga spływu”</a>: od komórki przy ujściu, której wysokość jest poziomem odniesienia, do początku drogi; pole liczy się wzorem trapezów między kolejnymi komórkami. Przykład: dla Kamiennika po Świerzawę (droga spływu 15,88&nbsp;km) spadek między końcami to 0,0114, a&nbsp;spadek wyrównany 0,00848, więc czas do szczytu metodą Lutza jest o&nbsp;ok. 12&nbsp;% dłuższy.</p>
-    <p>W&nbsp;Hydrografie używa go tylko estymacja Nasha metodą Lutza: to jej spadek <math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math> (<a href="#o-hydro-nash-estimation-from_lutz">„Metoda Lutza”</a>). Metody Tc Kirpich i&nbsp;Kerby-Kirpich biorą spadek <span class="nowrap"><math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math>,</span> który definiują ich źródła. Pusta wartość – instalacja nie ma zapisanego NMT z&nbsp;wypełnionymi zagłębieniami, w&nbsp;profilu brakuje wysokości albo profil nie wznosi się nad ujście; metoda Lutza zgłasza wtedy brak danych (spadek między końcami go nie zastępuje), a&nbsp;wartość można wpisać w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a>.</p>
+    <p>W&nbsp;Hydrografie używa go tylko estymacja Nasha metodą Lutza: to jej spadek <math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math> (<a href="#o-hydro-nash-estimation-from_lutz">„Metoda Lutza”</a>). Metody Tc Kirpich i&nbsp;Kerby-Kirpich biorą spadek <span class="nowrap"><math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math>,</span> który definiują ich źródła. Pusta wartość – instalacja nie ma zapisanego NMT z&nbsp;wypełnionymi zagłębieniami, w&nbsp;profilu brakuje wysokości albo profil nie wznosi się nad ujście; metoda Lutza zgłasza wtedy brak danych (spadek między końcami go nie zastępuje), a&nbsp;wartość można wpisać w&nbsp;<a href="#advanced">trybie zaawansowanym</a>.</p>
     <p class="explain-src">Źródła: KZGW 2017; Ministry of Works and Development 1980&nbsp;(TM61); Lutz 1984&nbsp;(za KZGW 2017)</p>
   </div>
   <div class="explain" id="o-overland_length_km">
@@ -685,13 +685,13 @@
     <p>Koniec odcinka zależy od progu sieci cieków: im większy próg, tym dalej od działu wodnego zaczyna się sieć i&nbsp;tym dłuższy odcinek. Przy progach 1&nbsp;i&nbsp;10&nbsp;km² obejmuje on też fragmenty, w&nbsp;których płynie już ciek, i&nbsp;może przekraczać 0,366&nbsp;km (1200&nbsp;ft) – górną granicę danych Kerby’ego; nomogram FAA sięga 0,24&nbsp;km, dłuższe odcinki liczy się wzorem. Hydrograf mierzy odcinek wzdłuż drogi spływu, Kerby – w&nbsp;linii prostej, równolegle do spadku.</p>
     <p>Pusta wartość – odcinka nie zmierzono (np. początek drogi leży już w&nbsp;sieci cieków); FAA, Kerby i&nbsp;Kerby-Kirpich zgłaszają wtedy brak danych.</p>
     <p>Odcinek leży na początku najdłuższej drogi spływu, która może biec dłuższym dopływem o&nbsp;mniejszej powierzchni zlewni niż ciek główny (ten na każdym rozwidleniu idzie w&nbsp;stronę większej powierzchni), więc <math><mrow><msub><mi>L</mi><mrow><mi>sp</mi></mrow></msub></mrow></math> i&nbsp;<a href="#o-channel_length_km">„Długość cieku głównego”</a> nie muszą dawać razem <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>.</span> Droga spływu może też dochodzić do cieku z&nbsp;boku, poniżej jego źródła – cieku nad tym miejscem nie ma w&nbsp;<span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>.</span> Część korytową Kerby-Kirpich liczy się więc jako <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub><mo>−</mo><msub><mi>L</mi><mrow><mi>sp</mi></mrow></msub></mrow></math> wzdłuż najdłuższej drogi spływu.</p>
-    <p>W&nbsp;Hydrografie to długość metod FAA i&nbsp;Kerby oraz części spływu po stoku w&nbsp;Kerby-Kirpich. Można ją zmienić w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a> – wtedy sprawdź też spadek.</p>
+    <p>W&nbsp;Hydrografie to długość metod FAA i&nbsp;Kerby oraz części spływu po stoku w&nbsp;Kerby-Kirpich. Można ją zmienić w&nbsp;<a href="#advanced">trybie zaawansowanym</a> – wtedy sprawdź też spadek.</p>
     <p class="explain-src">Źródła: Kerby 1959&nbsp;(za Fang i&nbsp;in. 2005); FAA 1970; Roussel i&nbsp;in. 2005; Tarboton i&nbsp;in. 1991; USDA-SCS 1986&nbsp;(TR-55)</p>
   </div>
   <div class="explain" id="o-overland_slope_m_per_m">
     <h4>Spływ powierzchniowy – spadek <math><mrow><msub><mi>I</mi><mrow><mi>sp</mi></mrow></msub></mrow></math></h4>
     <p>Wysokości pochodzą z&nbsp;NMT z&nbsp;wypełnionymi zagłębieniami, tego samego co statystyki wysokości zlewni. Pusta wartość – odcinka nie zmierzono albo spadek nie jest dodatni; Hydrograf nie podstawia wtedy innego spadku.</p>
-    <p>W&nbsp;Hydrografie to spadek metod FAA i&nbsp;Kerby oraz części spływu po stoku w&nbsp;Kerby-Kirpich (w Kerby i&nbsp;Kerby-Kirpich poniżej 0,002&nbsp;Hydrolog zwiększa go o&nbsp;0,0005). Można go zmienić w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a>.</p>
+    <p>W&nbsp;Hydrografie to spadek metod FAA i&nbsp;Kerby oraz części spływu po stoku w&nbsp;Kerby-Kirpich (w Kerby i&nbsp;Kerby-Kirpich poniżej 0,002&nbsp;Hydrolog zwiększa go o&nbsp;0,0005). Można go zmienić w&nbsp;<a href="#advanced">trybie zaawansowanym</a>.</p>
     <p class="explain-src">Źródła: FAA 1970; Kerby 1959&nbsp;(za Roussel i&nbsp;in. 2005); TxDOT 2019; Cleveland i&nbsp;in. 2012&nbsp;(TxDOT 0-6382-P1)</p>
   </div>
   <div class="explain" id="o-divide_flow_path_km">
@@ -723,7 +723,7 @@
     <p class="explain-src">Źródła: USDA-SCS 1986&nbsp;(TR-55); USDA-NRCS 2004&nbsp;(NEH 630-9, NEH 630-10); USDA-NRCS 2009&nbsp;(NEH 630-7); Ponce i&nbsp;Hawkins 1996</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-ksztalt">
+<section class="guide-subsection" id="o-shape">
   <h3>Wskaźniki kształtu</h3>
   <p>W&nbsp;Hydrografie wskaźniki kształtu (<span class="nowrap"><math><mrow><msub><mi>C</mi><mi>z</mi></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>C</mi><mi>k</mi></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>C</mi><mi>w</mi></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>C</mi><mi>f</mi></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>C</mi><mi>l</mi></msub></mrow></math>),</span> podobnie jak średnia szerokość zlewni <math><mrow><mi>B</mi></mrow></math> z&nbsp;„Parametrów podstawowych”, nie wchodzą bezpośrednio do obliczeń hydrogramu; kształt zlewni działa pośrednio – przez długości <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>,</span> <math><mrow><msub><mi>L</mi><mi>g</mi></msub></mrow></math> i&nbsp;<span class="nowrap"><math><mrow><msub><mi>L</mi><mi>c</mi></msub></mrow></math>,</span> od których zależą czas koncentracji oraz parametry modeli Snydera i&nbsp;Nasha (Lutz).</p>
   <div class="explain" id="o-compactness_coefficient">
@@ -757,7 +757,7 @@
     <p class="explain-src">Źródła: Chorley i&nbsp;in. 1957; USDA-NRCS 2007&nbsp;(NEH 630-16)</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-rzezba">
+<section class="guide-subsection" id="o-relief">
   <h3>Rzeźba terenu</h3>
   <p>W&nbsp;Hydrografie wskaźnik rzeźby <span class="nowrap"><math><mrow><mi>R</mi></mrow></math>,</span> spadek działu wodnego <math><mrow><msub><mi>R</mi><mi>p</mi></msub></mrow></math> i&nbsp;całka hipsometryczna <math><mrow><mi>HI</mi></mrow></math> nie wchodzą do obliczeń <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> ani hydrogramu; rzeźba działa w&nbsp;nich przez spadki <span class="nowrap"><math><mrow><msub><mi>I</mi><mrow><mi>śr</mi></mrow></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>I</mi><mi>g</mi></msub></mrow></math>,</span> <math><mrow><msub><mi>I</mi><mrow><mi>dr</mi></mrow></msub></mrow></math> i&nbsp;<math><mrow><msub><mi>I</mi><mrow><mi>sp</mi></mrow></msub></mrow></math> oraz, w&nbsp;metodzie Giandottiego, przez deniwelację <span class="nowrap"><math><mrow><msub><mi>H</mi><mrow><mi>śr</mi></mrow></msub><mo>−</mo><msub><mi>H</mi><mrow><mi>min</mi></mrow></msub></mrow></math>,</span> czyli licznik <span class="nowrap"><math><mrow><mi>HI</mi></mrow></math>.</span> Współczynnik asymetrii <math><mrow><mi>α</mi></mrow></math> nie jest liczony, więc panel nie ma jego wiersza.</p>
   <div class="explain" id="o-relief_ratio">
@@ -778,7 +778,7 @@
     <p class="explain-src">Źródła: Strahler 1952; Pike i&nbsp;Wilson 1971; Vivoni i&nbsp;in. 2008</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-siec-rzeczna">
+<section class="guide-subsection" id="o-river-network">
   <h3>Sieć rzeczna</h3>
   <p>Gęstość sieci <span class="nowrap"><math><mrow><msub><mi>D</mi><mi>d</mi></msub></mrow></math>,</span> częstość cieków <math><mrow><msub><mi>F</mi><mi>s</mi></msub></mrow></math> i&nbsp;maksymalny rząd Strahlera liczy się z&nbsp;odcinków sieci cieków z&nbsp;NMT zgodnych z&nbsp;ciekami BDOT10k: odcinek jest zgodny, gdy co najmniej 50&nbsp;% jego długości leży nie dalej niż 25&nbsp;m od cieku BDOT10k. W&nbsp;Hydrografie <span class="nowrap"><math><mrow><msub><mi>D</mi><mi>d</mi></msub></mrow></math>,</span> <span class="nowrap"><math><mrow><msub><mi>F</mi><mi>s</mi></msub></mrow></math>,</span> liczba chropowatości <math><mrow><msub><mi>R</mi><mi>n</mi></msub></mrow></math> i&nbsp;rząd Strahlera nie wchodzą do obliczeń hydrogramu; <math><mrow><msub><mi>D</mi><mi>d</mi></msub></mrow></math> wchodzi tylko do liczby chropowatości <span class="nowrap"><math><mrow><msub><mi>R</mi><mi>n</mi></msub></mrow></math>.</span></p>
   <div class="explain" id="o-drainage_density_km_per_km2">
@@ -805,12 +805,12 @@
     <p class="explain-src">Źródła: Roussel i&nbsp;in. 2005; USDA-SCS 1986&nbsp;(TR-55)</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-siec-zlewni">
+<section class="guide-subsection" id="o-catchment-network">
   <h3>Sieć zlewni</h3>
-  <p>Budowę sieci – przekrój zamykający, punkty, podgląd, charakterystyki i&nbsp;przekazanie – opisuje rozdział <a href="#siec">„Sieć zlewni”</a>. Tu: rodzaje zlewni sieci i&nbsp;parametry odcinka.</p>
+  <p>Budowę sieci – przekrój zamykający, punkty, podgląd, charakterystyki i&nbsp;przekazanie – opisuje rozdział <a href="#network">„Sieć zlewni”</a>. Tu: rodzaje zlewni sieci i&nbsp;parametry odcinka.</p>
   <div class="explain" id="o-network-headwater">
     <h4>Dopływ</h4>
-    <p>Element sieci zlewni: zlewnia cieku powyżej węzła sieci, do którego ciek wpływa bez odcinka. Węzłem jest każdy punkt sieci, także przekrój zamykający – w&nbsp;zbiegu cieków węzeł J, poza zbiegiem węzeł P&nbsp;– i&nbsp;zbieg, w&nbsp;którym droga spływu punktu wchodzi na rzekę główną węzła poniżej (też węzeł J). Węzły J&nbsp;i P, przejście punktu do zbiegu, podział zlewni przez przekrój zamykający w&nbsp;zbiegu i&nbsp;błąd dwóch punktów w&nbsp;jednym węźle opisuje rozdział <a href="#siec">„Sieć zlewni”</a>; tu – reguły szczegółowe:</p>
+    <p>Element sieci zlewni: zlewnia cieku powyżej węzła sieci, do którego ciek wpływa bez odcinka. Węzłem jest każdy punkt sieci, także przekrój zamykający – w&nbsp;zbiegu cieków węzeł J, poza zbiegiem węzeł P&nbsp;– i&nbsp;zbieg, w&nbsp;którym droga spływu punktu wchodzi na rzekę główną węzła poniżej (też węzeł J). Węzły J&nbsp;i P, przejście punktu do zbiegu, podział zlewni przez przekrój zamykający w&nbsp;zbiegu i&nbsp;błąd dwóch punktów w&nbsp;jednym węźle opisuje rozdział <a href="#network">„Sieć zlewni”</a>; tu – reguły szczegółowe:</p>
     <ul>
       <li>Do węzła P&nbsp;wpływa dopływ powyżej punktu, gdy wyżej na tym cieku nie ma innych punktów.</li>
       <li>Do węzła J&nbsp;każdy ciek, który się w&nbsp;nim łączy i&nbsp;należy do cieków progu warstwy „Linie spływu”, wpływa osobno: ciek bez punktów jako dopływ, ciek z&nbsp;punktami – odcinkiem od swojego najniższego węzła. Mniejszy ciek należy do elementu, do którego spływa jego woda, a&nbsp;ciek uchodzący do odcinka między jego końcami – do przyrzecza.</li>
@@ -821,14 +821,14 @@
       <li>Gdy przekrój zamykający leży w&nbsp;zbiegu, sieć kończy się tuż nad nim: jego komórka i&nbsp;komórki spływające do niej z&nbsp;boku (mniej niż 1&nbsp;ha) leżą poza siecią.</li>
     </ul>
     <p>Zlewnia cząstkowa (w HEC-HMS element „subbasin”) przekształca opad w&nbsp;hydrogram odpływu w&nbsp;swoim ujściu: odejmuje straty i&nbsp;liczy odpływ. W&nbsp;węźle hydrogram dopływu dodaje się do innych fal, które tam wpływają. Szczyt poniżej zbiegu zależy od tego, jak w&nbsp;czasie nałożą się szczyty fal, a&nbsp;to zależy od czasu przepływu fal przez odcinki.</p>
-    <p>W&nbsp;Hydrografie dopływ dostaje parametry wyznaczonej zlewni (powierzchnia, CN, pokrycie terenu, grupy glebowe, morfometria, wagi PMAXTP), zmierzone z&nbsp;jego własnych komórek. Do Hydrologa (<a href="#siec-wynik">przekazanie</a>) dopływ trafia jako zlewnia cząstkowa z&nbsp;modelem odpływu SCS-CN w&nbsp;domyślnych ustawieniach Hydrologu, opisana jako „Dopływ do P…” powyżej węzła P, a&nbsp;w węźle J&nbsp;– „Dopływ do J… (ciek główny)” na rzece głównej i&nbsp;„Dopływ do J…” na innym cieku; nazwa punktu opisuje sam węzeł („Zbieg: …”), nie jego dopływy. Hydrogramy elementów i&nbsp;całej sieci liczy Hydrolog.</p>
+    <p>W&nbsp;Hydrografie dopływ dostaje parametry wyznaczonej zlewni (powierzchnia, CN, pokrycie terenu, grupy glebowe, morfometria, wagi PMAXTP), zmierzone z&nbsp;jego własnych komórek. Do Hydrologa (<a href="#network-result">przekazanie</a>) dopływ trafia jako zlewnia cząstkowa z&nbsp;modelem odpływu SCS-CN w&nbsp;domyślnych ustawieniach Hydrologu, opisana jako „Dopływ do P…” powyżej węzła P, a&nbsp;w węźle J&nbsp;– „Dopływ do J… (ciek główny)” na rzece głównej i&nbsp;„Dopływ do J…” na innym cieku; nazwa punktu opisuje sam węzeł („Zbieg: …”), nie jego dopływy. Hydrogramy elementów i&nbsp;całej sieci liczy Hydrolog.</p>
     <p class="explain-src">Źródła: USACE 2000&nbsp;(HEC-HMS); USDA-NRCS 2014&nbsp;(NEH 630-17); KZGW 2017</p>
   </div>
   <div class="explain" id="o-network-intermediate">
     <h4>Przyrzecze</h4>
     <p>Element sieci zlewni: obszar, z&nbsp;którego woda spływa do odcinka rzeki między jego końcami – zlewnia dolnego końca odcinka bez elementów, które wpływają do jego górnego końca (dopływów, wyższych odcinków z&nbsp;ich przyrzeczami). Należą do niego m.in. cieki bez punktów, uchodzące do odcinka; ciek progu warstwy „Linie spływu”, który uchodzi w&nbsp;węźle na końcu odcinka, jest osobnym dopływem. Każdy odcinek ma swoje przyrzecze, poza odcinkiem między dwiema sąsiednimi komórkami NMT.</p>
     <p>Przyrzecze to dopływ boczny odcinka, rozłożony wzdłuż niego. W&nbsp;modelach NRCS (WinTR-20) dopływ boczny nie wchodzi do równań trasowania – dodaje się go na górnym albo dolnym końcu odcinka; dodany na dolnym końcu omija przesunięcie i&nbsp;spłaszczenie fali w&nbsp;odcinku.</p>
-    <p>W&nbsp;Hydrografie przyrzecze wpływa bezpośrednio do węzła na dolnym końcu odcinka, obok odpływu z&nbsp;odcinka. Jego najdłuższa droga spływu, z&nbsp;której Hydrolog liczy czas koncentracji (domyślnie metodą Kirpicha), jest mierzona w&nbsp;jego granicach i&nbsp;kończy się u&nbsp;dolnego końca odcinka; ciek główny przyrzecza, od którego zależą jego długość i&nbsp;spadek cieku głównego, biegnie w&nbsp;górę jego odcinka. Przyrzecze dostaje parametry wyznaczonej zlewni, zmierzone z&nbsp;jego komórek; powierzchnie wszystkich elementów sumują się co do komórki do powierzchni zlewni przekroju zamykającego, a&nbsp;gdy leży on w&nbsp;zbiegu – do sumy zlewni cieków, które się w&nbsp;nim łączą (kontrola „Suma elementów = zlewnia przekroju zamykającego” w&nbsp;<a href="#siec-wynik">charakterystykach sieci</a>).</p>
+    <p>W&nbsp;Hydrografie przyrzecze wpływa bezpośrednio do węzła na dolnym końcu odcinka, obok odpływu z&nbsp;odcinka. Jego najdłuższa droga spływu, z&nbsp;której Hydrolog liczy czas koncentracji (domyślnie metodą Kirpicha), jest mierzona w&nbsp;jego granicach i&nbsp;kończy się u&nbsp;dolnego końca odcinka; ciek główny przyrzecza, od którego zależą jego długość i&nbsp;spadek cieku głównego, biegnie w&nbsp;górę jego odcinka. Przyrzecze dostaje parametry wyznaczonej zlewni, zmierzone z&nbsp;jego komórek; powierzchnie wszystkich elementów sumują się co do komórki do powierzchni zlewni przekroju zamykającego, a&nbsp;gdy leży on w&nbsp;zbiegu – do sumy zlewni cieków, które się w&nbsp;nim łączą (kontrola „Suma elementów = zlewnia przekroju zamykającego” w&nbsp;<a href="#network-result">charakterystykach sieci</a>).</p>
     <p class="explain-src">Źródła: USDA-NRCS 2014&nbsp;(NEH 630-17); Ponce 2014; USACE 2000&nbsp;(HEC-HMS)</p>
   </div>
   <div class="explain" id="o-reach_length_km">
@@ -854,9 +854,9 @@
     <p class="explain-src">Źródła: USACE 2000&nbsp;(HEC-HMS); USDA-NRCS 2014&nbsp;(NEH 630-17)</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-opad">
+<section class="guide-subsection" id="o-rainfall">
   <h3>Hietogram i&nbsp;bilans opadu</h3>
-  <p>Objaśnienia pól sekcji „Hietogram” i&nbsp;wierszy bilansu pod wykresem „Opad”. Jak z&nbsp;nich korzystać, opisuje rozdział <a href="#hietogram">„Opad i&nbsp;odpływ”</a>.</p>
+  <p>Objaśnienia pól sekcji „Hietogram” i&nbsp;wierszy bilansu pod wykresem „Opad”. Jak z&nbsp;nich korzystać, opisuje rozdział <a href="#hyetograph">„Opad i&nbsp;odpływ”</a>.</p>
   <div class="explain" id="o-hydro-duration">
     <h4>Czas trwania opadu <math><mrow><mi>D</mi></mrow></math></h4>
     <p>Czas trwania opadu projektowego. Wysokość opadu <math><mrow><mi>P</mi></mrow></math> dla wybranych <math><mrow><mi>D</mi></mrow></math> i&nbsp;<math><mrow><mi>p</mi></mrow></math> to kwantyl opadu maksymalnego z&nbsp;atlasu PMAXTP (IMGW-PIB), uśredniony w&nbsp;zlewni metodą wieloboków równego opadu (Thiessena): każdy punkt siatki danych PMAXTP waży tyle, jaką część zlewni zajmuje jego wielobok – obszar bliższy temu punktowi niż innym. Bez granicy zlewni (żądanie API z&nbsp;własną morfometrią bez <code>pmaxtp_grid</code>) opad jest interpolowany w&nbsp;punkcie z&nbsp;4&nbsp;najbliższych punktów siatki metodą odwrotnych odległości (IDW, potęga 2); zob. <a href="#o-pmaxtp_interpolation">„Opad PMAXTP: skąd wysokość”</a>.</p>
@@ -868,10 +868,10 @@
     <h4>Współczynnik redukcji obszarowej (własny) <math><mrow><mi>ARF</mi></mrow></math></h4>
     <p>Twój własny mnożnik opadu PMAXTP, przeliczający średnią opadów punktowych na opad obszarowy. Pole puste (domyślnie) – bez redukcji. Hydrograf nie wylicza tego współczynnika ani nie stosuje żadnego wzoru domyślnego: wartość i&nbsp;jej uzasadnienie (krzywa redukcyjna, źródło) są po stronie użytkownika. Nie dotyczy własnej serii opadu.</p>
     <p>Opad punktowy jest reprezentatywny tylko dla małych zlewni, do ok. 10&nbsp;km²; dla większych opad obszarowy jest mniejszy – redukcja rośnie z&nbsp;powierzchnią zlewni i&nbsp;maleje z&nbsp;czasem trwania opadu, a&nbsp;dla zlewni 10–&#8288;100&nbsp;km² nie przekracza 10&nbsp;%.</p>
-    <p>W&nbsp;Hydrografie <math><mrow><mi>P</mi></mrow></math> jest sumą hietogramu i&nbsp;wchodzi do bilansu SCS-CN; bilans pokazuje wtedy wiersz „Redukcja obszarowa” z&nbsp;wysokością przed redukcją, a&nbsp;współczynnik trafia do <a href="#o-rain-export">eksportu</a> i&nbsp;do <a href="#przekazanie">przekazania do Hydrologa</a>. Przy rozkładzie Euler II mnoży całą krzywą wysokość–czas trwania, z&nbsp;której powstaje deszcz.</p>
+    <p>W&nbsp;Hydrografie <math><mrow><mi>P</mi></mrow></math> jest sumą hietogramu i&nbsp;wchodzi do bilansu SCS-CN; bilans pokazuje wtedy wiersz „Redukcja obszarowa” z&nbsp;wysokością przed redukcją, a&nbsp;współczynnik trafia do <a href="#o-rain-export">eksportu</a> i&nbsp;do <a href="#handoff">przekazania do Hydrologa</a>. Przy rozkładzie Euler II mnoży całą krzywą wysokość–czas trwania, z&nbsp;której powstaje deszcz.</p>
     <p class="explain-src">Źródła: KZGW 2017; DVWK 1984&nbsp;(za KZGW 2017); Chow i&nbsp;in. 1988&nbsp;(za KZGW 2017)</p>
   </div>
-  <div class="explain" id="o-hydro-hietogram-type">
+  <div class="explain" id="o-hydro-hyetograph-type">
     <h4>Rozkład opadu w&nbsp;czasie (hietogram)</h4>
     <p>Sposób rozłożenia opadu na <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> kroków <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> = 5&nbsp;min w&nbsp;czasie trwania <span class="nowrap"><math><mrow><mi>D</mi></mrow></math>;</span> opad w&nbsp;<math><mrow><mi>i</mi></mrow></math>-tym kroku to <span class="nowrap"><math><mrow><msub><mi>P</mi><mi>i</mi></msub></mrow></math>,</span> a&nbsp;kroki mają razem całą sumę opadu <span class="nowrap"><math><mrow><mi>P</mi></mrow></math>.</span> Rozkłady:</p>
     <dl class="explain-vars">
@@ -896,13 +896,13 @@
     <h4>Uwilgotnienie początkowe (AMC)</h4>
     <p>Ten sam opad może dać kilkakrotnie różny odpływ: w&nbsp;przykładzie NEH 630&nbsp;(P = 109&nbsp;mm, CN 74) odpływ wynosi 16,5&nbsp;mm przy AMC I, 46&nbsp;mm przy AMC II i&nbsp;76&nbsp;mm przy AMC III. AMC III podnosi CN (mniejsza retencja, większy odpływ), AMC I&nbsp;go obniża; np. CN 78,3&nbsp;daje 61&nbsp;przy AMC I&nbsp;i 89&nbsp;przy AMC III.</p>
     <p>W&nbsp;Hydrografie przeliczony CN zmienia straty i&nbsp;opad efektywny, a&nbsp;przez nie cały hydrogram; <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> metody NRCS jest liczony z&nbsp;CN dla AMC II.</p>
-    <p>Wzory Hawkinsa i&nbsp;in. (1985) przybliżają tabelę przeliczeń NEH 630&nbsp;i&nbsp;są zalecane dla CN 55–&#8288;95; Hydrolog stosuje je dla każdego CN, a&nbsp;wynik zaokrągla do liczby całkowitej i&nbsp;ogranicza do 1–&#8288;100. Przy AMC I&nbsp;i&nbsp;III Hydrolog zgłasza ostrzeżenie (aplikacja pokazuje je pod sekcją „Hydrogram”), gdy CN zlewni leży poza 55–&#8288;95. Porównanie stanów AMC krok po kroku: <a href="#krok-amc">„Porównaj uwilgotnienie AMC”</a>.</p>
+    <p>Wzory Hawkinsa i&nbsp;in. (1985) przybliżają tabelę przeliczeń NEH 630&nbsp;i&nbsp;są zalecane dla CN 55–&#8288;95; Hydrolog stosuje je dla każdego CN, a&nbsp;wynik zaokrągla do liczby całkowitej i&nbsp;ogranicza do 1–&#8288;100. Przy AMC I&nbsp;i&nbsp;III Hydrolog zgłasza ostrzeżenie (aplikacja pokazuje je pod sekcją „Hydrogram”), gdy CN zlewni leży poza 55–&#8288;95. Porównanie stanów AMC krok po kroku: <a href="#step-amc">„Porównaj uwilgotnienie AMC”</a>.</p>
     <p class="explain-src">Źródła: Hawkins i&nbsp;in. 1985&nbsp;(za Ponce i&nbsp;Hawkins 1996); USDA-NRCS 2004&nbsp;(NEH 630-10)</p>
   </div>
   <div class="explain" id="o-custom-rain">
     <h4>Własna seria opadu</h4>
     <p>Własna seria, np. z&nbsp;deszczomierza, daje hydrogram konkretnego zdarzenia – bez przypisanego prawdopodobieństwa – i&nbsp;zachowuje rzeczywisty rozkład natężenia, który obok sumy i&nbsp;czasu trwania decyduje o&nbsp;kulminacji. W&nbsp;Hydrografie seria zastępuje czas trwania, prawdopodobieństwo i&nbsp;rozkład opadu PMAXTP; hydrogram jest liczony z&nbsp;krokiem <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> serii, a&nbsp;straty SCS-CN i&nbsp;przeliczenie AMC działają tak samo jak dla opadu PMAXTP.</p>
-    <p>Tabela ma <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> wierszy z&nbsp;czasem końca kroku i&nbsp;opadem; jej wypełnianie, import CSV i&nbsp;przyciski opisuje <a href="#wlasna-seria">„Własna seria opadu zamiast PMAXTP”</a>. W&nbsp;pliku CSV z&nbsp;dwiema kolumnami czas [min] to koniec kroku albo 0&nbsp;na początku, a&nbsp;czasy w&nbsp;równych odstępach wyznaczają krok. Eksport szeregu Obserwatora to opad dobowy: kolumna „P [mm]” z&nbsp;krokiem 1440&nbsp;min, dzień po dniu, bez dni bez pomiaru („missing”) i&nbsp;sum z&nbsp;kilku dni („accumulated”), najwyżej 2000&nbsp;dni. Jego linie źródła danych, IMGW-PIB albo ČHMÚ, idą z&nbsp;hydrogramem i&nbsp;jego plikami; API sprawdza je z&nbsp;liniami tego dostawcy.</p>
+    <p>Tabela ma <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> wierszy z&nbsp;czasem końca kroku i&nbsp;opadem; jej wypełnianie, import CSV i&nbsp;przyciski opisuje <a href="#custom-series">„Własna seria opadu zamiast PMAXTP”</a>. W&nbsp;pliku CSV z&nbsp;dwiema kolumnami czas [min] to koniec kroku albo 0&nbsp;na początku, a&nbsp;czasy w&nbsp;równych odstępach wyznaczają krok. Eksport szeregu Obserwatora to opad dobowy: kolumna „P [mm]” z&nbsp;krokiem 1440&nbsp;min, dzień po dniu, bez dni bez pomiaru („missing”) i&nbsp;sum z&nbsp;kilku dni („accumulated”), najwyżej 2000&nbsp;dni. Jego linie źródła danych, IMGW-PIB albo ČHMÚ, idą z&nbsp;hydrogramem i&nbsp;jego plikami; API sprawdza je z&nbsp;liniami tego dostawcy.</p>
     <p class="explain-src">Źródła: KZGW 2017</p>
   </div>
   <div class="explain" id="o-pmaxtp_interpolation">
@@ -936,9 +936,9 @@
     <p class="explain-src">Źródła: USDA-NRCS 2004&nbsp;(NEH 630-10); USDA-NRCS 2025&nbsp;(NEH 630-H); USDA-SCS 1986&nbsp;(TR-55); Hawkins i&nbsp;in. 2002; Woodward i&nbsp;in. 2003</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-hydrogram">
+<section class="guide-subsection" id="o-hydrograph">
   <h3>Hydrogram: formularz i&nbsp;wyniki</h3>
-  <p>Pola formularza sekcji „Hydrogram” i&nbsp;wiersze jej wyników. Poszczególne modele, metody i&nbsp;sposoby estymacji, z&nbsp;zakresem stosowalności każdego z&nbsp;nich, opisują części: <a href="#o-modele-hj">modele hydrogramu jednostkowego</a>, <a href="#o-metody-tc">metody czasu koncentracji</a> i&nbsp;<a href="#o-nash">estymacja parametrów Nasha</a>; obsługę formularza – <a href="#hydrogram">Hydrogram: model, czas koncentracji, wynik</a>.</p>
+  <p>Pola formularza sekcji „Hydrogram” i&nbsp;wiersze jej wyników. Poszczególne modele, metody i&nbsp;sposoby estymacji, z&nbsp;zakresem stosowalności każdego z&nbsp;nich, opisują części: <a href="#o-uh-models">modele hydrogramu jednostkowego</a>, <a href="#o-tc-methods">metody czasu koncentracji</a> i&nbsp;<a href="#o-nash">estymacja parametrów Nasha</a>; obsługę formularza – <a href="#hydrograph">Hydrogram: model, czas koncentracji, wynik</a>.</p>
   <div class="explain" id="o-hydro-uh-model">
     <h4>Model hydrogramu jednostkowego</h4>
     <p>Hydrogram jednostkowy (Sherman 1932) to hydrogram odpływu bezpośredniego z&nbsp;1&nbsp;mm opadu efektywnego, równomiernego na całej zlewni, w&nbsp;jednym kroku <span class="nowrap"><math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math>.</span> Hydrogram odpływu jest splotem przyrostów opadu efektywnego z&nbsp;hydrogramem jednostkowym <span class="nowrap"><math><mrow><mi>u</mi></mrow></math>:</span></p>
@@ -949,13 +949,13 @@
       <div><dt><math><mrow><msub><mi>u</mi><mi>j</mi></msub></mrow></math></dt><dd>rzędna hydrogramu jednostkowego po <math><mrow><mi>j</mi></mrow></math> krokach [m³/s na 1&nbsp;mm]</dd></div>
     </dl>
     <p>Model ustala kształt odpowiedzi zlewni – czas do szczytu i&nbsp;wysokość szczytu; w&nbsp;przykładzie NEH 630&nbsp;dwie zlewnie o&nbsp;tej samej powierzchni 11,9&nbsp;km², zwarta i&nbsp;wydłużona, mają szczyty hydrogramu jednostkowego 1,62&nbsp;i&nbsp;0,62&nbsp;m³/s na 1&nbsp;mm. Objętość odpływu zależy od <math><mrow><msub><mi>P</mi><mi mathvariant="normal">e</mi></msub></mrow></math> i&nbsp;<span class="nowrap"><math><mrow><mi>A</mi></mrow></math>,</span> a&nbsp;nie od modelu. Metoda zakłada liniową i&nbsp;niezmienną w&nbsp;czasie odpowiedź zlewni – to przybliżenie.</p>
-    <p>W&nbsp;Hydrografie do wyboru są modele SCS, Nasha i&nbsp;Snydera (<a href="#o-modele-hj">opis modeli</a>); hydrogram jednostkowy dla kroku <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> liczy Hydrolog wybranym modelem.</p>
+    <p>W&nbsp;Hydrografie do wyboru są modele SCS, Nasha i&nbsp;Snydera (<a href="#o-uh-models">opis modeli</a>); hydrogram jednostkowy dla kroku <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> liczy Hydrolog wybranym modelem.</p>
     <p class="explain-src">Źródła: Sherman 1932&nbsp;(za Chow i&nbsp;in. 1988); Chow i&nbsp;in. 1988; USDA-NRCS 2007&nbsp;(NEH 630-16)</p>
   </div>
   <div class="explain" id="o-hydro-tc-method">
     <h4>Czas koncentracji <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math></h4>
     <p>Czas dopływu wody z&nbsp;hydraulicznie najdalszego punktu zlewni – tego o&nbsp;najdłuższym czasie dopływu, niekoniecznie najdalszego – do ujścia.</p>
-    <p>Czas koncentracji wpływa na kształt i&nbsp;szczyt hydrogramu: krótszy <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> – wcześniejszy i&nbsp;wyższy szczyt (urbanizacja zwykle skraca <span class="nowrap"><math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math>).</span> Różne metody dają dla tej samej zlewni wartości różniące się nawet kilkukrotnie. Sprawdź zakres stosowalności wybranej metody (<a href="#o-metody-tc">metody czasu koncentracji</a>).</p>
+    <p>Czas koncentracji wpływa na kształt i&nbsp;szczyt hydrogramu: krótszy <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> – wcześniejszy i&nbsp;wyższy szczyt (urbanizacja zwykle skraca <span class="nowrap"><math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math>).</span> Różne metody dają dla tej samej zlewni wartości różniące się nawet kilkukrotnie. Sprawdź zakres stosowalności wybranej metody (<a href="#o-tc-methods">metody czasu koncentracji</a>).</p>
     <p>W&nbsp;Hydrografie w&nbsp;modelu SCS <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> wyznacza opóźnienie <span class="nowrap"><math><mrow><msub><mi>t</mi><mrow><mi>lag</mi></mrow></msub><mo>=</mo><mn>0,6</mn><mo>⋅</mo><msub><mi>T</mi><mi>c</mi></msub></mrow></math>.</span> W&nbsp;modelu Snydera <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> jest liczony, ale nie zmienia hydrogramu; w&nbsp;modelu Nasha (metoda Lutza lub regresja) nie jest liczony.</p>
     <p class="explain-src">Źródła: USDA-NRCS 2010&nbsp;(NEH 630-15); USDA-SCS 1986&nbsp;(TR-55); Grimaldi i&nbsp;in. 2012</p>
   </div>
@@ -1044,7 +1044,7 @@
     <p class="explain-src">Źródła: Sarma i&nbsp;in. 1969; KZGW 2017; USDA-SCS 1986&nbsp;(TR-55)</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-modele-hj">
+<section class="guide-subsection" id="o-uh-models">
   <h3>Modele hydrogramu jednostkowego</h3>
   <div class="explain" id="o-hydro-uh-model-scs">
     <h4>SCS (NRCS) – bezwymiarowy hydrogram jednostkowy</h4>
@@ -1074,7 +1074,7 @@
     <h4>Metoda Lutza</h4>
     <p>Czas do szczytu rośnie z&nbsp;długością drogi spływu i&nbsp;oddaleniem środka ciężkości zlewni od ujścia, maleje ze spadkiem; lasy go wydłużają, zabudowa skraca. Zlewnia wydłużona, z&nbsp;odległym środkiem ciężkości i&nbsp;małym spadkiem daje późniejszy i&nbsp;niższy szczyt.</p>
     <p>W&nbsp;Hydrografie: <math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math> – najdłuższa droga spływu, <math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math> – jej spadek wyrównany i&nbsp;<math><mrow><msub><mi>L</mi><mi>c</mi></msub></mrow></math> z&nbsp;NMT, <math><mrow><mi>n</mi><mo>=</mo><mn>0,035</mn></mrow></math> dla każdego cieku, <math><mrow><mi>U</mi></mrow></math> i&nbsp;<math><mrow><mi>W</mi></mrow></math> z&nbsp;pokrycia terenu zlewni (bez danych o&nbsp;pokryciu terenu <span class="nowrap"><math><mrow><mi>U</mi><mo>=</mo><mi>W</mi><mo>=</mo><mn>0</mn></mrow></math>):</span> <math><mrow><mi>U</mi></mrow></math> to udział zabudowy, dróg i&nbsp;placów, a&nbsp;<math><mrow><mi>W</mi></mrow></math> – lasów (wiersze „Lasy W” i&nbsp;„Tereny zurbanizowane U” w&nbsp;tabeli hydrogramu). Lutz mierzy ciek główny od przekroju aż do wododziału, a&nbsp;jego spadek to spadek wyrównany profilu, dlatego Hydrograf podaje najdłuższą drogę spływu i&nbsp;jej spadek wyrównany (<a href="#o-flow_path_equal_area_slope_m_per_m">„Spadek wyrównany najdłuższej drogi spływu”</a>), a&nbsp;nie długość <math><mrow><msub><mi>L</mi><mi>g</mi></msub></mrow></math> i&nbsp;spadek <math><mrow><msub><mi>I</mi><mi>g</mi></msub></mrow></math> cieku głównego, który kończy się u&nbsp;źródła w&nbsp;sieci z&nbsp;NMT; <math><mrow><msub><mi>L</mi><mi>c</mi></msub></mrow></math> biegnie wzdłuż cieku głównego.</p>
-    <p>Zakres wg metodyki KZGW (2017): niekontrolowane zlewnie quasi-naturalne (uszczelnienie poniżej 5&nbsp;%) do 236&nbsp;km², jako alternatywa dla modelu Snydera; wzór Lutza (1984) pochodzi z&nbsp;75&nbsp;zlewni. Metoda jest stosowana także w&nbsp;zlewniach zurbanizowanych i&nbsp;do 250&nbsp;km²; Hydrolog zgłasza ostrzeżenie (aplikacja pokazuje je pod sekcją „Hydrogram”) przy powierzchni powyżej 236&nbsp;km². Wymaga <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>,</span> <math><mrow><msub><mi>L</mi><mi>c</mi></msub></mrow></math> i&nbsp;<math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math> oraz <span class="nowrap"><math><mrow><msub><mi>L</mi><mi>c</mi></msub><mo>≤</mo><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>;</span> bez spadku wyrównanego obliczenie kończy się komunikatem o&nbsp;brakujących danych, a&nbsp;wartość można wpisać w&nbsp;<a href="#zaawansowany">trybie zaawansowanym</a>. <math><mrow><mi>N</mi></mrow></math> jest szukane w&nbsp;przedziale 1,1–&#8288;20, a&nbsp;gdy rozwiązania tam nie ma, obliczenie kończy się błędem.</p>
+    <p>Zakres wg metodyki KZGW (2017): niekontrolowane zlewnie quasi-naturalne (uszczelnienie poniżej 5&nbsp;%) do 236&nbsp;km², jako alternatywa dla modelu Snydera; wzór Lutza (1984) pochodzi z&nbsp;75&nbsp;zlewni. Metoda jest stosowana także w&nbsp;zlewniach zurbanizowanych i&nbsp;do 250&nbsp;km²; Hydrolog zgłasza ostrzeżenie (aplikacja pokazuje je pod sekcją „Hydrogram”) przy powierzchni powyżej 236&nbsp;km². Wymaga <span class="nowrap"><math><mrow><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>,</span> <math><mrow><msub><mi>L</mi><mi>c</mi></msub></mrow></math> i&nbsp;<math><mrow><msub><mi>J</mi><mi>g</mi></msub></mrow></math> oraz <span class="nowrap"><math><mrow><msub><mi>L</mi><mi>c</mi></msub><mo>≤</mo><msub><mi>L</mi><mrow><mi>max</mi></mrow></msub></mrow></math>;</span> bez spadku wyrównanego obliczenie kończy się komunikatem o&nbsp;brakujących danych, a&nbsp;wartość można wpisać w&nbsp;<a href="#advanced">trybie zaawansowanym</a>. <math><mrow><mi>N</mi></mrow></math> jest szukane w&nbsp;przedziale 1,1–&#8288;20, a&nbsp;gdy rozwiązania tam nie ma, obliczenie kończy się błędem.</p>
     <p class="explain-src">Źródła: Lutz 1984&nbsp;(za KZGW 2017&nbsp;i&nbsp;Assmann 1999); KZGW 2017; Rozporządzenie EGiB 2021</p>
   </div>
   <div class="explain" id="o-hydro-nash-estimation-from_urban_regression">
@@ -1085,7 +1085,7 @@
     <p class="explain-src">Źródła: Sarma i&nbsp;in. 1969; Rao i&nbsp;in. 1972; KZGW 2017</p>
   </div>
 </section>
-<section class="guide-subsection" id="o-metody-tc">
+<section class="guide-subsection" id="o-tc-methods">
   <h3>Metody czasu koncentracji</h3>
   <div class="explain" id="o-hydro-tc-method-nrcs">
     <h4>NRCS – równanie opóźnienia (lag)</h4>
@@ -1132,10 +1132,11 @@
   </div>
 </section>
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section></div></main>
-<script defer="" src="../js/theme-switch.js?v=2d10fe19e0"></script>
+<script defer="" src="../js/guide.js?v=77c16d0e63"></script>
+<script defer="" src="../js/theme-switch.js?v=0e6e479911"></script>
 <script defer="" src="../js/instance.js?v=04b557b531"></script>
 <script defer="" src="../js/terms.js?v=8a010e90bc"></script>
-<script type="module" src="../js/nogat.js?v=f14edc9bd9"></script>
+<script type="module" src="../js/nogat.js?v=774a0d069d"></script>
 
 
 

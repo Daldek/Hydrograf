@@ -58,7 +58,7 @@ RAIN_MM = (1, 2, 4, 8, 12, 8, 4, 2, 1, 0.5, 0.5, 0.5)
 RAIN_CSV = ("\n".join(str(depth) for depth in RAIN_MM) + "\n").encode()
 # The charts' names (their role img)
 HYDROGRAPH_CHART = "Hydrogram odpływu"
-HIETOGRAM_CHART = "Hietogram opadu"
+HYETOGRAPH_CHART = "Hietogram opadu"
 PROFILE_CHART = "Profil terenu"
 HYPSOMETRIC_CHART = "Krzywa hipsometryczna"
 LAND_COVER_CHART = "Udział form pokrycia terenu"
@@ -285,7 +285,7 @@ def delineate_watershed(tab: Tab) -> dict[str, Any]:
 def rain_hydrograph(tab: Tab) -> dict[str, Any]:
     """The hydrograph of RAIN_MM of the delineated watershed, its charts drawn."""
     page = tab.page
-    open_section(page, "acc-hietogram")
+    open_section(page, "acc-hyetograph")
     page.get_by_role("radio", name="Własna seria", exact=True).click()
     csv: FilePayload = {"name": "opad.csv", "mimeType": "text/csv", "buffer": RAIN_CSV}
     with page.expect_response(HYDROGRAPH) as started:
@@ -419,11 +419,11 @@ def test_hydrograph_shift_drag_and_middle_button_pan_within_whole(tab: Tab) -> N
     assert held[1] - held[0] == pytest.approx(size, abs=MINUTE)
 
 
-def test_hietogram_lone_plus_keys_and_reset_say_the_range(tab: Tab) -> None:
+def test_hyetograph_lone_plus_keys_and_reset_say_the_range(tab: Tab) -> None:
     page = tab.page
     delineate_watershed(tab)
     rain_hydrograph(tab)
-    svg = in_view(chart(page, HIETOGRAM_CHART))
+    svg = in_view(chart(page, HYETOGRAPH_CHART))
     live = holder(svg).locator(".nogat-chart-sr")
     expect_zoomed(svg, False)
 

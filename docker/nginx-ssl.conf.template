@@ -110,6 +110,11 @@ http {
             add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         }
 
+        # The guide's former folder answers 308 below /guide/ (ADR-093): see nginx.conf
+        location ~ ^/instrukcja(?:/(\S*))?$ {
+            return 308 /guide/$1$is_args$args;
+        }
+
         # Own code and styles. Pages reference them as `?v=<content hash>`
         # (scripts/bump_asset_versions.py), so a changed file gets a new URL
         # and bypasses browser and CDN caches regardless of this TTL; MapLibre's

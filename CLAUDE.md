@@ -59,7 +59,7 @@ Introduction: [README.md](README.md). The Nogat standard 1.1 is in
   another origin (DEV-15.7; `tests/contract/test_frontend_vendor.py`). The map is MapLibre
   GL JS 6.14.0 (ADR-092), touched only by `js/map.js` and `admin/processing.js`.
 - After changing a JS or CSS file or adding a `<script>` or `<link>` to `index.html`,
-  `admin/index.html` or `instrukcja/index.html`, run `python3 scripts/bump_asset_versions.py`
+  `admin/index.html` or `guide/index.html`, run `python3 scripts/bump_asset_versions.py`
   before the commit (reference a new file without `?v=`; the script adds it): the pages load
   their assets as `?v=<content hash>` to get past the caches of Cloudflare and of the
   browsers. The gate and the CI job `frontend-assets` run it with `--check`.
@@ -114,7 +114,7 @@ backend/                 # the Python project: pyproject.toml, uv.lock, .venv (n
 ├── migrations/          # Alembic
 └── tests/               # unit, integration, contract, performance, e2e, fixtures
 frontend/                # static HTML, CSS and vanilla JS (IIFE modules on window.Hydrograf);
-                         #   admin/, instrukcja/, nogat/ (Nogat's copies), vendor/
+                         #   admin/, guide/, nogat/ (Nogat's copies), vendor/
 docker/ docker-compose*.yml   # nginx configuration, PostGIS, API and web containers
 scripts/                 # gate.sh, check-commits.sh, bump_asset_versions.py, staging-compose.sh
 docs/                    # documentation

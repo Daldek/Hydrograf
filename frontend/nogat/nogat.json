@@ -1,0 +1,12 @@
+{
+  "description": "Copies of Nogat's own files beside its GUI kit (DEV-15.6, DEV-15.18; ADR-065, ADR-082). The social preview image og-image.png is listed here, byte-identical to its source at the commit; the kit's files (design/kit/, kit 1.4.2) are copied byte for byte beside it with the kit's own manifest, nogat-kit.json, which holds the SHA-256 of each of its files. Change Nogat, then copy again.",
+  "source": "https://github.com/Daldek/Nogat",
+  "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+  "files": {
+    "og-image.png": {
+      "from": "design/social/hydrograf/og-image.png",
+      "commit": "843f8dcc5e74eb94e6d00fdfc3363e14ce09438a",
+      "sha256": "596226961a985cee3bc55348333436909ca9c3947113837b0e491f7a3c1585bc"
+    }
+  }
+}

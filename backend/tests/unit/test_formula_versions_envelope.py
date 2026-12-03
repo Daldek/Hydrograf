@@ -61,9 +61,9 @@ MORPHOMETRY = {
 
 RAINFALLS = {
     "beta": {},
-    "beta-shape": {"hietogram_alpha": 3.5, "hietogram_beta": 2.0},
-    "block": {"hietogram_type": "block"},
-    "euler_ii": {"hietogram_type": "euler_ii"},
+    "beta-shape": {"hyetograph_alpha": 3.5, "hyetograph_beta": 2.0},
+    "block": {"hyetograph_type": "block"},
+    "euler_ii": {"hyetograph_type": "euler_ii"},
     "own-series": {
         "custom_precipitation": {"timestep_min": 10, "depths_mm": [5.0, 20.0, 15.5]}
     },

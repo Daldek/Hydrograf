@@ -2,7 +2,8 @@
 
 A project of Archiwista (its A-ADR-049) is a directory holding the project file
 ``archiwista-project.json`` of the schema ``archiwista-project/1``: the project's area
-(a GeoJSON file below ``obszary/`` with the SHA-256 of its bytes), one store root per
+(a GeoJSON file below ``areas/``, or ``obszary/`` in a project Archiwista 0.5.1 has not
+migrated, ADR-093, with the SHA-256 of its bytes), one store root per
 producer and the sets (the member ``groups``) of pins. A pin names a version of a
 producer's store by its path relative to the store root, with the SHA-256 and the size
 of the file. A set is open (``state: "open"``, being built) or closed (``"closed"``; a
@@ -41,7 +42,10 @@ from utils.kartograf_store import describe_error, shared_store_root
 
 PROJECT_FILE = "archiwista-project.json"
 PROJECT_SCHEMA = "archiwista-project/1"
-AREAS_DIR = "obszary"
+# The folders of the area, as the manifest records it: Archiwista 0.5.1's English name
+# and the name of a project not yet migrated, both within ``archiwista-project/1``
+# (ADR-093). The member ``layout`` that tells them apart is ignored.
+AREAS_DIRS = ("areas", "obszary")
 # The producer whose store Hydrograf reads.
 KARTOGRAF = "kartograf"
 # Archiwista's own limits of a project file and of a set's name.
@@ -486,7 +490,7 @@ class _Reader:
         path = self.member(area, "/area/path")
         if not (
             isinstance(path, str)
-            and path.startswith(f"{AREAS_DIR}/")
+            and path.startswith(tuple(f"{name}/" for name in AREAS_DIRS))
             and _relative(path)
         ):
             raise self.invalid("/area/path", "area_path")

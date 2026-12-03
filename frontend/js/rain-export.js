@@ -90,9 +90,9 @@
                 pmaxtp_depth_mm: p.pmaxtp_depth_mm != null ? p.pmaxtp_depth_mm : null,
                 areal_reduction_factor: p.areal_reduction_factor != null ? p.areal_reduction_factor : null,
                 timestep_min: p.timestep_min,
-                hietogram_type: c.hietogram,
-                hietogram_alpha: c.hietogram === 'beta' ? c.alpha : null,
-                hietogram_beta: c.hietogram === 'beta' ? c.beta : null,
+                hyetograph_type: c.hyetograph,
+                hyetograph_alpha: c.hyetograph === 'beta' ? c.alpha : null,
+                hyetograph_beta: c.hyetograph === 'beta' ? c.beta : null,
                 interpolation: p.interpolation || null,
             },
             steps: steps(p),
@@ -143,7 +143,7 @@
         save('hydrograf_pmaxtp-points_' + fileStem(_current.result, c.duration) + '.geojson', JSON.stringify(doc) + '\n', 'application/geo+json');
     }
 
-    /** A new hietogram of a hydrograph response; context: duration, hietogram, alpha, beta, point, boundary. */
+    /** A new hietogram of a hydrograph response; context: duration, hyetograph, alpha, beta, point, boundary. */
     function show(result, context) {
         _current = { result: result, context: context };
         els.box.classList.remove('d-none');

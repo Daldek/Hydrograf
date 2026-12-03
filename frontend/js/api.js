@@ -235,9 +235,9 @@
             if (opts.pmaxtp_grid) payload.pmaxtp_grid = opts.pmaxtp_grid;
             if (opts.custom_precipitation) payload.custom_precipitation = opts.custom_precipitation;
             if (opts.amc) payload.amc = opts.amc;
-            if (opts.hietogram_type) payload.hietogram_type = opts.hietogram_type;
-            if (opts.hietogram_alpha != null) payload.hietogram_alpha = opts.hietogram_alpha;
-            if (opts.hietogram_beta != null) payload.hietogram_beta = opts.hietogram_beta;
+            if (opts.hyetograph_type) payload.hyetograph_type = opts.hyetograph_type;
+            if (opts.hyetograph_alpha != null) payload.hyetograph_alpha = opts.hyetograph_alpha;
+            if (opts.hyetograph_beta != null) payload.hyetograph_beta = opts.hyetograph_beta;
             if (opts.areal_reduction_factor != null) payload.areal_reduction_factor = opts.areal_reduction_factor;
             if (opts.uh_model) payload.uh_model = opts.uh_model;
             if (opts.tc_method) payload.tc_method = opts.tc_method;

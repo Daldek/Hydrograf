@@ -3,7 +3,7 @@
 A deployment that anyone uses without signing in names its operator in the table
 ``operator`` of ``[nogat]`` in its ``nogat.toml`` (NOGAT_CONFIG). Hydrograf then fills
 the kit's template ``nogat-terms.html`` (Nogat's GUI kit, copied byte for byte into
-``frontend/nogat/``) once per process and serves it at ``/regulamin.html``; the front
+``frontend/nogat/``) once per process and serves it at ``/terms.html``; the front
 end links it at the foot of the map's rail, in the welcome window, under the guide's
 table of contents and in the app menu (``GET /api/v1/terms``; ECO-070). Without the
 table, with a value missing, or with the template missing, there is neither page nor
@@ -31,7 +31,10 @@ from core.config import KIT_DIR, Settings, deployment_gui, get_settings, nogat_t
 logger = logging.getLogger(__name__)
 
 # Where the page is served, beside the start page; the front end links this address
-URL = "/regulamin.html"
+URL = "/terms.html"
+# Its address before Hydrograf 0.8.1, which answers 308 to URL (Nogat DEV-2.6,
+# DEV-15.7; ADR-093)
+FORMER_URL = "/regulamin.html"
 
 TEMPLATE = "nogat-terms.html"
 

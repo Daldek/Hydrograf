@@ -107,11 +107,14 @@ services:
       - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
       # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
       - ${HYDROGRAF_DATA_PATH:-./data}:/data
+      # The front end, read-only: the start page the API fills (api/endpoints/site.py,
+      # ADR-094) and the kit's regulamin template (core/terms.py); the instance's data
+      # and tiles inside it, at their tracked mountpoints, as nginx's
+      - ./frontend:/frontend:ro
       - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/frontend/data
       - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/frontend/tiles
-      # The kit's regulamin template (core/terms.py) and the deployment's nogat.toml
-      # (NOGAT_CONFIG of .env; none: an empty file, no regulamin)
-      - ./frontend/nogat:/frontend/nogat:ro
+      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file, no
+      # regulamin)
       - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
       # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
       # file, which ADMIN_API_KEY_FILE then does not name)
