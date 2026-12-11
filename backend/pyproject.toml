@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.8.1"
+version = "0.8.2"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -101,12 +101,12 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# The tags of Nogat's release round v0.8.0 already released (REL-5.3): Kartograf v0.11.0,
-# Obserwator v3.9.6 and Hydrolog v0.14.0, until their patches Kartograf v0.12.0,
-# Obserwator v3.9.7 and Hydrolog v0.14.1 are tagged.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.9.6" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.11.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.14.0" }
+# The tags of Nogat's release set v0.8.0 (candidate-22, the release round of 2026-12-11,
+# REL-5.3, REL-6.4): Kartograf v0.12.0, Obserwator v3.9.7 and Hydrolog v0.14.1, with
+# Hydrolog's git dependencies Szkarpawa, Statystyk and Meteorolog at the tags it pins.
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.9.7" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.14.1" }
 
 [tool.ruff]
 target-version = "py312"

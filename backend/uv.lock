@@ -1007,7 +1007,7 @@ wheels = [
 
 [[package]]
 name = "hydrograf"
-version = "0.8.1"
+version = "0.8.2"
 source = { virtual = "." }
 dependencies = [
     { name = "affine" },
@@ -1071,12 +1071,12 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.14.0" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.11.0" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.14.1" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.12.0" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
-    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.6" },
+    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.7" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10.0.0" },
     { name = "platformdirs", specifier = ">=4.2" },
@@ -1113,8 +1113,8 @@ dev = [
 
 [[package]]
 name = "hydrolog"
-version = "0.14.0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?tag=v0.14.0#26c0579a344d91cf69241b9a8d5ee914994637bf" }
+version = "0.14.1"
+source = { git = "https://github.com/Daldek/Hydrolog.git?tag=v0.14.1#a036f970a22b40f430017cb3b669fbd89453befe" }
 dependencies = [
     { name = "meteorolog" },
     { name = "numpy" },
@@ -1171,8 +1171,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.11.0"
-source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.11.0#c60b9aaa4ffe8923729fd8e73cdd7f98949ead18" }
+version = "0.12.0"
+source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.12.0#6445d9b171ecafe38c7ed0d68942692dd01447b3" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1801,8 +1801,8 @@ wheels = [
 
 [[package]]
 name = "obserwator"
-version = "3.9.6"
-source = { git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.6#e5e7e91936f6c418f0576672e6f4123d6c8833a1" }
+version = "3.9.7"
+source = { git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.7#6900876227305adaeaace4b1b8a6213bf6db1493" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },

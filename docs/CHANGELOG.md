@@ -5,6 +5,17 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2026-12-11
+
+A patch from `v0.8.1`, Hydrograf's part of Nogat's release set v0.8.0 (candidate-22), approved by the author on 2026-12-11: the producers of the set, nothing else.
+
+### Changed
+- **Kartograf 0.12.0, Obserwator 3.9.7 and Hydrolog 0.14.1 of Nogat's release set v0.8.0, pinned by tag; the ranges reach Kartograf 0.12 and Hydrolog 0.14** (`backend/pyproject.toml`, `backend/uv.lock`; REL-5.2, REL-5.3, REL-6.4): Kartograf `v0.12.0` (was `v0.10.1`) within `kartograf>=0.10.0,<0.13` (was `<0.11`), Obserwator `v3.9.7` (was `v3.5.1`) within the unchanged `obserwator>=3.1.0,<4` and Hydrolog `v0.14.1` (was `v0.11.1`) within `hydrolog>=0.11.0,<0.15` (was `<0.12`); the lock also brings Hydrolog's git dependencies Szkarpawa `v0.4.0`, Statystyk `v0.2.1` and Meteorolog `v0.1.1`. Hydrograf's suite passes on them; no code of Hydrograf changes.
+- **CI's dependency audit leaves out Szkarpawa, Statystyk and Meteorolog** (`.github/workflows/ci.yml`), git dependencies of Hydrolog 0.14 that are not on PyPI, as it leaves out the ecosystem's other projects.
+
+### Deployment
+Not deployed with the release; a deployment of 0.8.2 builds the API's image again (`uv sync --locked` of the Dockerfile) for the new pins. No migration of the database, no new setting and no data processed again.
+
 ## [0.8.1] - 2026-12-03
 
 ### Added
@@ -1354,6 +1365,7 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - DATA_MODEL.md - Database schema
 - PRD.md - Product requirements
 
+[0.8.2]: https://github.com/Daldek/Hydrograf/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Daldek/Hydrograf/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Daldek/Hydrograf/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/Daldek/Hydrograf/compare/v0.7.2...v0.7.3
