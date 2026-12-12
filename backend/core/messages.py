@@ -437,26 +437,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "Model Snydera wymaga flow_path_length_km i length_to_centroid_km w "
         "parametrach zlewni.",
     ),
-    "no_precipitation_data": Message(
-        "No precipitation data for ({latitude:.4f}, {longitude:.4f}).",
-        "Brak danych opadowych dla ({latitude:.4f}, {longitude:.4f}).",
-    ),
-    "pmaxtp_grid_point_unknown": Message(
-        "pmaxtp_grid has no PMAXTP grid point at ({easting_m}, {northing_m}) "
-        "EPSG:2180.",
-        "pmaxtp_grid nie ma punktu siatki PMAXTP w ({easting_m}, {northing_m}) "
-        "EPSG:2180.",
-        "Send the pmaxtp_grid of a delineation of this server, or leave it out to "
-        "interpolate the depth at the point.",
-        "Wyślij pmaxtp_grid z wyznaczenia zlewni na tym serwerze albo pomiń je, by "
-        "interpolować opad w punkcie.",
-    ),
-    "unknown_hyetograph_type": Message(
-        "Unknown hyetograph type: {value}.",
-        "Nieznany typ hietogramu: {value}.",
-        "Use one of: {allowed}.",
-        "Użyj jednego z: {allowed}.",
-    ),
     "unknown_attribution_line": Message(
         "custom_precipitation brings the line „{line}”, which is not a line of the "
         "{provider} data that derived_from names.",
@@ -473,30 +453,17 @@ MESSAGES: Final[dict[str, Message]] = {
         "names the data the series came from.",
         "Seria opadu przynosi linię „{line}” bez derived_from, które wskazuje dane, z "
         "których pochodzi seria.",
-        "Set derived_from to imgw, chmu or pmaxtp, or leave the lines out for data of "
-        "your own.",
-        "Ustaw derived_from na imgw, chmu albo pmaxtp albo pomiń linie przy danych "
-        "własnych.",
+        "Set derived_from to imgw or chmu, or leave the lines out for data of your "
+        "own.",
+        "Ustaw derived_from na imgw albo chmu albo pomiń linie przy danych własnych.",
     ),
     "storm_not_whole_steps": Message(
         "The duration of {duration_min:g} min is not a whole number of time steps of "
         "{timestep_min:g} min: a design hyetograph is made of whole steps.",
         "Czas trwania {duration_min:g} min nie jest wielokrotnością kroku czasowego "
         "{timestep_min:g} min: hietogram projektowy składa się z całych kroków.",
-        "Choose a time step that divides the duration: 5 min divides every PMAXTP "
-        "duration.",
-        "Wybierz krok, który dzieli czas trwania: 5 min dzieli każdy czas trwania "
-        "PMAXTP.",
-    ),
-    "euler_ii_step_below_curve": Message(
-        "Euler II is built from the PMAXTP depth-duration curve, which starts at "
-        "{shortest_min:g} min: the time step of {timestep_min:g} min is shorter.",
-        "Euler II buduje się z krzywej wysokość–czas trwania PMAXTP, która zaczyna się "
-        "od {shortest_min:g} min: krok czasowy {timestep_min:g} min jest krótszy.",
-        "Choose a time step of at least {shortest_min:g} min that divides the "
-        "duration, or another hyetograph.",
-        "Wybierz krok co najmniej {shortest_min:g} min, który dzieli czas trwania, "
-        "albo inny rozkład opadu.",
+        "Choose a time step that divides the duration.",
+        "Wybierz krok, który dzieli czas trwania.",
     ),
     "tc_inputs_missing": Message(
         "The time of concentration by the {method} method needs: {missing}.",
@@ -592,34 +559,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "depressions_failed": Message(
         "The depressions could not be read.",
         "Nie udało się odczytać zagłębień terenu.",
-    ),
-    # --- The design depth of a catchment (ADR-069, ADR-091) ---
-    "boundary_invalid": Message(
-        "boundary is not a valid GeoJSON Polygon or MultiPolygon in WGS84: {cause}.",
-        "boundary nie jest poprawnym wielokątem GeoJSON (Polygon, MultiPolygon) w "
-        "WGS84: {cause}.",
-        "Send result.watershed.boundary_geojson of watershed delineate.",
-        "Wyślij result.watershed.boundary_geojson z watershed delineate.",
-    ),
-    "boundary_too_large": Message(
-        "The boundary ({area_km2:.1f} km²) exceeds the limit of a design depth, "
-        "{limit_km2} km².",
-        "Obszar ({area_km2:.1f} km²) przekracza limit opadu miarodajnego "
-        "({limit_km2} km²).",
-        "Send the boundary of one catchment.",
-        "Wyślij granicę jednej zlewni.",
-    ),
-    "no_design_depth_data": Message(
-        "The PMAXTP grid has no data for the boundary at {duration_min} min and "
-        "{probability_percent} %.",
-        "Siatka PMAXTP nie ma danych dla tego obszaru przy {duration_min} min i "
-        "{probability_percent} %.",
-        "Send a boundary inside the area of this server's PMAXTP grid.",
-        "Wyślij granicę w obszarze siatki PMAXTP tego serwera.",
-    ),
-    "design_depth_failed": Message(
-        "The design depth could not be computed.",
-        "Nie udało się obliczyć opadu miarodajnego.",
     ),
     # --- Point identification ---
     "no_data_at_point": Message(

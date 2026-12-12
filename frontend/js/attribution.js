@@ -1,10 +1,10 @@
 /**
  * Hydrograf provider lines (Nogat DEV §20).
  *
- * A product made with a provider's data (the PMAXTP precipitation of IMGW-PIB and
- * the analysis results made with it, an own rainfall series of IMGW-PIB's or ČHMÚ's
- * data from Obserwator's series export, the NMT and BDOT10k of GUGiK and the SoilGrids
- * of ISRIC behind every layer and result of Hydrograf) carries the lines the
+ * A product made with a provider's data (an own rainfall series of IMGW-PIB's or
+ * ČHMÚ's data from Obserwator's series export and the results made with it, the NMT
+ * and BDOT10k of GUGiK and the SoilGrids of ISRIC behind every layer and result of
+ * Hydrograf, the analysis results of their producers) carries the lines the
  * provider's terms require: `attribution`, then `terms_notice`, arrays of strings in
  * the API responses and the entries of the results manifest
  * (backend/core/attribution.py is their one place). On screen the view has one strip
@@ -15,8 +15,8 @@
  * it the lines of the data it shows with show(), and the strip holds their union,
  * each line once, grouped by provider in the order of DEV-20.4; the kit draws GK and
  * SK from G and SG. The exports carry them in full, byte for byte: the trailing CSV
- * columns `attribution` and `terms_notice`, and the JSON and GeoJSON fields of the
- * same names. Without lines nothing is shown or added.
+ * columns `attribution` and `terms_notice`, and the JSON fields of the same names.
+ * Without lines nothing is shown or added.
  */
 (function () {
     'use strict';
@@ -26,7 +26,7 @@
     var KEYS = ['attribution', 'terms_notice'];
     // The lines each surface of the view shows, by surface (show)
     var _shown = {};
-    // DEV-20.4 orders the lines by provider: IMGW-PIB (S, P, PS, PP, M), ČHMÚ (C, CP),
+    // DEV-20.4 orders the lines by provider: IMGW-PIB (S, P), ČHMÚ (C, CP),
     // GUGiK (G), ISRIC (SG), ČÚZK (Z); a line of another provider follows them. The
     // lines themselves come from the responses, in their order within a provider.
     var PROVIDERS = [/Meteorologii i Gospodarki Wodnej/, /ČHMÚ/, /GUGiK/, /ISRIC/, /ČÚZK/];
@@ -206,10 +206,9 @@
     }
 
     /**
-     * The fields `attribution` and `terms_notice` of a JSON document, or the
-     * foreign members of a GeoJSON FeatureCollection, with the lines of
-     * `source` (DEV-20.5), to be merged into the document where it puts them;
-     * a field without lines is left out.
+     * The fields `attribution` and `terms_notice` of a JSON document with the
+     * lines of `source` (DEV-20.5), to be merged into the document where it puts
+     * them; a field without lines is left out.
      */
     function fields(source) {
         var l = lines(source);

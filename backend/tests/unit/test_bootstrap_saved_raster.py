@@ -1,4 +1,4 @@
-"""Steps 7 and 9 find the rasters of step 3, whole or as the mosaic of a unit run."""
+"""Steps 6 and 8 find the rasters of step 3, whole or as the mosaic of a unit run."""
 
 from pathlib import Path
 

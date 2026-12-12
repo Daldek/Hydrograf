@@ -16,7 +16,7 @@ from pyproj import Transformer
 from rasterio.transform import from_origin
 
 from api.main import app
-from core.attribution import PMAXTP
+from core.attribution import IMGW
 from core.config import Settings
 from core.database import get_db
 
@@ -52,12 +52,12 @@ SUBCATCHMENT = {
 }
 # What the catchment graph gives for the segment, as core.point_info returns it
 MAIN_CHANNEL = {"channel_length_km": 9.8123, "distance_to_outlet_km": 41.375}
-# The lines the manifest gives the results: 'sfincs' of a PMAXTP rainfall, 'other'
-# of another provider
+# The lines the manifest gives the results: 'sfincs' of a rainfall series of IMGW-PIB,
+# 'other' of another provider
 RESULT_LINES = {
     "sfincs": {
-        "attribution": list(PMAXTP.attribution),
-        "terms_notice": list(PMAXTP.terms_notice),
+        "attribution": list(IMGW.attribution),
+        "terms_notice": list(IMGW.terms_notice),
     },
     "other": {"attribution": ["Źródło: inny dostawca"], "terms_notice": ["Regulamin"]},
 }
@@ -277,9 +277,9 @@ class TestIdentifyPoint:
         ]
 
         # The results' lines first, then G and SG of the members (DEV-20.4)
-        assert data["attribution"][:3] == list(PMAXTP.attribution)
+        assert data["attribution"][: len(IMGW.attribution)] == list(IMGW.attribution)
         assert "Źródło: inny dostawca" not in data["attribution"]
-        assert data["terms_notice"] == list(PMAXTP.terms_notice)
+        assert data["terms_notice"] == list(IMGW.terms_notice)
 
     def test_without_water_of_a_result_only_the_data_lines(
         self, client, settings, database
@@ -289,7 +289,7 @@ class TestIdentifyPoint:
         assert data["attribution"][0].startswith(
             "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
         )
-        assert not set(PMAXTP.attribution) & set(data["attribution"])
+        assert not set(IMGW.attribution) & set(data["attribution"])
         assert data["terms_notice"] == []
 
     @pytest.mark.parametrize(

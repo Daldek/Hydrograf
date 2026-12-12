@@ -926,7 +926,7 @@
             Hydrograf.hydrograph.init();
         }
 
-        // Export of the hietogram and its PMAXTP points (Hietogram section)
+        // Export of the hietogram (Hietogram section)
         if (Hydrograf.rainExport) {
             Hydrograf.rainExport.init();
         }

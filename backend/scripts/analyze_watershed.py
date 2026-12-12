@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 Kompleksowy skrypt do analizy hydrologicznej zlewni.
 
 Workflow:
@@ -8,24 +8,26 @@ Workflow:
 3. Import do PostgreSQL
 4. Wyznaczanie zlewni
 5. Obliczanie parametrów morfometrycznych
-6. Pobieranie danych opadowych z IMGW (Obserwator)
-7. Generowanie hydrogramu (Hydrolog)
-8. Wizualizacje i eksport wyników
+6. Generowanie hydrogramu (Hydrolog) z opadu projektowego P podanego przez użytkownika
+7. Wizualizacje i eksport wyników
 
 Użycie:
     cd backend
     python -m scripts.analyze_watershed --help
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --buffer 3
+    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --precipitation-mm 40
 
 Przykłady:
-    # Analiza dla punktu z domyślnymi parametrami
-    python -m scripts.analyze_watershed --lat 52.454937 --lon 17.312501
+    # Analiza dla punktu: opad projektowy 40 mm w 60 min (domyślny czas trwania)
+    python -m scripts.analyze_watershed --lat 52.454937 --lon 17.312501 \
+        --precipitation-mm 40
 
-    # Z niestandardowym CN i prawdopodobieństwem
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --cn 80 --probability 1
+    # Z niestandardowym CN i opadem 55 mm w 120 min
+    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --cn 80 \
+        --precipitation-mm 55 --duration 120
 
     # Pełny pipeline z pobieraniem danych
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --download --process
+    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 \
+        --precipitation-mm 40 --download --process
 """
 
 import argparse
@@ -44,15 +46,12 @@ from typing import Any
 from core.attribution import (
     CATCHMENT,
     DRAINAGE,
-    NO_PROVIDER,
-    PMAXTP,
     ProviderLines,
     instance_lines,
     is_terms,
     merge,
 )
 from core.constants import DEFAULT_THRESHOLD_M2
-from core.precipitation import DURATION_MIN_TO_STR
 from utils.kartograf_store import metadata_cache_path, store_dir
 
 # Configure logging
@@ -62,9 +61,6 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
 )
 logger = logging.getLogger(__name__)
-
-# The source of the precipitation fetched from IMGW-PIB's PMAXTP through Obserwator
-PMAXTP_PRECIPITATION_SOURCE = "IMGW PMAXTP"
 
 # The starts of the lines Nogat's ECO-065 dropped or renamed (H, N and the terms
 # lines „Regulamin: <address>”): an older ATTRIBUTION.txt may hold them, a merge
@@ -80,53 +76,27 @@ RETIRED_LINES = (
 WHOLE_STEPS_TOLERANCE = 1e-9
 
 
-def nearest_pmaxtp_duration(duration_min: int) -> int:
-    """Return the PMAXTP duration [min] nearest to ``duration_min``."""
-    return min(DURATION_MIN_TO_STR, key=lambda d: abs(d - duration_min))
-
-
 def storm_step_error(duration_min: int, timestep_min: float) -> str | None:
     """Return why the time step cannot cut the run's storm, or None when it can.
 
-    The run's storm lasts ``duration_min`` without PMAXTP data and the PMAXTP
-    duration nearest to it with them; Hydrolog builds a hyetograph only of whole
-    steps (ADR-0046), so the step must divide both. The message is Polish, as the
-    script's help and logs.
+    Hydrolog builds a hyetograph only of whole steps (ADR-0046), so the step must
+    divide the storm's duration. The message is Polish, as the script's help and logs.
     """
     if not math.isfinite(timestep_min) or timestep_min <= 0:
         return f"Krok czasowy --timestep musi być dodatni, podano {timestep_min:g} min."
     if duration_min <= 0:
         return f"Czas trwania --duration musi być dodatni, podano {duration_min} min."
-    nearest = nearest_pmaxtp_duration(duration_min)
-    for used in dict.fromkeys((duration_min, nearest)):
-        steps = max(round(used / timestep_min), 1)
-        if abs(steps * timestep_min - used) <= WHOLE_STEPS_TOLERANCE * used:
-            continue
-        common = math.gcd(duration_min, nearest)
-        suggested = max(
-            (d for d in range(1, common + 1) if common % d == 0 and d <= timestep_min),
-            default=1,
-        )
-        source = (
-            ""
-            if used == duration_min
-            else (
-                f" (czas trwania PMAXTP najbliższy żądanemu --duration {duration_min} "
-                "min, użyty, gdy są dane PMAXTP)"
-            )
-        )
-        durations = (
-            f"{used} min"
-            if nearest == duration_min
-            else f"{duration_min} i {nearest} min"
-        )
-        return (
-            f"Czas trwania opadu {used} min{source} nie jest wielokrotnością kroku "
-            f"czasowego --timestep {timestep_min:g} min: hietogram składa się z całych "
-            "kroków, więc czas trwania musi być całkowitą liczbą kroków. Wybierz krok, "
-            f"który dzieli {durations}, np. --timestep {suggested}."
-        )
-    return None
+    steps = max(round(duration_min / timestep_min), 1)
+    if abs(steps * timestep_min - duration_min) <= WHOLE_STEPS_TOLERANCE * duration_min:
+        return None
+    divisors = [d for d in range(1, duration_min + 1) if duration_min % d == 0]
+    suggested = max((d for d in divisors if d <= timestep_min), default=1)
+    return (
+        f"Czas trwania opadu {duration_min} min nie jest wielokrotnością kroku "
+        f"czasowego --timestep {timestep_min:g} min: hietogram składa się z całych "
+        "kroków, więc czas trwania musi być całkowitą liczbą kroków. Wybierz krok, "
+        f"który dzieli {duration_min} min, np. --timestep {suggested}."
+    )
 
 
 # =============================================================================
@@ -152,11 +122,12 @@ class AnalysisConfig:
     default_cn: int = 75  # Domyślny CN gdy brak danych
     teryt: str | None = None  # Kod TERYT powiatu dla BDOT10k (4 cyfry)
 
-    # Parametry opadu (IMGW PMAXTP)
-    probability: float = 1.0  # Prawdopodobieństwo [%]: 1, 2, 5, 10, 20, 50
-    duration_min: int = 60  # Czas trwania opadu [min]: 5, 10, 15, 30, 45, 60, ...
+    # The design storm: the depth P [mm] the user gives for its duration (ADR-095);
+    # a hydrograph needs it
+    precipitation_mm: float | None = None
+    duration_min: int = 60  # Czas trwania opadu [min]
 
-    # Scenariusze opadowe do analizy (jeśli None, użyj IMGW)
+    # Depths of the precipitation scenarios [mm]; None: the design depth x 0.6 to 1.5
     precipitation_scenarios_mm: list[float] | None = None
 
     # Metoda czasu koncentracji
@@ -192,35 +163,6 @@ class AnalysisConfig:
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
 
-def precipitation_lines(precipitation_source: str | None) -> ProviderLines:
-    """Return the provider lines of a product made with a precipitation.
-
-    Parameters
-    ----------
-    precipitation_source : str | None
-        The ``source`` of the precipitation ("IMGW PMAXTP", "manual" or None).
-
-    Returns
-    -------
-    ProviderLines
-        The PMAXTP lines for PMAXTP precipitation, no line otherwise.
-    """
-    if precipitation_source == PMAXTP_PRECIPITATION_SOURCE:
-        return PMAXTP
-    return NO_PROVIDER
-
-
-def scenario_lines(config: AnalysisConfig, hydrograph: dict[str, Any]) -> ProviderLines:
-    """Return the provider lines of the precipitation scenarios of a hydrograph.
-
-    The scenarios scale the design precipitation unless the config sets their
-    depths (see ``generate_hydrograph``); only then are they free of PMAXTP data.
-    """
-    if config.precipitation_scenarios_mm:
-        return NO_PROVIDER
-    return precipitation_lines(hydrograph["precipitation_source"])
-
-
 def data_lines(uses: frozenset[str] = CATCHMENT) -> ProviderLines:
     """Return the lines of the GUGiK and SoilGrids data of the analysed watershed.
 
@@ -233,13 +175,6 @@ def data_lines(uses: frozenset[str] = CATCHMENT) -> ProviderLines:
     from core.config import get_settings
 
     return instance_lines(uses, get_settings().frontend_data_dir)
-
-
-def analysis_lines(hydrograph: dict[str, Any]) -> ProviderLines:
-    """Return the lines of the analysis: its precipitation's, then its watershed's."""
-    return merge(
-        [precipitation_lines(hydrograph["precipitation_source"]), data_lines()]
-    )
 
 
 def write_attribution_file(output_dir: Path, lines: ProviderLines) -> Path | None:
@@ -546,129 +481,29 @@ def calculate_morphometry(
     return morph
 
 
-def fetch_precipitation_imgw(config: AnalysisConfig) -> dict[str, Any] | None:
-    """
-    Pobierz dane opadowe z IMGW PMAXTP.
-
-    Struktura danych PMAXTP:
-    - result.data.ks - rozkład Krajowy Standard (KS)
-    - result.data.sg - rozkład SQRT-ET max (SG)
-    - result.data.rb - rozkład Bogdanowicza-Stachý (RB)
-
-    Dostępne czasy trwania [min]: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720,
-                                   1080, 1440, 2160, 2880, 4320
-    Dostępne prawdopodobieństwa [%]: 0.01, 0.02, 0.03, 0.05, 0.1, 0.2, 0.3, 0.5,
-                                      1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80,
-                                      90, 95, 98, 98.5, 99, 99.5, 99.9
-    """
-    logger.info("=" * 60)
-    logger.info("KROK 5: Pobieranie danych opadowych (IMGW)")
-    logger.info("=" * 60)
-
-    try:
-        from obserwator import (
-            ObserwatorConnectionError,
-            ObserwatorDataError,
-            ObserwatorValidationError,
-            fetch_pmaxtp,
-        )
-    except ImportError:
-        logger.warning("Obserwator nie zainstalowany, użyto wartości domyślnych")
-        return None
-
-    try:
-        logger.info(f"Punkt: ({config.latitude}, {config.longitude})")
-        logger.info(f"Prawdopodobieństwo: {config.probability}%")
-        logger.info(f"Czas trwania: {config.duration_min} min")
-
-        # Pobierz dane PMAXTP
-        result = fetch_pmaxtp(
-            latitude=config.latitude,
-            longitude=config.longitude,
-        )
-
-        # Znajdź najbliższy dostępny w PMAXTP czas trwania
-        duration_key = str(nearest_pmaxtp_duration(config.duration_min))
-        if int(duration_key) != config.duration_min:
-            logger.warning(
-                f"Czas {config.duration_min}min niedostępny, użyto {duration_key}min"
-            )
-
-        # Formatuj klucz prawdopodobieństwa
-        prob = config.probability
-        prob_key = str(int(prob)) if prob == int(prob) else str(prob)
-
-        # Pobierz wartości dla wszystkich trzech rozkładów
-        try:
-            P_ks = result.data.ks[duration_key][prob_key]
-            P_sg = result.data.sg[duration_key][prob_key]
-            P_rb = result.data.rb.get(duration_key, {}).get(prob_key)
-        except KeyError as e:
-            logger.warning(f"Brak danych dla klucza {e}, sprawdzam dostępne...")
-            # Wyświetl dostępne prawdopodobieństwa
-            available_probs = list(result.data.ks.get(duration_key, {}).keys())
-            logger.info(f"Dostępne prawdopodobieństwa: {available_probs[:10]}...")
-
-            # Znajdź najbliższe prawdopodobieństwo
-            prob_values = [float(p) for p in available_probs]
-            closest_prob = min(prob_values, key=lambda x: abs(x - prob))
-            prob_key = (
-                str(int(closest_prob))
-                if closest_prob == int(closest_prob)
-                else str(closest_prob)
-            )
-            logger.warning(f"Użyto najbliższego: {prob_key}%")
-
-            P_ks = result.data.ks[duration_key][prob_key]
-            P_sg = result.data.sg[duration_key][prob_key]
-            P_rb = result.data.rb.get(duration_key, {}).get(prob_key)
-
-        # ks = kwantyle (quantiles) - właściwa wartość opadu
-        # sg = górna granica przedziału ufności (upper confidence bounds)
-        # rb = błędy estymacji (estimation errors)
-        logger.info(f"Opad (kwantyl KS): {P_ks:.1f} mm")
-        logger.info(f"Opad (górna granica SG): {P_sg:.1f} mm")
-        if P_rb:
-            logger.info(f"Błąd estymacji (RB): {P_rb:.1f} mm")
-
-        return {
-            "source": PMAXTP_PRECIPITATION_SOURCE,
-            "probability_percent": float(prob_key),
-            "duration_min": int(duration_key),
-            "precipitation_ks_mm": P_ks,
-            "precipitation_sg_mm": P_sg,
-            "precipitation_rb_mm": P_rb,
-            "precipitation_mm": P_ks,  # KS (kwantyl) jako wartość projektowa
-            "all_distributions": {
-                "ks": P_ks,  # kwantyl
-                "sg": P_sg,  # górna granica przedziału ufności
-                "rb": P_rb,  # błąd estymacji
-            },
-        }
-
-    except (
-        ObserwatorConnectionError,
-        ObserwatorDataError,
-        ObserwatorValidationError,
-    ) as e:
-        # Bledy Obserwatora wymienione w fetch_pmaxtp; kazdy inny wyjatek to blad
-        # programu lub zmiana API i ma sie ujawnic, a nie wygladac jak brak opadu.
-        logger.error("Błąd pobierania z IMGW: %s", e, exc_info=True)
-        return None
-
-
 def generate_hydrograph(
     config: AnalysisConfig,
     morph: dict[str, Any],
-    precipitation: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Generuj hydrogram odpływu z konwolucją hietogramu.
+    """Generate the runoff hydrograph of the design storm.
 
-    Dla krótkich opadów (duration <= tc) używa uproszczonego podejścia.
-    Dla długich opadów (duration > tc) używa konwolucji z hietogramem Beta.
+    The design storm is the depth ``config.precipitation_mm`` [mm] the user gives for
+    ``config.duration_min`` (ADR-095). A storm no longer than the concentration time
+    falls at once (the unit hydrograph times the effective rainfall); a longer one is
+    a Beta hyetograph convolved with the unit hydrograph.
+
+    Raises
+    ------
+    ValueError
+        When the config holds no design depth.
     """
+    P_design = config.precipitation_mm
+    if P_design is None:
+        raise ValueError("Brak opadu projektowego: podaj --precipitation-mm [mm].")
+    duration_min = config.duration_min
+
     logger.info("=" * 60)
-    logger.info("KROK 6: Generowanie hydrogramu")
+    logger.info("KROK 5: Generowanie hydrogramu")
     logger.info("=" * 60)
 
     from hydrolog.morphometry import WatershedParameters
@@ -689,14 +524,6 @@ def generate_hydrograph(
     area_km2 = morph["area_km2"]
     timestep = config.timestep_min
 
-    # Określ czas trwania opadu
-    if precipitation:
-        duration_min = precipitation.get("duration_min", config.duration_min)
-        P_design = precipitation["precipitation_mm"]
-    else:
-        duration_min = config.duration_min
-        P_design = 50.0
-
     logger.info(f"Czas trwania opadu: {duration_min} min")
     logger.info(f"Opad projektowy: {P_design:.1f} mm")
 
@@ -715,10 +542,10 @@ def generate_hydrograph(
     logger.info(f"Czas do szczytu UH: {t_peak:.1f} min")
     logger.info(f"Przepływ jednostkowy UH: {q_peak_unit:.3f} m³/s/mm")
 
-    # Określ scenariusze opadowe
+    # The scenarios: the config's depths, else the design depth scaled
     if config.precipitation_scenarios_mm:
         P_values = config.precipitation_scenarios_mm
-    elif precipitation:
+    else:
         P_values = [
             P_design * 0.6,
             P_design * 0.8,
@@ -726,8 +553,6 @@ def generate_hydrograph(
             P_design * 1.2,
             P_design * 1.5,
         ]
-    else:
-        P_values = [30, 40, 50, 60, 80, 100]
 
     # Inicjalizuj generator hydrogramu (z konwolucją)
     generator = HydrographGenerator(
@@ -817,7 +642,6 @@ def generate_hydrograph(
             "time_min": [round(t, 1) for t in hydrograph_times],
             "Q_m3s": [round(q, 3) for q in hydrograph_q],
         },
-        "precipitation_source": precipitation["source"] if precipitation else "manual",
     }
 
 
@@ -979,7 +803,7 @@ def generate_visualizations(
 ) -> list[Path]:
     """Generuj wizualizacje."""
     logger.info("=" * 60)
-    logger.info("KROK 7: Generowanie wizualizacji")
+    logger.info("KROK 6: Generowanie wizualizacji")
     logger.info("=" * 60)
 
     import matplotlib
@@ -1022,9 +846,9 @@ def generate_visualizations(
     ax1.legend(fontsize=10)
     ax1.grid(True, alpha=0.3)
     ax1.set_xlim(0, max(times))
-    # The design storm is the PMAXTP depth when the precipitation came from IMGW; the
-    # watershed and its CN are of GUGiK's and ISRIC's data
-    draw_provider_footer(fig1, analysis_lines(hydrograph))
+    # The design depth is the user's; the watershed and its CN are of GUGiK's and
+    # ISRIC's data
+    draw_provider_footer(fig1, data_lines())
 
     path1 = config.output_dir / "hydrograph.png"
     fig1.savefig(path1, dpi=150, bbox_inches="tight")
@@ -1047,9 +871,7 @@ def generate_visualizations(
     ax2.set_ylabel("Qmax [m³/s]", fontsize=11)
     ax2.set_title(f"Qmax vs Opad | A={area:.2f}km², CN={cn}", fontsize=12)
     ax2.grid(True, alpha=0.3, axis="y")
-    draw_provider_footer(
-        fig2, merge([scenario_lines(config, hydrograph), data_lines()])
-    )
+    draw_provider_footer(fig2, data_lines())
 
     path2 = config.output_dir / "qmax_scenarios.png"
     fig2.savefig(path2, dpi=150, bbox_inches="tight")
@@ -1150,17 +972,17 @@ def save_results(
     config: AnalysisConfig,
     watershed: dict[str, Any],
     morph: dict[str, Any],
-    precipitation: dict[str, Any] | None,
     hydrograph: dict[str, Any],
 ) -> Path:
     """Zapisz wyniki do JSON.
 
-    The results carry the provider lines in the top-level ``attribution`` and
-    ``terms_notice``: those of PMAXTP precipitation, then G and SG of the watershed
-    (``analysis_lines``).
+    The design storm, the user's depth and its duration, is in ``metadata.config``.
+    The results carry the provider lines of the watershed's data, G and SG
+    (``data_lines``), in the top-level ``attribution`` and ``terms_notice``; the
+    user's depth brings no line.
     """
     logger.info("=" * 60)
-    logger.info("KROK 8: Zapisywanie wyników")
+    logger.info("KROK 7: Zapisywanie wyników")
     logger.info("=" * 60)
 
     results: dict[str, Any] = {
@@ -1174,6 +996,8 @@ def save_results(
             "config": {
                 "tc_method": config.tc_method,
                 "timestep_min": config.timestep_min,
+                "precipitation_mm": config.precipitation_mm,
+                "duration_min": config.duration_min,
             },
         },
         "watershed": {
@@ -1193,11 +1017,10 @@ def save_results(
             for k, v in morph.items()
             if k not in ["elapsed_s"]
         },
-        "precipitation": precipitation,
         "hydrograph": hydrograph,
     }
 
-    lines = analysis_lines(hydrograph)
+    lines = data_lines()
     if lines.attribution:
         results["attribution"] = list(lines.attribution)
     if lines.terms_notice:
@@ -1292,7 +1115,7 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
     logger.info("ANALIZA HYDROLOGICZNA ZLEWNI")
     logger.info("=" * 60)
     logger.info(f"Punkt: ({config.latitude}, {config.longitude})")
-    logger.info(f"Prawdopodobieństwo: {config.probability}%")
+    logger.info("Design depth: %s mm", config.precipitation_mm)
     logger.info(f"Czas trwania opadu: {config.duration_min} min")
     logger.info("=" * 60)
 
@@ -1338,31 +1161,28 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
             # 2. Oblicz morfometrię
             morph = calculate_morphometry(config, watershed, db)
 
-        # 3. Pobierz dane opadowe z IMGW
-        precipitation = fetch_precipitation_imgw(config)
+        # 3. The hydrograph of the user's design depth
+        hydrograph = generate_hydrograph(config, morph)
 
-        # 4. Generuj hydrogram
-        hydrograph = generate_hydrograph(config, morph, precipitation)
-
-        # 5. Zapisz warstwy QGIS (tylko przy pełnej analizie, nie z cache)
+        # 4. Zapisz warstwy QGIS (tylko przy pełnej analizie, nie z cache)
         if config.save_qgis_layers and not config.use_cached:
             save_qgis_layers(config, watershed, morph)
         elif config.save_qgis_layers and config.use_cached:
             logger.info("Pominięto zapis warstw QGIS (użyto cache, pliki już istnieją)")
 
-        # 6. Generuj wizualizacje (tylko przy pełnej analizie)
+        # 5. Generuj wizualizacje (tylko przy pełnej analizie)
         if config.generate_plots and not config.use_cached:
             generate_visualizations(config, watershed, morph, hydrograph)
         elif config.generate_plots and config.use_cached:
             logger.info("Pominięto wizualizacje (użyto cache)")
 
-        # 7. Zapisz wyniki
+        # 6. Zapisz wyniki
         if config.save_json:
-            save_results(config, watershed, morph, precipitation, hydrograph)
+            save_results(config, watershed, morph, hydrograph)
 
-        # The JSON and the plots carry the lines of the precipitation and the watershed
+        # The JSON and the plots carry the lines of the watershed's data
         if config.save_json or (config.generate_plots and not config.use_cached):
-            write_attribution_file(config.output_dir, analysis_lines(hydrograph))
+            write_attribution_file(config.output_dir, data_lines())
 
         elapsed_total = time.time() - start_total
 
@@ -1374,15 +1194,12 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
         logger.info(f"Długość cieku: {morph['channel_length_km']:.2f} km")
         logger.info(f"CN: {morph['cn']}")
         logger.info(f"Tc: {hydrograph['tc_min']:.1f} min")
-
-        if precipitation:
-            logger.info(f"Opad (IMGW): {precipitation['precipitation_mm']:.1f} mm")
-
+        logger.info("Design depth: %.1f mm", hydrograph["design_storm"]["P_mm"])
         logger.info(f"Qmax: {hydrograph['design_storm']['Qmax_m3s']:.2f} m³/s")
         logger.info(f"Całkowity czas: {elapsed_total:.1f}s")
-        # The rainfall and Qmax above come from PMAXTP when IMGW provided them, the
-        # watershed and its parameters from GUGiK's and ISRIC's data
-        lines = analysis_lines(hydrograph)
+        # The rainfall is the user's; the watershed and its parameters come from
+        # GUGiK's and ISRIC's data
+        lines = data_lines()
         for line in (*lines.attribution, *lines.terms_notice):
             logger.info(line)
         logger.info("=" * 60)
@@ -1391,7 +1208,6 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
         return {
             "watershed": watershed,
             "morphometry": morph,
-            "precipitation": precipitation,
             "hydrograph": hydrograph,
             "elapsed_s": elapsed_total,
         }
@@ -1447,11 +1263,10 @@ def main():
         "--teryt", type=str, help="Kod TERYT powiatu dla BDOT10k (4 cyfry, np. 3021)"
     )
     hydro.add_argument(
-        "--probability",
-        "-p",
+        "--precipitation-mm",
         type=float,
-        default=1.0,
-        help="Prawdopodobieństwo opadu [%%] (default: 1)",
+        required=True,
+        help="Opad projektowy P [mm] w czasie trwania --duration (wymagany)",
     )
     hydro.add_argument(
         "--duration",
@@ -1519,6 +1334,11 @@ def main():
     )
 
     args = parser.parse_args()
+    if not math.isfinite(args.precipitation_mm) or args.precipitation_mm <= 0:
+        parser.error(
+            "Opad projektowy --precipitation-mm musi być dodatni, "
+            f"podano {args.precipitation_mm:g} mm."
+        )
     error = storm_step_error(args.duration, args.timestep)
     if error:
         parser.error(error)
@@ -1532,7 +1352,7 @@ def main():
         threshold_m2=args.threshold_m2,
         cn=args.cn,
         teryt=args.teryt,
-        probability=args.probability,
+        precipitation_mm=args.precipitation_mm,
         duration_min=args.duration,
         tc_method=args.tc_method,
         timestep_min=args.timestep,

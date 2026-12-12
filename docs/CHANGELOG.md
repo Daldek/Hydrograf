@@ -5,6 +5,23 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+For the minor 0.9.0: step HG1 (path D) of Nogat's plan `2026-11-14-independence-from-imgw.md`, approved by the author on 2026-12-12. Hydrograf is to be offered commercially, so IMGW-PIB's PMAXTP leaves it; the user enters the design rainfall depth (ADR-095).
+
+### Changed
+- **Breaking for clients of the API: `hydrograph generate` takes the user's design depth** (ADR-095, ADR-091 amended; `models/schemas.py`, `api/endpoints/hydrograph.py`, `api/catalog.py`, `core/precipitation.py`, `core/handoff.py`, `core/formula_versions.py`, `core/messages.py`): `precipitation_mm` (P [mm], above 0) with `duration_min` (up to 4320 min, a whole number of `timestep_min` steps) replace `duration` and `probability`; without them and without `custom_precipitation` the request gets 400 `validation_error` with a Polish message. A depth above the envelope of the world's greatest observed point rainfalls for its duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h, about 130 mm for 5 min), is refused as a slip of units. `hyetograph_type` is `beta` or `block`: Euler II, built from a depth–duration curve that one depth does not give, is entered as an own series. `areal_reduction_factor` stays the user's own and multiplies the user's depth. The result's `precipitation` has `source` `depth` (was `pmaxtp`) and `design_depth_mm` (the entered depth); `pmaxtp_depth_mm`, `probability_percent`, `interpolation` and `pmaxtp_points` are gone. `hydrograph scenarios` gives `max_duration_min` instead of `durations` and `probabilities`. The hand-off's rainfall provenance is `{"source": "user"}` with the user's `areal_reduction_factor`, never `pmaxtp`.
+- **„Hietogram”: „Opad projektowy” instead of „PMAXTP”** (ADR-095; `index.html`, `js/hydrograph.js`, `js/api.js`, `js/custom-rain.js`, `js/rain-export.js`, `js/info-texts.js`, `docs/INFO_TEXTS_SOURCES.md`): the user types „Opad projektowy P [mm]” for a chosen duration, with the distribution Beta or Blokowy and the own areal reduction factor; the hint says where a depth can come from: Obserwator's view „PMAXTP” shows IMGW-PIB's values for a point, on IMGW-PIB's terms, and where the deployment's `[nogat] gui` names Obserwator the name links that view at the clicked point. Hydrograf never calls Obserwator. „Wczytaj z bieżącego hietogramu” copies the user's own design hyetograph into the series.
+- **The guide, the slides and the documents describe the user's design depth** (`guide/index.html`, `docs/Hydrograf-prezentacja.html`, `README.md`, `CLAUDE.md`, `docs/`).
+
+### Removed
+- **PMAXTP of IMGW-PIB** (ADR-095, superseding ADR-069 and point 3 of ADR-088; ADR-083 and ADR-084 amended): the command `precipitation depth` (`POST /api/v1/precipitation/depth`; the catalog has 13 commands and `nogat-server/1` no capability `precipitation`), the field `pmaxtp_grid` of `watershed delineate`, `network delineate` and `hydrograph generate`, the Thiessen and IDW weighting of the grid, the lines PS, PP, M and RK of every product, the hand-off and `GET /api/v1/terms`, the regulamin's block `pmaxtp`, the series origin `derived_from: "pmaxtp"`, the export „Punkty PMAXTP (GeoJSON)”, bootstrap step 6 „Opady IMGW” with `--skip-precipitation` and the admin panel's option, `scripts/preprocess_precipitation.py`, the live PMAXTP of `scripts/analyze_watershed.py`, and the dependency `obserwator` (`backend/pyproject.toml`, `backend/uv.lock`).
+
+### Deployment
+- **Migration 008 drops the table `precipitation_data`** with its PMAXTP depths: `alembic upgrade head` (its downgrade recreates the table empty).
+- **The operator removes the analysis result `sfincs-kamiennik-24h-p1`** from the deployment's results manifest (`<frontend_data_dir>/results/index.json`): its rain came from PMAXTP; the runs of Nogat's plan P7 replace it.
+- **The API's image is built again** (`uv sync --locked`) without Obserwator, and the front end's assets carry new `?v=` hashes.
+
 ## [0.8.3] - 2026-12-11
 
 A patch from `v0.8.2`, Hydrograf's part of Nogat's release set v0.8.0 (candidate-23), approved by the author on 2026-12-11: the producers of the set, nothing else.
@@ -1375,6 +1392,7 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - DATA_MODEL.md - Database schema
 - PRD.md - Product requirements
 
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...develop
 [0.8.3]: https://github.com/Daldek/Hydrograf/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Daldek/Hydrograf/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Daldek/Hydrograf/compare/v0.8.0...v0.8.1

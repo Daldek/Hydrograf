@@ -58,7 +58,7 @@ class TestFill:
         "<h1>{{service_name}}</h1>\n"
         "<!-- block: gugik -->\n<h3>GUGiK</h3>\n<!-- /block -->\n"
         "<!-- block: chmu -->\n<h3>ČHMÚ</h3>\n<!-- /block -->\n"
-        "<!-- block: pmaxtp -->\n<h3>PMAXTP</h3>\n<!-- /block -->\n"
+        "<!-- block: copernicus -->\n<h3>Copernicus</h3>\n<!-- /block -->\n"
         "<p>{{processor_transfer}}</p>\n"
     )
 
@@ -136,17 +136,16 @@ class TestBuildTerms:
             assert (f"<h3>{heading}</h3>" in page) is (name in KEPT), name
         assert "Copernicus" not in page
         assert "Esri" not in page
-        # GUGiK's block links its conditions of reuse; the PMAXTP block the terms in
-        # RK's words, restating none (ECO-065, ECO-068)
+        # No rainfall data: the design depth is the user's, not IMGW-PIB's PMAXTP
+        # (ADR-095)
+        assert "PMAXTP" not in page
+        assert "klimat.imgw.pl" not in page
+        # GUGiK's block links its conditions of reuse, restating none (ECO-065, ECO-068)
         assert (
             "Warunki ponownego wykorzystywania danych GUGiK: "
             '<a href="https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-'
             'sektora-publicznego">'
         ) in page
-        assert (
-            'Regulamin danych PMAXTP: <a href="https://klimat.imgw.pl/opady-maksymalne">'
-            in page
-        )
         assert "nieodpłatnie" not in page
 
     def test_no_operator_no_page(self, deployment):

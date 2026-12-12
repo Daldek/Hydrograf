@@ -3,11 +3,12 @@
 ``hydrograph generate`` takes ``hyetograph_type``, ``hyetograph_alpha`` and
 ``hyetograph_beta``. Their names of 0.8.0, ``hietogram_*``, answer the same through
 0.8.x with the notice ``deprecated`` naming the new field and Hydrograf 0.9.0, which
-removes them; given beside the new name they must agree. The catalog and OpenAPI show
-only the new names, and every output carries only them: the result's metadata,
-``hydrograph scenarios`` and the reason of an unknown type. Hydrograf uses Hydrolog
-0.11.1's names: its hand-off writes ``hyetograph_type``, which ``hydrolog.testing``
-reads, and none of its imports of Hydrolog is a name Hydrolog deprecates.
+removes them; given beside the new name they must agree, and an old name keeps the
+rules of the new. The catalog and OpenAPI show only the new names, and every output
+carries only them: the result's metadata and ``hydrograph scenarios``. Hydrograf uses
+Hydrolog 0.11.1's names: its hand-off writes ``hyetograph_type``, which
+``hydrolog.testing`` reads, and none of its imports of Hydrolog is a name Hydrolog
+deprecates.
 """
 
 import ast
@@ -25,11 +26,8 @@ from fastapi.testclient import TestClient
 from hydrolog.testing import network_document, network_tables
 
 from api.catalog import BY_NAME, options_of
-from api.endpoints.hydrograph import _hyetograph
 from api.main import app
 from core.database import get_db
-from core.errors import HydrografError
-from core.messages import MESSAGES
 from models.schemas import HydrographRequest
 from tests.unit.test_handoff import _handoff, _post
 
@@ -79,9 +77,8 @@ class TestDeprecatedRequestFields:
                 "hyetograph_alpha": 3.5,
                 "hyetograph_beta": 2.0,
             },
-            {"hyetograph_type": "euler_ii"},
         ],
-        ids=["block", "beta", "euler_ii"],
+        ids=["block", "beta"],
     )
     def test_the_old_names_give_the_result_of_the_new_with_the_notice(
         self, client, new
@@ -138,11 +135,14 @@ class TestDeprecatedRequestFields:
         assert old in response.text
         assert OLD_TO_NEW[old] in response.text
 
-    def test_an_old_name_keeps_the_rules_of_the_new(self, client):
-        response = _post(client, hietogram_type="triangular")
+    @pytest.mark.parametrize("value", ["triangular", "euler_ii"])
+    def test_an_old_name_keeps_the_rules_of_the_new(self, client, value):
+        response = _post(client, hietogram_type=value)
 
         assert response.status_code == 400, response.text
-        assert response.json()["code"] == "validation_error"
+        problem = response.json()
+        assert problem["code"] == "validation_error"
+        assert problem["details"]["fields"] == ["/body/options/hietogram_type"]
 
 
 class TestOnlyTheNewNamesAreShown:
@@ -164,8 +164,8 @@ class TestOnlyTheNewNamesAreShown:
         request = HydrographRequest(
             latitude=51.0,
             longitude=15.9,
-            duration="1h",
-            probability=10,
+            precipitation_mm=45.0,
+            duration_min=60,
             hietogram_type="block",
         )
 
@@ -184,19 +184,8 @@ class TestOnlyTheNewNamesAreShown:
 
         assert response.status_code == 200, response.text
         result = response.json()["result"]
-        assert result["hyetograph_types"] == ["beta", "block", "euler_ii"]
+        assert result["hyetograph_types"] == ["beta", "block"]
         assert "hietogram_" not in response.text
-
-    def test_an_unknown_type_is_unknown_hyetograph_type(self):
-        request = HydrographRequest.model_construct(hyetograph_type="triangular")
-
-        with pytest.raises(HydrografError) as raised:
-            _hyetograph(request, None)
-
-        assert raised.value.details["reason"] == "unknown_hyetograph_type"
-        assert raised.value.details["allowed"] == ["beta", "block", "euler_ii"]
-        assert "unknown_hyetograph_type" in MESSAGES
-        assert not [key for key in MESSAGES if "hietogram" in key]
 
 
 def _hydrolog_imports() -> list[tuple[str, str | None]]:

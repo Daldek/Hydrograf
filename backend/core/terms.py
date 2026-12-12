@@ -49,11 +49,11 @@ PROJECT_VALUES: Mapping[str, str] = {
     "kit_href": "nogat/",
 }
 
-# The blocks of Hydrograf's own data: PMAXTP (hydrographs), GUGiK (NMT, BDOT10k),
-# ISRIC (SoilGrids) and Wody Polskie (the MZP overlay); not Copernicus, whose CORINE
-# the pipeline does not use (scripts/README.md, ADR-061). The base maps add theirs
-# (kept_blocks)
-DATA_BLOCKS = ("pmaxtp", "gugik", "isric", "wody-polskie")
+# The blocks of Hydrograf's own data: GUGiK (NMT, BDOT10k), ISRIC (SoilGrids) and Wody
+# Polskie (the MZP overlay); not Copernicus, whose CORINE the pipeline does not use
+# (scripts/README.md, ADR-061), and no rainfall data: the design depth is the user's
+# (ADR-095). The base maps add theirs (kept_blocks)
+DATA_BLOCKS = ("gugik", "isric", "wody-polskie")
 
 # A key of [nogat.operator] -> the field of the template it fills
 OPERATOR_FIELDS: Mapping[str, str] = {

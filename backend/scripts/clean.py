@@ -90,7 +90,6 @@ DB_TABLES = [
     "bdot_streams",
     "depressions",
     "land_cover",
-    "precipitation_data",
     "soil_hsg",
 ]
 

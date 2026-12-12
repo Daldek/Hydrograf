@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from importlib.metadata import version
-from typing import TYPE_CHECKING, Any, Final, Literal
+from typing import TYPE_CHECKING, Any, Final
 
 from core.attribution import ProviderLines
 from core.version import get_version
@@ -53,9 +53,6 @@ OUTLET_ID: Final = "OUT"
 
 # What computes the result of a hand-off (`result.command`): the catalog command
 HYDROGRAPH_COMMAND: Final = "hydrograph generate"
-
-# The method of fetch_pmaxtp (its default) that filled precipitation_data
-PMAXTP_METHOD: Final = "POT"
 
 # Hydrograf's morphometry, with the coefficients of the tc method (FAA's C, Kerby's N)
 # and Lutz's Manning's n that the hydrograph adds -> the keys of Hydrolog's
@@ -202,24 +199,19 @@ def design_storm(
     *,
     alpha: float | None = None,
     beta: float | None = None,
-    depth_duration_mm: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Return the ``rainfall`` of a design storm: a depth in the shape of a hyetograph.
 
     Parameters
     ----------
     hyetograph_type : str
-        ``"beta"``, ``"block"`` or ``"euler_ii"``.
+        ``"beta"`` or ``"block"``.
     total_mm : float
         Depth [mm].
     duration_min : float
         Duration [min].
     alpha, beta : float, optional
         Parameters of the Beta hyetograph.
-    depth_duration_mm : Mapping[str, float], optional
-        The depth-duration curve of the Euler II hyetograph: the depth [mm] of each
-        duration [min], the duration as the text of a number (Hydrolog ADR-0042);
-        ``total_mm`` is its depth of ``duration_min``.
 
     Returns
     -------
@@ -235,10 +227,6 @@ def design_storm(
     }
     shape = {"alpha": alpha, "beta": beta}
     rainfall.update({key: value for key, value in shape.items() if value is not None})
-    if depth_duration_mm is not None:
-        rainfall["depth_duration_mm"] = {
-            duration: float(depth) for duration, depth in depth_duration_mm.items()
-        }
     return rainfall
 
 
@@ -264,28 +252,11 @@ def rainfall_series(depths_mm: Sequence[float], timestep_min: float) -> dict[str
     }
 
 
-def pmaxtp_origin(
-    probability_percent: float,
-    duration_min: float,
-    latitude: float,
-    longitude: float,
-    interpolation: Literal["thiessen", "idw"],
-    areal_reduction_factor: float | None = None,
-) -> dict[str, Any]:
-    """Return the provenance of a PMAXTP depth Hydrograf took from its grid.
+def depth_origin(areal_reduction_factor: float | None = None) -> dict[str, Any]:
+    """Return the provenance of a design depth the user entered (ADR-095).
 
     Parameters
     ----------
-    probability_percent : float
-        Exceedance probability [%].
-    duration_min : float
-        Duration [min].
-    latitude, longitude : float
-        The point of the request in WGS84 [°] (the click).
-    interpolation : {"thiessen", "idw"}
-        ``"thiessen"``: the depth is the watershed mean over the Thiessen polygons of
-        the points of the grid of ``precipitation_data`` (ADR-069); ``"idw"``: the
-        inverse distance weighting at the point of its four nearest points.
     areal_reduction_factor : float or None, optional
         The user's areal reduction factor the depth was multiplied by; None when the
         depth was not reduced.
@@ -293,19 +264,10 @@ def pmaxtp_origin(
     Returns
     -------
     dict[str, Any]
-        ``source`` ``"pmaxtp"`` with its method, probability, duration, point and
-        interpolation, and ``areal_reduction_factor`` when the user gave one (the
-        rainfall's ``total_mm`` is then the reduced depth).
+        ``source`` ``"user"``, with ``areal_reduction_factor`` when the user gave one
+        (the rainfall's ``total_mm`` is then the reduced depth).
     """
-    origin: dict[str, Any] = {
-        "source": "pmaxtp",
-        "method": PMAXTP_METHOD,
-        "probability_percent": probability_percent,
-        "duration_min": duration_min,
-        "latitude": latitude,
-        "longitude": longitude,
-        "interpolation": interpolation,
-    }
+    origin = given_origin()
     if areal_reduction_factor is not None:
         origin["areal_reduction_factor"] = areal_reduction_factor
     return origin

@@ -62,6 +62,7 @@
         'o-siec-zlewni': 'o-catchment-network',
         'o-opad': 'o-rainfall',
         'o-hydro-hietogram-type': 'o-hydro-hyetograph-type',
+        'o-pmaxtp_interpolation': 'o-design-depth',
         'o-hydrogram': 'o-hydrograph',
         'o-modele-hj': 'o-uh-models',
         'o-metody-tc': 'o-tc-methods',

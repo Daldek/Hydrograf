@@ -1,5 +1,10 @@
 # ADR-091: The API at /api/v1: a command catalog, result envelopes and jobs
 
+> **Amended by ADR-095 (2026-12-12):** the command `precipitation depth` (point 4) is
+> removed with PMAXTP, leaving 13 commands; `hydrograph generate` takes the user's
+> `precipitation_mm` and `duration_min` instead of `duration` and `probability`, a
+> documented break of the minor 0.9.0.
+
 **Date:** 2026-11-25
 **Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-11-24-latarnik.md`, approved
 by the author on 2026-11-24 with the answers to its questions 1 to 6; Nogat ECO-095 and AGI

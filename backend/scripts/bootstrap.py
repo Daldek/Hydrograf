@@ -1,8 +1,8 @@
 """
 One-command bootstrap for the Hydrograf hydrological hub.
 
-Downloads NMT, processes DEM, imports land cover, fetches precipitation data,
-generates overlays, and starts the full stack — all from a single command.
+Downloads NMT, processes DEM, imports land cover and soil groups, generates
+overlays, and starts the full stack — all from a single command.
 
 Usage:
     cd backend
@@ -21,7 +21,7 @@ Usage:
 
     # Skip optional steps
     python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" \
-        --skip-precipitation --skip-tiles
+        --skip-depressions --skip-tiles
 
 With HYDROGRAF_KARTOGRAF_ROOT set (a Kartograf store that Archiwista writes and
 Hydrograf only reads) only --project and --set are allowed: --bbox, --sheets and
@@ -31,7 +31,6 @@ and the exit code of the Nogat registry.
 """
 
 import argparse
-import asyncio
 import json
 import logging
 import os
@@ -119,11 +118,10 @@ STEP_NAMES = [
     "Przetwarzanie NMT",  # 3
     "Pokrycie terenu",  # 4
     "Dane glebowe HSG",  # 5
-    "Opady IMGW",  # 6
-    "Depresje",  # 7
-    "Kafelki MVT",  # 8
-    "Overlay PNG",  # 9
-    "Uruchom serwer",  # 10
+    "Depresje",  # 6
+    "Kafelki MVT",  # 7
+    "Overlay PNG",  # 8
+    "Uruchom serwer",  # 9
 ]
 
 TOTAL_STEPS = len(STEP_NAMES)
@@ -993,18 +991,6 @@ def _soils_with_wetlands(
     return pieces, f"mokradła {wet_km2:.2f} km² → {WETLAND_HSG}"
 
 
-def step_precipitation(bbox: tuple[float, float, float, float]) -> str:
-    """Step 6: Download IMGW precipitation data."""
-    sys.path.insert(0, str(BACKEND_DIR))
-    from scripts.preprocess_precipitation import process_grid
-
-    total, success, records = asyncio.run(
-        process_grid(bbox, spacing_km=2.0, delay_s=0.5)
-    )
-
-    return f"{success}/{total} punktow, {records} rekordow"
-
-
 def _saved_raster(nmt_dir: Path, name: str) -> Path | None:
     """Return the raster ``dem_mosaic_<name>`` of the network of step 3, or None.
 
@@ -1021,7 +1007,7 @@ def _saved_raster(nmt_dir: Path, name: str) -> Path | None:
 
 
 def step_depressions(output_dir: Path) -> str:
-    """Step 7: Generate depressions (blue spots)."""
+    """Step 6: Generate depressions (blue spots)."""
     sys.path.insert(0, str(BACKEND_DIR))
     from core.database import get_db_session
     from scripts.generate_depressions import (
@@ -1062,7 +1048,7 @@ def step_depressions(output_dir: Path) -> str:
 
 
 def step_tiles() -> str:
-    """Step 8: Generate MVT tiles (requires tippecanoe)."""
+    """Step 7: Generate MVT tiles (requires tippecanoe)."""
     venv_tippecanoe = BACKEND_DIR / ".venv" / "bin" / "tippecanoe"
     if not venv_tippecanoe.exists() and not shutil.which("tippecanoe"):
         logger.warning(
@@ -1090,7 +1076,7 @@ def step_tiles() -> str:
 
 
 def step_overlays(output_dir: Path) -> str:
-    """Step 9: Generate DEM and streams overlay PNG."""
+    """Step 8: Generate DEM and streams overlay PNG."""
     sys.path.insert(0, str(BACKEND_DIR))
     from scripts.generate_dem_overlay import generate_overlay as dem_overlay
     from scripts.generate_streams_overlay import generate_overlay as streams_overlay
@@ -1214,7 +1200,7 @@ def export_bdot_geojson(
 
 
 def step_serve(port: int) -> str:
-    """Step 10: Start full Docker Compose stack."""
+    """Step 9: Start full Docker Compose stack."""
     if port != 8080:
         update_env_file("HYDROGRAF_PORT", str(port))
 
@@ -1239,7 +1225,6 @@ def step_serve(port: int) -> str:
 
 def run_pipeline(
     sheets: list[str],
-    bbox: tuple[float, float, float, float],
     output_dir: Path,
     cache_dir: Path,
     port: int,
@@ -1262,7 +1247,7 @@ def run_pipeline(
     hsg_depth_rule: str = DEFAULT_HSG_DEPTH_RULE,
     used: dict[str, set[Path]] | None = None,
 ):
-    """Run the full 10-step bootstrap pipeline.
+    """Run the full 9-step bootstrap pipeline.
 
     With ``inputs``, the checked files of a set of an Archiwista project (ADR-067),
     steps 2 to 5 read the pinned files and download nothing. With ``units_path``
@@ -1385,62 +1370,51 @@ def run_pipeline(
             tracker.fail(5, t0, str(e))
             logger.warning(f"Krok 5 (HSG): {e}")
 
-    # Step 6: Precipitation (OPTIONAL)
+    # Step 6: Depressions (OPTIONAL)
     if not tracker.is_skipped(6):
         t0 = tracker.start(6)
         try:
-            detail = step_precipitation(bbox)
+            detail = step_depressions(output_dir)
             tracker.done(6, t0, detail)
         except Exception as e:
             tracker.fail(6, t0, str(e))
-            logger.warning(f"Krok 6 (opady IMGW): {e}")
+            logger.warning(f"Krok 6 (depresje): {e}")
 
-    # Step 7: Depressions (OPTIONAL)
+    # Step 7: MVT tiles (OPTIONAL)
     if not tracker.is_skipped(7):
         t0 = tracker.start(7)
         try:
-            detail = step_depressions(output_dir)
+            detail = step_tiles()
             tracker.done(7, t0, detail)
         except Exception as e:
             tracker.fail(7, t0, str(e))
-            logger.warning(f"Krok 7 (depresje): {e}")
+            logger.warning(f"Krok 7 (kafelki MVT): {e}")
 
-    # Step 8: MVT tiles (OPTIONAL)
+    # Step 8: Overlay PNG (OPTIONAL)
     if not tracker.is_skipped(8):
         t0 = tracker.start(8)
         try:
-            detail = step_tiles()
+            detail = step_overlays(output_dir)
             tracker.done(8, t0, detail)
         except Exception as e:
             tracker.fail(8, t0, str(e))
-            logger.warning(f"Krok 8 (kafelki MVT): {e}")
+            logger.warning(f"Krok 8 (overlay PNG): {e}")
 
-    # Step 9: Overlay PNG (OPTIONAL)
+    # Step 9: Start server (OPTIONAL)
     if not tracker.is_skipped(9):
         t0 = tracker.start(9)
         try:
-            detail = step_overlays(output_dir)
+            detail = step_serve(port)
             tracker.done(9, t0, detail)
         except Exception as e:
             tracker.fail(9, t0, str(e))
-            logger.warning(f"Krok 9 (overlay PNG): {e}")
-
-    # Step 10: Start server (OPTIONAL)
-    if not tracker.is_skipped(10):
-        t0 = tracker.start(10)
-        try:
-            detail = step_serve(port)
-            tracker.done(10, t0, detail)
-        except Exception as e:
-            tracker.fail(10, t0, str(e))
-            logger.warning(f"Krok 10 (serwer): {e}")
+            logger.warning(f"Krok 9 (serwer): {e}")
 
     return tracker
 
 
 def dry_run(
     sheets: list[str],
-    bbox: tuple[float, float, float, float],
     output_dir: Path,
     cache_dir: Path,
     port: int,
@@ -1449,7 +1423,6 @@ def dry_run(
     hsg_depth_rule: str = DEFAULT_HSG_DEPTH_RULE,
 ):
     """Show what would be done without executing (with a set: after every check)."""
-    min_lon, min_lat, max_lon, max_lat = bbox
     print("\nDRY RUN — plan wykonania:\n")
     print(f"  Output dir: {output_dir}")
     print(f"  Cache dir:  {cache_dir}\n")
@@ -1465,9 +1438,6 @@ def dry_run(
         f"Dane glebowe HSG: SoilGrids przez Kartograf (calculate_hsg, "
         f"{hsg_depth_rule}: {HSG_DEPTH_RULES[hsg_depth_rule].segment}), "
         "pod mokradłami BDOT10k grupa D",
-        f"Opady IMGW: grid 2km w bbox "
-        f"{min_lon:.3f},{min_lat:.3f},"
-        f"{max_lon:.3f},{max_lat:.3f}",
         "Depresje: blue spots z filled DEM",
         f"Kafelki MVT: tippecanoe {tippecanoe_status}",
         f"Overlay PNG: DEM + streams do {FRONTEND_DIR / 'data'}",
@@ -1777,11 +1747,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Pomin dane glebowe HSG",
     )
     skip_group.add_argument(
-        "--skip-precipitation",
-        action="store_true",
-        help="Pomin opady IMGW",
-    )
-    skip_group.add_argument(
         "--skip-depressions",
         action="store_true",
         help="Pomin depresje",
@@ -1949,16 +1914,14 @@ def main():
         skips.add(4)
     if args.skip_hsg:
         skips.add(5)
-    if args.skip_precipitation:
-        skips.add(6)
     if args.skip_depressions:
-        skips.add(7)
+        skips.add(6)
     if args.skip_tiles:
-        skips.add(8)
+        skips.add(7)
     if args.skip_overlays:
-        skips.add(9)
+        skips.add(8)
     if args.skip_serve:
-        skips.add(10)
+        skips.add(9)
 
     from core.boundary import load_boundary
 
@@ -2034,7 +1997,6 @@ def main():
     if args.dry_run:
         dry_run(
             sheets,
-            bbox,
             output_dir,
             cache_dir,
             args.port,
@@ -2096,7 +2058,6 @@ def main():
     used: dict[str, set[Path]] = {}
     tracker = run_pipeline(
         sheets,
-        bbox,
         output_dir,
         cache_dir,
         args.port,

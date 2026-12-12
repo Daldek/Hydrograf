@@ -178,7 +178,6 @@ class TestDelineateWatershedEndpoint:
             patch(f"{_WS}.build_land_cover_stats", return_value=None),
             patch(f"{_WS}.build_hsg_stats", return_value=None),
             patch(f"{_WS}.cascade_escalate", return_value=None),
-            patch(f"{_WS}.thiessen_cells", return_value=[]),
         ]
 
     def test_success_returns_200(self, client):
@@ -533,7 +532,6 @@ class TestOutletFarFromThePoint:
             patch(f"{_WS}.build_land_cover_stats", return_value=None),
             patch(f"{_WS}.build_hsg_stats", return_value=None),
             patch(f"{_WS}.cascade_escalate", return_value=escalation),
-            patch(f"{_WS}.thiessen_cells", return_value=[]),
         ]
         with contextlib.ExitStack() as stack:
             for p in patches:

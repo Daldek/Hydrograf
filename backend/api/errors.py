@@ -536,8 +536,8 @@ _CODE_EXAMPLES: Final[dict[str, Example]] = {
     "not_found": _EXAMPLES[404],
     "no_data": (
         "no_data",
-        "no_precipitation_data",
-        {"reason": "no_precipitation_data", "latitude": 51.0192, "longitude": 15.885},
+        "no_elevation_data",
+        {"reason": "no_elevation_data"},
     ),
     "unsupported": _EXAMPLES[422],
     "calculation_error": (
