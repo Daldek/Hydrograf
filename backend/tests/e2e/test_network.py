@@ -19,7 +19,11 @@ point places none”:
 * a click on the label of an element (the labels name the elements on the map)
   selects it in the panel's tree and places no point; a click on a point's marker
   places no point either: the page sends no request of the network, neither its
-  preview nor the job of its characteristics.
+  preview nor the job of its characteristics;
+* switched to: the option's hint wraps the bar above the map onto a second line and
+  moves the map down; the map measures its container in the task of the switch, so a
+  click right after it lands under the pointer (two of these tests once read the view
+  of the map's former container in CI and placed the closing section about 6 px off).
 """
 
 import re
@@ -31,7 +35,15 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import Locator, Page, Response, expect
 
-from tests.e2e.browser import Tab, describe, map_place, open_map, overlay, screen_point
+from tests.e2e.browser import (
+    Tab,
+    describe,
+    map_place,
+    open_map,
+    overlay,
+    screen_point,
+    wait_view,
+)
 from tests.e2e.site import MAIN_RIVER_COL
 
 # Cells (row, column) clicked: the closing section on the main river above the outlet,
@@ -48,6 +60,29 @@ PENDING = "Podgląd sieci…"
 TREE = "Drzewo sieci od przekroju zamykającego w górę"
 # The network's requests: its preview and the job of its characteristics
 NETWORK_REQUESTS = r"/api/v1/(network/|jobs)"
+# The map measures its container in whole pixels, the page in fractions of one: a
+# scale per pixel agrees to a pixel in the map's height of about 770 px
+PIXEL_REL = 2e-3
+# The view of the map in its container's pixels (web mercator per CSS pixel, the
+# span's width per pixel) read in the task that switches to the option, before and
+# after the switch
+SWITCH_IN_ONE_TASK = """() => {
+    const map = document.getElementById('map');
+    const mercator = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+    const read = () => {
+        const box = map.getBoundingClientRect();
+        const [west, south, east, north] = Hydrograf.map.describe().bounds;
+        return {
+            top: box.top,
+            height: box.height,
+            y_per_px: (mercator(north) - mercator(south)) / box.height,
+            x_per_px: (east - west) / box.width,
+        };
+    };
+    const before = read();
+    document.getElementById('select-network').click();
+    return {before, after: read()};
+}"""
 
 Place = tuple[float, float]
 
@@ -292,3 +327,24 @@ def test_network_click_on_a_point_places_no_point(tab: Tab) -> None:
     tab.settle()
     assert tab.sent_since(mark, NETWORK_REQUESTS) == []
     assert_markers_snapped(page, t2.preview)
+
+
+def test_network_switch_measures_the_map_in_its_own_task(tab: Tab) -> None:
+    page = tab.page
+    open_map(tab)
+    page.get_by_role("radio", name="Wybierz zlewnię", exact=True).click()
+    wait_view(page)
+
+    # One task of the page: the switch, then the container and the view read at once,
+    # as a click right after the switch would read them
+    switched = page.evaluate(SWITCH_IN_ONE_TASK)
+
+    before, after = switched["before"], switched["after"]
+    # The option's longer hint moves the map down and makes it lower
+    assert after["top"] > before["top"]
+    assert after["height"] < before["height"]
+    # Its scale is the same, to the pixel the map rounds its container to: the view
+    # describes the container it is drawn in (the former container's view is 3.5 %
+    # off at 1440 px)
+    assert after["y_per_px"] == pytest.approx(before["y_per_px"], rel=PIXEL_REL)
+    assert after["x_per_px"] == pytest.approx(before["x_per_px"], rel=PIXEL_REL)

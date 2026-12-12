@@ -49,8 +49,8 @@ HYDROGRAPH_JOB = {
     "options": {
         "latitude": 52.23,
         "longitude": 21.01,
-        "duration": "1h",
-        "probability": 10,
+        "duration_min": 60,
+        "precipitation_mm": 45.0,
     },
 }
 
@@ -373,14 +373,13 @@ class TestTotals:
 
         state.count("GET", "/api/v1/watershed/delineate", 200)
         state.count("POST", "/api/v1/terrain/profile", 200)
-        state.count("POST", "/api/v1/precipitation/depth", 200)
         # A job of the hydrograph or the network counts when it starts
         state.count("POST", "/api/v1/jobs", 202)
         state.count("GET", "/api/v1/watershed/delineate", 400)
         state.count("POST", "/api/v1/jobs", 429)
         state.count("GET", "/api/v1/watershed/preview", 200)
 
-        assert state.usage.totals()["analyses_run"] == 4
+        assert state.usage.totals()["analyses_run"] == 3
 
     def test_a_new_utc_day_stores_the_finished_one(self, traffic, monkeypatch):
         state = traffic()

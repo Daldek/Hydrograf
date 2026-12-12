@@ -1,7 +1,7 @@
 # Cross-Project Analysis
 
 **Date:** 2026-01-21
-**Last update:** 2026-12-03 (the release of Hydrograf 0.8.1: the tags of Nogat's release set candidate-20, the release round of 2026-12-03, within the unchanged ranges: Obserwator `v3.5.1`, Hydrolog `v0.11.1` (was the commit `20b3f67` of its `hotfix/english-identifiers`) and Kartograf `v0.10.1`, in §1 and §2); 2026-12-01 (the release of Hydrograf 0.8.0: the tags of Nogat's release set candidate-19, the release round of 2026-12-01: Obserwator `v3.5.0` within the unchanged `>=3.1.0,<4`, Hydrolog `v0.11.0` within `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`) and Kartograf `v0.10.0` within `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`), in §1 and §2); 2026-11-29 (the release of Hydrograf 0.7.3: Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, within the unchanged `>=3.1.0,<4` and `>=0.10.0,<0.11`, with Kartograf `v0.9.0`, in §1 and §2); 2026-11-28 (the release of Hydrograf 0.7.2: Hydrolog `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, within the unchanged `>=0.10.0,<0.11`, with Obserwator `v3.3.1` and Kartograf `v0.9.0`, in §1 and §2); 2026-11-28 (the release of Hydrograf 0.7.1: Obserwator `v3.3.1` of Nogat's release set candidate-17, the release round of 2026-11-28, within the unchanged `>=3.1.0,<4`, with Kartograf `v0.9.0` and Hydrolog `v0.10.0`, in §1 and §2); 2026-11-25 (the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16, the release round of 2026-11-25: Obserwator `v3.3.0` within the unchanged `>=3.1.0,<4` and Hydrolog `v0.10.0` within `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`), Kartograf the tag `v0.9.0`, in §1 and §2); 2026-11-25 (the release state of Hydrograf 0.6.1: the tags Kartograf `v0.9.0` within `>=0.9.0,<0.10`, Obserwator `v3.2.1` and Hydrolog `v0.9.1` in §1 and §2); 2026-11-24 (the pins of Nogat's release set candidate-13, the release round of 2026-11-24: Kartograf `05052b3` (0.9.0.dev0) within `>=0.9.0.dev0,<0.10`, Obserwator `1ffe40d` (3.2.1) and Hydrolog `1b25a91` (0.9.1) within the unchanged `>=3.1.0,<4` and `>=0.9.0,<0.10`, in §1 and §2); 2026-11-22 (the release state of Hydrograf 0.6.0: the tags Hydrolog `v0.9.0` and Obserwator `v3.1.0` with Kartograf `v0.8.2` and the ranges `>=0.9.0,<0.10` and `>=3.1.0,<4` in §1; the Nogat standard 1.1 in §9 and §10); 2026-11-22 (the pins of Nogat's release set candidate-11: Hydrolog `64f6e21` (0.9.0.dev6) and Obserwator `4bf0ce3` (3.1.0.dev0), Kartograf the tag `v0.8.2`); 2026-11-21 (the development pins of the release round of 2026-11-21, Nogat plan `2026-11-19-hydrolog-0.9.0-consumers`, step 2: Hydrolog `dbbbdb5` (0.9.0.dev5) and Obserwator `1a11df5` (3.1.0.dev0), Kartograf the tag `v0.8.2`; Hydrograf 0.5.0 to 0.5.2 pinned tags, 0.5.2 those of Nogat's release set candidate-10: Kartograf `v0.8.2`, Obserwator `v3.0.1`, Hydrolog `v0.8.1`; the imports of Hydrolog's equal-area slope, formula specs, catalog of notices and refusals in §3.1); 2026-11-15 (Kartograf pinned to `e14bc78`, the candidate-5 head of its `develop` after its documentation fixes); 2026-11-15 (the pins follow the release set candidate-5 of Nogat: Obserwator `f4f6a8d`, Kartograf `c9afdd3`, Hydrolog `3ce7ee8`; production runs Obserwator `0394af7`, Kartograf `c9afdd3` and Hydrolog `e5df06d`, Hydroni candidate-3); 2026-11-15 (Hydrolog pinned to `e5df06d`, the head of its `develop` at 0.8.0.dev0, the author's version of 2026-11-14; candidate-4 holds `9e2cb61`; production runs these pins, Hydroni candidate-3); 2026-11-14 (the pins follow the release set candidate-4 of Nogat: Obserwator `0394af7`, Kartograf `c9afdd3`, Hydrolog `9e2cb61`; production and Hydroni still run candidate-3); 2026-11-14 (audit against the code of 2026-11-14, see the end of the document); 2026-11-11 (Hydroni runs `develop` `824bebd` with these pins; production still runs `894810c`; 2026-11-10: Hydrolog pinned to `930915d` of the release set candidate-3 of Nogat, `b0ac85b`; earlier that day the pins follow the release set candidate-2 of Nogat, `587c909`: Obserwator `f9f4ee7`, Kartograf `d0990c8`, Hydrolog `759d7ef`; production and Hydroni then ran `894810c` with Obserwator `1ee5457`, Kartograf `9deaa31` and Hydrolog `4fad769`, the `develop` of 2026-11-09 with the TR-55 rows of ADR-075's amendment; the branch table names Obserwator; 2026-11-05: Hydrolog pinned to `1ffcd6b` of `develop`, the official inputs of tc, Nogat plan `2026-11-05-official-tc-inputs`; 2026-11-04: Obserwator pinned to `1ee5457`, 3.0.0.dev0 of the release set; the repository of Obserwator is `Daldek/Obserwator`; 2026-11-03: the pins follow the release set of Nogat: Kartograf `9deaa31`, Obserwator `ea158dc`, Hydrolog `2eb8bd0`, and Hydrograf imports the package `obserwator`; earlier that day IMGWTools was named Obserwator from its v3.0.0; 2026-11-02: Kartograf pinned to `eab8612`, the head Archiwista pins; 2026-10-25: the three producers on their heads, ADR-060, ADR-061; the document is in English)
+**Last update:** 2026-12-12 (Hydrograf no longer depends on Obserwator, ADR-096: the design rainfall depth is the user's; §1 without Obserwator's box, row and pin, §2 the pinned producers, §3.1 without `EulerIIHyetograph`, `core/precipitation.py`'s imports and the `interpolation` spec, §3.3 no imports, §9 OBSERWATOR.md the record of the removed integration); 2026-12-03 (the release of Hydrograf 0.8.1: the tags of Nogat's release set candidate-20, the release round of 2026-12-03, within the unchanged ranges: Obserwator `v3.5.1`, Hydrolog `v0.11.1` (was the commit `20b3f67` of its `hotfix/english-identifiers`) and Kartograf `v0.10.1`, in §1 and §2); 2026-12-01 (the release of Hydrograf 0.8.0: the tags of Nogat's release set candidate-19, the release round of 2026-12-01: Obserwator `v3.5.0` within the unchanged `>=3.1.0,<4`, Hydrolog `v0.11.0` within `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`) and Kartograf `v0.10.0` within `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`), in §1 and §2); 2026-11-29 (the release of Hydrograf 0.7.3: Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, within the unchanged `>=3.1.0,<4` and `>=0.10.0,<0.11`, with Kartograf `v0.9.0`, in §1 and §2); 2026-11-28 (the release of Hydrograf 0.7.2: Hydrolog `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, within the unchanged `>=0.10.0,<0.11`, with Obserwator `v3.3.1` and Kartograf `v0.9.0`, in §1 and §2); 2026-11-28 (the release of Hydrograf 0.7.1: Obserwator `v3.3.1` of Nogat's release set candidate-17, the release round of 2026-11-28, within the unchanged `>=3.1.0,<4`, with Kartograf `v0.9.0` and Hydrolog `v0.10.0`, in §1 and §2); 2026-11-25 (the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16, the release round of 2026-11-25: Obserwator `v3.3.0` within the unchanged `>=3.1.0,<4` and Hydrolog `v0.10.0` within `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`), Kartograf the tag `v0.9.0`, in §1 and §2); 2026-11-25 (the release state of Hydrograf 0.6.1: the tags Kartograf `v0.9.0` within `>=0.9.0,<0.10`, Obserwator `v3.2.1` and Hydrolog `v0.9.1` in §1 and §2); 2026-11-24 (the pins of Nogat's release set candidate-13, the release round of 2026-11-24: Kartograf `05052b3` (0.9.0.dev0) within `>=0.9.0.dev0,<0.10`, Obserwator `1ffe40d` (3.2.1) and Hydrolog `1b25a91` (0.9.1) within the unchanged `>=3.1.0,<4` and `>=0.9.0,<0.10`, in §1 and §2); 2026-11-22 (the release state of Hydrograf 0.6.0: the tags Hydrolog `v0.9.0` and Obserwator `v3.1.0` with Kartograf `v0.8.2` and the ranges `>=0.9.0,<0.10` and `>=3.1.0,<4` in §1; the Nogat standard 1.1 in §9 and §10); 2026-11-22 (the pins of Nogat's release set candidate-11: Hydrolog `64f6e21` (0.9.0.dev6) and Obserwator `4bf0ce3` (3.1.0.dev0), Kartograf the tag `v0.8.2`); 2026-11-21 (the development pins of the release round of 2026-11-21, Nogat plan `2026-11-19-hydrolog-0.9.0-consumers`, step 2: Hydrolog `dbbbdb5` (0.9.0.dev5) and Obserwator `1a11df5` (3.1.0.dev0), Kartograf the tag `v0.8.2`; Hydrograf 0.5.0 to 0.5.2 pinned tags, 0.5.2 those of Nogat's release set candidate-10: Kartograf `v0.8.2`, Obserwator `v3.0.1`, Hydrolog `v0.8.1`; the imports of Hydrolog's equal-area slope, formula specs, catalog of notices and refusals in §3.1); 2026-11-15 (Kartograf pinned to `e14bc78`, the candidate-5 head of its `develop` after its documentation fixes); 2026-11-15 (the pins follow the release set candidate-5 of Nogat: Obserwator `f4f6a8d`, Kartograf `c9afdd3`, Hydrolog `3ce7ee8`; production runs Obserwator `0394af7`, Kartograf `c9afdd3` and Hydrolog `e5df06d`, Hydroni candidate-3); 2026-11-15 (Hydrolog pinned to `e5df06d`, the head of its `develop` at 0.8.0.dev0, the author's version of 2026-11-14; candidate-4 holds `9e2cb61`; production runs these pins, Hydroni candidate-3); 2026-11-14 (the pins follow the release set candidate-4 of Nogat: Obserwator `0394af7`, Kartograf `c9afdd3`, Hydrolog `9e2cb61`; production and Hydroni still run candidate-3); 2026-11-14 (audit against the code of 2026-11-14, see the end of the document); 2026-11-11 (Hydroni runs `develop` `824bebd` with these pins; production still runs `894810c`; 2026-11-10: Hydrolog pinned to `930915d` of the release set candidate-3 of Nogat, `b0ac85b`; earlier that day the pins follow the release set candidate-2 of Nogat, `587c909`: Obserwator `f9f4ee7`, Kartograf `d0990c8`, Hydrolog `759d7ef`; production and Hydroni then ran `894810c` with Obserwator `1ee5457`, Kartograf `9deaa31` and Hydrolog `4fad769`, the `develop` of 2026-11-09 with the TR-55 rows of ADR-075's amendment; the branch table names Obserwator; 2026-11-05: Hydrolog pinned to `1ffcd6b` of `develop`, the official inputs of tc, Nogat plan `2026-11-05-official-tc-inputs`; 2026-11-04: Obserwator pinned to `1ee5457`, 3.0.0.dev0 of the release set; the repository of Obserwator is `Daldek/Obserwator`; 2026-11-03: the pins follow the release set of Nogat: Kartograf `9deaa31`, Obserwator `ea158dc`, Hydrolog `2eb8bd0`, and Hydrograf imports the package `obserwator`; earlier that day IMGWTools was named Obserwator from its v3.0.0; 2026-11-02: Kartograf pinned to `eab8612`, the head Archiwista pins; 2026-10-25: the three producers on their heads, ADR-060, ADR-061; the document is in English)
 **Author:** Claude Code (analysis session)
 **Projects:** Hydrograf, Hydrolog, Kartograf, Obserwator (IMGWTools until its v3.0.0)
 
@@ -17,11 +17,11 @@
 │         23 endpoints (11 core + 12 admin), 991 tests (2026-03-27)       │
 ├─────────────────────────────────────────────────────────────────────────┤
 │                                                                         │
-│  ┌───────────────┐   ┌───────────────┐   ┌───────────────┐              │
-│  │  Obserwator   │   │   Kartograf   │   │   Hydrolog    │              │
-│  │  v3.5.1       │   │   v0.10.1     │   │   v0.11.1     │              │
-│  │  (IMGW data)  │   │  (GIS data)   │   │ (calculations)│              │
-│  └───────────────┘   └───────────────┘   └───────────────┘              │
+│  ┌───────────────┐   ┌───────────────┐                                  │
+│  │   Kartograf   │   │   Hydrolog    │                                  │
+│  │   v0.10.1     │   │   v0.11.1     │                                  │
+│  │  (GIS data)   │   │ (calculations)│                                  │
+│  └───────────────┘   └───────────────┘                                  │
 │                                                                         │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
@@ -30,12 +30,12 @@
 
 | Project | Depends on | Type of dependency | Version |
 |---------|-----------|--------------------|---------|
-| **Hydrograf** | Obserwator (package `obserwator`) | direct (pyproject.toml) | tag v3.5.1 (3.5.1), range `>=3.1.0,<4` |
+| **Hydrograf** | Obserwator | none since 0.9.0 (ADR-096): the form names it as a place to look a design depth up and the browser imports its series export; never called | - |
 | **Hydrograf** | Kartograf | direct (pyproject.toml) | tag v0.10.1 (0.10.1), range `>=0.10.0,<0.11` |
 | **Hydrograf** | Hydrolog | direct (pyproject.toml) | tag v0.11.1 (0.11.1), range `>=0.11.0,<0.12` |
 | **Hydrolog** | Kartograf | none (the `[spatial]` extra is gone; Hydrolog reads files that Kartograf wrote) | - |
 
-**Note:** Hydrolog no longer depends on IMGWTools (removed in v0.5.2).
+**Note:** Hydrolog no longer depends on IMGWTools (removed in v0.5.2). Hydrograf no longer depends on Obserwator (ADR-096): the design rainfall depth is the user's, so the PMAXTP of IMGW-PIB that Obserwator fetched for the bootstrap is gone; the pins of Obserwator below are history.
 
 ### Installing the dependencies (`backend/pyproject.toml`, versions in `backend/uv.lock`)
 
@@ -43,7 +43,7 @@ Hydrograf 0.8.1 pins the tags of Nogat's release set candidate-20, the release r
 
 ```toml
 # [tool.uv.sources]
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.5.1" }
+# obserwator: no longer a dependency since 0.9.0 (ADR-096)
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.10.1" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.1" }
 ```
@@ -59,7 +59,7 @@ hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.1" }
 | Kartograf | `develop` | main | ✅ OK |
 | Obserwator (IMGWTools until its v3.0.0) | `develop` | main | ✅ OK |
 
-**Pinned branches:** the pins of the three producers are tags, all on GitHub (ADR-060).
+**Pinned branches:** the pins of the producers are tags, all on GitHub (ADR-060); since 0.9.0 they are Kartograf and Hydrolog only.
 
 ---
 
@@ -69,16 +69,15 @@ hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.1" }
 
 | Hydrograf module | Imports from Hydrolog | Use |
 |------------------|-----------------------|-----|
-| `api/endpoints/hydrograph.py` | `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph` (built from the PMAXTP depth-duration curve), `Hyetograph`, `HyetographResult`, `HydrographGenerator`, `SCSCN`, `AMC`, `InvalidParameterError` | The hydrograph generation endpoint |
+| `api/endpoints/hydrograph.py` | `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `Hyetograph`, `HyetographResult`, `HydrographGenerator`, `SCSCN`, `AMC`, `InvalidParameterError` | The hydrograph generation endpoint (no `EulerIIHyetograph` since ADR-096) |
 | `api/endpoints/hydrograph.py` | `WatershedParameters.calculate_tc` | Time of concentration, computed only by Hydrolog: 6 methods: kirpich, nrcs, faa, kerby, kerby_kirpich, giandotti |
 | `api/endpoints/hydrograph.py` | `NashIUH` | The Nash model: 2 parameter estimations: from_lutz, from_urban_regression |
 | `api/endpoints/hydrograph.py` | `uh_model` selector | The choice of the unit hydrograph model: scs / nash / snyder |
 | `core/cn_tables.py` | `AMC`, `SCSCN`, `HydrologicCondition`, `LandCover`, `get_cn` | The TR-55 CN of the soil-cover complexes (ADR-075) |
 | `core/cn_calculator.py`, `core/land_cover.py` | `calculate_weighted_cn` | The area-weighted CN |
 | `core/point_info.py` | `AMC`, `SCSCN` | The CN for AMC I, II and III of „Identyfikuj” |
-| `core/precipitation.py` | `Station`, `inverse_distance_weighting`, `thiessen_polygons` | The design depth of a watershed: Thiessen weights (ADR-069), IDW without a boundary |
 | `core/divide_flow_path.py` | `equal_area_slope`, `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
-| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a watershed and of the hand-off (Nogat CMP-2.8) |
+| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a watershed and of the hand-off (Nogat CMP-2.8) |
 | `core/hydrolog_notices.py` | `NOTICES` (`hydrolog.catalog`) | Hydrolog's warnings as the Polish `notices` of the hydrograph |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals as problem documents by the standard's reasons |
 | `core/handoff.py` | none (writes Hydrolog's `hydrolog-network/1` and reads the version of the distribution `hydrolog`) | The hand-off to Hydrolog's GUI (ADR-068, ADR-080) |
@@ -107,14 +106,13 @@ hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.11.1" }
 
 The WFS PRG discovery of the counties (ADR-045) and its fallback on a private method of Kartograf (ADR-057, exception a) are gone: `download_landcover(bbox=)` finds the counties of an area itself (ADR-061). `LandCoverManager` and `HSGCalculator` are no longer public in Kartograf 0.8.0. Details: [integrations/KARTOGRAF.md](integrations/KARTOGRAF.md) §5.
 
-### 3.3 Obserwator: imports in Hydrograf
+### 3.3 Obserwator: no imports in Hydrograf
 
-Hydrograf imports the package `obserwator` (`IMGWTools` before its v3.0.0).
-
-| Hydrograf module | Imports from `obserwator` | Use |
-|------------------|------------------------|-----|
-| `scripts/preprocess_precipitation.py` | `fetch_pmaxtp`, `ObserwatorConnectionError`, `ObserwatorDataError`, `ObserwatorValidationError` | Downloading PMAXTP from IMGW (432 scenarios) |
-| `scripts/analyze_watershed.py` | `fetch_pmaxtp`, `ObserwatorConnectionError`, `ObserwatorDataError`, `ObserwatorValidationError` | Downloading the precipitation for the CLI script |
+Since 0.9.0 Hydrograf imports nothing from the package `obserwator` (ADR-096).
+`scripts/preprocess_precipitation.py`, which fetched PMAXTP through `fetch_pmaxtp`, is deleted,
+and `scripts/analyze_watershed.py` takes the design depth from its option `--precipitation-mm`.
+What remains is the pointer of the form to Obserwator's view „PMAXTP” and the import of
+Obserwator's series export (CSV) in the browser: [integrations/OBSERWATOR.md](integrations/OBSERWATOR.md).
 
 ---
 
@@ -313,7 +311,7 @@ qp = 0.208 * self.area_km2 / tp_hours
 |------|-------------|--------|
 | `docs/integrations/HYDROLOG.md` | The exchange format, endpoints, modules | ✅ Current |
 | `docs/integrations/KARTOGRAF.md` | The Kartograf store, NMT, BDOT10k, HSG, building raising, MVT (ADR-061) | ✅ Current |
-| `docs/integrations/OBSERWATOR.md` | PMAXTP, `fetch_pmaxtp`, the errors | ✅ Current |
+| `docs/integrations/OBSERWATOR.md` | The record of the integration removed by ADR-096: the pointer of the form and the import of the series export | ✅ Current |
 | `docs/CROSS_PROJECT_ANALYSIS.md` | Dependencies, standards, metrics | ✅ Current |
 
 ---
@@ -398,4 +396,4 @@ fail_under = 80
 
 ---
 
-**Last update:** 2026-12-03 (the release of Hydrograf 0.8.1: Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20 in §1 and §2; see the header). 2026-12-01 (the release of Hydrograf 0.8.0: Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19 in §1 and §2; see the header). 2026-11-29 (the release of Hydrograf 0.7.3: Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18 in §1 and §2; see the header). 2026-11-28 (the release of Hydrograf 0.7.2: Hydrolog `v0.10.1` of Nogat's release set candidate-17 in §1 and §2; see the header). 2026-11-28 (the release of Hydrograf 0.7.1: Obserwator `v3.3.1` of Nogat's release set candidate-17 in §1 and §2; see the header). 2026-11-25 (the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16 in §1 and §2; see the header). 2026-11-25 (the tags of Hydrograf 0.6.1 in §1 and §2). 2026-11-24 (the pins of Nogat's release set candidate-13 in §1 and §2). Before: 2026-11-22 (the release state of Hydrograf 0.6.0: the tags of the producers in §1 and §2, the Nogat standard 1.1 in §9 and §10); 2026-11-22 (the pins of Nogat's release set candidate-11 in §1); 2026-11-21 (the pins of the release round of 2026-11-21 in §1 and §2 and the new imports of Hydrolog in §3.1); 2026-11-14 (audit against the code of 2026-11-14: the imports of the producers in §3, the build and dependency rows of Hydrograf in §5 and §6, the deleted `DEVELOPMENT_STANDARDS.md`, the Nogat standard 1.0 in §10, the admin panel of ADR-086); 2026-10-25 (the producers pinned on their heads, the Kartograf 0.8.0 migration, ADR-060, ADR-061; translated to English); 2026-03-25 (session 71: ConcentrationTime/NashIUH/uh_model, WFS PRG TERYT, BDOT stream matching, ADR-044..049, 899 tests).
+**Last update:** 2026-12-12 (no dependency on Obserwator, ADR-096, in §1 to §3 and §9; see the header). 2026-12-03 (the release of Hydrograf 0.8.1: Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20 in §1 and §2; see the header). 2026-12-01 (the release of Hydrograf 0.8.0: Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19 in §1 and §2; see the header). 2026-11-29 (the release of Hydrograf 0.7.3: Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18 in §1 and §2; see the header). 2026-11-28 (the release of Hydrograf 0.7.2: Hydrolog `v0.10.1` of Nogat's release set candidate-17 in §1 and §2; see the header). 2026-11-28 (the release of Hydrograf 0.7.1: Obserwator `v3.3.1` of Nogat's release set candidate-17 in §1 and §2; see the header). 2026-11-25 (the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16 in §1 and §2; see the header). 2026-11-25 (the tags of Hydrograf 0.6.1 in §1 and §2). 2026-11-24 (the pins of Nogat's release set candidate-13 in §1 and §2). Before: 2026-11-22 (the release state of Hydrograf 0.6.0: the tags of the producers in §1 and §2, the Nogat standard 1.1 in §9 and §10); 2026-11-22 (the pins of Nogat's release set candidate-11 in §1); 2026-11-21 (the pins of the release round of 2026-11-21 in §1 and §2 and the new imports of Hydrolog in §3.1); 2026-11-14 (audit against the code of 2026-11-14: the imports of the producers in §3, the build and dependency rows of Hydrograf in §5 and §6, the deleted `DEVELOPMENT_STANDARDS.md`, the Nogat standard 1.0 in §10, the admin panel of ADR-086); 2026-10-25 (the producers pinned on their heads, the Kartograf 0.8.0 migration, ADR-060, ADR-061; translated to English); 2026-03-25 (session 71: ConcentrationTime/NashIUH/uh_model, WFS PRG TERYT, BDOT stream matching, ADR-044..049, 899 tests).

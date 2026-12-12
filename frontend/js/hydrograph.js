@@ -3,14 +3,18 @@
  *
  * Hietogram form (precipitation), hydrograph form (UH model),
  * charts, water balance table. Auto-regenerates on parameter change.
+ * The design storm is the depth P the user types for the chosen duration; the
+ * hint under it points to Obserwator's view of IMGW-PIB's maximum precipitation
+ * at the clicked point (a link only, when the deployment names Obserwator).
  * The number fields are checked against the limits of the API before a
  * request; an invalid field (or a server error at it) shows its message under
  * it, and the result of an earlier calculation is hidden until it is fixed.
  * The hydrograph is a job of the API (`hydrograph generate`): a newer request
  * and another or no watershed (cancel, js/app.js) cancel the job on its way.
- * The lines of the rainfall's provider that a result carries (PMAXTP) go to the
- * view's strip while the result is shown (attribution.js), and Hydrolog's
- * warnings about it (`notices`) stand under the section Hydrogram.
+ * The provider lines a result carries (those of the watershed's data and of an
+ * own series' file) go to the view's strip while the result is shown
+ * (attribution.js), and Hydrolog's warnings about it (`notices`) stand under the
+ * section Hydrogram.
  */
 (function () {
     'use strict';
@@ -30,9 +34,12 @@
     // options of the job); `part` is the element whose choice (hydrographParts)
     // puts the field in use.
     var NUMBER_FIELDS = [
+        // The design depth: the user's, no default; the API refuses a depth above the
+        // world's greatest observed rainfalls for the duration with its own message
+        { id: 'hydro-depth', key: 'precipitation_mm', label: 'Opad projektowy P', section: 'Hietogram', part: 'design', gt: 0 },
         { id: 'hydro-alpha', key: 'hyetograph_alpha', label: '\u03b1', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
         { id: 'hydro-beta', key: 'hyetograph_beta', label: '\u03b2', section: 'Hietogram', part: 'beta-params', gt: 0, max: 20 },
-        { id: 'hydro-arf', key: 'areal_reduction_factor', label: 'Wsp. redukcji obszarowej', section: 'Hietogram', part: 'pmaxtp', gt: 0, max: 1, optional: true },
+        { id: 'hydro-arf', key: 'areal_reduction_factor', label: 'Wsp. redukcji obszarowej', section: 'Hietogram', part: 'design', gt: 0, max: 1, optional: true },
         // FAA's C and Kerby's N: the user's choice from the source's table, no default
         { id: 'hydro-tc-runoff-coeff', key: 'tc_runoff_coeff', label: 'C (sp\u0142yw)', section: 'Hydrogram', part: 'tc-runoff-coeff-col', gt: 0, max: 1 },
         { id: 'hydro-tc-retardance', key: 'tc_retardance', label: 'N (op\u00f3r)', section: 'Hydrogram', part: 'tc-retardance-col', min: 0.02, max: 0.8 },
@@ -75,11 +82,11 @@
         };
     }
 
-    /** Whether the request sends the field: α and β only with a PMAXTP Beta storm. */
+    /** Whether the request sends the field: α and β only with a design Beta storm. */
     function inUse(field, c, customRain) {
         if (field.part === 'beta-params') return !customRain && c.hyetograph === 'beta';
-        // The user's own areal reduction of the PMAXTP depth; empty = none
-        if (field.part === 'pmaxtp') return !customRain;
+        // The design depth and the user's own areal reduction of it (empty = none)
+        if (field.part === 'design') return !customRain;
         return hydrographParts(c)[field.part];
     }
 
@@ -115,7 +122,9 @@
             err.id = field.id + '-err';
             err.className = 'field-err';
             wrap.appendChild(err);
-            input.setAttribute('aria-describedby', err.id);
+            // Before the field's own description (the hint under the design depth)
+            var described = input.getAttribute('aria-describedby');
+            input.setAttribute('aria-describedby', described ? err.id + ' ' + described : err.id);
         }
         wrap.classList.toggle('is-invalid', !!message);
         input.setAttribute('aria-invalid', message ? 'true' : 'false');
@@ -237,33 +246,33 @@
         return (fields.length ? 'Popraw zaznaczone pola: ' + fields.join(', ') + '. ' : '') + other.join(' ');
     }
 
-    // ── Scenarios ──────────────────────────────────────────────────────
+    // ── Durations and scenarios ────────────────────────────────────────
 
+    // The design storm's durations [min] of the select „Czas trwania”: 5 min to 72 h
+    var DURATIONS_MIN = [5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 1080, 1440, 2160, 2880, 4320];
+    var DEFAULT_DURATION_MIN = 60;
+
+    /** A duration as the form names it: 45 -> "45 min", 90 -> "1,5 h". */
+    function durationText(minutes) {
+        return minutes < 60 ? minutes + ' min' : plNumber(minutes / 60) + ' h';
+    }
+
+    function initDurations() {
+        var select = document.getElementById('hydro-duration');
+        select.textContent = '';
+        DURATIONS_MIN.forEach(function (minutes) {
+            var opt = document.createElement('option');
+            opt.value = String(minutes);
+            opt.textContent = durationText(minutes);
+            select.appendChild(opt);
+        });
+        select.value = String(DEFAULT_DURATION_MIN);
+    }
+
+    /** The limits of `hydrograph scenarios`: the own series' steps, the area. */
     async function initScenarioForm() {
         try {
             var scenarios = (await Hydrograf.api.getScenarios()).result;
-
-            var durSelect = document.getElementById('hydro-duration');
-            var probSelect = document.getElementById('hydro-probability');
-
-            durSelect.innerHTML = '';
-            scenarios.durations.forEach(function (d) {
-                var opt = document.createElement('option');
-                opt.value = d;
-                opt.textContent = d;
-                durSelect.appendChild(opt);
-            });
-            durSelect.value = '24h';
-
-            probSelect.innerHTML = '';
-            scenarios.probabilities.forEach(function (p) {
-                var opt = document.createElement('option');
-                opt.value = String(p);
-                opt.textContent = p + '%';
-                probSelect.appendChild(opt);
-            });
-            probSelect.value = '1';
-
             if (Hydrograf.customRain) {
                 Hydrograf.customRain.setMaxSteps(scenarios.custom_precipitation_max_steps);
             }
@@ -273,6 +282,39 @@
         } catch (err) {
             console.warn('Failed to load scenarios:', err.message);
         }
+    }
+
+    /**
+     * Fill the hint under the design depth from Hydrograf.depthSource
+     * (js/info-texts.js): each target's name is a link in a new tab where the
+     * entry gives an address (for a GUI target: when the deployment's GUI
+     * table names it and a point is clicked), otherwise plain text.
+     */
+    function updateDepthHint(click) {
+        var hint = document.getElementById('hydro-depth-hint');
+        var source = Hydrograf.depthSource;
+        if (!hint || !source) return;
+        hint.textContent = '';
+        // split() with a group alternates text and the keys of the {key} marks
+        source.pl.split(/\{(\w+)\}/).forEach(function (part, i) {
+            if (i % 2 === 0) {
+                hint.appendChild(document.createTextNode(part));
+                return;
+            }
+            var target = source.links[part];
+            var base = target.gui && Hydrograf.nogat ? Hydrograf.nogat.address(target.gui) : null;
+            var href = target.link(base, click);
+            if (!href) {
+                hint.appendChild(document.createTextNode(target.name));
+                return;
+            }
+            var link = document.createElement('a');
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = target.name;
+            hint.appendChild(link);
+        });
     }
 
     // ── Auto-regeneration ──────────────────────────────────────────────
@@ -310,8 +352,9 @@
         if (!data.watershed.hydrograph_available) return;
 
         var click = Hydrograf.app.getClickCoords();
+        updateDepthHint(click);
         // Advanced mode may replace the morphometry and an own rainfall series
-        // the PMAXTP design storm; no request while a form is invalid, and the
+        // the design storm; no request while a form is invalid, and the
         // earlier result is hidden because it no longer matches the form
         var morph = Hydrograf.advanced
             ? Hydrograf.advanced.requestMorphometry(data)
@@ -336,8 +379,8 @@
             return;
         }
 
+        var depth = null;
         var duration = null;
-        var probability = null;
         var values = fields.values;
         var run = new AbortController();
         _run = run;
@@ -355,14 +398,12 @@
                     longitude: data.watershed.outlet.longitude,
                     changed: morph.changed,
                 };
-                // The Thiessen weights of the PMAXTP grid: the depth is the watershed mean
-                opts.pmaxtp_grid = data.watershed.pmaxtp_grid || null;
             }
             if (rain.active) {
                 opts.custom_precipitation = rain.series;
             } else {
-                duration = document.getElementById('hydro-duration').value;
-                probability = parseFloat(document.getElementById('hydro-probability').value);
+                depth = values.precipitation_mm;
+                duration = Number(document.getElementById('hydro-duration').value);
                 opts.hyetograph_type = c.hyetograph;
                 if (c.hyetograph === 'beta') {
                     opts.hyetograph_alpha = values.hyetograph_alpha;
@@ -386,7 +427,7 @@
             }
 
             var answer = await Hydrograf.api.generateHydrograph(
-                click.lat, click.lng, duration, probability, opts, run.signal
+                click.lat, click.lng, depth, duration, opts, run.signal
             );
 
             if (myId !== _requestId) return;
@@ -399,7 +440,7 @@
             // Hietogram (bars per step) and hydrograph, each on its own time range; their
             // PNGs are named as the hietogram's files and carry the result's lines
             var precip = result.precipitation;
-            var stem = Hydrograf.rainExport.stem(result, duration);
+            var stem = Hydrograf.rainExport.stem(result);
             if (Hydrograf.customRain) Hydrograf.customRain.noteResult(data, result);
             Hydrograf.charts.renderHyetographChart(
                 'chart-hyetograph', precip.times_min,
@@ -408,8 +449,10 @@
                     step: precip.timestep_min,
                     origin: precip.source === 'custom'
                         ? 'w\u0142asna seria'
-                        : 'PMAXTP ' + duration + ', p = ' + precip.probability_percent + '%' +
-                          (precip.interpolation === 'thiessen' ? ', \u015brednia w zlewni' : ', w punkcie'),
+                        : 'opad projektowy ' + plNumber(precip.design_depth_mm) + ' mm' +
+                          (precip.areal_reduction_factor != null
+                              ? ' \u00d7 ' + plNumber(precip.areal_reduction_factor) : '') +
+                          ', ' + durationText(precip.duration_min),
                     file: 'hydrograf_hyetograph_' + stem + '.png',
                     lines: result,
                 }
@@ -439,12 +482,10 @@
             showProviderLines(result);
             if (Hydrograf.rainExport) {
                 Hydrograf.rainExport.show(result, {
-                    duration: duration,
                     hyetograph: rain.active ? null : c.hyetograph,
                     alpha: values.hyetograph_alpha,
                     beta: values.hyetograph_beta,
                     point: { latitude: click.lat, longitude: click.lng },
-                    boundary: data.watershed.boundary_geojson || null,
                 });
             }
             displayMetadata(result.metadata);
@@ -465,13 +506,6 @@
 
     // ── Water balance & metadata tables ────────────────────────────────
 
-    /** How the PMAXTP depth came from the grid, for the balance table. */
-    function interpolationText(precip) {
-        var n = (precip.pmaxtp_points || []).length;
-        if (precip.interpolation === 'thiessen') return '\u015brednia w zlewni, ' + n + ' pkt';
-        return 'w punkcie (IDW), ' + n + ' pkt';
-    }
-
     function displayPrecipBalance(wb, meta, precip) {
         var container = document.getElementById('hyetograph-balance');
         container.innerHTML = '';
@@ -482,12 +516,9 @@
         var rows = [
             ['Opad ca\u0142kowity', wb.total_precip_mm.toFixed(1) + ' mm', 'total_precip_mm'],
         ];
-        if (precip.interpolation) {
-            rows.push(['Opad PMAXTP', interpolationText(precip), 'pmaxtp_interpolation']);
-        }
         if (precip.areal_reduction_factor != null) {
             rows.push(['Redukcja obszarowa', '\u00d7 ' + plNumber(precip.areal_reduction_factor) +
-                ' (z ' + precip.pmaxtp_depth_mm.toFixed(1) + ' mm)', 'hydro-arf']);
+                ' (z ' + plNumber(precip.design_depth_mm.toFixed(1)) + ' mm)', 'hydro-arf']);
         }
         rows = rows.concat([
             ['Opad efektywny', wb.total_effective_mm.toFixed(1) + ' mm', 'total_effective_mm'],
@@ -625,7 +656,7 @@
     // ── Init ───────────────────────────────────────────────────────────
 
     var _INPUT_IDS = [
-        'hydro-duration', 'hydro-probability', 'hydro-hyetograph-type',
+        'hydro-depth', 'hydro-duration', 'hydro-hyetograph-type',
         'hydro-alpha', 'hydro-beta', 'hydro-arf', 'hydro-amc',
         'hydro-uh-model', 'hydro-tc-method',
         'hydro-nash-estimation',
@@ -634,7 +665,9 @@
     ];
 
     function init() {
+        initDurations();
         initScenarioForm();
+        updateDepthHint(null);
 
         var hyetographType = document.getElementById('hydro-hyetograph-type');
         if (hyetographType) {

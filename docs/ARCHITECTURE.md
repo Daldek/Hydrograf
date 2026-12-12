@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.42
+**Version:** 2.43
 **Date:** 2026-12-12
 **Status:** Approved
 
@@ -53,8 +53,8 @@
 │  └──────────────┘  └──────────────┘  └─────────────────┘   │
 │                                                               │
 │  ┌──────────────┐  ┌──────────────┐  ┌─────────────────┐   │
-│  │  Catchment   │  │Precipitation │  │   Land Cover    │   │
-│  │    Graph     │  │   Queries    │  │   Analyzer      │   │
+│  │  Catchment   │  │ Design storm │  │   Land Cover    │   │
+│  │    Graph     │  │ (user's P)   │  │   Analyzer      │   │
 │  └──────────────┘  └──────────────┘  └─────────────────┘   │
 └───────────┬───────────────────────────────────────────────────┘
             │
@@ -69,13 +69,13 @@
 │  │ (HSG polygons) │  │ (Polygons)        │  │  (Polygons)    │  │
 │  └────────────────┘  └───────────────────┘  └────────────────┘  │
 │  ┌────────────────┐  ┌───────────────────┐  ┌────────────────┐  │
-│  │ stream_network │  │precipitation_data │  │  depressions   │  │
-│  │ (Lines)        │  │ (PMAXTP grid)     │  │ (Blue spots)   │  │
+│  │ stream_network │  │  sewer_network    │  │  depressions   │  │
+│  │ (Lines)        │  │  (Lines)          │  │ (Blue spots)   │  │
 │  └────────────────┘  └───────────────────┘  └────────────────┘  │
-│  ┌────────────────┐  ┌───────────────────┐                      │
-│  │ sewer_nodes    │  │  sewer_network    │                      │
-│  │ (Points)       │  │  (Lines)          │                      │
-│  └────────────────┘  └───────────────────┘                      │
+│  ┌────────────────┐                                             │
+│  │ sewer_nodes    │                                             │
+│  │ (Points)       │                                             │
+│  └────────────────┘                                             │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -126,16 +126,17 @@ Summary of the key ADRs:
 | ADR-061 | Kartograf data output | The store `cache/kartograf/` for the NMT, BDOT10k and the HSG raster of Poland; plain files for the HSG raster of one analysis |
 | [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) | Nogat visual identity and the Archiwista shell | A consistent GUI across the ecosystem (ECO-055) instead of glassmorphism panels; no Bootstrap since ADR-086; the base maps from Nogat's kit since ADR-089; the map on MapLibre since ADR-092 |
 | [ADR-082](decisions/0082-nogat-kit-menu-and-handoff.md) | Nogat's app menu and hand-off | The ecosystem's GUIs from `HYDROGRAF_GUI` (`GET /api/v1/gui`) in the kit's menu „Aplikacje”; the hand-off through the kit's module, which the IIFE scripts reach through `js/nogat.js` |
-| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product | PMAXTP's lines of Nogat DEV §20 from one module (`core/attribution.py`) in the responses, the hand-off and every export; the front end shows what a response or the results manifest carries |
+| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product | The lines of Nogat DEV §20 from one module (`core/attribution.py`) in the responses, the hand-off and every export (PMAXTP's until ADR-096; GUGiK's and ISRIC's since ADR-085, an own series' IMGW-PIB or ČHMÚ lines); the front end shows what a response or the results manifest carries |
 | [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | Hydrograf as a public service | Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG; the request limit per client address and the daily totals in the API (one process), the pages through the API; logs without addresses, 14 days (the API's own files since ADR-085); the form with the text and the view's context |
 | [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines, own files and the logs of ECO-066 | G and SG with the dates of `instance.json` on every product of their data, the GUGiK orthophoto, no remote scripts, the logs `nogat-log/1` of `<state_dir>/hydrograf/logs` |
 | [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, the key of `ADMIN_API_KEY` or `ADMIN_API_KEY_FILE` |
 | [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit | The kit's catalogue and `<nogat-basemaps>` fed by `GET /api/v1/basemaps` (settings `basemaps`, `basemap_mirrors`, `basemap_extra`), drawn by the kit's `maplibreBasemap` (ADR-092); OpenFreeMap in the kit's grey style with vendored glyphs; the choice kept in the browser; a static nginx CSP checked against the catalogue |
-| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): 14 commands of `api/catalog.py` at `/api/v1/<group>/<verb>`, `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, `precipitation depth`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
+| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): the commands of `api/catalog.py` at `/api/v1/<group>/<verb>` (13 since ADR-096 removed `precipitation depth`), `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of ADR-067 unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
+| [ADR-096](decisions/0096-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | Hydrograf, a commercial product, holds no IMGW-PIB PMAXTP data: the user enters the design depth P [mm] for a duration (a beta or block hietogram, an optional own ARF) or an own series; no `precipitation_data` (migration 008), no bootstrap precipitation step, no `obserwator` dependency, no `precipitation depth`, `pmaxtp_grid` or Euler II; the form names Obserwator only as a place to look a depth up (supersedes the PMAXTP parts of ADR-069 and ADR-088) |
 
 ---
 
@@ -147,7 +148,7 @@ Summary of the key ADRs:
 backend/
 ├── api/
 │   ├── __init__.py                # API_BASE = "/api/v1", the base of the API (ADR-091)
-│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 14 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
+│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 13 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
 │   ├── envelope.py                # The result envelope hydrograf-result/1 of every command: Outcome (document, notices, Cache-Control), envelope(), the OpenAPI models of each answer (ADR-091)
 │   ├── errors.py                  # Problem responses application/problem+json (RFC 9457) of every error, with `command` on a command's route and in a job's result; the OpenAPI document at /api/v1/openapi.json, its paths relative to the base and `servers` ../v1, a command's operationId from the catalog (hydrograf_<group>_<verb>), another's the route function's name (ADR-059, ADR-091)
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
@@ -170,7 +171,6 @@ backend/
 │       ├── jobs.py                # /api/v1/jobs: POST starts a job of a long command; GET jobs/<id>, GET jobs/<id>/result, POST jobs/<id>/cancel (ADR-091)
 │       ├── layers.py              # The commands layers availability and layers thresholds (ADR-091)
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
-│       ├── precipitation.py       # The command precipitation depth: a catchment's PMAXTP design depth, the Thiessen mean that hydrograph generate takes (ADR-069, ADR-091)
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
 │       ├── site.py                # The pages answered with X-Accel-Redirect, the start page /index.html with its Open Graph tags filled (ADR-094), /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
@@ -182,7 +182,7 @@ backend/
 │   ├── _errors.py                 # The error registry of the Nogat standard 1.5, generated from schemas/nogat/error_registry.json by scripts/generate_errors.py (ERR-3)
 │   ├── active_run.py              # The pointer <output_dir>/active_run.json to the published run by PGW units, whose VRT mosaics the raster resolvers of core/config.py return (ADR-071)
 │   ├── analysis_results.py        # Manifest of the analysis results (frontend/data/results/index.json): water level along the terrain profile, the providers' lines of a result (provider_lines, ADR-083)
-│   ├── attribution.py             # The lines the providers' terms require (Nogat DEV §20, ADR-083, ADR-085): PMAXTP's PS, PP, M and the terms line RK, GUGiK's G with the dates of core/data_sources.py, ISRIC's SG; ProviderLines, merge, is_terms, data_lines
+│   ├── attribution.py             # The lines the providers' terms require (Nogat DEV §20, ADR-083, ADR-085): GUGiK's G with the dates of core/data_sources.py, ISRIC's SG, and those of an own series of IMGW-PIB (S, P, terms line RD) or ČHMÚ (C, CP); ProviderLines, merge, is_terms, data_lines
 │   ├── basemaps.py                # The base maps of the deployment (Nogat DEV-15.15, DEV-18.1; ADR-089): the kit's catalogue frontend/nogat/nogat-basemaps.json and the settings basemaps, basemap_mirrors, basemap_extra (deployment_basemaps, current_basemaps once per process), the regulamin's blocks they name (basemap_blocks); InvalidSettingError stops the API at start
 │   ├── catchment_graph.py         # In-memory sub-catchment graph (~87-285k nodes, scipy CSR + BFS), reloaded when the network in the database changes
 │   ├── cell_parameters.py         # Parameters measured from the cells of a watershed on the saved rasters (area, elevations, flow paths, overland segment, main channel): the export of catchment parameters, process_dem's overland segments
@@ -209,7 +209,7 @@ backend/
 │   ├── network_tree.py            # Network at control points on the catchment graph (ADR-080): the points drawn to the nodes of the network, parents, trunks, junctions, elements of the units, ids J/P/Z/R from the closing section upward in the order of the hand-off
 │   ├── nogat_logging.py           # Copy of Nogat's reference module (never edited here, schemas/nogat/README.md): ServerLog (the files nogat-log/1 of <state_dir>/hydrograf/logs, deleted after 14 days; lifecycle and reduced errors on stderr) and the middleware AccessLog (Nogat DEV-12.4 to DEV-12.9)
 │   ├── point_info.py              # What Hydrograf knows at one point (the command point identify, GET /api/v1/point/identify)
-│   ├── precipitation.py           # Precipitation queries
+│   ├── precipitation.py           # The bounds of the design depth a user enters: the longest storm (72 h) and the envelope of the world's greatest point rainfalls (ADR-096)
 │   ├── raster_io.py               # Raster I/O (ASC, VRT, GeoTIFF); cells_window + read_window: a window around a query (the API)
 │   ├── raster_service.py          # Precise-mode delineation (pyflwdir) in a window of the flow directions and the DEM
 │   ├── request_limit.py           # Fixed windows of requests per client address, in memory; ended windows forgotten (ADR-084)
@@ -245,7 +245,6 @@ backend/
 │   │                              #   details: docs/integrations/KARTOGRAF.md §3 and §7
 │   ├── download_landcover.py      # Downloads land cover (BDOT10k per county, CORINE) into the store; merge_hydro_gpkgs()
 │   ├── import_landcover.py        # Imports land cover into PostGIS
-│   ├── preprocess_precipitation.py # Imports precipitation from IMGW
 │   ├── generate_tiles.py          # Pre-generates the MVT tiles of the streams and catchments per threshold (tippecanoe, PMTiles) under frontend/tiles
 │   ├── generate_dem_overlay.py    # DEM overlay (PNG)
 │   ├── generate_dem_tiles.py      # XYZ tile pyramid of the DEM (hillshade)
@@ -309,7 +308,6 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `network preview` | `POST /api/v1/network/preview` | `hydrograf-network-preview/1` | 2.2.2c |
 | `hydrograph generate` (long) | a job, `POST /api/v1/jobs` | `hydrograf-hydrograph/1` | 2.2.3 |
 | `hydrograph scenarios` | `GET /api/v1/hydrograph/scenarios` | `hydrograf-scenarios/1` | 2.2.4 |
-| `precipitation depth` | `POST /api/v1/precipitation/depth` | `hydrograf-design-depth/1` | 2.2.4a |
 | `terrain profile` | `POST /api/v1/terrain/profile` | `hydrograf-terrain-profile/1` | 2.2.5 |
 | `point identify` | `GET /api/v1/point/identify` | `hydrograf-point/1` | 2.2.5a |
 | `depressions list` | `GET /api/v1/depressions/list` | `hydrograf-depressions/1` | 2.2.6 |
@@ -376,7 +374,7 @@ Response: 200 OK; the envelope of `commands schema`, its result:
 Errors: 400 validation_error (unknown_command): `command` names no command of the catalog
 ```
 
-`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 14 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
+`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 13 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
 
 #### 2.2.0b The Server Document
 ```
@@ -401,7 +399,7 @@ Content-Type: application/json
 
 Request:
 {"command": "hydrograph generate",   // a long command: hydrograph generate or network delineate
- "options": {"latitude": 51.01917, "longitude": 15.88497, "duration": "1h", "probability": 1}}
+ "options": {"latitude": 51.01917, "longitude": 15.88497, "precipitation_mm": 40, "duration_min": 60}}
                                      // its options, as its route takes them in its body
 
 Response: 202 Accepted, Location: jobs/<id>
@@ -455,8 +453,8 @@ The table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) of the deployment: `HYDR
 GET /api/v1/terms
 Response: 200 OK
 {"url": "/terms.html", "operator_email": "kontakt@debever.pl",   // both null without [nogat.operator]
- "attribution": ["Źródłem pochodzenia danych jest …", …],     // PMAXTP's lines when precipitation_data has rows (or the database cannot tell), then G and SG of the instance's data (core/attribution.py)
- "terms_notice": ["Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"],   // [] without PMAXTP data
+ "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, …", …],   // G and SG of the instance's data (core/attribution.py)
+ "terms_notice": [],                                                   // no data of the service has a terms line
  "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
             "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
 
@@ -473,11 +471,11 @@ rate_limited, details {reason: request_limit|tile_limit|feedback_limit, retry_af
 limit, window_s}; a third active job of a client: rate_limited, details {reason: job_limit,
 retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
-`core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`pmaxtp`, `gugik`, `isric`, `wody-polskie`), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; ADR-085, ADR-089). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
+`core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`gugik`, `isric`, `wody-polskie`; no `pmaxtp` since ADR-096), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; ADR-085, ADR-089). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
 
 The start page carries the Open Graph tags of Nogat DEV-15.18 (ADR-094): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/`, `/index.html` and the SPA's fallback are all the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
 
-The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, ADR-091): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
+The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, ADR-091): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
 #### 2.2.1c The Base Maps (ADR-089)
 ```
@@ -683,13 +681,15 @@ checks the same options and answers 409 conflict (run_as_job). The options:
 {
   "latitude": 52.123456,
   "longitude": 21.123456,
-  "duration": "1h",            // required without custom_precipitation
-  "probability": 10,           // required without custom_precipitation
+  "precipitation_mm": 40.0,    // the design depth P [mm] for the duration; with duration_min required without custom_precipitation
+  "duration_min": 60,          // > 0, ≤ 4320 (72 h), a whole number of timestep_min
+  "areal_reduction_factor": null,  // optional: the user's own ARF, 0 < ARF ≤ 1, multiplies P
+  "hyetograph_type": "beta",   // beta | block
   "amc": "II",                 // I | II | III, II by default
-  "custom_precipitation": {    // optional: your own series instead of PMAXTP and the hietogram
+  "custom_precipitation": {    // optional: your own series instead of the design depth and the hietogram
     "timestep_min": 10,        // > 0 and ≤ 1440
     "depths_mm": [0.5, 2.0, 6.5, 3.0, 1.0],  // ≥ 0, 1–2000 values, sum > 0
-    "derived_from": null,      // "pmaxtp": a copy of a PMAXTP hyetogram; "imgw", "chmu": a series of
+    "derived_from": null,      // "imgw", "chmu": a series of
                                // IMGW-PIB's archives or ČHMÚ's open data (ADR-083, amended 2026-11-25)
     "attribution": [],         // the lines of the series' file unchanged (Obserwator's series export),
     "terms_notice": []         // each a line of the data derived_from names, ≤ 20 of ≤ 1000 characters
@@ -699,12 +699,13 @@ checks the same options and answers 409 conflict (run_as_job). The options:
 
 Result of the job (GET /api/v1/jobs/<id>/result): the envelope of hydrograph generate, its result
 hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
-  precipitation.source: "pmaxtp" | "custom"; probability_percent = null for your own series
+  precipitation.source: "depth" | "custom"; design_depth_mm = the request's P (null for your own
+  series), total_mm = design_depth_mm × ARF or the series' sum
   water_balance.cn_used: float (the CN after the AMC conversion)
   metadata.amc; metadata.hyetograph_type = null for your own series
-  attribution: PMAXTP's [PS, PP, M] for PMAXTP and a series derived from it, IMGW-PIB's [S, P] or
+  attribution: IMGW-PIB's [S, P] or
   ČHMÚ's [C, CP] for a series of their data, then G and SG of the watershed's data (delineated,
-  or with morphometry_origin); terms_notice: [RK] with PMAXTP, [RD] with IMGW-PIB's archives;
+  or with morphometry_origin); terms_notice: [RD] with IMGW-PIB's archives;
   [] and [] for your own rainfall on your own morphometry (ADR-083, ADR-085); the hand-off has
   the same fields, without them when they are empty
   the envelope's notices (not a member of result): [{"level": "warning", "code": "outside_applicability", "message": "Hydrogram
@@ -716,18 +717,21 @@ hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
   those of the tc it does not use (E5b-06)
   hydrolog_version, formula_versions: Hydrolog's version and {spec name: formula_version} of
   each of its formulas the hydrograph depends on (core/formula_versions.py, Nogat CMP-2.8): the
-  weighting of the PMAXTP grid, the hyetograph, the SCS-CN retention and runoff, the AMC
+  hyetograph, the SCS-CN retention and runoff, the AMC
   conversion, the tc and the unit hydrograph or Nash's estimation, the convolution, and, for a
   delineated watershed, its tr55_cn and equal_area_slope; the hand-off's result.computed_with
   carries both
 Problems (application/problem+json with command): the 400 of the options' model at the start of
           the job (errors[].pointer /body/options/…), every other one as the failed job's result
-Response: 400 validation_error (application/problem+json), e.g. for the rainfall series; before
+Response: 400 validation_error (application/problem+json), e.g. for the rainfall series or a
+          precipitation_mm above the envelope of the world's greatest point rainfalls for the
+          duration, 422 · D^0.475 mm with D in hours (Jennings 1950; pointer /precipitation_mm,
+          ADR-096); before
           anything is computed, unknown_attribution_line (with details.line) for a line of
-          custom_precipitation that is not one of the data derived_from names, or that comes
+          custom_precipitation that is not one of the data derived_from names (a PMAXTP line
+          among them), or that comes
           without derived_from; storm_not_whole_steps (reason not_multiple) for a duration that
-          is not a whole number of timestep_min, euler_ii_step_below_curve (reason not_covered)
-          for an Euler II step under 5 min (Hydrolog ADR-0046, ADR-0042); Hydrolog's refusals of
+          is not a whole number of timestep_min (Hydrolog ADR-0046); Hydrolog's refusals of
           an input by the standard's reason (outside_physical_range, invalid_type,
           precondition_failed with details.constraint; core/hydrolog_refusals.py):
           formula_input_outside_physical_range, formula_input_invalid_type,
@@ -743,15 +747,16 @@ Response: 422 unsupported (catchment_too_large) above area_limit_km2 (250 km²),
           or Lc
 ```
 
-Without `morphometry` (the full path) the command delineates the watershed as `watershed delineate` does in the precomputed mode at 10 000 m², with its cascade to a coarser threshold above 300 sub-catchments (E5b-04: merging thousands of 1 ha sub-catchments took minutes), and computes with that watershed's morphometry, CN, PMAXTP cells and lines, as the GUI sends them on the fast path; `watershed` is the delineation without its hypsometric curve, and the area of the computation the graph's, unrounded.
+Without `morphometry` (the full path) the command delineates the watershed as `watershed delineate` does in the precomputed mode at 10 000 m², with its cascade to a coarser threshold above 300 sub-catchments (E5b-04: merging thousands of 1 ha sub-catchments took minutes), and computes with that watershed's morphometry, CN and lines, as the GUI sends them on the fast path; `watershed` is the delineation without its hypsometric curve, and the area of the computation the graph's, unrounded.
 
-Euler II is built from the PMAXTP depth–duration curve of the probability: each of the 16
-durations weighed as the design depth and multiplied by the user's areal reduction factor
-(ADR-088, Hydrolog ADR-0042); the hand-off's rainfall carries it as `depth_duration_mm`. Lutz's
+The design storm is the user's depth P for the duration, times the user's own areal reduction
+factor when given, spread by a beta or block hietogram (ADR-096; Euler II, which needs a
+depth–duration curve, is no longer offered, and the hand-off's rainfall has no
+`depth_duration_mm`). Lutz's
 estimation reads `flow_path_length_km` and `flow_path_equal_area_slope_m_per_m` (ADR-088,
 Hydrolog ADR-0053), Snyder's L `flow_path_length_km` (Hydrolog ADR-0043).
 
-`attribution` and `terms_notice` are the lines of Nogat DEV-20.2 and DEV-20.7 for PMAXTP data, byte for byte from `core/attribution.py`: the source with the address of the PMAXTP page (PS), the note that the data were processed (PP), the monograph of the project (M) and the link to the PMAXTP terms (RK, „Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne”); no summary of the terms (Nogat ECO-065); then G of the GUGiK data of the watershed with the dates of `instance.json` and SG with its soil groups (ADR-085). A product made with the result shows them visibly and carries them on (ADR-083).
+`attribution` and `terms_notice` are the lines of Nogat DEV-20.1, DEV-20.3 and DEV-20.7 of an own series of IMGW-PIB's or ČHMÚ's data, byte for byte from `core/attribution.py`; no summary of the terms (Nogat ECO-065); then G of the GUGiK data of the watershed with the dates of `instance.json` and SG with its soil groups (ADR-085). The user's design depth carries no line. A product made with the result shows them visibly and carries them on (ADR-083).
 
 `hydrograph scenarios` (§2.2.4) also returns `amc` (`["I", "II", "III"]`), `custom_precipitation_max_steps` (2000) and `area_limit_km2` (250). The messages of `errors[]` of a 400 follow `Accept-Language` like `detail`: pydantic's English without the header, a Polish text of the error type with its limits for `pl` (e.g. `/body/options/hyetograph_alpha` of a job's start: „Wartość nie może być większa niż 20.”); pointers and types do not change.
 
@@ -771,8 +776,7 @@ GET /api/v1/hydrograph/scenarios
 Response: 200 OK; the envelope of `hydrograph scenarios`, its result:
 {
   "schema": "hydrograf-scenarios/1",
-  "durations": ["5min","10min","15min","30min","45min","1h","1.5h","2h","3h","6h","12h","18h","24h","36h","48h","72h"],
-  "probabilities": [0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9],
+  "max_duration_min": 4320,
   "tc_methods": [...],
   "hyetograph_types": [...],
   "uh_models": [...],
@@ -780,44 +784,6 @@ Response: 200 OK; the envelope of `hydrograph scenarios`, its result:
   "nash_estimation_methods": [...]
 }
 ```
-
-#### 2.2.4a Design Depth (ADR-069, ADR-091)
-```
-POST /api/v1/precipitation/depth
-Content-Type: application/json
-
-Request:
-{
-  "boundary": {"type": "Polygon", "coordinates": [[[15.85, 51.0], [15.95, 51.0], [15.95, 51.06], [15.85, 51.06], [15.85, 51.0]]]},
-                               // a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84:
-                               // result.watershed.boundary_geojson of watershed delineate
-  "duration_min": 60,          // a duration of PMAXTP's tables: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 1080, 1440, 2160, 2880, 4320
-  "probability_percent": 1     // an exceedance probability of PMAXTP's tables (those of hydrograph scenarios)
-}
-
-Response: 200 OK; the envelope of `precipitation depth`, its result:
-{
-  "schema": "hydrograf-design-depth/1",
-  "pmaxtp_depth_mm": …,        // the Thiessen mean over the boundary, unrounded
-  "duration_min": 60,
-  "probability_percent": 1.0,
-  "interpolation": "thiessen",
-  "area_km2": …,               // the area of the boundary, to 0.0001 km²
-  "pmaxtp_points": [{"easting_m": ..., "northing_m": ..., "latitude": ..., "longitude": ...,
-                     "precipitation_mm": ..., "weight": ..., "area_km2": ..., "distance_m": null}, ...],
-  "attribution": [...],        // PMAXTP's PS, PP and M
-  "terms_notice": [...]        // PMAXTP's RK
-}
-
-Errors (application/problem+json):
-- 400 validation_error: a duration or probability outside PMAXTP's tables; a boundary that is no
-  Polygon or MultiPolygon, empty, invalid or outside WGS84 (boundary_invalid)
-- 422 unsupported (boundary_too_large): a boundary above 10 000 km² (details area_km2, limit_km2)
-- 404 no_data (no_design_depth_data): no PMAXTP data of the scenario around the boundary
-- 500 internal_error (design_depth_failed)
-```
-
-The design depth of a catchment, for a client that computes the hydrograph elsewhere (Nogat's flow F1: one point gives one design depth in the ecosystem; `api/endpoints/precipitation.py`). It is the depth `hydrograph generate` takes for the same watershed and scenario before any areal reduction factor (`thiessen_cells` and `areal_depth` of `core/precipitation.py`, ADR-069, §2.4.8), so a hydrograph made from it by Hydrolog with that total equals Hydrograf's own. No areal reduction factor is applied.
 
 #### 2.2.5 Terrain Profile
 ```
@@ -828,7 +794,7 @@ Request:
 {
   "geometry": { "type": "LineString", "coordinates": [[lon, lat], ...] },
   "n_samples": 100,
-  "result_ids": ["sfincs-kamiennik-24h-p1"]
+  "result_ids": ["sfincs-example-24h"]
 }
 
 Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain profile`, its result:
@@ -838,9 +804,9 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain 
   "elevations_m": [150.0, 151.2, ..., 0.0],
   "dem_gaps": [false, false, ..., true],
   "total_length_m": 1050.0,
-  "water_levels": [{"result_id": "sfincs-kamiennik-24h-p1", "levels_m": [null, 152.4, ..., null]}],
-  "attribution": ["Źródłem pochodzenia danych jest …", …],
-  "terms_notice": ["Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"]
+  "water_levels": [{"result_id": "sfincs-example-24h", "levels_m": [null, 152.4, ..., null]}],
+  "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"],
+  "terms_notice": []
 }
 Response: 404 no_data (no_elevation_data) when no sample has DEM data
 ```
@@ -851,7 +817,7 @@ Response: 404 no_data (no_elevation_data) when no sample has DEM data
 
 #### 2.2.5a Identify Point
 ```
-GET /api/v1/point/identify?latitude=51.0158&longitude=15.9042&threshold_m2=100000&result_ids=sfincs-kamiennik-24h-p1
+GET /api/v1/point/identify?latitude=51.0158&longitude=15.9042&threshold_m2=100000&result_ids=sfincs-example-24h
 
 Response: 200 OK; the envelope of `point identify`, its result hydrograf-point/1
 ```
@@ -955,8 +921,8 @@ User → Frontend → API → Core Logic → Database → Core Logic → API →
 0. The front end starts a job of hydrograph generate (POST /api/v1/jobs, §2.2.0c) and follows it (GET /api/v1/jobs/<id>) until it ends
 1. Delineate the watershed (as above)
 2. Compute the parameters (area, length, slope, CN)
-3. Take the PMAXTP depth (the mean over the Thiessen polygons of the grid in the watershed, ADR-069; times an areal reduction factor if given) or your own series (custom_precipitation)
-4. Generate the hyetograph (Beta / Block / Euler II; skipped for your own series)
+3. Take the user's design depth P for the duration (times the user's own areal reduction factor if given, ADR-096) or your own series (custom_precipitation)
+4. Generate the hyetograph (Beta / Block; skipped for your own series)
 5. Compute the effective precipitation (SCS CN converted by the AMC)
 6. Compute tc by the chosen method (NRCS by default; Hydrolog, from each method's own inputs; none for Nash)
 7. Generate the UH (SCS, Nash or Snyder)
@@ -1028,7 +994,7 @@ Details: `core/watershed_service.py`
 
 #### 2.4.7 Hydrolog library (external)
 **Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.14.2` (0.14.2, Nogat's release set v0.8.0, candidate-23, Hydrograf 0.8.3) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.15`, REL-5.2; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports (ADR-093), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
-- Hyetograph generation (Beta, Block, Euler II)
+- Hyetograph generation (Beta, Block)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
 - Numerical convolution
@@ -1044,20 +1010,15 @@ from hydrolog.morphometry import WatershedParameters
 
 #### 2.4.8 `core/precipitation.py`
 **Responsibilities:**
-- Queries to the `precipitation_data` table
-- The design depth of a watershed: the mean of the PMAXTP grid points weighted by their
-  Thiessen polygons inside it (ADR-069); IDW at a point without a boundary
+- The bounds of the design depth a user enters (ADR-096): the longest storm, 72 h
+  (`MAX_DURATION_MIN`), and the envelope of the world's greatest observed point rainfalls,
+  P = 422 · D^0.475 mm with D in hours (Jennings 1950), above which a depth is refused as a
+  slip of units; Hydrograf holds no precipitation data
 
 **Main functions:**
 ```python
-def thiessen_cells(boundary_2180: BaseGeometry, db: Session) -> list[ThiessenCell]:
-    """Grid points whose Thiessen polygons overlap the watershed, with the overlap."""
-
-def areal_depth(cells, duration, probability, db) -> DesignDepth | None:
-    """Watershed mean of a scenario (Hydrolog's thiessen_polygons)."""
-
-def point_depth(point, duration, probability, db) -> DesignDepth | None:
-    """IDW of the 4 nearest grid points at a point (Hydrolog's inverse_distance_weighting)."""
+def record_envelope_mm(duration_min: float) -> float:
+    """Return the envelope of the world's greatest point rainfalls for a duration."""
 ```
 
 #### 2.4.9 `core/land_cover.py`
@@ -1130,24 +1091,6 @@ Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junct
 ### 3.1 Schema Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     precipitation_data                          │
-├─────────────────────────────────────────────────────────────────┤
-│ id (PK)              SERIAL                                     │
-│ geom                 GEOMETRY(Point, 2180)                      │
-│ duration             VARCHAR(10)  ('5min'...'72h', 16 values)   │
-│ probability          FLOAT        (0.01...99.9, 27 values)      │
-│ precipitation_mm     FLOAT                                      │
-│ source               VARCHAR(50)  ('IMGW_PMAXTP')              │
-│ updated_at           TIMESTAMP                                  │
-│                                                                 │
-│ Indexes:                                                        │
-│   - idx_precipitation_geom (GIST on geom)                       │
-│   - idx_precipitation_scenario (on duration, probability)       │
-│   - idx_precipitation_duration, idx_precipitation_probability   │
-│   - UNIQUE (geom, duration, probability)                        │
-└─────────────────────────────────────────────────────────────────┘
-
 ┌─────────────────────────────────────────────────────────────────┐
 │                          land_cover                              │
 ├─────────────────────────────────────────────────────────────────┤
@@ -1334,18 +1277,6 @@ LIMIT 1;
 
 The runtime API walks upstream with `CatchmentGraph.traverse_upstream()` (an in-memory BFS, ~5–50 ms); no recursive query runs.
 
-#### Fetch Precipitation (Thiessen polygons)
-```sql
--- core/precipitation.py, areal_depth: the depths of a scenario at the grid points whose
--- Thiessen polygons overlap the watershed (thiessen_cells, shapely); Hydrolog's
--- thiessen_polygons weighs them by the areas of the polygons inside the watershed
-SELECT ST_X(geom) AS x, ST_Y(geom) AS y, precipitation_mm
-FROM precipitation_data
-WHERE duration = :duration
-  AND probability = :probability
-  AND geom && ST_MakeEnvelope(:x0, :y0, :x1, :y1, 2180);
-```
-
 #### Compute the CN for a Watershed
 ```sql
 -- The pieces of the soil-cover complexes (core/land_cover.py, _COMPLEXES_SQL, which
@@ -1503,7 +1434,7 @@ frontend/
     ├── profile.js            # Terrain profile (line drawing) with the water surface of the analysis results that are on
     ├── hydrograph.js         # Hietogram form (AMC, rainfall source) and hydrograph form, balance, charts
     ├── custom-rain.js        # Own rainfall series: table of steps, paste, CSV import, copy of the hietogram
-    ├── rain-export.js        # Export of the hietogram (CSV, JSON) and of its PMAXTP points with weights (GeoJSON), named by Nogat DEV-19.21: hydrograf_hyetograph_<duration>_p<probability>[_arf<factor>].csv/.json, hydrograf_pmaxtp-points_<…>.geojson; an own series hydrograf_hyetograph_custom.csv/.json
+    ├── rain-export.js        # Export of the hietogram (CSV, JSON), named by Nogat DEV-19.21: hydrograf_hyetograph_<D>min_<P>mm[_arf<factor>].csv/.json; an own series hydrograf_hyetograph_custom.csv/.json
     ├── info.js               # (i) explanations: markers, shared panel, MathML formulas; opened by a click, a tap, Enter or Space, closed by the same (i), Esc or a click outside
     ├── info-texts.js         # 87 explanations (formula, variables, unit, meaning) keyed by an API field, a control id or a kind of the network's elements
     ├── advanced.js           # Advanced mode: editing of the morphometry for hydrograph generate (a job)
@@ -1513,7 +1444,7 @@ frontend/
     ├── network.js            # „Wybierz zlewnię” → „Sieć zlewni”: the closing section, then the points, each marker labelled by its node's id (J<n>, P<n>) after every preview (network preview, POST /api/v1/network/preview), the characteristics (network delineate as a job), the network on the map, its tree and selection in the panel (ADR-080, ADR-081, ADR-091)
     ├── handoff.js            # „Przekazanie do Hydrologa”: the hand-off of the watershed or of the network through the kit's nogat-handoff.js (ADR-068, ADR-080, ADR-082)
     ├── nogat.js              # ES module (index, guide): imports the kit, sets GET /api/v1/gui as the apps of <nogat-app-menu>, defines <nogat-basemaps>, puts the hand-off module and the kit's base maps (texts, maplibre, remove, repaint) on window.Hydrograf.nogat (ADR-082, ADR-089)
-    ├── terms.js              # GET /api/v1/terms: the link „Regulamin” at the bottom of the rail and under the guide's table of contents (`#terms-link`), the `terms` of the menu and of the strip, every line of the service's data (PMAXTP's, G, SG) for the welcome window and the lines of the layers' kinds (`layers`) for the strip, the operator's e-mail under „Zgłoś uwagę” (ADR-084, ADR-085)
+    ├── terms.js              # GET /api/v1/terms: the link „Regulamin” at the bottom of the rail and under the guide's table of contents (`#terms-link`), the `terms` of the menu and of the strip, every line of the service's data (G, SG) for the welcome window and the lines of the layers' kinds (`layers`) for the strip, the operator's e-mail under „Zgłoś uwagę” (ADR-084, ADR-085)
     ├── feedback.js           # „Zgłoś uwagę” form (native <dialog>): the text and the view's context, no contact (ADR-084)
     ├── instance.js           # The area of the instance from /data/instance.json (also on /guide/: [data-instance-area])
     ├── welcome.js            # Welcome dialog (native <dialog>): first visit and the main-page top-bar "Instrukcja" button; the full provider lines and terms (fillSources)
@@ -1542,8 +1473,8 @@ The main page uses the Archiwista shell (`chrome.css` + `app.css` + `shell.js`):
 - **„Wybierz zlewnię” → „Sieć zlewni”** (`network.js`, ADR-080, ADR-081, §2.2.2b, §2.2.2c) — the first click places the closing section and every later click a point (at most 30), as draggable markers; a marker not yet in a preview shows the first free `P<n>` among the shown ids, which is also its handle in the request, so a problem names it as the map does, and after every preview each marker shows its node's id (`points[].node`: `J<n>` at a confluence, `P<n>` elsewhere). The closing section alone is a network: „Oblicz charakterystyki” needs no other point. 300 ms after every change of the points (added, removed, dropped) or of the threshold of „Linie spływu”, `network preview` (`POST /api/v1/network/preview`; `api.previewNetwork`, an `AbortController` cancels the request on its way and an answer to older points is dropped) moves the markers to their snapped cells and draws the preview: the elements by kind, dashed where the outline is approximate (a point inside its unit has a dashed marker with „≈”), the reaches, the junctions and the legend „Podgląd sieci”; the names are not sent and change no preview. While a preview is on its way, or when it failed, the network drawn before stays, faded; a failed preview shows its error under the buttons (`#network-error`) and marks the points it names, and an error of the composition disables the run. „Oblicz charakterystyki” runs `network delineate` as a job (`POST /api/v1/jobs`, §2.2.0c; cancelled when the characteristics are dropped) with the names and draws the closing section's boundary and the legend „Sieć zlewni”; the characteristics show while they answer the snapped places and the threshold, after any change of these the preview returns with the notice that they are outdated; that notice (with its own text) and a disabled hand-off also follow a renamed point, whose name the hand-off carries, until they are computed again or the points come back. The right panel serves the view of the option (`app.js`: `data-view="network"` on `#results-panel`, each view with its own loading state, error and bin): the closing section first, then the points by their ids, each with its name field and „w węźle sieci” when it was drawn to a node (`at_node`), the check of B5, the notices and the tree from the closing section upward (a node entered without a reach as „J4 → J1”; in the preview the area and the length, „—” for CN and slope); an element chosen in the tree or by its label on the map fills the parameter sections (without the hietogram and the hydrograph), a reach its own table, in the preview a short summary; `handoff.js` hands off the network. The watershed of „Jedna zlewnia” leaves the map in the option (`map.setWatershedShown`) and returns, with its sections, after it.
 - **Right panel „Zlewnia”** — key values (tiles) and `<details>` sections: basic parameters, shape indices, relief, river network, land cover, HSG groups, hietogram, hydrograph. A watershed above 250 km² (`hydrograph_available` false) has no hietogram and hydrograph sections; the notice under the sections (`#hydrograph-limit`) gives that limit of SCS-CN and the watershed's area. Under the sections, `#hydrograph-notices` shows the `notices` of the envelope of the hydrograph shown, one notice each (`hydrograph.js`, E5b-06); a new watershed takes them away. The × of its head hides the panel and keeps the result on the map (the button „Zlewnia” of the map bar brings it back); the button with the bin („Wyczyść wynik”, disabled while the panel shows only its instruction) clears the result. Esc hides the panel as the × does and never clears the result.
 - **(i) explanations** — `info.js` adds (i) markers in the sections Parametry podstawowe, Wskaźniki kształtu, Rzeźba terenu, Sieć rzeczna, Hietogram and Hydrogram, and in the option „Sieć zlewni” at the kinds of the network's elements and the rows of a reach; one shared panel opens on a click or a tap of the (i), or on Enter or Space when it has the focus, never on hover or focus (`aria-expanded` on the button), and closes with the same (i), Esc, a click or tap outside it or a move of the focus to another control. The 76 entries of `info-texts.js` keyed by an API field, a form control id or a kind of the network's elements (the other 11 belong to the options of the UH model, Tc method and Nash estimation selects) follow Nogat DEV-15.14: a definition of one or two sentences, a formula (built as MathML through the DOM, without libraries) with the list „gdzie:” of the variables and their units and the unit of the result, how to read the value (`reading`) and „Źródła:”, at most about 400 characters without the formula and the sources; 68 of them link their longer explanation, a section `o-<key>` of the guide's part „Objaśnienia wielkości i metod” (`/guide/#quantities-explained`, static MathML), with „Więcej w instrukcji” in a new tab. The applicability notes under Model UH, Metoda Tc and Estymacja Nash follow the choice (`summary`); Hydrolog's warnings of a computed hydrograph, a value outside the applicability range of its method or outside a range that awaits a published source, come as the `notices` of the hydrograph's envelope and stand under the sections (right panel, above).
-- **Hietogram: AMC and rainfall source** — the field „Uwilgotnienie początkowe (AMC)” I / II / III (`amc` in the request, II by default); the balance shows the CN used with one decimal place and the AMC class. The switch „Źródło opadu” PMAXTP / Własna seria (`custom-rain.js`): „Czas trwania [min]” and „Krok czasowy [min]” build a table of steps with an editable depth [mm]; a column pasted from a spreadsheet fills the following rows; „Importuj CSV” takes 1 column (depth, at the current step) or 2 columns (time, depth; an even step sets the step and the duration); „Wczytaj z bieżącego hietogramu” copies the PMAXTP series. The series goes to `custom_precipitation`, and the PMAXTP hietogram is then skipped.
-- **The providers' lines** (`attribution.js`, ADR-083 and its amendment, ADR-085, Nogat DEV-20.5) — one strip for the view, the kit's `<nogat-sources id="view-sources">` in the foot of the view (`#view-foot`, across the map and both panels): 12 px in `--text-3`, the lines S, P, PS and PP that the shown data carry and the short forms GK and SK of G and SG (for PMAXTP: PS and PP, two rows at 1440 px; up to 860 px one line cut with an ellipsis and „więcej”, which unfolds it in place, Nogat ECO-080), and „Źródła i warunki”, a dialog with every line (PS, PP, M, G, SG), the terms (RK) and „Regulamin serwisu” on a public deployment; without lines it is not drawn. Its lines are the union of those of the hydrograph response while „Hietogram” or „Hydrogram” is laid out, of an own series while its table is (filled by „Wczytaj z bieżącego hietogramu”, it keeps the lines of the PMAXTP result it copied and goes out with `derived_from: "pmaxtp"` through edits, pastes and changes of its size, until „Wyczyść”, an imported CSV or a new watershed), of the delineated watershed and of the network, of the layers of Hydrograf's data that are on (the kinds of `layers` of `GET /api/v1/terms`), of the results whose layer is on, of the point card and of the profile. On phones the sheets stop above the foot of the view (`--view-foot-h`, `shell.js`), so the strip stays in sight. The welcome dialog shows the full lines and terms of `GET /api/v1/terms` under its text (the kit's `fillSources`), ending on a public deployment with „Regulamin serwisu”, the welcome window's link to the regulamin. The exports carry the lines of the response: „Hietogram CSV” the trailing columns `attribution` and `terms_notice` (one line per cell from the first row down; with fewer rows the last row holds the rest, joined by a line feed), „Hietogram JSON” and „Punkty PMAXTP (GeoJSON)” the fields of the same names (in the GeoJSON foreign members); without lines nothing is added. The hand-off file and copy are the API's document with its fields.
+- **Hietogram: AMC and rainfall source** — the field „Uwilgotnienie początkowe (AMC)” I / II / III (`amc` in the request, II by default); the balance shows the CN used with one decimal place and the AMC class. The switch „Źródło opadu” „Opad projektowy” / „Własna seria” (ADR-096). „Opad projektowy”: „Opad projektowy P [mm]” (required, > 0, no default), „Czas trwania” (5 min to 72 h, 1 h by default), „Rozkład opadu” Beta | Blokowy with α and β, and „Współczynnik redukcji obszarowej (własny)”; under P the hint that Obserwator's view „PMAXTP” shows IMGW-PIB's depths of a point, used on IMGW-PIB's terms, „Obserwator” a link (`?view=pmaxtp&lat=&lon=` of the clicked point, a new tab) when `GET /api/v1/gui` has the entry `obserwator`, plain text without it; Hydrograf never fetches from Obserwator. „Własna seria” (`custom-rain.js`): „Czas trwania [min]” and „Krok czasowy [min]” build a table of steps with an editable depth [mm]; a column pasted from a spreadsheet fills the following rows; „Importuj CSV” takes 1 column (depth, at the current step), 2 columns (time, depth; an even step sets the step and the duration) or Obserwator's series export; „Wczytaj z bieżącego hietogramu” copies the last design-depth hietogram of the watershed as the user's own data (disabled until one exists). The series goes to `custom_precipitation`, and the design storm is then skipped.
+- **The providers' lines** (`attribution.js`, ADR-083 and its amendment, ADR-085, Nogat DEV-20.5) — one strip for the view, the kit's `<nogat-sources id="view-sources">` in the foot of the view (`#view-foot`, across the map and both panels): 12 px in `--text-3`, the lines S and P (an own series of IMGW-PIB) or C and CP (of ČHMÚ) that the shown data carry and the short forms GK and SK of G and SG (up to 860 px one line cut with an ellipsis and „więcej”, which unfolds it in place, Nogat ECO-080), and „Źródła i warunki”, a dialog with every line (S, P, C, CP, G, SG), the terms (RD) and „Regulamin serwisu” on a public deployment; without lines it is not drawn. Its lines are the union of those of the hydrograph response while „Hietogram” or „Hydrogram” is laid out (a design-depth result carries only G and SG of the watershed), of an own series while its table is (imported from Obserwator's series export, it keeps the file's lines and goes out with `derived_from` `imgw` or `chmu` until „Wyczyść”, another import or a new watershed), of the delineated watershed and of the network, of the layers of Hydrograf's data that are on (the kinds of `layers` of `GET /api/v1/terms`), of the results whose layer is on, of the point card and of the profile. On phones the sheets stop above the foot of the view (`--view-foot-h`, `shell.js`), so the strip stays in sight. The welcome dialog shows the full lines and terms of `GET /api/v1/terms` under its text (the kit's `fillSources`), ending on a public deployment with „Regulamin serwisu”, the welcome window's link to the regulamin. The exports carry the lines of the response: „Hietogram CSV” the trailing columns `attribution` and `terms_notice` (one line per cell from the first row down; with fewer rows the last row holds the rest, joined by a line feed), „Hietogram JSON” the fields of the same names; without lines nothing is added. The hand-off file and copy are the API's document with its fields.
 - **Hydrograph form** — a grid of two columns: „Model UH” | „Metoda Tc”, for Nash „Model UH” | „Estymacja Nash”; the applicability notes in even rows. Snyder computes its own lag from L and Lc, so for Snyder „Metoda Tc” stays in view, disabled, with the note „Snyder nie używa Tc: …” instead of its applicability note, the request carries no `tc_method`, C or N, and the result table leaves out the Tc that the API still reports. Before a request `hydrograph.js` checks the number fields in use against the limits of the API (α, β in (0, 20]; C (spływ) in (0, 1], required by FAA and never derived from the CN; N (opór) in [0.02, 0.8], required by Kerby and Kerby–Kirpich; Ct > 0; Cp in (0, 1]); an empty or zero field is an error, never replaced by a default. The message stands under the field (also a server `errors[]` message, placed by its JSON Pointer), the sections Hietogram and Hydrogram name the fields to fix, and the charts and tables of the earlier calculation are hidden until the form is valid again (also while the own rainfall series or the advanced mode is invalid).
 - **Advanced mode** — `advanced.js` lets the user change the morphometry sent to `hydrograph generate` (a job of `POST /api/v1/jobs`, §2.2.3; the fast path `morphometry`), 16 fields: area, perimeter, length, elevations, mean slope, stream length and slope, the longest flow path, its slope and its equal-area slope (Lutz's Jg, ADR-088), the overland segment's length and slope, `length_to_centroid_km`, CN. Precision of the fields: area 0.01 km², lengths and Lc 0.01 km (the overland segment 0.001 km), elevations 0.1 m, slopes 0.01 % (the equal-area slope 0.001 %), CN 0.1 (1–100); the area at most `area_limit_km2` of `hydrograph scenarios` (`GET /api/v1/hydrograph/scenarios`; 250 km², the API refuses more as it does for a delineated catchment). Changed fields are marked; one field or all of them can be restored („Przywróć dane z Hydrografa”); validation errors block the request; the result carries the message „Obliczono na zmienionych danych wejściowych”. Rainfall and AMC are set in the Hietogram section. While Snyder is chosen and the mode is off, the field Lc stands with Ct and Cp (`#snyder-lc-col`) and the request takes it, the other fields only in the mode; a catchment without Lc (none or 0) gets „Model Snydera wymaga Lc: podaj wartość.” at the field, and Snyder's request waits for the user's value.
 - **CN** — the API returns the CN of the catchment (`morphometry.cn`, `land_cover_stats.weighted_cn`) to 0.1; the panel shows it with one decimal place.
@@ -1552,14 +1483,14 @@ The main page uses the Archiwista shell (`chrome.css` + `app.css` + `shell.js`):
 
   ```json
   {"schema": "hydrograf-results/1",
-   "results": [{"id": "sfincs-kamiennik-24h-p1", "title": "Głębokość wody — SFINCS, opad 24 h, p = 1%",
+   "results": [{"id": "sfincs-example-24h", "title": "Głębokość wody — SFINCS, opad 24 h",
                 "group": "Wyniki analiz", "kind": "raster_tiles",
-                "tiles": "/data/results/sfincs-kamiennik-24h-p1/tiles/{z}/{x}/{y}.png",
+                "tiles": "/data/results/sfincs-example-24h/tiles/{z}/{x}/{y}.png",
                 "bounds": [15.887684, 50.987114, 16.047343, 51.051342], "min_zoom": 10, "max_zoom": 16, "opacity": 0.8,
                 "legend": {"title": "Maks. głębokość wody", "unit": "m",
                            "classes": [{"label": "0,05–0,2", "color": "#c6dbef"}, {"label": "> 2", "color": "#08306b"}]},
                 "description": "…", "source": "Hydraulik 0.1.0.dev0 / SFINCS v2.4.1; …",
-                "water_level": {"path": "/data/results/sfincs-kamiennik-24h-p1/wse_max.tif",
+                "water_level": {"path": "/data/results/sfincs-example-24h/wse_max.tif",
                                 "crs": "EPSG:2180", "unit": "m n.p.m."}}]}
   ```
 
@@ -1567,7 +1498,7 @@ The main page uses the Archiwista shell (`chrome.css` + `app.css` + `shell.js`):
 
   `water_level` (optional; a backward-compatible extension of `hydrograf-results/1` that older clients skip) names a GeoTIFF of the maximum water surface elevation on the model grid (float32, LZW, nodata where the maximum depth is below 0.05 m, the lowest legend class); `crs` and `unit` describe the raster. The API reads it, not the browser: `terrain profile` (`POST /api/v1/terrain/profile`) with `result_ids` (§2.2.5) samples the raster at the points of the profile (`core/analysis_results.py`). The path `/data/…` names a file in `FRONTEND_DATA_DIR` (default `/frontend/data`, the directory `frontend/data` mounted in the API container) and must stay in its subdirectory `results/`; otherwise the result is skipped. The terrain profile (`profile.js`) asks for the results with `water_level` whose layer is on (`results.shownWaterLevels()`), and switching such a layer on or off redraws an open profile. The water surface is a blue area between the terrain and the water level where the water lies above the DEM; under the chart the legend „Teren” and „Zwierciadło wody — <result title>”, and the readout under the cursor (under the finger on a phone) gives the terrain, the water level and the depth (water level minus DEM). A line that does not cross a result gives an unchanged chart. The raster is made by the publication script of a Hydraulik run from `zsmax` in `sfincs_map.nc`.
 
-  `attribution` and `terms_notice` (optional arrays of texts, ADR-083) are the lines the terms of the providers of a result's data require, written by its producer (the SFINCS result of a PMAXTP rainfall: PS, PP, M and RK of `core/attribution.py`). They go to the view's strip while the layer is on (§4.2.0); the API returns them with the result's water (§2.2.5, §2.2.5a), and the point card and the profile hand those to the strip. A value that is not a list of texts is ignored.
+  `attribution` and `terms_notice` (optional arrays of texts, ADR-083) are the lines the terms of the providers of a result's data require, written by its producer. They go to the view's strip while the layer is on (§4.2.0); the API returns them with the result's water (§2.2.5, §2.2.5a), and the point card and the profile hand those to the strip. A value that is not a list of texts is ignored.
 - **Panel width** — handles between the panels (left 260–560 px, right 340–720 px), kept in `localStorage`; the panels can be closed.
 - **Phone (≤ 860 px)** — a full-screen map, a bottom bar (Mapa, Logowanie and, on a public deployment, the small „Regulamin”) instead of the rail, with the top-bar guide/feedback/theme icons still accessible, and panels as sheets that slide up from the bottom (a handle at the top hides them too). The map bar has two rows: „Warstwy” and „Zlewnia” („Sieć” in the option „Sieć zlewni”), then the four modes across the full width (labels may wrap), so nothing lies off a 375 px screen; the options of „Wybierz zlewnię” span the top of the map.
 
@@ -2441,7 +2372,7 @@ The healthcheck of the `api` container calls it, and in production that of nginx
 - Tagged releases
 
 **Preprocessing data:**
-- Export `stream_network`, `stream_catchments`, `precipitation_data`, `land_cover` once after preprocessing
+- Export `stream_network`, `stream_catchments`, `land_cover` once after preprocessing
 - Stored on an external disk
 
 ---
@@ -2588,7 +2519,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
                                  │
                     ┌────────────▼────────────┐
                     │                         │
-                    │  GUGiK / IMGW / ISRIC   │
+                    │  GUGiK / ISRIC          │
                     │  (Data sources)         │
                     │                         │
                     └─────────────────────────┘
@@ -2612,15 +2543,16 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 | **Deployment** | Docker Compose | Repeatability, isolation |
 | **Preprocessing** | One-off (graph) | Runtime speed > preprocessing time |
 | **Hydrological model** | SCS CN + UH / Nash IUH / Snyder UH | Proven, suitable for small watersheds |
-| **Hyetograph** | Block / Euler II / Beta | 3 methods to choose from, depending on the use |
+| **Hyetograph** | Block / Beta of the user's design depth | 2 methods to choose from, depending on the use; any other storm as an own series (ADR-096) |
 
 ---
 
-**Document version:** 2.42
+**Document version:** 2.43
 **Date of the last update:** 2026-12-12
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.43 (2026-12-12): the user's design depth replaces PMAXTP (ADR-096, Nogat's plan `2026-11-14-independence-from-imgw`, step HG1, for 0.9.0): §1.1 no `precipitation_data`, the core box „Design storm”; §1.2 ADR-096 (ADR-083 and ADR-091 amended); §2.1 no `api/endpoints/precipitation.py` and `scripts/preprocess_precipitation.py`, `catalog.py` 13 commands, `core/attribution.py` without PS, PP, M and RK, `core/precipitation.py` the envelope of the user's depth; §2.2 no `precipitation depth` (§2.2.4a removed); §2.2.0c the example's options; §2.2.1b `GET /api/v1/terms` with G and SG only, `DATA_BLOCKS` without `pmaxtp`, `analyses_run` without the design depths; §2.2.3 `precipitation_mm`, `duration_min`, `areal_reduction_factor`, `hyetograph_type` beta or block, `precipitation.source` `depth`, `design_depth_mm`, the envelope check, no Euler II; §2.2.4 `max_duration_min`; §2.2.5 and §2.2.5a the result's example without PMAXTP lines; §2.3 and §2.4.7 to §2.4.8 the design storm; §3 no `precipitation_data` and its query; §4.1 `rain-export.js`, `terms.js`; §4.2.0 the form, the Obserwator pointer, the strip and the manifest's example; §10 the export; §12, §13; the header and the footer 2.43
 - 2.42 (2026-12-12): a project's Kartograf store without `root` is this host's store (ADR-095, Nogat's plan `2026-12-12-one-place-for-paths`, step S3, Nogat DEV-18.7): §1.2 ADR-095 (ADR-066 and ADR-067 amended); §2.1 `utils/archiwista_project.py` and `utils/kartograf_store.py` (`host_store_root()`); the header and the footer 2.42
 - 2.41 (2026-12-11): the release of Hydrograf 0.8.3: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.3; §2.4.7 Hydrolog pinned by its tag `v0.14.2` (0.14.2) of Nogat's release set v0.8.0 (candidate-23), within the unchanged range `>=0.11.0,<0.15` (was `v0.14.1`); the header and the footer 2.41
 - 2.40 (2026-12-11): the release of Hydrograf 0.8.2: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.2; §2.4.7 Hydrolog pinned by its tag `v0.14.1` (0.14.1) of Nogat's release set v0.8.0 (candidate-22), range `>=0.11.0,<0.15` (was `v0.11.1` within `>=0.11.0,<0.12`); the header and the footer 2.40

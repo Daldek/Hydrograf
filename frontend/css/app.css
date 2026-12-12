@@ -378,7 +378,7 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
 .balance-table td { padding: 4px 0; border-bottom: 1px solid var(--line); color: var(--text-2); vertical-align: baseline; }
 .balance-table tr:last-child td { border-bottom: 0; }
 .balance-table td:last-child { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: var(--space-2); }
-/* Export of the hietogram and its PMAXTP points (rain-export.js) */
+/* Export of the hietogram (rain-export.js) */
 .rain-export { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .rain-export-label { font-size: var(--text-sm); color: var(--text-2); }
 @media (max-width: 860px) {
@@ -498,6 +498,9 @@ body.resizing .view-center, body.resizing .view-panel { pointer-events: none; }
    applicability note (hydrograph.js) */
 .form-grid select:disabled { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; }
 #hydro-tc-method:disabled + .info-note { display: none; }
+/* The hint under the design depth: where a depth may come from (hydrograph.js) */
+.design-hint { margin: 0 0 var(--space-3); font-size: var(--text-xs); color: var(--text-3); }
+.design-hint a { color: var(--accent); }
 
 /* ---------- Own rainfall series, Hietogram section (custom-rain.js) ---------- */
 .custom-rain { margin: 0 0 var(--space-3); }

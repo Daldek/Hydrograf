@@ -12,11 +12,14 @@ a result a maximum water level raster::
 ``frontend/data``). Here it maps to a file under ``<frontend_data_dir>``, which
 must stay inside ``<frontend_data_dir>/results``; anything else is skipped.
 
-A result made with a provider's data, as the SFINCS depths of a PMAXTP rainfall,
-carries the lines its producer wrote for it (Nogat DEV §20, ADR-083)::
+A result made with a provider's data, as the SFINCS depths of a rainfall series of
+IMGW-PIB's archives, carries the lines its producer wrote for it (Nogat DEV §20,
+ADR-083)::
 
     "attribution": ["Źródłem pochodzenia danych jest …", …],
-    "terms_notice": ["Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"]
+    "terms_notice": [
+        "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    ]
 
 and a response with its water carries them on (:func:`provider_lines`).
 """

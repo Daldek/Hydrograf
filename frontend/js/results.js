@@ -8,8 +8,8 @@
  * tiles on the map (Hydrograf.map, overlay `result:<id>`) with their legends
  * and (i) texts; layers.js turns each entry into a row of the "Warstwy"
  * panel. No manifest, or no usable entry, means no rows.
- * A result made with a provider's data (the SFINCS depths of a PMAXTP
- * rainfall) carries the lines its producer wrote in `attribution` and
+ * A result made with a provider's data (e.g. the SFINCS depths computed on
+ * GUGiK's NMT) carries the lines its producer wrote in `attribution` and
  * `terms_notice`: they go to the view's strip while its layer is on
  * (attribution.js).
  * A result with a `water_level` raster (sampled by the API) adds its water

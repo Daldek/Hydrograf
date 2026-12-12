@@ -1,19 +1,14 @@
 """
 The lines the providers' terms require on every product made with their data.
 
-Hydrograf's provider data are the PMAXTP precipitation quantiles of IMGW-PIB, which the
-preprocessing fetches through Obserwator into ``precipitation_data``, and the GUGiK
-products NMT and BDOT10k and ISRIC's SoilGrids, which it fetches through Kartograf and
-processes into every layer of the map and every result: the DEM, burned with the
-BDOT10k watercourses, gives the flow, the catchments and every delineation; BDOT10k
-gives the land cover, the water bodies and the stream lines; SoilGrids, with the
-BDOT10k wetlands as group D, the soil groups; land cover and soil groups the CN.
+Hydrograf's provider data are the GUGiK products NMT and BDOT10k and ISRIC's
+SoilGrids, which it fetches through Kartograf and processes into every layer of the
+map and every result: the DEM, burned with the BDOT10k watercourses, gives the flow,
+the catchments and every delineation; BDOT10k gives the land cover, the water bodies
+and the stream lines; SoilGrids, with the BDOT10k wetlands as group D, the soil groups;
+land cover and soil groups the CN. The design rainfall is the user's (ADR-096): a
+depth the user enters is data of no provider and carries no line.
 
-Every product made with PMAXTP data, the design depth, the hyetograph, the hydrograph,
-their exports and the hand-off, carries the lines of DEV-20.2 of Nogat's standard in
-``attribution`` (the source with the address of the PMAXTP page, the note that the data
-were processed and the monograph of the project) and the link to the PMAXTP terms of
-DEV-20.7 in ``terms_notice``, byte for byte (ECO-060; ECO-065: linked, never restated).
 Every product made with GUGiK or SoilGrids data carries G or SG (DEV §20, Nogat's plan
 ``2026-11-13-terms-fix``): G names the GUGiK products used, the years their data were
 created and the days they were downloaded, from the Kartograf metadata of the files
@@ -25,12 +20,10 @@ CP (DEV-20.3), and every line the series brings from its file must be one of the
 
 This module is the one place of the lines in the code (DEV-20.4): the API responses
 carry them and the front end shows and exports what a response carries; the strip of
-the view draws the short forms GK and SK from G and SG itself (Nogat's kit). The user
-guide (``frontend/guide/index.html``) and the slides
-(``docs/Hydrograf-prezentacja.html``) quote the PMAXTP lines under their screenshots
-of PMAXTP results. Lines that Hydrograf reads, those of the results manifest and of an
-older ``ATTRIBUTION.txt``, are merged as Nogat's standard writes them today: a CP
-written before ECO-071, with the processing in parentheses, is CP (``merge``).
+the view draws the short forms GK and SK from G and SG itself (Nogat's kit). Lines
+that Hydrograf reads, those of the results manifest and of an older
+``ATTRIBUTION.txt``, are merged as Nogat's standard writes them today: a CP written
+before ECO-071, with the processing in parentheses, is CP (``merge``).
 """
 
 import re
@@ -40,28 +33,7 @@ from typing import Final
 
 from core.data_sources import BDOT10K, NMT, SOILGRIDS, ProductDates, read_data_sources
 
-# PS: the source, with the address of the PMAXTP page (ust. 1 of the PMAXTP terms)
-PMAXTP_SOURCE: Final = (
-    "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – "
-    "Państwowy Instytut Badawczy, dane pochodzą ze strony "
-    "https://klimat.imgw.pl/opady-maksymalne"
-)
-# PP: the data were processed (ust. 2), as every depth, hyetograph and hydrograph is
-PMAXTP_PROCESSED: Final = (
-    "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu "
-    "Badawczego pochodzące ze strony https://klimat.imgw.pl/opady-maksymalne zostały "
-    "przetworzone"
-)
-# M: the monograph of the project (ust. 1)
-PMAXTP_MONOGRAPH: Final = (
-    "„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i "
-    "prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan "
-    "Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut "
-    "Badawczy, Warszawa 2022"
-)
-# RK: the link to the PMAXTP terms (DEV-20.7)
-PMAXTP_TERMS: Final = "Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"
-# S: the source of IMGW-PIB's data other than PMAXTP (DEV-20.1), such as the archives of
+# S: the source of IMGW-PIB's data (DEV-20.1), such as the archives of
 # danepubliczne.imgw.pl that an own series exported by Obserwator holds
 IMGW_SOURCE: Final = (
     "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – "
@@ -147,12 +119,6 @@ class ProviderLines:
 # A product of Hydrograf's own data or of the user's: no line
 NO_PROVIDER: Final = ProviderLines()
 
-# A product made with PMAXTP data: Hydrograf always processes them (DEV-20.2)
-PMAXTP: Final = ProviderLines(
-    attribution=(PMAXTP_SOURCE, PMAXTP_PROCESSED, PMAXTP_MONOGRAPH),
-    terms_notice=(PMAXTP_TERMS,),
-)
-
 # A product made with a series of IMGW-PIB's archives or of ČHMÚ's open data, as
 # Obserwator's series export holds them: Hydrograf processes every series it computes
 # with (DEV-20.1, DEV-20.3); ČHMÚ's data have no terms line
@@ -165,7 +131,6 @@ CHMU: Final = ProviderLines(attribution=(CHMU_SOURCE, CHMU_PROCESSED))
 # and its amendment of 2026-11-25): the provider as people name it, and the lines of
 # a product made with the series
 SERIES_ORIGINS: Final = {
-    "pmaxtp": ("PMAXTP", PMAXTP),
     "imgw": ("IMGW-PIB", IMGW),
     "chmu": ("ČHMÚ", CHMU),
 }

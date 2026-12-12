@@ -27,8 +27,6 @@ from playwright.sync_api import Locator, Page, Route, expect
 from tests.e2e.browser import (
     Tab,
     describe,
-    job_result,
-    job_started,
     open_map,
     overlay_ids,
     screen_point,
@@ -148,16 +146,13 @@ def click_cell(tab: Tab, cell: tuple[int, int]) -> Place:
 def delineate(tab: Tab) -> dict[str, Any]:
     """Delineate by a click on CLICK_CELL; the result of the answer, once drawn."""
     page = tab.page
-    with (
-        page.expect_response(job_started("hydrograph generate")) as started,
-        page.expect_response(DELINEATION) as answered,
-    ):
+    with page.expect_response(DELINEATION) as answered:
         click_cell(tab, CLICK_CELL)
     response = answered.value
     assert response.ok, f"delineation failed: {response.status} {response.text()}"
     wait_for_overlay(page, "watershed")
-    # The hydrograph the page asks for next, to its end; the tiles of the fitted view
-    job_result(page, started.value)
+    # No hydrograph follows: it waits for the design depth the user types; the tiles
+    # of the fitted view
     tab.settle()
     wait_view(page)
     answer: dict[str, Any] = response.json()["result"]

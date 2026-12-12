@@ -794,6 +794,12 @@
         if (container) {
             container.classList.toggle('cursor-crosshair', mode !== 'browse');
         }
+
+        // The mode's hint can wrap the bar above the map onto a second line, and the
+        // results column narrows the map: the map measures its container now, in the
+        // task of the switch, not a frame later through the shell's observer, so a
+        // click right after the switch lands on the place under the pointer
+        window.dispatchEvent(new CustomEvent('hydrograf:layout'));
     }
 
     function enterProfileMode() {
@@ -926,7 +932,7 @@
             Hydrograf.hydrograph.init();
         }
 
-        // Export of the hietogram and its PMAXTP points (Hietogram section)
+        // Export of the hietogram (Hietogram section)
         if (Hydrograf.rainExport) {
             Hydrograf.rainExport.init();
         }

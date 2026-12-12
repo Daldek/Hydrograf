@@ -1,5 +1,9 @@
 # ADR-088: Lutz's Jg measured at request time on the traced flow path; Euler II's PMAXTP curve scaled by the areal reduction factor
 
+> **Point 3 superseded by ADR-096 (2026-12-12):** without PMAXTP there is no
+> depth–duration curve, and Euler II is no longer a design hyetograph (an Euler II storm is
+> entered as an own series). Points 1 and 2, Lutz's Jg, stand.
+
 **Date:** 2026-11-21
 **Status:** proposed (implemented in Hydrograf 0.6.0 by commit `86fb9d6` of the branch
 `feat/hydrolog-0.9.0`, step 2 of Nogat's plan `2026-11-19-hydrolog-0.9.0-consumers`; the

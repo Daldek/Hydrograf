@@ -13,7 +13,7 @@ from pyproj import Transformer
 from rasterio.transform import from_origin
 
 from api.main import app
-from core.attribution import PMAXTP
+from core.attribution import IMGW
 from core.config import Settings
 
 # G of the NMT alone, without an instance.json that dates it
@@ -337,8 +337,8 @@ class TestTerrainProfileWaterLevels:
                                 "crs": "EPSG:2180",
                                 "unit": "m n.p.m.",
                             },
-                            "attribution": list(PMAXTP.attribution),
-                            "terms_notice": list(PMAXTP.terms_notice),
+                            "attribution": list(IMGW.attribution),
+                            "terms_notice": list(IMGW.terms_notice),
                         }
                     ],
                 }
@@ -385,8 +385,8 @@ class TestTerrainProfileWaterLevels:
 
         # The results' lines, then G of the NMT of the elevations, no dates known
         assert (data["attribution"], data["terms_notice"]) == (
-            [*PMAXTP.attribution, ELEVATION_LINE],
-            list(PMAXTP.terms_notice),
+            [*IMGW.attribution, ELEVATION_LINE],
+            list(IMGW.terms_notice),
         )
 
     def test_without_water_levels_only_the_nmt_line(self, client, settings):

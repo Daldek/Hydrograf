@@ -25,7 +25,7 @@ import math
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numba
@@ -85,7 +85,6 @@ from core.network_tree import (
     UnitOutlet,
     build_network_tree,
 )
-from core.precipitation import thiessen_cells
 from core.raster_io import cells_window, read_window
 from core.raster_service import WINDOW_MARGIN_M
 from core.watershed_service import (
@@ -100,7 +99,6 @@ from models.schemas import (
     HypsometricPoint,
     MorphometricParameters,
     OutletInfo,
-    PmaxtpGridCell,
     WatershedResponse,
 )
 from utils.geometry import transform_geometry_pl1992_to_wgs84, transform_pl1992_to_wgs84
@@ -343,7 +341,7 @@ def delineate_network(
         The loaded catchment graph; its units are ``DEFAULT_THRESHOLD_M2``'s.
     db : Session
         Database session: the extent of the units, the BDOT10k flags and lines,
-        the land cover, the soil groups and the PMAXTP grid.
+        the land cover and the soil groups.
     outlet : Click
         The closing section.
     points : Sequence[Click]
@@ -1184,8 +1182,8 @@ def _element_watershed(
     The terrain of its cells, the flow paths and the overland segment from its
     cells closed downstream, the main channel up its stream cells of the largest
     accumulation, the drainage indices of its units, and from its boundary the
-    perimeter, the shape indices, the land cover, the soil groups and the PMAXTP
-    weights, as ``build_morph_dict_from_graph`` and the response builder of
+    perimeter, the shape indices, the land cover and the soil groups, as
+    ``build_morph_dict_from_graph`` and the response builder of
     ``watershed delineate`` put them together. The cells are measured in
     ``frame``, the rows and columns of the window around them, where ``member``
     holds them and ``outlet`` lies; the arrays of the frame are freed on return.
@@ -1323,10 +1321,6 @@ def _element_watershed(
         ),
         longest_flow_path_geojson=flow_path_geojson(paths.longest, "longest_flow_path"),
         divide_flow_path_geojson=flow_path_geojson(paths.divide, "divide_flow_path"),
-        pmaxtp_grid=[
-            PmaxtpGridCell(**asdict(cell)) for cell in thiessen_cells(boundary, db)
-        ]
-        or None,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=land_cover is not None,

@@ -16,7 +16,7 @@ Each run takes the command's options and a database session and gives an
 
 import logging
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -47,7 +47,6 @@ from core.handoff import (
     watershed_name,
     watershed_parameters,
 )
-from core.precipitation import thiessen_cells
 from core.watershed_service import (
     boundary_to_polygon,
     build_hsg_stats,
@@ -75,7 +74,6 @@ from models.schemas import (
     HypsometricPoint,
     MorphometricParameters,
     OutletInfo,
-    PmaxtpGridCell,
     StreamInfo,
     WatershedResponse,
 )
@@ -215,9 +213,6 @@ def _build_watershed_response(
         properties={"area_km2": round(area_km2, 2)},
     )
 
-    # Weights of the PMAXTP grid for the design depth of the hydrograph (ADR-069)
-    pmaxtp_cells = thiessen_cells(boundary_poly, db)
-
     return WatershedResponse(
         boundary_geojson=boundary_geojson,
         outlet=OutletInfo(
@@ -238,7 +233,6 @@ def _build_watershed_response(
         divide_flow_path_geojson=flow_path_geojson(
             flow_paths.divide, "divide_flow_path"
         ),
-        pmaxtp_grid=[PmaxtpGridCell(**asdict(cell)) for cell in pmaxtp_cells] or None,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=lc_stats is not None,

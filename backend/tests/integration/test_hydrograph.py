@@ -10,7 +10,7 @@ The full path (no ``morphometry``) delineates the watershed with the code of
 - build_morph_dict_from_graph() -> morphometric dict for Hydrolog
 - get_land_cover_for_boundary() -> None (default CN=75)
 - build_hsg_stats() -> None (no soil groups)
-- DB session for precipitation query (IDW interpolation)
+- DB session answering no rows (the rainfall is the request's depth, ADR-096)
 """
 
 from typing import Any
@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from shapely.geometry import MultiPolygon, Polygon
 
 from api.main import app
-from core.attribution import SOILGRIDS_SOURCE
+from core.attribution import GUGIK_SOURCE, SOILGRIDS_SOURCE
 from core.database import get_db
 from models.schemas import HsgCategory, HsgStats
 from tests.job_runner import run_job
@@ -31,6 +31,8 @@ from tests.job_runner import run_job
 # the delineation selects, and the delineation builds the watershed
 _HG = "api.endpoints.hydrograph"
 _WS = "api.endpoints.watershed"
+# G of any GUGiK products and dates: its words before the products
+_GUGIK_SOURCE = GUGIK_SOURCE.split("{products}", 1)[0]
 
 
 # ---------------------------------------------------------------------------
@@ -130,25 +132,12 @@ def _make_segment_dict() -> dict[str, Any]:
     }
 
 
-def _make_precip_db_mock():
-    """
-    Create a mock DB session whose PMAXTP grid is one point with 45.0 mm
-    for any precipitation_data query.
-    """
+def _make_db_mock():
+    """Create a mock DB session whose every query answers no rows."""
     mock_session = MagicMock()
-    grid_point = MagicMock(x=639139.0, y=486706.0, precipitation_mm=45.0)
-
-    def execute_side_effect(query, params=None):
-        result = MagicMock()
-        query_str = str(query)
-        if "precipitation_data" in query_str:
-            result.fetchall.return_value = [grid_point]
-        else:
-            result.fetchone.return_value = None
-            result.fetchall.return_value = []
-        return result
-
-    mock_session.execute.side_effect = execute_side_effect
+    result = mock_session.execute.return_value
+    result.fetchone.return_value = None
+    result.fetchall.return_value = []
     return mock_session
 
 
@@ -167,8 +156,8 @@ def _patch_happy_path(cn: int = 75):
     """
     Return a stack of patches for a successful hydrograph generation.
 
-    Patches the external functions the delineation of the full path calls, plus
-    the DB override for precipitation.
+    Patches the external functions the delineation of the full path calls; the
+    test overrides the DB session.
     """
     boundary = _make_boundary()
     morph = _make_morph_dict(cn)
@@ -219,8 +208,8 @@ class TestGenerateHydrographEndpoint:
     _DEFAULT_PAYLOAD = {
         "latitude": 52.23,
         "longitude": 21.01,
-        "duration": "1h",
-        "probability": 10,
+        "duration_min": 60,
+        "precipitation_mm": 45.0,
     }
 
     def _post(self, client, payload=None):
@@ -230,7 +219,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_success_returns_200(self, client):
         """Test successful hydrograph generation returns 200."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -244,7 +233,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_response_structure(self, client):
         """Test response has correct top-level keys."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -264,7 +253,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_hydrograph_data_structure(self, client):
         """Test hydrograph data has correct structure."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -290,7 +279,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_handoff_carries_the_area_the_hydrograph_used(self, client):
         """The graph's unrounded area, not the morphometry's 0.01 km2, is handed off."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -314,7 +303,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_water_balance_structure(self, client):
         """Test water balance data has correct structure (CN=75 default)."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -340,7 +329,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_metadata_structure(self, client):
         """Test metadata has correct structure and defaults."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -366,7 +355,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_morphometry_in_response(self, client):
         """Test that morphometry is included in watershed response."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -390,7 +379,7 @@ class TestGenerateHydrographEndpoint:
 
     def test_lutz_uses_the_land_cover_of_the_watershed(self, client):
         """Nash by Lutz takes W and U from the land cover of the delineation."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
         land_cover = {
             "categories": [],
@@ -429,8 +418,8 @@ class TestGenerateHydrographEndpoint:
     def test_full_path_lines_are_those_of_its_delineation(
         self, client, with_soil_groups
     ):
-        """The soil groups of the delineated watershed give SG, as the delineation."""
-        mock_db = _make_precip_db_mock()
+        """G and SG of the delineated watershed only: the user's depth has no line."""
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
         soil_groups = HsgStats(
             categories=[HsgCategory(group="B", percentage=100.0, area_m2=1e7)],
@@ -445,6 +434,12 @@ class TestGenerateHydrographEndpoint:
             assert response.status_code == 200, response.text
             data = response.json()["result"]
             assert (SOILGRIDS_SOURCE in data["attribution"]) == with_soil_groups
+            assert [
+                line
+                for line in data["attribution"]
+                if line != SOILGRIDS_SOURCE and not line.startswith(_GUGIK_SOURCE)
+            ] == []
+            assert data["terms_notice"] == []
             assert data["handoff"]["attribution"] == data["attribution"]
         finally:
             app.dependency_overrides.clear()
@@ -469,8 +464,8 @@ class TestGenerateHydrographEndpoint:
                     {
                         "latitude": 52.0,
                         "longitude": 21.0,
-                        "duration": "1h",
-                        "probability": 10,
+                        "duration_min": 60,
+                        "precipitation_mm": 45.0,
                     },
                 )
 
@@ -520,7 +515,7 @@ class TestGenerateHydrographEndpoint:
         """Above 300 sub-catchments at 1 ha the boundary is merged from a coarser
         threshold, as the delineation cascades (E5b-04: the merge of thousands of
         1 ha sub-catchments took minutes)."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
         fine = list(range(1, 302))  # 301 sub-catchments at 10 000 m2
         coarse = [7, 8]
@@ -542,119 +537,54 @@ class TestGenerateHydrographEndpoint:
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 9. test_invalid_duration_returns_400 ----
+    # ---- 9. the design storm the request gives ----
 
-    def test_invalid_duration_returns_400(self, client):
-        """Test that invalid duration returns 400 (Pydantic validation)."""
-        response = self._post(
-            client,
-            {
-                "latitude": 52.23,
-                "longitude": 21.01,
-                "duration": "96h",  # Invalid
-                "probability": 10,
-            },
-        )
+    def test_duration_of_no_whole_steps_is_400_before_the_delineation(self, client):
+        """62 min is not made of 5 min steps: refused before any data is read."""
+        mock_db = _make_db_mock()
+        app.dependency_overrides[get_db] = lambda: mock_db
 
-        assert response.status_code == 400
+        try:
+            with _HappyPathContext() as mocks:
+                response = self._post(
+                    client, {**self._DEFAULT_PAYLOAD, "duration_min": 62}
+                )
 
-    # ---- 10. test_invalid_probability_returns_400 ----
+            assert response.status_code == 400
+            problem = response.json()
+            assert problem["code"] == "validation_error"
+            assert problem["details"]["reason"] == "not_multiple"
+            mocks["cg"].assert_not_called()
+        finally:
+            app.dependency_overrides.clear()
 
-    def test_invalid_probability_returns_400(self, client):
-        """Test that invalid probability returns 400."""
-        mock_db = _make_precip_db_mock()
+    # ---- 10. test_storms_of_one_step_to_72_hours ----
+
+    @pytest.mark.parametrize("duration_min", [5, 4320])
+    def test_storms_of_one_step_to_72_hours(self, client, duration_min):
+        """The shortest storm is one step of 5 min, the longest 72 h."""
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
             with _HappyPathContext():
                 response = self._post(
-                    client,
-                    {
-                        "latitude": 52.23,
-                        "longitude": 21.01,
-                        "duration": "1h",
-                        "probability": 15,  # Invalid (not in 1,2,5,10,20,50)
-                    },
+                    client, {**self._DEFAULT_PAYLOAD, "duration_min": duration_min}
                 )
 
-            assert response.status_code == 400
+            assert response.status_code == 200, response.text
+            precip = response.json()["result"]["precipitation"]
+            assert precip["duration_min"] == duration_min
+            assert len(precip["intensities_mm"]) == duration_min // 5
+            assert sum(precip["intensities_mm"]) == pytest.approx(45.0, abs=0.01)
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 11. test_valid_durations ----
-
-    def test_valid_durations(self, client):
-        """Test all valid duration values produce 200."""
-        mock_db = _make_precip_db_mock()
-        app.dependency_overrides[get_db] = lambda: mock_db
-
-        valid_durations = [
-            "5min",
-            "10min",
-            "15min",
-            "30min",
-            "45min",
-            "1h",
-            "1.5h",
-            "2h",
-            "3h",
-            "6h",
-            "12h",
-            "18h",
-            "24h",
-            "36h",
-            "48h",
-            "72h",
-        ]
-
-        try:
-            with _HappyPathContext():
-                for duration in valid_durations:
-                    response = self._post(
-                        client,
-                        {
-                            "latitude": 52.23,
-                            "longitude": 21.01,
-                            "duration": duration,
-                            "probability": 10,
-                        },
-                    )
-                    assert response.status_code == 200, (
-                        f"Failed for duration={duration}"
-                    )
-        finally:
-            app.dependency_overrides.clear()
-
-    # ---- 12. test_valid_probabilities ----
-
-    def test_valid_probabilities(self, client):
-        """Test all valid probability values produce 200."""
-        mock_db = _make_precip_db_mock()
-        app.dependency_overrides[get_db] = lambda: mock_db
-
-        valid_probabilities = [1, 2, 5, 10, 20, 50]
-
-        try:
-            with _HappyPathContext():
-                for prob in valid_probabilities:
-                    response = self._post(
-                        client,
-                        {
-                            "latitude": 52.23,
-                            "longitude": 21.01,
-                            "duration": "1h",
-                            "probability": prob,
-                        },
-                    )
-                    assert response.status_code == 200, f"Failed for probability={prob}"
-        finally:
-            app.dependency_overrides.clear()
-
-    # ---- 13. test_different_tc_methods ----
+    # ---- 11. test_different_tc_methods ----
 
     def test_different_tc_methods(self, client):
         """Test different time of concentration methods."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         methods = ["kirpich", "nrcs", "giandotti"]
@@ -663,68 +593,53 @@ class TestGenerateHydrographEndpoint:
             with _HappyPathContext():
                 for method in methods:
                     response = self._post(
-                        client,
-                        {
-                            "latitude": 52.23,
-                            "longitude": 21.01,
-                            "duration": "1h",
-                            "probability": 10,
-                            "tc_method": method,
-                        },
+                        client, {**self._DEFAULT_PAYLOAD, "tc_method": method}
                     )
                     assert response.status_code == 200, f"Failed for tc_method={method}"
                     assert response.json()["result"]["metadata"]["tc_method"] == method
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 14. test_different_hyetograph_types ----
+    # ---- 12. test_hyetographs_distribute_the_same_depth ----
 
-    def test_different_hyetograph_types(self, client):
-        """Test different hyetograph types."""
-        mock_db = _make_precip_db_mock()
+    def test_hyetographs_distribute_the_same_depth(self, client):
+        """Block spreads the depth evenly, Beta peaks; each holds the whole depth."""
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
-
-        types = ["beta", "block", "euler_ii"]
 
         try:
             with _HappyPathContext():
-                for htype in types:
-                    response = self._post(
-                        client,
-                        {
-                            "latitude": 52.23,
-                            "longitude": 21.01,
-                            "duration": "1h",
-                            "probability": 10,
-                            "hyetograph_type": htype,
-                        },
-                    )
-                    assert response.status_code == 200, (
-                        f"Failed for hyetograph_type={htype}"
-                    )
-                    result = response.json()["result"]
-                    assert result["metadata"]["hyetograph_type"] == htype
+                results = {
+                    htype: self._post(
+                        client, {**self._DEFAULT_PAYLOAD, "hyetograph_type": htype}
+                    ).json()["result"]
+                    for htype in ("beta", "block")
+                }
+
+            for htype, result in results.items():
+                assert result["metadata"]["hyetograph_type"] == htype
+                rainfall = result["handoff"]["payload"]["nodes"][0]["rainfall"]
+                assert rainfall["hyetograph_type"] == htype
+                depths = result["precipitation"]["intensities_mm"]
+                assert sum(depths) == pytest.approx(45.0, abs=0.01)
+            block = results["block"]["precipitation"]["intensities_mm"]
+            beta = results["beta"]["precipitation"]["intensities_mm"]
+            assert block == [3.75] * 12
+            assert max(beta) > 3.75
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 15. test_custom_timestep ----
+    # ---- 13. test_custom_timestep ----
 
     def test_custom_timestep(self, client):
         """Test custom timestep parameter."""
-        mock_db = _make_precip_db_mock()
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
             with _HappyPathContext():
                 response = self._post(
-                    client,
-                    {
-                        "latitude": 52.23,
-                        "longitude": 21.01,
-                        "duration": "1h",
-                        "probability": 10,
-                        "timestep_min": 10.0,
-                    },
+                    client, {**self._DEFAULT_PAYLOAD, "timestep_min": 10.0}
                 )
 
             assert response.status_code == 200
@@ -733,11 +648,11 @@ class TestGenerateHydrographEndpoint:
         finally:
             app.dependency_overrides.clear()
 
-    # ---- 16. test_precipitation_info_structure ----
+    # ---- 14. test_precipitation_is_the_users_depth ----
 
-    def test_precipitation_info_structure(self, client):
-        """Test precipitation info has correct structure and values."""
-        mock_db = _make_precip_db_mock()
+    def test_precipitation_is_the_users_depth(self, client):
+        """Without a factor the depth is used as given, with no line of a provider."""
+        mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
 
         try:
@@ -747,12 +662,15 @@ class TestGenerateHydrographEndpoint:
             data = response.json()["result"]
             precip = data["precipitation"]
 
-            assert precip["total_mm"] == 45.0  # Mocked value
+            assert precip["source"] == "depth"
+            assert precip["design_depth_mm"] == 45.0
+            assert precip["total_mm"] == 45.0
+            assert precip["areal_reduction_factor"] is None
             assert precip["duration_min"] == 60.0
-            assert precip["probability_percent"] == 10
             assert precip["timestep_min"] == 5.0
-            assert len(precip["times_min"]) > 0
-            assert len(precip["intensities_mm"]) > 0
+            assert len(precip["times_min"]) == 12
+            assert data["water_balance"]["total_precip_mm"] == 45.0
+            assert data["handoff"]["provenance"]["rainfall"] == {"source": "user"}
         finally:
             app.dependency_overrides.clear()
 
@@ -769,7 +687,7 @@ class TestSynchronousRoute:
 
     def test_valid_body_is_refused_as_run_as_job(self, client):
         """A valid body gets 409: the command runs only as a job."""
-        with patch(f"{_HG}.point_depth") as depth:
+        with patch(f"{_HG}._compute_watershed") as delineate:
             response = client.post(
                 self.URL, json=TestGenerateHydrographEndpoint._DEFAULT_PAYLOAD
             )
@@ -780,19 +698,19 @@ class TestSynchronousRoute:
         assert problem["code"] == "conflict"
         assert problem["details"]["reason"] == "run_as_job"
         assert problem["command"] == "hydrograph generate"
-        depth.assert_not_called()
+        delineate.assert_not_called()
 
     def test_invalid_body_is_400_naming_the_field(self, client):
         """The route still checks the body: the problem points into it."""
         response = client.post(
             self.URL,
-            json={**TestGenerateHydrographEndpoint._DEFAULT_PAYLOAD, "duration": "96h"},
+            json={**TestGenerateHydrographEndpoint._DEFAULT_PAYLOAD, "duration_min": 0},
         )
 
         assert response.status_code == 400
         problem = response.json()
         assert problem["code"] == "validation_error"
-        assert problem["details"]["fields"] == ["/body/duration"]
+        assert problem["details"]["fields"] == ["/body/duration_min"]
         assert problem["command"] == "hydrograph generate"
 
 
@@ -818,45 +736,18 @@ class TestScenariosEndpoint:
         response = client.get(self.URL)
         data = response.json()["result"]
 
-        assert "durations" in data
-        assert "probabilities" in data
+        assert "max_duration_min" in data
         assert "tc_methods" in data
         assert "hyetograph_types" in data
         assert "area_limit_km2" in data
 
-    def test_scenarios_valid_durations(self, client):
-        """Test scenarios returns valid durations."""
+    def test_scenarios_name_the_storms_a_request_may_give(self, client):
+        """Storms of up to 72 h, distributed by Beta or as a block."""
         response = client.get(self.URL)
         data = response.json()["result"]
 
-        expected = [
-            "5min",
-            "10min",
-            "15min",
-            "30min",
-            "45min",
-            "1h",
-            "1.5h",
-            "2h",
-            "3h",
-            "6h",
-            "12h",
-            "18h",
-            "24h",
-            "36h",
-            "48h",
-            "72h",
-        ]
-        assert data["durations"] == expected
-
-    def test_scenarios_valid_probabilities(self, client):
-        """Test scenarios returns valid probabilities."""
-        response = client.get(self.URL)
-        data = response.json()["result"]
-
-        assert len(data["probabilities"]) == 27
-        assert data["probabilities"][0] == 0.01
-        assert data["probabilities"][-1] == 99.9
+        assert data["max_duration_min"] == 4320.0
+        assert data["hyetograph_types"] == ["beta", "block"]
 
     def test_scenarios_area_limit(self, client):
         """Test scenarios returns area limit."""

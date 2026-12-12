@@ -1,33 +1,32 @@
 """
-Tests for hydrograph request options: AMC, fractional CN, own rainfall
-series, and the public layer availability endpoint.
+Tests for hydrograph request options: the user's design depth and its duration, AMC,
+fractional CN, own rainfall series, the areal reduction factor, and the public layer
+availability endpoint.
 
 The fast path (pre-computed morphometry in the request) is used so no
-watershed delineation is needed; PMAXTP lookup is patched. ``hydrograph generate``
-runs as a job (ADR-091), so its invalid options are named under ``/body/options``.
+watershed delineation is needed. ``hydrograph generate`` runs as a job (ADR-091), so
+its invalid options are named under ``/body/options``.
 """
 
 import json
-from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from api.endpoints.hydrograph import _custom_hyetograph
+from api.endpoints.hydrograph import _custom_hyetograph, _design_storm
 from api.main import app
 from core.database import get_db
-from core.precipitation import DesignDepth
+from core.errors import InvalidRequestError
+from core.precipitation import record_envelope_mm
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
     CustomPrecipitation,
     HydrographRequest,
 )
 from tests.job_runner import run_job
-
-_HG = "api.endpoints.hydrograph"
 
 
 def _morphometry(cn: float = 72.0) -> dict[str, Any]:
@@ -53,8 +52,8 @@ def _request(**overrides) -> dict[str, Any]:
     body = {
         "latitude": 51.0,
         "longitude": 16.05,
-        "duration": "1h",
-        "probability": 10,
+        "precipitation_mm": 45.0,
+        "duration_min": 60,
         "morphometry": _morphometry(),
     }
     body.update(overrides)
@@ -68,13 +67,6 @@ def client():
         yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def pmaxtp_45mm():
-    depth = DesignDepth(45.0, "idw", ())
-    with patch(f"{_HG}.point_depth", return_value=depth) as mocked:
-        yield mocked
 
 
 # ---------------------------------------------------------------------------
@@ -115,20 +107,6 @@ class TestCustomPrecipitationSchema:
 
 
 class TestHydrographRequestSchema:
-    def test_duration_and_probability_required_without_custom_series(self):
-        with pytest.raises(ValidationError) as exc:
-            HydrographRequest(latitude=51.0, longitude=16.0, duration="1h")
-        assert "custom_precipitation" in str(exc.value)
-
-    def test_custom_series_replaces_duration_and_probability(self):
-        req = HydrographRequest(
-            latitude=51.0,
-            longitude=16.0,
-            custom_precipitation={"timestep_min": 10, "depths_mm": [2.0, 5.0]},
-        )
-        assert req.duration is None
-        assert req.probability is None
-
     def test_amc_defaults_to_ii_and_rejects_unknown(self):
         assert HydrographRequest(**_request()).amc == "II"
         with pytest.raises(ValidationError):
@@ -147,6 +125,45 @@ def test_custom_hyetograph_uses_interval_end_times():
     assert result.timestep_min == 10.0
 
 
+class TestWholeSteps:
+    """The design storm is a whole number of time steps (Hydrolog ADR-0046)."""
+
+    @pytest.mark.parametrize(
+        ("duration_min", "timestep_min"),
+        [(45, 10.0), (5, 10.0)],
+        ids=["45-min-by-10", "shorter-than-a-step"],
+    )
+    def test_a_duration_of_no_whole_number_of_steps_is_refused(
+        self, duration_min, timestep_min
+    ):
+        request = HydrographRequest(
+            **_request(duration_min=duration_min, timestep_min=timestep_min)
+        )
+
+        with pytest.raises(InvalidRequestError) as refused:
+            _design_storm(request)
+
+        assert refused.value.code == "validation_error"
+        assert refused.value.details == {
+            "reason": "not_multiple",
+            "duration_min": duration_min,
+            "timestep_min": timestep_min,
+        }
+
+    @pytest.mark.parametrize(
+        ("duration_min", "timestep_min"),
+        # 0.1 * 3 * 100 is 30.000000000000004: still three steps of 10 min
+        [(45, 15.0), (0.1 * 3 * 100, 10.0)],
+        ids=["45-min-by-15", "rounding-error-of-30-min"],
+    )
+    def test_a_duration_of_whole_steps_is_the_storms(self, duration_min, timestep_min):
+        request = HydrographRequest(
+            **_request(duration_min=duration_min, timestep_min=timestep_min)
+        )
+
+        assert _design_storm(request) == (duration_min, 45.0)
+
+
 # ---------------------------------------------------------------------------
 # Endpoint behaviour
 # ---------------------------------------------------------------------------
@@ -159,15 +176,153 @@ def _post(client, body) -> dict[str, Any]:
     return data
 
 
-def _area_limit_km2(client) -> float:
+def _refusal(response) -> dict[str, Any]:
+    """The problem of a request refused as invalid."""
+    assert response.status_code == 400, response.text
+    problem: dict[str, Any] = response.json()
+    assert problem["code"] == "validation_error"
+    return problem
+
+
+def _scenarios(client) -> dict[str, Any]:
     response = client.get("/api/v1/hydrograph/scenarios")
     assert response.status_code == 200, response.text
-    limit: float = response.json()["result"]["area_limit_km2"]
+    scenarios: dict[str, Any] = response.json()["result"]
+    return scenarios
+
+
+def _area_limit_km2(client) -> float:
+    limit: float = _scenarios(client)["area_limit_km2"]
     return limit
 
 
+class TestDesignDepth:
+    """The design depth P [mm] of a duration D [min] the user enters (ADR-096)."""
+
+    @pytest.mark.parametrize("depth_mm", [0, -5.0])
+    def test_a_depth_not_above_0_is_refused(self, client, depth_mm):
+        response = run_job(
+            client, "hydrograph generate", _request(precipitation_mm=depth_mm)
+        )
+
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options/precipitation_mm"]
+        assert problem["errors"][0]["type"] == "greater_than"
+
+    @pytest.mark.parametrize("field", ["precipitation_mm", "duration_min"])
+    @pytest.mark.parametrize("value", [float("nan"), float("inf")])
+    def test_a_non_finite_depth_or_duration_is_refused(self, client, field, value):
+        job = {"command": "hydrograph generate", "options": _request(**{field: value})}
+
+        response = client.post(
+            "/api/v1/jobs",
+            content=json.dumps(job),  # NaN, Infinity
+            headers={"Content-Type": "application/json"},
+        )
+
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == [f"/body/options/{field}"]
+
+    @pytest.mark.parametrize("duration_min", [0, -60])
+    def test_a_duration_not_above_0_is_refused(self, client, duration_min):
+        response = run_job(
+            client, "hydrograph generate", _request(duration_min=duration_min)
+        )
+
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options/duration_min"]
+
+    def test_the_published_longest_duration_is_computed_and_a_longer_refused(
+        self, client
+    ):
+        longest_min = _scenarios(client)["max_duration_min"]
+
+        data = _post(
+            client,
+            _request(precipitation_mm=300.0, duration_min=longest_min, timestep_min=30),
+        )
+        response = run_job(
+            client, "hydrograph generate", _request(duration_min=longest_min + 1)
+        )
+
+        assert longest_min == 72 * 60
+        precip = data["precipitation"]
+        assert precip["duration_min"] == longest_min
+        assert precip["total_mm"] == 300.0
+        assert data["water_balance"]["total_precip_mm"] == 300.0
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options/duration_min"]
+
+    @pytest.mark.parametrize(
+        ("duration_min", "timestep_min", "envelope"),
+        [(60, 5.0, "422 mm"), (5, 1.0, "130 mm")],
+        ids=["1-h", "5-min"],
+    )
+    def test_a_depth_at_the_envelope_is_computed_and_above_it_refused(
+        self, client, duration_min, timestep_min, envelope
+    ):
+        limit_mm = record_envelope_mm(duration_min)
+        at_limit = _request(
+            precipitation_mm=limit_mm,
+            duration_min=duration_min,
+            timestep_min=timestep_min,
+        )
+
+        data = _post(client, at_limit)
+        response = run_job(
+            client,
+            "hydrograph generate",
+            {**at_limit, "precipitation_mm": limit_mm + 0.01},
+            headers={"Accept-Language": "pl"},
+        )
+
+        assert data["precipitation"]["design_depth_mm"] == limit_mm
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options/precipitation_mm"]
+        # The Polish message names the envelope of the duration
+        assert envelope in problem["errors"][0]["message"]
+
+    @pytest.mark.parametrize(
+        "given",
+        [
+            {"precipitation_mm": 45.0},
+            {"duration_min": 60},
+            # The scenario of IMGW-PIB's PMAXTP, which Hydrograf no longer takes
+            {"duration": "1h", "probability": 10},
+        ],
+        ids=["depth-without-duration", "duration-without-depth", "pmaxtp-scenario"],
+    )
+    def test_a_depth_and_its_duration_come_together(self, client, given):
+        body = {
+            "latitude": 51.0,
+            "longitude": 16.05,
+            "morphometry": _morphometry(),
+            **given,
+        }
+
+        response = run_job(
+            client, "hydrograph generate", body, headers={"Accept-Language": "pl"}
+        )
+
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options"]
+        (error,) = problem["errors"]
+        # The message names what to give instead
+        for name in ("precipitation_mm", "duration_min", "custom_precipitation"):
+            assert name in error["message"]
+
+    def test_euler_ii_is_refused(self, client):
+        """Euler II needs a depth-duration curve, which a single depth does not give."""
+        response = run_job(
+            client, "hydrograph generate", _request(hyetograph_type="euler_ii")
+        )
+
+        problem = _refusal(response)
+        assert problem["details"]["fields"] == ["/body/options/hyetograph_type"]
+
+
 class TestAmc:
-    def test_amc_changes_cn_and_effective_rainfall(self, client, pmaxtp_45mm):
+    def test_amc_changes_cn_and_effective_rainfall(self, client):
         results = {amc: _post(client, _request(amc=amc)) for amc in ("I", "II", "III")}
         cn = {amc: r["water_balance"]["cn_used"] for amc, r in results.items()}
         pe = {
@@ -180,7 +335,7 @@ class TestAmc:
         for amc, r in results.items():
             assert r["metadata"]["amc"] == amc
 
-    def test_nash_urban_regression_uses_amc_adjusted_cn(self, client, pmaxtp_45mm):
+    def test_nash_urban_regression_uses_amc_adjusted_cn(self, client):
         data = _post(
             client,
             _request(
@@ -195,7 +350,7 @@ class TestAmc:
         )
 
 
-def test_fractional_cn_is_used_as_given(client, pmaxtp_45mm):
+def test_fractional_cn_is_used_as_given(client):
     data = _post(client, _request(morphometry=_morphometry(cn=72.5)))
     assert data["water_balance"]["cn_used"] == 72.5
     # S = 25400 / CN - 254
@@ -212,7 +367,7 @@ class TestAreaLimit:
         morphometry["area_km2"] = area_km2
         return _request(morphometry=morphometry)
 
-    def test_area_above_the_published_limit_is_unsupported(self, client, pmaxtp_45mm):
+    def test_area_above_the_published_limit_is_unsupported(self, client):
         limit = _area_limit_km2(client)
 
         response = run_job(client, "hydrograph generate", self._area(limit + 0.01))
@@ -223,7 +378,7 @@ class TestAreaLimit:
         assert problem["details"]["reason"] == "area_exceeds_limit"
         assert problem["details"]["limit_km2"] == limit
 
-    def test_area_at_the_limit_is_computed(self, client, pmaxtp_45mm):
+    def test_area_at_the_limit_is_computed(self, client):
         limit = _area_limit_km2(client)
 
         data = _post(client, self._area(limit))
@@ -232,21 +387,16 @@ class TestAreaLimit:
 
 
 class TestCustomPrecipitation:
-    def test_series_replaces_pmaxtp(self, client, pmaxtp_45mm):
+    def test_series_replaces_the_design_depth(self, client):
         depths = [1.5, 4.0, 12.5, 20.0, 8.0]
-        data = _post(
-            client,
-            _request(
-                duration=None,
-                probability=None,
-                custom_precipitation={"timestep_min": 10, "depths_mm": depths},
-            ),
-        )
-        precip = data["precipitation"]
+        body = _request(custom_precipitation={"timestep_min": 10, "depths_mm": depths})
+        del body["precipitation_mm"], body["duration_min"]
 
-        pmaxtp_45mm.assert_not_called()
+        data = _post(client, body)
+
+        precip = data["precipitation"]
         assert precip["source"] == "custom"
-        assert precip["probability_percent"] is None
+        assert precip["design_depth_mm"] is None
         assert precip["total_mm"] == pytest.approx(sum(depths))
         assert precip["duration_min"] == 50.0
         assert precip["timestep_min"] == 10.0
@@ -258,24 +408,18 @@ class TestCustomPrecipitation:
         times = data["hydrograph"]["times_min"]
         assert times[1] - times[0] == pytest.approx(10.0)
 
-    def test_series_takes_precedence_over_duration(self, client, pmaxtp_45mm):
+    def test_series_takes_precedence_over_the_design_depth(self, client):
         data = _post(
             client,
             _request(
                 custom_precipitation={"timestep_min": 5, "depths_mm": [10.0, 30.0]},
             ),
         )
-        pmaxtp_45mm.assert_not_called()
         assert data["precipitation"]["source"] == "custom"
         assert data["precipitation"]["total_mm"] == 40.0
+        assert data["precipitation"]["design_depth_mm"] is None
 
-    def test_pmaxtp_response_reports_source_and_probability(self, client, pmaxtp_45mm):
-        precip = _post(client, _request())["precipitation"]
-        assert precip["source"] == "pmaxtp"
-        assert precip["probability_percent"] == 10
-        assert precip["total_mm"] == 45.0
-
-    def test_invalid_series_returns_400_with_polish_message(self, client, pmaxtp_45mm):
+    def test_invalid_series_returns_400_with_polish_message(self, client):
         response = run_job(
             client,
             "hydrograph generate",
@@ -292,116 +436,38 @@ class TestCustomPrecipitation:
         assert "nieujemną" in problem["errors"][0]["message"]
 
 
-class TestPmaxtpGrid:
-    """The delineation's Thiessen weights make the depth the watershed mean."""
-
-    GRID = [
-        {"easting_m": 280000.0, "northing_m": 350000.0, "area_km2": 3.0},
-        {"easting_m": 282000.0, "northing_m": 350000.0, "area_km2": 1.0},
-    ]
-
-    def _client_with_rows(self, rows):
-        db = MagicMock()
-        db.execute.return_value.fetchall.return_value = rows
-        app.dependency_overrides[get_db] = lambda: db
-        return TestClient(app)
-
-    def test_depth_is_the_mean_over_the_grid_given(self):
-        rows = [
-            SimpleNamespace(x=282000.0, y=350000.0, precipitation_mm=60.0),
-            SimpleNamespace(x=280000.0, y=350000.0, precipitation_mm=40.0),
-        ]
-        try:
-            data = _post(self._client_with_rows(rows), _request(pmaxtp_grid=self.GRID))
-        finally:
-            app.dependency_overrides.clear()
-
-        precip = data["precipitation"]
-        assert precip["total_mm"] == pytest.approx(45.0)  # (40*3 + 60*1) / 4
-        assert precip["interpolation"] == "thiessen"
-        assert [p["weight"] for p in precip["pmaxtp_points"]] == [0.75, 0.25]
-        first = precip["pmaxtp_points"][0]
-        assert (first["easting_m"], first["area_km2"]) == (280000.0, 3.0)
-        assert 50 < first["latitude"] < 52 and 15 < first["longitude"] < 17
-        rainfall = data["handoff"]["provenance"]["rainfall"]
-        assert rainfall["interpolation"] == "thiessen"
-
-    def test_a_point_off_the_grid_is_a_validation_error(self):
-        rows = [SimpleNamespace(x=280000.0, y=350000.0, precipitation_mm=40.0)]
-        try:
-            response = run_job(
-                self._client_with_rows(rows),
-                "hydrograph generate",
-                _request(pmaxtp_grid=self.GRID),
-            )
-        finally:
-            app.dependency_overrides.clear()
-
-        assert response.status_code == 400
-        problem = response.json()
-        assert problem["details"]["reason"] == "pmaxtp_grid_point_unknown"
-        assert problem["details"]["easting_m"] == 282000.0
-
-    @pytest.mark.parametrize("field", ["easting_m", "northing_m", "area_km2"])
-    @pytest.mark.parametrize("value", [float("inf"), float("nan")])
-    def test_a_non_finite_cell_value_is_a_validation_error(self, field, value):
-        grid = [dict(self.GRID[0], **{field: value}), self.GRID[1]]
-        try:
-            job = {
-                "command": "hydrograph generate",
-                "options": _request(pmaxtp_grid=grid),
-            }
-            response = self._client_with_rows([]).post(
-                "/api/v1/jobs",
-                content=json.dumps(job),  # Infinity, NaN
-                headers={"Content-Type": "application/json"},
-            )
-        finally:
-            app.dependency_overrides.clear()
-
-        assert response.status_code == 400
-        problem = response.json()
-        assert problem["code"] == "validation_error"
-        assert problem["details"]["fields"] == [f"/body/options/pmaxtp_grid/0/{field}"]
-
-    def test_without_the_grid_the_depth_is_taken_at_the_point(
-        self, client, pmaxtp_45mm
-    ):
-        precip = _post(client, _request())["precipitation"]
-
-        pmaxtp_45mm.assert_called_once()
-        assert precip["interpolation"] == "idw"
-
-
 class TestArealReductionFactor:
-    """The user's own areal reduction factor; none by default (ADR-069)."""
+    """The user's own areal reduction factor of the depth; none by default (ADR-096)."""
 
-    def test_without_a_factor_the_depth_is_not_reduced(self, client, pmaxtp_45mm):
+    def test_without_a_factor_the_depth_is_used_as_given(self, client):
         data = _post(client, _request())
 
         precip = data["precipitation"]
+        assert precip["source"] == "depth"
+        assert precip["design_depth_mm"] == 45.0
         assert precip["total_mm"] == 45.0
-        assert precip["pmaxtp_depth_mm"] == 45.0
         assert precip["areal_reduction_factor"] is None
         assert data["water_balance"]["total_precip_mm"] == 45.0
-        rainfall = data["handoff"]["provenance"]["rainfall"]
-        assert "areal_reduction_factor" not in rainfall
+        assert data["handoff"]["provenance"]["rainfall"] == {"source": "user"}
 
-    def test_the_factor_multiplies_the_depth(self, client, pmaxtp_45mm):
+    def test_the_factor_multiplies_the_depth(self, client):
         data = _post(client, _request(areal_reduction_factor=0.9))
 
         precip = data["precipitation"]
-        assert precip["pmaxtp_depth_mm"] == 45.0
+        assert precip["design_depth_mm"] == 45.0
         assert precip["areal_reduction_factor"] == 0.9
         assert precip["total_mm"] == pytest.approx(40.5)
         assert sum(precip["intensities_mm"]) == pytest.approx(40.5, abs=0.01)
         assert data["water_balance"]["total_precip_mm"] == pytest.approx(40.5)
         handoff = data["handoff"]
-        assert handoff["provenance"]["rainfall"]["areal_reduction_factor"] == 0.9
+        assert handoff["provenance"]["rainfall"] == {
+            "source": "user",
+            "areal_reduction_factor": 0.9,
+        }
         rainfall = handoff["payload"]["nodes"][0]["rainfall"]
         assert rainfall["total_mm"] == pytest.approx(40.5)
 
-    def test_a_custom_series_ignores_the_factor(self, client, pmaxtp_45mm):
+    def test_a_custom_series_ignores_the_factor(self, client):
         data = _post(
             client,
             _request(
@@ -412,7 +478,7 @@ class TestArealReductionFactor:
 
         precip = data["precipitation"]
         assert precip["total_mm"] == 40.0
-        assert precip["pmaxtp_depth_mm"] is None
+        assert precip["design_depth_mm"] is None
         assert precip["areal_reduction_factor"] is None
 
     @pytest.mark.parametrize(
@@ -423,9 +489,7 @@ class TestArealReductionFactor:
             (1.01, "Wartość nie może być większa niż 1."),
         ],
     )
-    def test_a_factor_outside_0_1_is_refused_in_polish(
-        self, client, pmaxtp_45mm, factor, message
-    ):
+    def test_a_factor_outside_0_1_is_refused_in_polish(self, client, factor, message):
         response = run_job(
             client,
             "hydrograph generate",
@@ -438,7 +502,6 @@ class TestArealReductionFactor:
         assert problem["code"] == "validation_error"
         assert problem["details"]["fields"] == ["/body/options/areal_reduction_factor"]
         assert problem["errors"][0]["message"] == message
-        pmaxtp_45mm.assert_not_called()
 
 
 class TestNashEstimation:

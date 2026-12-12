@@ -1,5 +1,10 @@
 # ADR-083: The providers' lines in every product: one module, the responses, the hand-off and the exports
 
+> **Amended by ADR-096 (2026-12-12):** Hydrograf holds no PMAXTP data; the lines PS, PP, M
+> and RK, the export „Punkty PMAXTP (GeoJSON)” and the series origin `pmaxtp` are gone. A
+> depth the user enters carries no line; G, SG and the lines of an own series of IMGW-PIB
+> or ČHMÚ stay.
+
 > **Amended by ADR-085 (2026-11-13):** `core/attribution.py` also holds GUGiK's line G (with
 > the products and dates of `sources` in `instance.json`) and ISRIC's SG; the responses of the
 > watershed, the network, the hydrograph, the point card, the terrain profile and

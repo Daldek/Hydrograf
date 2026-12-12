@@ -64,8 +64,8 @@ REASON = _validator({"$ref": f"{AGENT}/error-1.schema.json#/$defs/reason"})
 HYDROGRAPH = {
     "latitude": 51.01917,
     "longitude": 15.88497,
-    "duration": "1h",
-    "probability": 10,
+    "duration_min": 60,
+    "precipitation_mm": 45.0,
 }
 
 
@@ -191,12 +191,12 @@ def test_catalog_routes_answer_envelopes_of_their_documents(
 
 def test_commands_schema_of_one_command_is_its_entry(client):
     response = client.get(
-        f"{API_BASE}/commands/schema", params={"command": "precipitation depth"}
+        f"{API_BASE}/commands/schema", params={"command": "hydrograph generate"}
     )
 
     assert response.status_code == 200
     assert response.json()["result"]["commands"] == [
-        catalog.entry(BY_NAME["precipitation depth"])
+        catalog.entry(BY_NAME["hydrograph generate"])
     ]
 
 
@@ -223,6 +223,20 @@ def test_scenarios_answer_a_result_1_envelope(client):
         [],
     )
     assert body["result"]["schema"] == "hydrograf-scenarios/1"
+
+
+def test_scenarios_offer_what_hydrograph_generate_accepts(client):
+    # An agent reads the scenarios, then asks for a hydrograph within them
+    scenarios = client.get(f"{API_BASE}/hydrograph/scenarios").json()["result"]
+    options = {
+        option["name"]: option
+        for option in catalog.options_of(BY_NAME["hydrograph generate"])
+    }
+
+    assert scenarios["max_duration_min"] == options["duration_min"]["max"]
+    assert scenarios["hyetograph_types"] == [
+        value["value"] for value in options["hyetograph_type"]["enum"]
+    ]
 
 
 @pytest.mark.parametrize(

@@ -42,8 +42,8 @@ terms only; its first example records the result of Hydrolog 0.9.0 (57.9 m³/s a
 
 - `handoff-1.schema.json` (Nogat `schemas/exchange/handoff-1.schema.json`): the envelope
   `nogat-handoff/1` of data handed between the GUIs of the ecosystem. The API writes the
-  hand-off of a watershed (ADR-068, with `attribution` and `terms_notice` of a PMAXTP rainfall,
-  ADR-083) and of a network (`network delineate`, ADR-080, with `node_provenance`) to
+  hand-off of a watershed (ADR-068, with `attribution` and `terms_notice` of its data and of an
+  own rainfall series, ADR-083) and of a network (`network delineate`, ADR-080, with `node_provenance`) to
   Hydrolog with the payload `hydrolog-network/1` (`backend/core/handoff.py`);
   `backend/tests/unit/test_handoff.py` and `backend/tests/unit/test_network_endpoint.py`
   validate them against this copy.

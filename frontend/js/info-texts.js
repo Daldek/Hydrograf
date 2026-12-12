@@ -81,6 +81,64 @@
         ],
     };
 
+    /**
+     * Where the app points the user for a design depth (ADR-096): the hint
+     * under the field (#hydro-depth-hint, filled by hydrograph.js) and the
+     * reading of 'hydro-depth' below. The one place to edit for another
+     * target. The UI shows `pl`; `en` documents it for a later English UI.
+     *
+     *   pl, en   the hint; {key} marks where the name of `links[key]` goes,
+     *            as a link when its `link` gives an address
+     *   links    the targets by key:
+     *     name   the linked name
+     *     gui    key of the deployment's GUI table (GET /api/v1/gui,
+     *            js/nogat.js) whose address `link` receives, or null for a
+     *            fixed address
+     *     link   (base, point) → the address for the clicked point
+     *            {lat, lng}, or null for plain text; `base` is the GUI
+     *            table's address of `gui` (null when it names none)
+     *   text     (lang) → the hint as plain text, the names in place
+     *
+     * The source is IMGW-PIB's PMAXTP atlas, a fixed link, on IMGW-PIB's
+     * terms. Obserwator is a preview for non-commercial use: its view
+     * „PMAXTP” at the point (its GUI's deep link `?view=pmaxtp&lat&lon`,
+     * four decimals). Links open in a new tab; Hydrograf never asks either
+     * of them for anything.
+     */
+    var DEPTH_SOURCE = {
+        pl: 'Opad projektowy P [mm] dla wybranego czasu trwania wpisujesz sam. Źródło wartości: atlas PMAXTP IMGW-PIB ({atlas}), na warunkach IMGW-PIB; za prawo do użycia wpisanej wartości odpowiadasz Ty. Podgląd do użytku niekomercyjnego: {obserwator}.',
+        en: 'You type the design depth P [mm] for the chosen duration yourself. Source of the values: IMGW-PIB\'s PMAXTP atlas ({atlas}), on IMGW-PIB\'s terms; you are responsible for the right to use the value you type. Preview for non-commercial use: {obserwator}.',
+        links: {
+            atlas: {
+                name: 'klimat.imgw.pl/opady-maksymalne',
+                gui: null,
+                link: function () {
+                    return 'https://klimat.imgw.pl/opady-maksymalne';
+                },
+            },
+            obserwator: {
+                name: 'Obserwator',
+                gui: 'obserwator',
+                link: function (base, point) {
+                    if (!base || !point || point.lat == null || point.lng == null) return null;
+                    var url = new URL(base, location.href);
+                    url.searchParams.set('view', 'pmaxtp');
+                    url.searchParams.set('lat', point.lat.toFixed(4));
+                    url.searchParams.set('lon', point.lng.toFixed(4));
+                    return url.href;
+                },
+            },
+        },
+        text: function (lang) {
+            var links = this.links;
+            return this[lang].replace(/\{(\w+)\}/g, function (mark, key) {
+                return links[key].name;
+            });
+        },
+    };
+
+    window.Hydrograf.depthSource = DEPTH_SOURCE;
+
     window.Hydrograf.infoTexts = {
         // ── Parametry podstawowe ───────────────────────────────────────
         area_km2: {
@@ -296,14 +354,14 @@
             symbol: 'φ',
             definition: 'Położenie ujścia zlewni w układzie WGS84, przeliczone z układu PL-1992. Ujście to dolny koniec klikniętego odcinka cieku, dosunięty do granicy zlewni, gdy leży poza nią.',
             unit: '°N',
-            reading: 'Lokalizuje ujście – nie wchodzi do obliczeń. Opad PMAXTP to średnia w zlewni (wieloboki Thiessena), a nie wartość w ujściu.',
+            reading: 'Lokalizuje ujście – nie wchodzi do obliczeń.',
         },
         longitude: {
             title: 'Długość geograficzna ujścia',
             symbol: 'λ',
             definition: 'Położenie ujścia zlewni w układzie WGS84, przeliczone z układu PL-1992. Ujście to dolny koniec klikniętego odcinka cieku, dosunięty do granicy zlewni, gdy leży poza nią.',
             unit: '°E',
-            reading: 'Lokalizuje ujście – nie wchodzi do obliczeń. Opad PMAXTP to średnia w zlewni (wieloboki Thiessena), a nie wartość w ujściu.',
+            reading: 'Lokalizuje ujście – nie wchodzi do obliczeń.',
         },
         elevation_m: {
             title: 'Wysokość ujścia',
@@ -534,29 +592,37 @@
         },
 
         // ── Hietogram: formularz ───────────────────────────────────────
+        'hydro-depth': {
+            title: 'Opad projektowy',
+            symbol: 'P',
+            definition: 'Wysokość opadu o wybranym czasie trwania $D$, którą podaje użytkownik – np. kwantyl z normy lub ze statystyki opadów stacji; Hydrograf jej nie wylicza. Wysokość ponad obwiednią rekordów świata jest odrzucana:',
+            formula: f`P ≤ 422 · D^{0,475}`,
+            variables: [
+                ['P', 'opad projektowy', 'mm'],
+                ['D', 'czas trwania opadu', 'h'],
+            ],
+            unit: 'mm (większy od 0)',
+            reading: DEPTH_SOURCE.text('pl') + ' Opad punktowy jest reprezentatywny do ok. 10 km²; w większej zlewni zmniejsza go współczynnik redukcji obszarowej.',
+            sources: 'KZGW 2017; DVWK 1984 (za KZGW 2017); Jennings 1950',
+            guide: 'o-design-depth',
+        },
         'hydro-duration': {
             title: 'Czas trwania opadu',
             symbol: 'D',
-            definition: 'Czas trwania opadu projektowego. Dla wybranych $D$ i $p$ wysokość opadu $P$ to kwantyl opadu maksymalnego z atlasu PMAXTP, uśredniony w zlewni wielobokami równego opadu (Thiessena).',
-            formula: f`P = \frac{1}{A} ∑_{i=1}^{K} P_i A_i`,
-            variables: [
-                ['P_i', 'opad PMAXTP w i-tym punkcie siatki', 'mm'],
-                ['A_i', 'pole wieloboku i-tego punktu wewnątrz zlewni', 'km²'],
-                ['A', 'powierzchnia zlewni', 'km²'],
-                ['K', 'liczba punktów, których wieloboki obejmują zlewnię', '–'],
-            ],
+            definition: 'Czas trwania opadu projektowego, jeden z 16 czasów od 5 min do 72 h; opad projektowy $P$ podaje się dla tego czasu trwania.',
             unit: 'min lub h (od 5 min do 72 h)',
             reading: 'Dłuższy opad ma większą sumę, ale mniejsze średnie natężenie; krytyczny czas trwania, dający największe wezbranie, nie jest znany z góry (wg DVWK zwykle między $T_c$ a $2 T_c$), więc warto porównać kilka czasów trwania.',
-            sources: 'IMGW-PIB 2022 (PMAXTP); KZGW 2017; DVWK 1984 (za KZGW 2017)',
+            sources: 'KZGW 2017; DVWK 1984 (za KZGW 2017)',
             guide: 'o-hydro-duration',
         },
         'hydro-arf': {
             title: 'Współczynnik redukcji obszarowej (własny)',
             symbol: 'ARF',
-            definition: 'Własny mnożnik opadu PMAXTP, przeliczający średnią opadów punktowych na opad obszarowy; pole puste (domyślnie) – bez redukcji. Nie jest wyliczany: wartość i jej uzasadnienie (krzywa redukcyjna, źródło) podaje użytkownik.',
-            formula: f`P = ARF · P_{PMAXTP}`,
+            definition: 'Własny mnożnik opadu projektowego, przeliczający opad punktowy na opad obszarowy zlewni; pole puste (domyślnie) – bez redukcji. Nie jest wyliczany: wartość i jej uzasadnienie (krzywa redukcyjna, źródło) podaje użytkownik.',
+            formula: f`P_{zl} = ARF · P`,
             variables: [
-                ['P_{PMAXTP}', 'opad PMAXTP: średnia w zlewni albo IDW w punkcie', 'mm'],
+                ['P_{zl}', 'opad obszarowy zlewni: suma hietogramu', 'mm'],
+                ['P', 'opad projektowy podany w formularzu', 'mm'],
                 ['ARF', 'współczynnik redukcji obszarowej, 0 < ARF ≤ 1', '–'],
             ],
             unit: '– (0 < ARF ≤ 1)',
@@ -564,36 +630,21 @@
             sources: 'KZGW 2017; DVWK 1984 (za KZGW 2017); Chow i in. 1988 (za KZGW 2017)',
             guide: 'o-hydro-arf',
         },
-        'hydro-probability': {
-            title: 'Prawdopodobieństwo przewyższenia',
-            symbol: 'p',
-            definition: 'Prawdopodobieństwo, że w danym roku opad o czasie trwania $D$ osiągnie lub przekroczy wysokość $P$ (kwantyl PMAXTP); odpowiada mu okres powtarzalności $T$.',
-            formula: f`T = \frac{100}{p}`,
-            variables: [
-                ['p', 'prawdopodobieństwo przewyższenia', '%'],
-                ['T', 'okres powtarzalności', 'lata'],
-            ],
-            unit: '%',
-            reading: 'Mniejsze $p$ – rzadszy i wyższy opad, a przy tych samych założeniach większy odpływ; np. $p = 1 %$ to $T = 100$ lat. Hydrogramowi przypisuje się $p$ opadu – to założenie metodyki, bo opad stuletni nie zawsze wywołuje wezbranie stuletnie.',
-            sources: 'IMGW-PIB 2022 (PMAXTP); KZGW 2017; USGS 2018',
-        },
         'hydro-hyetograph-type': {
             title: 'Rozkład opadu w czasie (hietogram)',
-            definition: 'Rozkład opadu na $n = D/Δt$ kroków po 5 min: Beta – według rozkładu Beta ($α$, $β$), Euler II – z przyrostów krzywej PMAXTP wysokość–czas trwania, największy od 0,3 czasu trwania, Blokowy – stałe natężenie.',
+            definition: 'Rozkład opadu projektowego na $n = D/Δt$ kroków po 5 min: Beta – według rozkładu Beta ($α$, $β$), Blokowy – stałe natężenie.',
             formula: [
                 f`P_i = P · [I_{i/n}(α, β) - I_{(i-1)/n}(α, β)]`,
-                f`Δh_j = h(j Δt) - h((j - 1) Δt)`,
                 f`P_i = \frac{P}{n}`,
             ],
             variables: [
                 ['P_i', 'opad w i-tym kroku, $i = 1…n$', 'mm'],
+                ['P', 'opad projektowy (razy własny ARF, gdy go podano)', 'mm'],
                 ['I_u(α, β)', 'dystrybuanta rozkładu Beta: część sumy, która spadła do chwili $u·D$', '–'],
-                ['h(D)', 'opad PMAXTP o czasie trwania $D$ przy wybranym $p$, średni w zlewni (razy własny ARF); między czasami tablicy liniowo względem ln D', 'mm'],
-                ['Δh_j', 'przyrost krzywej w j-tym kroku: $Δh_1$ w bloku od 0,3 D zaokrąglonego w dół do kroku, $Δh_2$, $Δh_3$… przed nim, reszta po nim', 'mm'],
             ],
             unit: 'mm w kroku',
-            reading: 'Przy tej samej sumie rozkład zmienia wysokość i czas kulminacji: blok spadający później daje więcej odpływu (straty $I_a$ są już pokryte). W Eulerze II każde $m$ bloków wokół szczytu ma opad PMAXTP dla $m·Δt$. Nie dotyczy własnej serii opadu.',
-            sources: 'KZGW 2017; ATV-DVWK 2001 (A 118, za Thewes 2005); Malitz 2009; Kaźmierczak i Kotowski 2012; Chow i in. 1988; Wachulec i in. 2016',
+            reading: 'Przy tej samej sumie rozkład zmienia wysokość i czas kulminacji: blok spadający później daje więcej odpływu (straty $I_a$ są już pokryte). Nie dotyczy własnej serii opadu.',
+            sources: 'KZGW 2017; Chow i in. 1988; Wachulec i in. 2016',
             guide: 'o-hydro-hyetograph-type',
         },
         'hydro-alpha': {
@@ -630,7 +681,7 @@
         },
         'custom-rain': {
             title: 'Własna seria opadu',
-            definition: 'Własny hietogram zamiast opadu PMAXTP i rozkładu: wysokość opadu w każdym kroku czasowym o stałej długości $Δt$. Czas trwania $D$ musi być wielokrotnością kroku.',
+            definition: 'Własny hietogram zamiast opadu projektowego i rozkładu: wysokość opadu w każdym kroku czasowym o stałej długości $Δt$. Czas trwania $D$ musi być wielokrotnością kroku.',
             formula: [f`n = \frac{D}{Δt}`, f`P = ∑_{i=1}^{n} P_i`],
             variables: [
                 ['D', 'czas trwania opadu', 'min'],
@@ -648,31 +699,17 @@
         total_precip_mm: {
             title: 'Opad całkowity',
             symbol: 'P',
-            definition: 'Suma opadu we wszystkich krokach hietogramu: wysokość z PMAXTP albo suma własnej serii opadu.',
+            definition: 'Suma opadu we wszystkich krokach hietogramu: opad projektowy (razy własny ARF) albo suma własnej serii opadu.',
             formula: f`P = ∑_{i=1}^{n} P_i`,
             variables: [['P_i', 'opad w i-tym kroku', 'mm'], ['n', 'liczba kroków', '–']],
             unit: 'mm',
             reading: 'W metodzie SCS-CN objętość odpływu zależy tylko od sumy opadu i CN, nie od natężenia: poniżej strat $I_a$ odpływu nie ma, powyżej $P_e$ rośnie szybciej niż proporcjonalnie do $P$. Rozkład opadu w czasie decyduje o przyrostach $P_e$, liczonych z sumy narastającej, a więc o kształcie i kulminacji fali.',
             sources: 'USDA-NRCS 2004 (NEH 630-10); USDA-SCS 1986 (TR-55)',
         },
-        pmaxtp_interpolation: {
-            title: 'Opad PMAXTP: skąd wysokość',
-            definition: 'Jak powstała wysokość opadu PMAXTP z punktów siatki co 2 km: „średnia w zlewni” – ważona wielobokami równego opadu (Thiessena), „w punkcie (IDW)” – interpolacja z 4 najbliższych punktów, gdy granica zlewni nie jest znana.',
-            formula: [f`P = \frac{1}{A} ∑_{i=1}^{K} P_i A_i`, f`P = \frac{∑ P_i / d_i^2}{∑ 1 / d_i^2}`],
-            variables: [
-                ['P_i', 'opad PMAXTP w i-tym punkcie siatki', 'mm'],
-                ['A_i', 'pole wieloboku i-tego punktu wewnątrz zlewni', 'km²'],
-                ['A', 'powierzchnia zlewni', 'km²'],
-                ['d_i', 'IDW: odległość punktu siatki od klikniętego punktu', 'm'],
-            ],
-            reading: 'Liczba to użyte punkty siatki, przy średniej w zlewni – te, których wieloboki obejmują zlewnię; ich opad i wagi zawierają pliki „Hietogram JSON” i „Punkty PMAXTP (GeoJSON)”.',
-            sources: 'KZGW 2017; IMGW-PIB 2022 (PMAXTP); DVWK 1984 (za KZGW 2017)',
-            guide: 'o-pmaxtp_interpolation',
-        },
         'rain-export': {
             title: 'Eksport hietogramu',
-            definition: 'Pliki z opadem ostatnio policzonego hydrogramu: hietogram (CSV lub JSON) i punkty siatki PMAXTP, z których powstała wysokość opadu (GeoJSON).',
-            reading: 'Pozwalają sprawdzić i powtórzyć obliczenie opadu projektowego w innym programie, np. wczytać punkty i granicę zlewni do QGIS; przy własnej serii opadu punktów PMAXTP nie ma.',
+            definition: 'Pliki z opadem ostatnio policzonego hydrogramu: kroki hietogramu jako CSV albo JSON; JSON dodaje scenariusz – opad projektowy, czas trwania, współczynnik redukcji obszarowej i rozkład.',
+            reading: 'Pozwalają sprawdzić i powtórzyć obliczenie hietogramu w innym programie; przy własnej serii opadu JSON nie ma opadu projektowego ani rozkładu.',
             guide: 'o-rain-export',
         },
         total_effective_mm: {
