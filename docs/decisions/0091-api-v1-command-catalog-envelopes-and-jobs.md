@@ -1,6 +1,6 @@
 # ADR-091: The API at /api/v1: a command catalog, result envelopes and jobs
 
-> **Amended by ADR-095 (2026-12-12):** the command `precipitation depth` (point 4) is
+> **Amended by ADR-096 (2026-12-12):** the command `precipitation depth` (point 4) is
 > removed with PMAXTP, leaving 13 commands; `hydrograph generate` takes the user's
 > `precipitation_mm` and `duration_min` instead of `duration` and `probability`, a
 > documented break of the minor 0.9.0.

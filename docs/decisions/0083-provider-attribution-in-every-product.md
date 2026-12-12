@@ -1,6 +1,6 @@
 # ADR-083: The providers' lines in every product: one module, the responses, the hand-off and the exports
 
-> **Amended by ADR-095 (2026-12-12):** Hydrograf holds no PMAXTP data; the lines PS, PP, M
+> **Amended by ADR-096 (2026-12-12):** Hydrograf holds no PMAXTP data; the lines PS, PP, M
 > and RK, the export „Punkty PMAXTP (GeoJSON)” and the series origin `pmaxtp` are gone. A
 > depth the user enters carries no line; G, SG and the lines of an own series of IMGW-PIB
 > or ČHMÚ stay.

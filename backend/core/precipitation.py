@@ -1,5 +1,5 @@
 """
-The bounds of the design rainfall a user enters (ADR-095).
+The bounds of the design rainfall a user enters (ADR-096).
 
 Hydrograf holds no precipitation data: the design storm of a hydrograph is a depth P
 [mm] for a duration D that the user gives, distributed by a hyetograph. The depth is

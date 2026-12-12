@@ -6,7 +6,7 @@ SoilGrids, which it fetches through Kartograf and processes into every layer of 
 map and every result: the DEM, burned with the BDOT10k watercourses, gives the flow,
 the catchments and every delineation; BDOT10k gives the land cover, the water bodies
 and the stream lines; SoilGrids, with the BDOT10k wetlands as group D, the soil groups;
-land cover and soil groups the CN. The design rainfall is the user's (ADR-095): a
+land cover and soil groups the CN. The design rainfall is the user's (ADR-096): a
 depth the user enters is data of no provider and carries no line.
 
 Every product made with GUGiK or SoilGrids data carries G or SG (DEV §20, Nogat's plan

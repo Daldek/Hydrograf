@@ -1,6 +1,6 @@
 """The CLI of analyze_watershed refuses a storm it cannot compute.
 
-The design storm is the depth P [mm] the user gives for ``--duration`` (ADR-095): a
+The design storm is the depth P [mm] the user gives for ``--duration`` (ADR-096): a
 run without it, or with a depth not above zero, is refused. Hydrolog builds a
 hyetograph only of whole time steps (ADR-0046): the step must divide the duration.
 The script stops before any download or delineation, through argparse (exit 2).

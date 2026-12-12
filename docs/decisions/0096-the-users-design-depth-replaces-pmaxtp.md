@@ -1,4 +1,4 @@
-# ADR-095: The user's design depth replaces PMAXTP
+# ADR-096: The user's design depth replaces PMAXTP
 
 **Date:** 2026-12-12
 **Status:** accepted (step HG1, path D, of Nogat's plan
@@ -6,7 +6,8 @@
 the decisions „Najpierw wycinamy PMAXTP, ale umozliwiamy wpisanie wielkosci opadu recznie.”
 and „Do tego sugestia, ze uzytkownik moze skorzystac z Obserwatora, zeby wiedzial skad brac
 dane w razie czego.”); points 5 to 7 of the decision (Euler II, the bound of the depth, the
-areal reduction factor) are this step's choices, for the author's review. Supersedes
+areal reduction factor), this step's choices, accepted by the author on 2026-12-12
+(„Akceptuję.”). Supersedes
 ADR-069 and point 3 of ADR-088; amends ADR-083, ADR-084 and ADR-091. Ships in Hydrograf
 0.9.0.
 

@@ -10,7 +10,7 @@ The full path (no ``morphometry``) delineates the watershed with the code of
 - build_morph_dict_from_graph() -> morphometric dict for Hydrolog
 - get_land_cover_for_boundary() -> None (default CN=75)
 - build_hsg_stats() -> None (no soil groups)
-- DB session answering no rows (the rainfall is the request's depth, ADR-095)
+- DB session answering no rows (the rainfall is the request's depth, ADR-096)
 """
 
 from typing import Any

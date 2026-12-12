@@ -1,5 +1,5 @@
 """
-The bound of the design rainfall depth a user enters (core/precipitation.py; ADR-095).
+The bound of the design rainfall depth a user enters (core/precipitation.py; ADR-096).
 
 Hydrograf holds no precipitation data: the user gives the depth P for a duration D, and
 a depth above the envelope of the world's greatest observed point rainfalls of that

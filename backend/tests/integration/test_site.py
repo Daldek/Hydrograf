@@ -40,7 +40,7 @@ def _gugik(products: str) -> str:
 
 
 # Every line of the service: G and SG of a catchment (DEV-20.4), and the lines of each
-# kind of the map's layers. The design depth is the user's: no line (ADR-095)
+# kind of the map's layers. The design depth is the user's: no line (ADR-096)
 LINES = {
     "attribution": [_gugik("NMT, BDOT10k"), SOILGRIDS_SOURCE],
     "terms_notice": [],

@@ -6,7 +6,7 @@
 **Status:** Approved
 
 **History:**
-- 1.11 (2026-12-12): the user's design depth replaces PMAXTP (ADR-095): §2.1 and §3.2 `precipitation_data` dropped by migration 008; §4–§5, §9, §10 and §12 without it; §6.2 no `pmaxtp_grid`; §6.3 `precipitation_mm`, `duration_min` and the envelope check, `hyetograph_type` beta or block, `derived_from` `imgw` or `chmu`; §6.4 `precipitation.source` `depth`, `design_depth_mm`, the lines and the hand-off's rainfall without PMAXTP; §8 migration 008.
+- 1.11 (2026-12-12): the user's design depth replaces PMAXTP (ADR-096): §2.1 and §3.2 `precipitation_data` dropped by migration 008; §4–§5, §9, §10 and §12 without it; §6.2 no `pmaxtp_grid`; §6.3 `precipitation_mm`, `duration_min` and the envelope check, `hyetograph_type` beta or block, `derived_from` `imgw` or `chmu`; §6.4 `precipitation.source` `depth`, `design_depth_mm`, the lines and the hand-off's rainfall without PMAXTP; §8 migration 008.
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
 - 1.9 (2026-11-21): Hydrolog 0.9.0 (ADR-088): §6.2 `flow_path_equal_area_slope_m_per_m` in the morphometry and the watershed's `formula_versions`; §6.3 the whole steps of a design storm (`storm_not_whole_steps`, `euler_ii_step_below_curve`); §6.4 the notice `outside_applicability`, `hydrolog_version` and `formula_versions`, Euler II's `depth_duration_mm` in the hand-off.
 - 1.8 (2026-11-14): audit against the code of 2026-11-14: the ERD and §4–§5 with `feedback`, `processing_runs` and `processing_units` and the partial indexes of migration 004; `stream_network.source` without a default (`DEM_DERIVED` only), `precipitation_data.source` `IMGW_PMAXTP` only, `sewer_network.source` VARCHAR(255); `perimeter_km` and `hydraulic_length_km` of `stream_catchments` written but no longer read; the limit of `feedback.context` in bytes; §6 the models of `models/schemas.py`; §7 without the data classes that do not exist; no maintenance job.
@@ -49,7 +49,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 ├─────────────────────┤       ├─────────────────────────┤
 │ (DROP TABLE,        │       │ id (PK)                  │
 │  migration 008,     │       │ geom                     │
-│  ADR-095)           │       │ category                 │
+│  ADR-096)           │       │ category                 │
 └─────────────────────┘       │ imperviousness           │
                               │ bdot_class               │
                               └─────────────────────────┘
@@ -159,9 +159,9 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 
 ---
 
-### 3.2 ~~Tabela: `precipitation_data`~~ — REMOVED (ADR-095)
+### 3.2 ~~Tabela: `precipitation_data`~~ — REMOVED (ADR-096)
 
-> **Dropped by migration `008_drop_precipitation_data.py` (Hydrograf 0.9.0).** The table held IMGW-PIB's PMAXTP maximum precipitation of a grid of points (16 durations × 27 probabilities, source `IMGW_PMAXTP`), which bootstrap step 6 fetched through Obserwator and from which the hydrograph took a watershed's design depth (ADR-069). Hydrograf holds no precipitation data since: the design depth P [mm] for a duration is the user's (ADR-095). The downgrade of 008 recreates the empty table as migration 001 did.
+> **Dropped by migration `008_drop_precipitation_data.py` (Hydrograf 0.9.0).** The table held IMGW-PIB's PMAXTP maximum precipitation of a grid of points (16 durations × 27 probabilities, source `IMGW_PMAXTP`), which bootstrap step 6 fetched through Obserwator and from which the hydrograph took a watershed's design depth (ADR-069). Hydrograf holds no precipitation data since: the design depth P [mm] for a duration is the user's (ADR-096). The downgrade of 008 recreates the empty table as migration 001 did.
 
 ---
 
@@ -1028,7 +1028,7 @@ class HydrographRequest(BaseModel):
 
 Pola dodatkowe (aktualny schemat w `backend/models/schemas.py`): `amc` (`"I"`/`"II"`/`"III"`, domyślnie `"II"`), `custom_precipitation` (`{"timestep_min": float > 0 i ≤ 1440, "depths_mm": [float ≥ 0, 1–2000 wartości, suma > 0]}` — replaces the design depth and the hietogram; then `precipitation_mm` and `duration_min` may be empty and are ignored) oraz `morphometry` (szybka ścieżka; `cn` jako float). Błędy walidacji: 400 `validation_error` jako `application/problem+json` (ADR-059; opis po angielsku, po polsku z `Accept-Language: pl`).
 
-The design depth is the user's (ADR-095): `precipitation_mm` is P [mm] for `duration_min`, above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h, about 1909 mm for 24 h), else 400 `validation_error` at `/precipitation_mm` with a Polish message that asks to check the units; `areal_reduction_factor` multiplies it.
+The design depth is the user's (ADR-096): `precipitation_mm` is P [mm] for `duration_min`, above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h, about 1909 mm for 24 h), else 400 `validation_error` at `/precipitation_mm` with a Polish message that asks to check the units; `areal_reduction_factor` multiplies it.
 
 `custom_precipitation.derived_from` (`"imgw"`, `"chmu"` or null, ADR-083 and its amendment of 2026-11-25): the series holds IMGW-PIB's archives or ČHMÚ's open data (Obserwator's series export), so the response carries those data's lines. `custom_precipitation.attribution` and `terms_notice` (lists, at most 20 lines of at most 1000 characters, `[]` by default) are the lines of the series' file, unchanged: each must be one of the lines of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line` and `details.line` (a PMAXTP line among them).
 
@@ -1090,13 +1090,13 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
 
 `watershed` is the `WatershedResponse` of 6.2, `null` on the fast path (`morphometry` given). Models: `HydrographResponse`, `PrecipitationInfo`, `HydrographInfo`, `WaterBalance`, `HydrographMetadata` (the `nash_*` fields with the Nash model), `HydrographNotice`.
 
-Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"depth"`/`"custom"`), `precipitation.design_depth_mm` (the request's P before the ARF) and `total_mm` (P × ARF, or the series' sum); dla własnej serii `precipitation.design_depth_mm` i `metadata.hyetograph_type` są `null`. The database holds no precipitation (ADR-095).
+Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"depth"`/`"custom"`), `precipitation.design_depth_mm` (the request's P before the ARF) and `total_mm` (P × ARF, or the series' sum); dla własnej serii `precipitation.design_depth_mm` i `metadata.hyetograph_type` są `null`. The database holds no precipitation (ADR-096).
 
 The response also has `attribution` and `terms_notice` (ADR-083): G and SG of the watershed's data (ADR-085), IMGW-PIB's S, P and RD for an own series with `derived_from: "imgw"`, ČHMÚ's C and CP for `"chmu"`; the user's design depth and own data carry no line. The hand-off `handoff` carries the same two fields when they are not empty; its `provenance.rainfall` of a design depth is `{"source": "user"}`, with `areal_reduction_factor` when one was given.
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.catalog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-095).
+`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-096).
 
 ---
 
@@ -1125,10 +1125,10 @@ migrations/
     ├── 005_processing_runs.py                      # processing_runs, processing_units (ADR-071)
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
     ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
-    └── 008_drop_precipitation_data.py              # drops precipitation_data (ADR-095); the downgrade recreates it empty
+    └── 008_drop_precipitation_data.py              # drops precipitation_data (ADR-096); the downgrade recreates it empty
 ```
 
-The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with ADR-054 (003), ADR-070 (004), ADR-071 (005), ADR-075 (006), ADR-084 (007) and ADR-095 (008) are the files above.
+The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with ADR-054 (003), ADR-070 (004), ADR-071 (005), ADR-075 (006), ADR-084 (007) and ADR-096 (008) are the files above.
 
 **Przykład migracji (021 — bdot_streams + is_real_stream; before the squash, now part of `001_initial_schema.py`):**
 ```python
@@ -1245,7 +1245,7 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ### 12.1 Kluczowe Punkty
 
-- **11 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped (ADR-028), precipitation_data by migration 008 (ADR-095)
+- **11 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped (ADR-028), precipitation_data by migration 008 (ADR-096)
 - **8 Alembic migrations** (001–008; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold

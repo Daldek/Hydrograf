@@ -11,7 +11,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Product Goal
-Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since ADR-084 it runs as a public service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-095). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
+Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since ADR-084 it runs as a public service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-096). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
 
 ### 1.2 Business Problem
 Professional tools for hydrological analysis are currently:
@@ -56,7 +56,7 @@ Professional tools for hydrological analysis are currently:
 - Curve Number (CN)
 
 **PHASE 3: Runoff hydrograph**
-- Entering the design rainfall: a depth P [mm] for a duration, or an own rainfall series (ADR-095)
+- Entering the design rainfall: a depth P [mm] for a duration, or an own rainfall series (ADR-096)
 - Beta-distribution hyetograph
 - SCS Curve Number model
 - SCS unit hydrograph
@@ -84,7 +84,7 @@ Professional tools for hydrological analysis are currently:
 - Streams: generated from the DEM and matched to the BDOT10k watercourses (ADR-044)
 
 **Precipitation data:**
-- None held by Hydrograf (ADR-095): the user enters the design rainfall depth P [mm] for a duration of 5 min to 72 h (16 durations in the form: 5, 10, 15, 30, 45 min, 1, 1.5, 2, 3, 6, 12, 18, 24, 36, 48, 72 h), or an own rainfall series (among them Obserwator's series export of IMGW-PIB's or ČHMÚ's daily data)
+- None held by Hydrograf (ADR-096): the user enters the design rainfall depth P [mm] for a duration of 5 min to 72 h (16 durations in the form: 5, 10, 15, 30, 45 min, 1, 1.5, 2, 3, 6, 12, 18, 24, 36, 48, 72 h), or an own rainfall series (among them Obserwator's series export of IMGW-PIB's or ČHMÚ's daily data)
 - The form names Obserwator's view „PMAXTP” as a place to look a depth up; Hydrograf never calls it
 
 **Assumptions:**
@@ -438,7 +438,7 @@ Launch:                                                            🚀
 
 #### **Phase 0: Preprocessing (2 weeks)**
 **Milestones:**
-- ☑ Data downloaded from IMGW (REMOVED in ADR-095, migration 008: the design depth is the user's)
+- ☑ Data downloaded from IMGW (REMOVED in ADR-096, migration 008: the design depth is the user's)
 - ☑ The `flow_network` table generated (REMOVED in ADR-028, migration 015 — replaced by stream_network + the in-memory CatchmentGraph)
 - ☑ Land cover and streams imported
 - ☑ Data validation: 100% coverage of the municipality area
@@ -554,7 +554,7 @@ Launch:                                                            🚀
 **Status:** Approved — the project is in active development (CP4 finished, CP5 MVP in preparation)
 
 **Change history:**
-- 1.6 (2026-12-12): the user's design depth replaces PMAXTP (ADR-095): 1.1, Phase 3, the data sources of 2.3, US-03, the mockup, the user flow, the Phase 0 milestone and the export file names
+- 1.6 (2026-12-12): the user's design depth replaces PMAXTP (ADR-096): 1.1, Phase 3, the data sources of 2.3, US-03, the mockup, the user flow, the Phase 0 milestone and the export file names
 - 1.5 (2026-11-25): the charts of Nogat's kit instead of Chart.js in Phase 3 (ADR-090)
 - 1.4 (2026-11-22): the release state of Hydrograf 0.6.0: the export file names of Nogat DEV-19.21 in Phase 3 and Nogat's GUI kit 1.1.0 of the admin panel in Phase 3b
 - 1.3 (2026-11-14): audit against the code of 2026-11-14: a public service (1.1, NFR-04) and no personal data stored; the data sources (BDOT10k without CORINE, SoilGrids, streams from the DEM; PMAXTP with 16 durations and 27 probabilities, also in US-03); the default base layer; notes on the milestones replaced since: `/api/select-stream`, the export, the shell, the base layers, the modules and the admin panel of ADR-086

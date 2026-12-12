@@ -364,9 +364,9 @@ Klucze wyjściowe (wybór):
 
 **Moduł:** `backend/core/precipitation.py`
 
-Hydrograf holds no precipitation data (ADR-095): the design rainfall depth P [mm] for a
+Hydrograf holds no precipitation data (ADR-096): the design rainfall depth P [mm] for a
 duration D is the user's. Until 0.9.0 it was the PMAXTP depth of IMGW-PIB averaged over
-the watershed by Thiessen polygons (ADR-069, superseded by ADR-095).
+the watershed by Thiessen polygons (ADR-069, superseded by ADR-096).
 
 ### 4.1 Walidacja parametrów
 
@@ -381,7 +381,7 @@ The depth P is a point depth as a design standard or a station statistic gives i
 It is not reduced to an areal one unless the request gives the user's own
 `areal_reduction_factor` (0 < ARF ≤ 1, none by default); the depth used is then
 P × ARF, and the response reports `design_depth_mm` (P), `areal_reduction_factor` and
-`total_mm` (ADR-095). Where to find P is the user's choice: the form names Obserwator's
+`total_mm` (ADR-096). Where to find P is the user's choice: the form names Obserwator's
 view „PMAXTP” as a place to look IMGW-PIB's PMAXTP depths of a point up, on IMGW-PIB's
 terms; Hydrograf never fetches from it.
 
@@ -549,7 +549,7 @@ Przekazanie do Hydrologa (ADR-068) niesie w zlewni te same pola (z `runoff_coeff
 
 Hydrograf builds the hyetograph in `_hyetograph()` and calls `generate(total_mm, duration_min, timestep_min) → HyetographResult`; every storm is n = D/Δt whole steps (Hydrolog ADR-0046, checked up front, §6.1).
 
-**Euler II** (Euler type II of ATV-DVWK-A 118, Hydrolog ADR-0042) is no longer offered (ADR-095): it needs a depth–duration curve, which a single design depth does not give. A user who needs it enters its blocks as an own series.
+**Euler II** (Euler type II of ATV-DVWK-A 118, Hydrolog ADR-0042) is no longer offered (ADR-096): it needs a depth–duration curve, which a single design depth does not give. A user who needs it enters its blocks as an own series.
 
 ### 6.4 Metoda SCS-CN
 
@@ -779,7 +779,7 @@ CREATE TABLE land_cover (
 | 6 | Delimitacja zlewni cząstkowych | pyflwdir.basins() — propagacja upstream (ADR-016) |
 | 7 | Granica zlewni | `ST_UnaryUnion` granic zlewni cząstkowych + wygładzanie (ADR-032) |
 | 8 | Ciek główny | `CatchmentGraph.trace_main_channel()` (Strahler → długość → powierzchnia) |
-| 9 | Opad projektowy | The user's depth P × own ARF (ADR-095), bounded by the envelope 422 · D^0.475 mm (Jennings 1950) |
+| 9 | Opad projektowy | The user's depth P × own ARF (ADR-096), bounded by the envelope 422 · D^0.475 mm (Jennings 1950) |
 | 10 | Krzywa CN | Średnia ważona powierzchnią |
 | 11 | Przejście w górę | BFS po grafie zlewni cząstkowych (`CatchmentGraph.traverse_upstream`) |
 | 12 | Bulk load do bazy | PostgreSQL COPY przez temp tables |
@@ -802,7 +802,7 @@ CREATE TABLE land_cover (
 ---
 
 **Change history:**
-- 1.13 (2026-12-12): the user's design depth replaces PMAXTP (ADR-095): Phase 4 the depth P, the envelope check and the ARF instead of the Thiessen mean of the PMAXTP grid; 6.1 without the PMAXTP cells and Euler II's checks; 6.3 without Euler II; 6.7 the durations of the form instead of the 432 scenarios; 7.5 without the Thiessen weights; no `precipitation_data`; the runtime table and algorithm 9
+- 1.13 (2026-12-12): the user's design depth replaces PMAXTP (ADR-096): Phase 4 the depth P, the envelope check and the ARF instead of the Thiessen mean of the PMAXTP grid; 6.1 without the PMAXTP cells and Euler II's checks; 6.3 without Euler II; 6.7 the durations of the form instead of the 432 scenarios; 7.5 without the Thiessen weights; no `precipitation_data`; the runtime table and algorithm 9
 - 1.12 (2026-11-25): the full path of the hydrograph is the precomputed delineation with its cascade above 300 sub-catchments, refused above 250 km² before the merge, with the morphometry, CN, PMAXTP cells and lines of the delineated watershed (6.1; E5b-04)
 - 1.11 (2026-11-22): the release audit of 0.6.0 against the code: Phase 4 `core/precipitation.py` has 495 lines (479 before the fix of E5b-09 in 0.5.1)
 - 1.10 (2026-11-21): Hydrolog 0.9.0.dev5: the equal-area slope `flow_path_equal_area_slope_m_per_m` of the longest flow path on the filled DEM read at request time (§3.2a, §3.7); Strahler's HI stages in 3.4; the up-front checks of a design storm in 6.1; Euler II from the PMAXTP depth–duration curve, no `peak_position` (6.3); Snyder's L and Lutz's L and Jg on the longest flow path (6.5a); `hydrolog_version` and `formula_versions` (6.8)

@@ -767,7 +767,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
 
     Uses SCS-CN method (CN adjusted for the requested AMC) with either the user's
     design depth distributed by a hyetograph or a user-supplied rainfall series,
-    and a configurable time of concentration method (ADR-095).
+    and a configurable time of concentration method (ADR-096).
     Watershed delineation via CatchmentGraph (~87k nodes, ~5-50ms BFS).
 
     Parameters
@@ -821,7 +821,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         if custom is None:
             duration_min, depth_mm = _design_storm(request)
             timestep_min = request.timestep_min
-            # The user's depth: data of no provider (ADR-095)
+            # The user's depth: data of no provider (ADR-096)
             rain_lines = NO_PROVIDER
         else:
             duration_min = len(custom.depths_mm) * custom.timestep_min
@@ -866,7 +866,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             )
         else:
             design_depth_mm = depth_mm
-            # The user's own areal reduction factor; none by default (ADR-095)
+            # The user's own areal reduction factor; none by default (ADR-096)
             arf = request.areal_reduction_factor
             precip_mm = depth_mm * (1.0 if arf is None else arf)
             logger.debug(

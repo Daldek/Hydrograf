@@ -253,7 +253,7 @@ def rainfall_series(depths_mm: Sequence[float], timestep_min: float) -> dict[str
 
 
 def depth_origin(areal_reduction_factor: float | None = None) -> dict[str, Any]:
-    """Return the provenance of a design depth the user entered (ADR-095).
+    """Return the provenance of a design depth the user entered (ADR-096).
 
     Parameters
     ----------

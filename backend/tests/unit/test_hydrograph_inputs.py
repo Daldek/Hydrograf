@@ -197,7 +197,7 @@ def _area_limit_km2(client) -> float:
 
 
 class TestDesignDepth:
-    """The design depth P [mm] of a duration D [min] the user enters (ADR-095)."""
+    """The design depth P [mm] of a duration D [min] the user enters (ADR-096)."""
 
     @pytest.mark.parametrize("depth_mm", [0, -5.0])
     def test_a_depth_not_above_0_is_refused(self, client, depth_mm):
@@ -437,7 +437,7 @@ class TestCustomPrecipitation:
 
 
 class TestArealReductionFactor:
-    """The user's own areal reduction factor of the depth; none by default (ADR-095)."""
+    """The user's own areal reduction factor of the depth; none by default (ADR-096)."""
 
     def test_without_a_factor_the_depth_is_used_as_given(self, client):
         data = _post(client, _request())

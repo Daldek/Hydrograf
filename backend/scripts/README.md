@@ -1078,7 +1078,7 @@ ORDER BY threshold_m2;
    `tests/unit/test_process_dem_callers.py` (the DEM step before it).
 4. **Real downloads are not tested**: the offline test suite runs the real Kartograf against stubbed
    providers (`docs/integrations/KARTOGRAF.md` §10).
-5. **`analyze_watershed.py` needs the design depth and cuts its storm into whole steps** (ADR-095,
+5. **`analyze_watershed.py` needs the design depth and cuts its storm into whole steps** (ADR-096,
    Hydrolog ADR-0046): the design storm is the depth P [mm] the user gives with `--precipitation-mm`
    (required, above zero) for `--duration` (default 60 min), and `--timestep` (default 5 min) must
    be above zero and divide `--duration`. Otherwise the script stops before any work with exit 2

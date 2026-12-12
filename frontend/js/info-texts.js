@@ -82,7 +82,7 @@
     };
 
     /**
-     * Where the app points the user for a design depth (ADR-095): the hint
+     * Where the app points the user for a design depth (ADR-096): the hint
      * under the field (#hydro-depth-hint, filled by hydrograph.js) and the
      * reading of 'hydro-depth' below. The one place to edit for another
      * target. The UI shows `pl`; `en` documents it for a later English UI.

@@ -122,7 +122,7 @@ class AnalysisConfig:
     default_cn: int = 75  # Domyślny CN gdy brak danych
     teryt: str | None = None  # Kod TERYT powiatu dla BDOT10k (4 cyfry)
 
-    # The design storm: the depth P [mm] the user gives for its duration (ADR-095);
+    # The design storm: the depth P [mm] the user gives for its duration (ADR-096);
     # a hydrograph needs it
     precipitation_mm: float | None = None
     duration_min: int = 60  # Czas trwania opadu [min]
@@ -488,7 +488,7 @@ def generate_hydrograph(
     """Generate the runoff hydrograph of the design storm.
 
     The design storm is the depth ``config.precipitation_mm`` [mm] the user gives for
-    ``config.duration_min`` (ADR-095). A storm no longer than the concentration time
+    ``config.duration_min`` (ADR-096). A storm no longer than the concentration time
     falls at once (the unit hydrograph times the effective rainfall); a longer one is
     a Beta hyetograph convolved with the unit hydrograph.
 

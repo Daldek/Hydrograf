@@ -137,7 +137,7 @@ class TestBuildTerms:
         assert "Copernicus" not in page
         assert "Esri" not in page
         # No rainfall data: the design depth is the user's, not IMGW-PIB's PMAXTP
-        # (ADR-095)
+        # (ADR-096)
         assert "PMAXTP" not in page
         assert "klimat.imgw.pl" not in page
         # GUGiK's block links its conditions of reuse, restating none (ECO-065, ECO-068)

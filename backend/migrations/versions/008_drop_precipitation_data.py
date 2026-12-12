@@ -1,8 +1,8 @@
-"""Drop precipitation_data: Hydrograf holds no precipitation data (ADR-095).
+"""Drop precipitation_data: Hydrograf holds no precipitation data (ADR-096).
 
 The table held the precipitation quantiles of a grid of points that step 6 of the
 bootstrap downloaded, from which the API computed the design depth of a hydrograph
-(ADR-069). The design depth is now the one the user gives (ADR-095): the step, its
+(ADR-069). The design depth is now the one the user gives (ADR-096): the step, its
 script and every reader of the table are gone, and the rows go with the table.
 
 The downgrade recreates the table empty, with its constraints and its indexes as

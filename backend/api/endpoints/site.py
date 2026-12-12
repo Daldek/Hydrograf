@@ -119,7 +119,7 @@ def service_lines() -> ProviderLines:
     """Return every line of the service's data (core/attribution.py, DEV-20.5).
 
     G and SG of the GUGiK and SoilGrids data of the instance; the design rainfall is
-    the user's and has none (ADR-095).
+    the user's and has none (ADR-096).
     """
     return data_lines(CATCHMENT, read_data_sources(get_settings().frontend_data_dir))
 

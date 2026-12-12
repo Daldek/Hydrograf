@@ -19,7 +19,7 @@ This document defines precisely:
 ### 1.2 Business Context
 **Problem:** There is no internal tool for fast hydrological analyses of small watersheds.
 
-**Solution:** A web system that uses open data (GUGiK, ISRIC; the flood hazard map of Wody Polskie as an overlay) to delineate watersheds and to compute their parameters, and computes hydrographs from the design rainfall depth the user enters (ADR-095).
+**Solution:** A web system that uses open data (GUGiK, ISRIC; the flood hazard map of Wody Polskie as an overlay) to delineate watersheds and to compute their parameters, and computes hydrographs from the design rainfall depth the user enters (ADR-096).
 
 **Users:** Spatial planning specialists in municipalities (without advanced GIS knowledge).
 
@@ -149,7 +149,7 @@ This document defines precisely:
 **✅ In scope:**
 
 **Design rainfall:**
-- Source: the design rainfall depth P [mm] the user enters for a duration (a design standard, a station statistic, …; ADR-095), or the user's own rainfall series (typed, pasted or imported from CSV, among them a daily series of IMGW-PIB or ČHMÚ exported by Obserwator); Hydrograf holds no precipitation data
+- Source: the design rainfall depth P [mm] the user enters for a duration (a design standard, a station statistic, …; ADR-096), or the user's own rainfall series (typed, pasted or imported from CSV, among them a daily series of IMGW-PIB or ČHMÚ exported by Obserwator); Hydrograf holds no precipitation data
 - Durations offered: 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h (the API takes any whole number of steps up to 72 h)
 - A depth above the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm (Jennings 1950), is refused as a slip of units
 - An optional areal reduction factor of the user's own (0 < ARF ≤ 1) multiplies the depth
@@ -180,7 +180,7 @@ This document defines precisely:
   - Parameter estimation: from_lutz (L the longest flow path, Jg its equal-area slope), from_urban_regression
 - Snyder UH method:
   - Parameters: ct (lag coefficient), cp (peak coefficient); L the longest flow path
-- Hyetograph types: Beta, Block (Euler II, which needs a depth–duration curve, only as an own series; ADR-095)
+- Hyetograph types: Beta, Block (Euler II, which needs a depth–duration curve, only as an own series; ADR-096)
 
 **Rainfall → runoff transformation:**
 - Discrete convolution: Q(t) = Pe(t) ⊗ UH(t)
@@ -422,7 +422,7 @@ This document defines precisely:
 
 #### 3.1.4 Precipitation Data
 
-**None since 0.9.0 (ADR-095):** the design rainfall depth is the user's (§2.1.3). Until 0.9.0 the bootstrap fetched IMGW-PIB's PMAXTP maximum precipitation of a 2 km grid through Obserwator into the table `precipitation_data`, and the design depth of a watershed was the mean of the grid points weighted by their Thiessen polygons inside it (ADR-069); migration 008 drops the table.
+**None since 0.9.0 (ADR-096):** the design rainfall depth is the user's (§2.1.3). Until 0.9.0 the bootstrap fetched IMGW-PIB's PMAXTP maximum precipitation of a 2 km grid through Obserwator into the table `precipitation_data`, and the design depth of a watershed was the mean of the grid points weighted by their Thiessen polygons inside it (ADR-069); migration 008 drops the table.
 
 #### 3.1.5 Soil Data (HSG)
 
@@ -519,7 +519,7 @@ This document defines precisely:
 **Own libraries:**
 - Hydrolog 0.14.2 (tag `v0.14.2`, range `>=0.11.0,<0.15`; hydrological calculations)
 - Kartograf 0.12.0 (tag `v0.12.0`, range `>=0.10.0,<0.13`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
-- Obserwator is no dependency since 0.9.0 (ADR-095): the form only names it as a place to look a design depth up, and the browser imports its series export as an own rainfall series
+- Obserwator is no dependency since 0.9.0 (ADR-096): the form only names it as a place to look a design depth up, and the browser imports its series export as an own rainfall series
 - Hydrograf 0.8.3 pins the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11 (REL-5.3, REL-6.4), within unchanged ranges.
 - Hydrograf 0.8.2 pins the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11 (REL-5.2, REL-5.3, REL-6.4), with the ranges widened to `kartograf<0.13` and `hydrolog<0.15`; during the patch's work its branch pinned the tags Obserwator `v3.9.6`, Hydrolog `v0.14.0` and Kartograf `v0.11.0`.
 - Hydrograf 0.8.1 pins the tags Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20, the release round of 2026-12-03 (REL-5.3, REL-6.4); during the patch's work its branch pinned Hydrolog's commit `20b3f67`. Hydrograf 0.8.0 pinned the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19, the release round of 2026-12-01 (REL-5.2, REL-5.3, REL-6.4). Hydrograf 0.7.3 pinned the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, with Kartograf's tag `v0.9.0`, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.2 pinned Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags Obserwator `v3.3.1` and Kartograf `v0.9.0` (REL-5.3, REL-6.4). Hydrograf 0.7.1 pinned Obserwator's tag `v3.3.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags of Kartograf and Hydrolog, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.0 pinned the tags of the release round of 2026-11-25, with Kartograf's tag, which the round keeps (REL-5.2, REL-5.3, REL-5.6); during the round it pinned the commits Obserwator `2637350` and Hydrolog `d65472b` (Nogat's release set candidate-16). Hydrograf 0.6.1 pinned the tags Hydrolog `v0.9.1` (range `>=0.9.0,<0.10`), Kartograf `v0.9.0` and Obserwator `v3.2.1` of the release round of 2026-11-24; during the round it pinned the commits Kartograf `05052b3`, Obserwator `1ffe40d` and Hydrolog `1b25a91` (Nogat's release set candidate-13). Hydrograf 0.6.0 pinned the tags Hydrolog `v0.9.0`, Kartograf `v0.8.2` and Obserwator `v3.1.0`; during its round it pinned the commits Hydrolog `64f6e21` (0.9.0.dev6) and Obserwator `4bf0ce3` (3.1.0.dev0) of their `develop`; Hydrograf 0.5.2 pinned Kartograf `v0.8.2`, Obserwator `v3.0.1` and Hydrolog `v0.8.1`
@@ -643,7 +643,7 @@ This document defines precisely:
 
 **Data:**
 - ✓ GUGiK data (NMT, BDOT10k): every product made with them carries the line G (the products, the years of their data, the days of download; ADR-085)
-- ✓ IMGW-PIB and ČHMÚ data only in an own rainfall series the user imports (Obserwator's series export): a product made with it carries IMGW-PIB's lines S, P and the link to its terms RD, or ČHMÚ's C and CP (ADR-083); no PMAXTP data (ADR-095)
+- ✓ IMGW-PIB and ČHMÚ data only in an own rainfall series the user imports (Obserwator's series export): a product made with it carries IMGW-PIB's lines S, P and the link to its terms RD, or ČHMÚ's C and CP (ADR-083); no PMAXTP data (ADR-096)
 - ✓ ISRIC SoilGrids: CC BY 4.0, the line SG on every product made with the soil groups (ADR-085)
 - ✓ OpenStreetMap: ODbL licence (attribution required)
 
@@ -946,7 +946,7 @@ PHASE 3: Hydrograph generation
 | **NMT** | Numeryczny Model Terenu - the digital elevation model (DEM) |
 | **CN** | Curve Number - a parameter of the surface runoff |
 | **SCS** | Soil Conservation Service - a hydrological method |
-| **Pmax_PT** | Maximum precipitation of a given probability and duration (IMGW-PIB's PMAXTP; not used by Hydrograf since 0.9.0, ADR-095) |
+| **Pmax_PT** | Maximum precipitation of a given probability and duration (IMGW-PIB's PMAXTP; not used by Hydrograf since 0.9.0, ADR-096) |
 | **HSG** | Hydrologic Soil Group - the hydrologic group of a soil (A/B/C/D) |
 | **MVT** | Mapbox Vector Tiles - a format of vector tiles |
 | **BFS** | Breadth-First Search - a graph search that goes level by level |
@@ -957,12 +957,12 @@ PHASE 3: Hydrograph generation
 
 **Document version:** 1.37
 **Date of the last update:** 2026-12-12
-**Current version:** v0.8.3 (`backend/pyproject.toml`): the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; the next minor, 0.9.0, drops PMAXTP and the dependency on Obserwator (ADR-095); before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers (ADR-093: the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview (ADR-094), Nogat's kit 1.4.2
+**Current version:** v0.8.3 (`backend/pyproject.toml`): the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; the next minor, 0.9.0, drops PMAXTP and the dependency on Obserwator (ADR-096); before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers (ADR-093: the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview (ADR-094), Nogat's kit 1.4.2
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
-- 1.37 (2026-12-12): the user's design depth replaces PMAXTP (ADR-095): the solution in 1.1, the design rainfall of 2.1.3 (no scenarios, the envelope check, the ARF, the pointer to Obserwator), the hyetograph types without Euler II, the network's subcatchments without PMAXTP weights (2.1.4), 3.1.4 without precipitation data, 5.1 without Obserwator, the licences of 7.3, 8.1, 9.1, the risk 1 of 10.1, F3 of 11.1 and the glossary
+- 1.37 (2026-12-12): the user's design depth replaces PMAXTP (ADR-096): the solution in 1.1, the design rainfall of 2.1.3 (no scenarios, the envelope check, the ARF, the pointer to Obserwator), the hyetograph types without Euler II, the network's subcatchments without PMAXTP weights (2.1.4), 3.1.4 without precipitation data, 5.1 without Obserwator, the licences of 7.3, 8.1, 9.1, the risk 1 of 10.1, F3 of 11.1 and the glossary
 - 1.36 (2026-12-11): the release of Hydrograf 0.8.3: the current version v0.8.3; the tags Obserwator `v3.9.8` and Hydrolog `v0.14.2` of Nogat's release set v0.8.0 (candidate-23), with Kartograf `v0.12.0` and within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.36
 - 1.35 (2026-12-11): the release of Hydrograf 0.8.2: the current version v0.8.2; the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` (range `>=0.11.0,<0.15`) and Kartograf `v0.12.0` (range `>=0.10.0,<0.13`) of Nogat's release set v0.8.0 (candidate-22) in 3.1.4 and 5.1; the header and the footer 1.35
 - 1.34 (2026-12-03): the release of Hydrograf 0.8.1: the current version v0.8.1; the tags Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20, within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.34

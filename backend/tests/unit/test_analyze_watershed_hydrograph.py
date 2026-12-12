@@ -3,7 +3,7 @@
 The morphometry of step 4 carries shape/relief indices and the CN next to the
 fields of Hydrolog's WatershedParameters; step 5 must hand Hydrolog only the
 accepted fields and the CN computed by the script. The design storm is the depth the
-user gives (ADR-095), so the results of step 7 carry only the lines of the
+user gives (ADR-096), so the results of step 7 carry only the lines of the
 watershed's data.
 """
 

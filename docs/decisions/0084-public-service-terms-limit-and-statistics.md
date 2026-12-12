@@ -1,6 +1,6 @@
 # ADR-084: Hydrograf as a public service: the regulamin, the request limit in the app, logs without addresses, daily totals and a form without contact
 
-> **Amended by ADR-095 (2026-12-12):** the regulamin keeps no block `pmaxtp`: Hydrograf
+> **Amended by ADR-096 (2026-12-12):** the regulamin keeps no block `pmaxtp`: Hydrograf
 > holds no PMAXTP data, and the service's lines are G and SG.
 
 > **Amended by ADR-085 (2026-11-13):** the logs follow Nogat's ECO-066: `core/nogat_logging.py`

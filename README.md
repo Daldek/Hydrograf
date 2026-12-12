@@ -275,7 +275,7 @@ calculations and [Kartograf](https://github.com/Daldek/Kartograf) for the spatia
 design rainfall depth is the user's: the form names
 [Obserwator](https://github.com/Daldek/Obserwator) as a place to look a PMAXTP depth of
 IMGW-PIB up, and Hydrograf neither calls it nor stores what the user takes from it (until
-0.9.0 the depth came from PMAXTP through the package `obserwator`; ADR-095).
+0.9.0 the depth came from PMAXTP through the package `obserwator`; ADR-096).
 
 ## For AI agents
 
@@ -342,7 +342,7 @@ project, the shared store) exits with the code of the registry, listed in the
 | OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
 
 The lines of GUGiK, ISRIC and of an own series come from `backend/core/attribution.py` (Nogat DEV §20,
-ADR-083, ADR-085, ADR-095) in `attribution` and `terms_notice`; the strip under the map shows
+ADR-083, ADR-085, ADR-096) in `attribution` and `terms_notice`; the strip under the map shows
 their short forms. CORINE Land Cover (Copernicus) is not used: the land cover is
 BDOT10k's (ADR-074). Esri's orthophoto is no longer offered (ADR-085). The data are
 downloaded by Kartograf, whose documentation has the details. Downloaded

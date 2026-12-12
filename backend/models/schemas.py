@@ -1174,7 +1174,7 @@ class HydrographRequest(BaseModel):
         allow_inf_nan=False,
         description="The design rainfall depth P [mm] of the storm, which the user "
         "enters for `duration_min` (a quantile of a design standard, a station "
-        "statistic, ...; Hydrograf holds no precipitation data, ADR-095). Above 0 "
+        "statistic, ...; Hydrograf holds no precipitation data, ADR-096). Above 0 "
         "and at most the envelope of the world's greatest observed point rainfalls "
         "for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm "
         "for 1 h), else 400 `validation_error`; required with `duration_min` unless "
@@ -1282,7 +1282,7 @@ class HydrographRequest(BaseModel):
         description="The user's own areal reduction factor of the design depth "
         "(0 < ARF <= 1): the depth used is `precipitation_mm` times ARF, a point "
         "depth reduced to the catchment. Null (default): no reduction; Hydrograf "
-        "never estimates the factor itself (ADR-069, ADR-095). Ignored with "
+        "never estimates the factor itself (ADR-069, ADR-096). Ignored with "
         "`custom_precipitation`",
         examples=[0.95],
     )
