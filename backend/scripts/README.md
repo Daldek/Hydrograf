@@ -183,6 +183,18 @@ run logs the set and writes `<output>/bootstrap_set.json` (`hydrograf-bootstrap-
 set, `pins_sha256`, inputs, `stream_burning`, `fill_enclosed_nodata`, `hsg_depth_rule`, start, end,
 status); a run without a set removes the file.
 
+**The project's store:** the root its file names, absolute or relative to the project's directory;
+a store without `root` (Archiwista's default store, ADR-095) is this host's Kartograf store:
+`HYDROGRAF_KARTOGRAF_ROOT` when it is set, else the root Kartograf resolves, `KARTOGRAF_ROOT`,
+`root` of `[kartograf]` in `nogat.toml` (the file of `NOGAT_CONFIG`, else
+`~/.config/nogat/nogat.toml`), else `<data_dir>/kartograf` with `data_dir` of `[nogat]`, where a
+deployment of Nogat DEV-18.7 keeps it. The dry run prints the store (`Magazyn:`); a store of this
+host that is not there is refused with exit 8 and names the setting that gave it:
+
+```text
+BŁĄD: Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim magazyn tego komputera, /home/USER/.local/share/nogat/kartograf (<data_dir>/kartograf), którego nie można użyć (new).
+```
+
 A set without the HSG raster of the rule, for example one made before ADR-079 with the raster of
 0–5 cm only, is refused with the segment and the Kartograf command over the box of the mosaic
 (EPSG:2180, rounded outwards to whole metres), for an Archiwista call:
@@ -215,7 +227,7 @@ line of standard error, the error document `hydrograf-error/1`; the exit code is
 | 4 | `conflict` | the set is open; two versions of one sheet, county or raster, or two HSG rasters that cover the mosaic |
 | 5 | `source_unavailable` | PRG does not answer (the counties of the mosaic) |
 | 7 | `data_error` | the project file breaks its format; the area or a pinned file changed; the recorded `pins_sha256` differs |
-| 8 | `store_unavailable` | no store, or not a marked Kartograf store |
+| 8 | `store_unavailable` | no store, or not a marked Kartograf store (also this host's store of a project store without `root`) |
 | 9 | `io_error` | the project file or a pinned file cannot be read (the ACL) |
 | 12 | `forbidden` | `--bbox`, `--sheets` or `--boundary-file` while `HYDROGRAF_KARTOGRAF_ROOT` is set |
 | 14 | `no_data` | sheets, counties or the HSG raster of `soil.hsg_depth_rule` missing from the set; the NMT sheets leave part of the area, or a hole inside their mosaic, without data |

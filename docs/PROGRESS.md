@@ -42,6 +42,7 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
 | Release v0.8.1 (English identifiers) | done | Released on 2026-12-03 as a member of Nogat's release set candidate-20 (Nogat v0.7.1), approved by the author on 2026-12-03 („Ok, dzialaj dalej autonomicznie i zrob wdrozenia D1-D4, jezeli wszystko bedzie ok.”; the plan's step R1): the branch `hotfix/english-identifiers` with the tags Kartograf `v0.10.1`, Obserwator `v3.5.1` and Hydrolog `v0.11.1` (Producers) into `main` by its pull request, tag `v0.8.1`, `main` merged back into `develop`. Step HG1 of Nogat's plan `2026-12-02-english-identifiers` (ADR-093), branch `hotfix/english-identifiers` from `main` `281ae3e` (v0.8.0): the guide at `/guide/` with English anchors and the old ones as aliases, `/instrukcja` answering `308` (nginx), the terms at `/terms.html` with `/regulamin.html` answering `308`, Nogat's kit 1.4.2 and the server schema of standard 1.7, the area of an Archiwista project under `areas/` or `obszary/`, the request fields `hyetograph_*` with `hietogram_*` deprecated until 0.9.0, Hydrolog 0.11.1's names and the hand-off's `hyetograph_type`. Then step HG1s of Nogat's plan `2026-12-02-social-preview-images` (ADR-094, Nogat DEV-15.18): the start page's Open Graph tags, `og:url` and `og:image` from the entry `hydrograf` of `[nogat] gui`, and Nogat's `og-image.png` in `frontend/nogat/` with its `nogat.json`. During the work Hydrolog was pinned by the commit `20b3f67` of its `hotfix/english-identifiers`; the release pins the tag `v0.11.1`. The gate on the branch (2026-12-03): 2,809 passed, coverage 88.2 %; `db` 161 passed, 1 skipped; `e2e` 90 passed. The release's local gate was skipped by the author's decision of 2026-12-03 (its diff changes only the version, the documents and the pins); CI on its pull request was the gate. Not deployed: a deployment (D3, after Hydrolog 0.11.1's D1, before Archiwista 0.5.1 migrates a project) builds the API image for the pins, recreates nginx with the new `docker/nginx.conf` and the API for its mount of `./frontend` (CHANGELOG `[0.8.1]`, „Deployment”). |
 | Release v0.8.2 (the producers of Nogat v0.8.0) | done | Released on 2026-12-11 as a member of Nogat's release set v0.8.0 (candidate-22), approved by the author on 2026-12-11: the branch `hotfix/0.8.2` from `main` `754bd7c` (v0.8.1) with the tags Kartograf `v0.12.0`, Obserwator `v3.9.7` and Hydrolog `v0.14.1` (Producers), the ranges `kartograf<0.13` and `hydrolog<0.15`, and the audit job without Hydrolog's git dependencies Szkarpawa, Statystyk and Meteorolog; merged into `main`, tag `v0.8.2`, `main` merged back into `develop`. No code changes; CI of the branch was its gate. Not deployed: a deployment builds the API image again for the pins (CHANGELOG `[0.8.2]`, „Deployment”). |
 | Release v0.8.3 (the producers of Nogat v0.8.0, candidate-23) | done | Released on 2026-12-11 as a member of Nogat's release set v0.8.0 (candidate-23), approved by the author on 2026-12-11: the branch `hotfix/0.8.3` from `main` `eca373f` (v0.8.2) with the tags Obserwator `v3.9.8` and Hydrolog `v0.14.2` (Producers), Kartograf `v0.12.0` kept, within the unchanged ranges; merged into `main`, tag `v0.8.3`, `main` merged back into `develop`. No code changes; CI of the branch was its gate. Not deployed: a deployment builds the API image again for the pins (CHANGELOG `[0.8.3]`, „Deployment”). |
+| One place for the data (Nogat DEV-18.7) | in progress | Step S3 of Nogat's plan `2026-12-12-one-place-for-paths` (approved by the author on 2026-12-12), branch `feature/one-place-for-paths` from `develop` `c381bb7`, not merged: a project's Kartograf store without `root` is this host's store, `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves from `KARTOGRAF_ROOT` or `nogat.toml` (`[kartograf] root`, `<data_dir>/kartograf`), so Archiwista may stop writing `root` (ADR-095; Archiwista's ADR-066, decision 6). Hydrograf's own directories and a compose deployment without paths outside `nogat.toml` are Next 25. |
 | Hydraulik integration | blocked | Paused by the author until Hydraulik works well enough (BACKLOG). |
 
 ### Production
@@ -363,6 +364,30 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
     - the sewer's tile timing: no deployment has sewer data (Storm sewer, BACKLOG);
     - Nogat's step 3 (the kit's `leafletBasemap` removed, the ECO decision and the DEV §15
       rule) waited for this step's release, v0.8.0; it is Nogat's.
+25. **DEV-18.7 for Hydrograf's own directories (the rest of step S3 of Nogat's plan
+    `2026-12-12-one-place-for-paths`).** Done (ADR-095): a project's Kartograf store without
+    `root` is this host's store from `nogat.toml`. Open, with the move of the data (the plan's
+    S5) and the author's choice of the bridge:
+    - Compose cannot read `nogat.toml`, so a deployment that names no directory outside it
+      needs a bridge that resolves `data_dir`, `cache_dir` and `state_dir` (`[hydrograf]` before
+      `[nogat]`, else the platform's defaults) and hands them to `docker compose`: a script of
+      Hydrograf, or Nogat's `nogat service render hydrograf` of the install contract (its rule
+      6). Today `.env` names `NOGAT_CONFIG` and `NOGAT_STATE_DIR`, and the `HYDROGRAF_*_PATH`
+      directories default to the checkout.
+    - With it, in `docker-compose.yml`: `data_dir` read-only at its host path in the API (the
+      store `kartograf/` and the projects `projects/` of a bootstrap from a set; the `/kartograf`
+      mount and `HYDROGRAF_KARTOGRAF_ROOT` of `docker-compose.staging.yml` go); PostGIS in
+      `<state_dir>/hydrograf/postgres` instead of the volume `postgres_data`; `/cache` from
+      `<cache_dir>/hydrograf`; `/data` (the rasters of `DEM_DIR`, `data/hydro`), `/frontend/data`
+      and `/frontend/tiles`, which a bootstrap rebuilds, from `<state_dir>/hydrograf/`.
+      `docker compose config` then shows the store under `data_dir` and the database under
+      `state_dir`, the plan's check of S3.
+    - What a bootstrap does not rebuild stays under `data_dir`: the daily statistics
+      `<data_dir>/hydrograf/stats.jsonl` (DEV-15.11) need `<data_dir>/hydrograf` writable by UID
+      999 below the read-only `data_dir`; the analysis results of `frontend/data/results`
+      (SFINCS) and the boundaries of `data/boundary/` are data, not caches.
+    - The migration of production and Hydroni: the database dumped and restored into its new
+      directory, the rasters and tiles moved or rebuilt, `.env` without paths.
 
 ## Open questions
 

@@ -3,8 +3,9 @@
 A project of Archiwista (its A-ADR-049) is a directory holding the project file
 ``archiwista-project.json`` of the schema ``archiwista-project/1``: the project's area
 (a GeoJSON file below ``areas/``, or ``obszary/`` in a project Archiwista 0.5.1 has not
-migrated, ADR-093, with the SHA-256 of its bytes), one store root per
-producer and the sets (the member ``groups``) of pins. A pin names a version of a
+migrated, ADR-093, with the SHA-256 of its bytes), one store per producer and the sets
+(the member ``groups``) of pins. A store names its root, or no root for this host's
+store of the producer (Archiwista's ADR-066, ADR-095). A pin names a version of a
 producer's store by its path relative to the store root, with the SHA-256 and the size
 of the file. A set is open (``state: "open"``, being built) or closed (``"closed"``; a
 set without ``state`` was written before sets had one and is closed); closing it
@@ -38,7 +39,7 @@ from core.errors import (
     StoreUnavailableError,
     UnsupportedError,
 )
-from utils.kartograf_store import describe_error, shared_store_root
+from utils.kartograf_store import describe_error, host_store_root, shared_store_root
 
 PROJECT_FILE = "archiwista-project.json"
 PROJECT_SCHEMA = "archiwista-project/1"
@@ -115,8 +116,9 @@ class Project:
         The project's name.
     area : AreaRef or None
         The area, None when the project has none.
-    stores : Mapping[str, str]
-        Producer to its store root as written: absolute, or relative to ``directory``.
+    stores : Mapping[str, str or None]
+        Producer to its store root as written: absolute, or relative to ``directory``;
+        None for a store without ``root``, this host's store of the producer.
     sets : tuple[PinSet, ...]
         In the order of the file.
     """
@@ -124,7 +126,7 @@ class Project:
     directory: Path
     name: str
     area: AreaRef | None
-    stores: Mapping[str, str]
+    stores: Mapping[str, str | None]
     sets: tuple[PinSet, ...]
 
 
@@ -270,9 +272,13 @@ def project_area(project: Project) -> Path:
 def kartograf_root(project: Project) -> Path:
     """Return the Kartograf store of the project's pins.
 
-    The root of the file (absolute, or relative to the project directory) must be a
-    store with its marker, as Kartograf judges it (``store_state`` is ``marked``).
-    When ``HYDROGRAF_KARTOGRAF_ROOT`` is set, it must name the same directory.
+    The root of the project's Kartograf store, absolute or relative to the project
+    directory; a store without ``root`` is this host's Kartograf store
+    (``utils.kartograf_store.host_store_root``: ``HYDROGRAF_KARTOGRAF_ROOT``, else
+    ``KARTOGRAF_ROOT``, ``[kartograf] root`` of ``nogat.toml`` or
+    ``<data_dir>/kartograf``; ADR-095). The root must be a store with its marker, as
+    Kartograf judges it (``store_state`` is ``marked``). When
+    ``HYDROGRAF_KARTOGRAF_ROOT`` is set, it must name the same directory.
 
     Raises
     ------
@@ -284,30 +290,25 @@ def kartograf_root(project: Project) -> Path:
     """
     from kartograf import KartografError, store_state
 
-    written = project.stores.get(KARTOGRAF)
-    if written is None:
+    if KARTOGRAF not in project.stores:
         raise StoreUnavailableError(
             "project_store_unset", reason="store_missing", project=project.name
         )
-    root = Path(written)
-    if not root.is_absolute():
-        root = project.directory / root
+    written = project.stores[KARTOGRAF]
+    # The setting that names this host's store; None for a root of the file
+    setting: str | None = None
+    if written is None:
+        root, setting = host_store_root()
+    else:
+        root = Path(written)
+        if not root.is_absolute():
+            root = project.directory / root
     try:
         state = store_state(root)
     except (KartografError, OSError) as error:
-        raise StoreUnavailableError(
-            "project_store_unusable",
-            reason="store_missing",
-            root=str(root),
-            state=describe_error(error),
-        ) from error
+        raise _store_unusable(root, setting, describe_error(error)) from error
     if state != "marked":
-        raise StoreUnavailableError(
-            "project_store_unusable",
-            reason="store_missing",
-            root=str(root),
-            state=state,
-        )
+        raise _store_unusable(root, setting, state)
     shared = shared_store_root()
     if shared is not None and not _same_directory(root, shared):
         raise InvalidRequestError(
@@ -317,6 +318,26 @@ def kartograf_root(project: Project) -> Path:
             shared=str(shared),
         )
     return root
+
+
+def _store_unusable(
+    root: Path, setting: str | None, state: str
+) -> StoreUnavailableError:
+    """Return the refusal of a root that is not a marked Kartograf store."""
+    if setting is None:
+        return StoreUnavailableError(
+            "project_store_unusable",
+            reason="store_missing",
+            root=str(root),
+            state=state,
+        )
+    return StoreUnavailableError(
+        "host_store_unusable",
+        reason="store_missing",
+        root=str(root),
+        setting=setting,
+        state=state,
+    )
 
 
 def verify_pins(root: Path, pins: Sequence[Pin], set_name: str) -> None:
@@ -496,18 +517,16 @@ class _Reader:
             raise self.invalid("/area/path", "area_path")
         return AreaRef(path=path, sha256=self.sha256(area, "/area/sha256"))
 
-    def stores(self, items: list[object]) -> dict[str, str]:
-        stores: dict[str, str] = {}
+    def stores(self, items: list[object]) -> dict[str, str | None]:
+        stores: dict[str, str | None] = {}
         for index, item in enumerate(items):
             base = f"/stores/{index}"
             store = self.mapping(item, base)
             producer = self.producer(store, f"{base}/producer")
             if producer in stores:
                 raise self.invalid(f"{base}/producer", "store_unique")
-            root = self.member(store, f"{base}/root")
-            if not isinstance(root, str) or not root or not _plain(root):
-                raise self.invalid(f"{base}/root", "root")
-            stores[producer] = root
+            # No root (absent or null): this host's store of the producer
+            stores[producer] = self.optional_text(store, f"{base}/root", "root")
         return stores
 
     def sets(self, items: list[object]) -> tuple[PinSet, ...]:

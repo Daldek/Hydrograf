@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.41
-**Date:** 2026-12-11
+**Version:** 2.42
+**Date:** 2026-12-12
 **Status:** Approved
 
 ---
@@ -135,6 +135,7 @@ Summary of the key ADRs:
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
+| [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of ADR-067 unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
 
 ---
 
@@ -267,10 +268,10 @@ backend/
 │
 ├── utils/
 │   ├── __init__.py
-│   ├── archiwista_project.py      # The project file of Archiwista (archiwista-project/1), read strictly for a bootstrap from a set (ADR-067); the area under areas/ or obszary/ (ADR-093)
+│   ├── archiwista_project.py      # The project file of Archiwista (archiwista-project/1), read strictly for a bootstrap from a set (ADR-067); the area under areas/ or obszary/ (ADR-093); a store without root is this host's (ADR-095)
 │   ├── dem_color.py               # DEM color palette, hillshade blending
 │   ├── geometry.py                # Geometric operations, CRS transforms
-│   ├── kartograf_store.py         # Where Kartograf writes (store, metadata cache), describe_error(), download_bdot10k() (ADR-061), the HSG rules of soil.hsg_depth_rule (ADR-079)
+│   ├── kartograf_store.py         # Where Kartograf writes (store, metadata cache), this host's store of a project without root (host_store_root(), ADR-095), describe_error(), download_bdot10k() (ADR-061), the HSG rules of soil.hsg_depth_rule (ADR-079)
 │   ├── kartograf_set.py           # The Kartograf inputs of the bootstrap taken from a set of an Archiwista project (ADR-067)
 │   ├── raster_utils.py            # Raster tools: VRT mosaic, CRS normalisation, alignment to the cell size, resampling
 │   ├── nmt_coverage.py            # NMT sheets that leave the area or a hole of their mosaic uncovered (ADR-076)
@@ -2615,11 +2616,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.41
-**Date of the last update:** 2026-12-11
+**Document version:** 2.42
+**Date of the last update:** 2026-12-12
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.42 (2026-12-12): a project's Kartograf store without `root` is this host's store (ADR-095, Nogat's plan `2026-12-12-one-place-for-paths`, step S3, Nogat DEV-18.7): §1.2 ADR-095 (ADR-066 and ADR-067 amended); §2.1 `utils/archiwista_project.py` and `utils/kartograf_store.py` (`host_store_root()`); the header and the footer 2.42
 - 2.41 (2026-12-11): the release of Hydrograf 0.8.3: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.3; §2.4.7 Hydrolog pinned by its tag `v0.14.2` (0.14.2) of Nogat's release set v0.8.0 (candidate-23), within the unchanged range `>=0.11.0,<0.15` (was `v0.14.1`); the header and the footer 2.41
 - 2.40 (2026-12-11): the release of Hydrograf 0.8.2: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.2; §2.4.7 Hydrolog pinned by its tag `v0.14.1` (0.14.1) of Nogat's release set v0.8.0 (candidate-22), range `>=0.11.0,<0.15` (was `v0.11.1` within `>=0.11.0,<0.12`); the header and the footer 2.40
 - 2.39 (2026-12-03): the release of Hydrograf 0.8.1: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.1; §2.4.7 Hydrolog pinned by its tag `v0.11.1` (0.11.1) of Nogat's release set candidate-20, range `>=0.11.0,<0.12` (was the commit `20b3f67` of its `hotfix/english-identifiers`); the header and the footer 2.39
