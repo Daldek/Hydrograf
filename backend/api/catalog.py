@@ -557,10 +557,12 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "with Hydrolog. Returns the rainfall, the hydrograph, the water balance, "
             "Hydrolog's warnings as notices and the hand-off with the result. Served "
             "as a job only: a large catchment takes minutes. When not: without a "
-            "design depth; for a point's PMAXTP depths of IMGW-PIB see Obserwator's "
-            "`pmaxtp fetch` (on IMGW-PIB's terms). Limit: catchments up to 250 km² "
-            "(SCS-CN; 422 above); depths up to the envelope of the world's greatest "
-            "point rainfalls, 422 · D^0.475 mm (D in hours)."
+            "design depth; look one up in IMGW-PIB's PMAXTP atlas "
+            "(https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's terms, the "
+            "user answering for the right to use the value, or preview it for "
+            "non-commercial use with Obserwator's `pmaxtp fetch`. Limit: catchments "
+            "up to 250 km² (SCS-CN; 422 above); depths up to the envelope of the "
+            "world's greatest point rainfalls, 422 · D^0.475 mm (D in hours)."
         ),
         rules=(
             _JOB_RULE.format(name="hydrograph generate"),
@@ -611,8 +613,10 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "efektywny metodą SCS-CN z AMC, czas koncentracji metodą `tc_method`, "
             "hydrogram jednostkowy modelem `uh_model`, wszystko w Hydrologu. Tylko "
             "jako zadanie: duża zlewnia liczy się minuty. Kiedy nie: bez opadu "
-            "projektowego; wartości PMAXTP IMGW-PIB dla punktu pokazuje `pmaxtp "
-            "fetch` Obserwatora (na warunkach IMGW-PIB). Limit: zlewnie do 250 km² "
+            "projektowego; wartość weź z atlasu PMAXTP IMGW-PIB "
+            "(https://klimat.imgw.pl/opady-maksymalne), na warunkach IMGW-PIB, za "
+            "prawo do jej użycia odpowiadasz Ty, albo podejrzyj ją do użytku "
+            "niekomercyjnego `pmaxtp fetch` Obserwatora. Limit: zlewnie do 250 km² "
             "(SCS-CN); opad do obwiedni największych opadów zmierzonych na świecie, "
             "422 · D^0,475 mm (D w godzinach)."
         ),
