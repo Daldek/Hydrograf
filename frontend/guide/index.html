@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../css/tokens.css?v=f092a904f5">
 <link rel="stylesheet" href="../css/chrome.css?v=e22e41b328">
 <link rel="stylesheet" href="../nogat/nogat-app-menu.css?v=2c096d0122">
-<link rel="stylesheet" href="guide.css?v=0610474964">
+<link rel="stylesheet" href="guide.css?v=e409c52910">
 </head>
 <body>
 <a class="skip" href="#content">Przejdź do treści</a>
@@ -31,7 +31,7 @@
 <main class="guide" id="content"><div class="guide-head" id="start"><p class="kicker">Przewodnik użytkownika</p><h1>Hydrograf na mapie</h1><p class="lead">Mapa, zlewnie, opad i odpływ — od pierwszego kliknięcia do własnych scenariuszy.</p><p class="note-box">To wersja rozwojowa: wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Masz uwagę? Przycisk „Zgłoś uwagę” jest na górnym pasku aplikacji.</p></div>
 <nav class="guide-toc" id="toc" aria-labelledby="toc-title"><h2 id="toc-title">Spis treści</h2><p class="toc-hint"><strong>Pierwszy raz?</strong> Przeczytaj część „Na start”; do szczegółów wróć, gdy będą potrzebne.</p><ol class="toc">
 <li class="toc-start"><a href="#getting-started"><span class="toc-num">▶</span> Na start</a><ol><li><a href="#what-it-is">Czym jest Hydrograf</a></li><li><a href="#what-to-expect">Czego się spodziewać, a czego nie</a></li><li><a href="#questions">Na jakie pytania odpowiada</a></li><li><a href="#who">Kto może korzystać</a></li><li><a href="#three-steps">Pierwszy wynik w trzech krokach</a></li><li><a href="#glossary">Słowniczek</a></li>
-</ol></li><li><a href="#before-you-start"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#screen"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#layers"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#delineation"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hyetograph"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#network"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#step-sfincs"><span class="toc-num">07</span> SFINCS w praktyce</a></li><li><a href="#profile"><span class="toc-num">08</span> Profil terenu</a></li><li><a href="#phone"><span class="toc-num">09</span> Telefon i motyw</a></li><li><a href="#feedback"><span class="toc-num">10</span> Zgłoś uwagę</a></li><li><a href="#troubleshooting"><span class="toc-num">11</span> Gdy coś nie działa</a></li><li><a href="#quantities-explained"><span class="toc-num">12</span> Objaśnienia wielkości i metod</a></li>
+</ol></li><li><a href="#before-you-start"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#screen"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#layers"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#delineation"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hyetograph"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#network"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#step-sfincs"><span class="toc-num">07</span> Wyniki modeli w praktyce</a></li><li><a href="#profile"><span class="toc-num">08</span> Profil terenu</a></li><li><a href="#phone"><span class="toc-num">09</span> Telefon i motyw</a></li><li><a href="#feedback"><span class="toc-num">10</span> Zgłoś uwagę</a></li><li><a href="#troubleshooting"><span class="toc-num">11</span> Gdy coś nie działa</a></li><li><a href="#quantities-explained"><span class="toc-num">12</span> Objaśnienia wielkości i metod</a></li>
 </ol>
 <a class="toc-terms" id="terms-link" href="/terms.html" target="_blank" rel="noopener" hidden>Regulamin</a>
 </nav><div class="guide-text">
@@ -41,7 +41,7 @@
   <h3>Czym jest Hydrograf?</h3>
   <div class="cols">
     <div class="col">
-      <div class="card"><span class="label">W skrócie</span><p>Hydrograf wyznacza z NMT zlewnię wskazanego przekroju, oblicza jej parametry fizjograficzne i CN z pokrycia terenu oraz grup glebowych HSG, a dla zlewni do 250&nbsp;km² — hydrogram odpływu metodą SCS-CN z opadu projektowego PMAXTP. Wszystko na mapie w przeglądarce.</p></div>
+      <div class="card"><span class="label">W skrócie</span><p>Hydrograf wyznacza z NMT zlewnię wskazanego przekroju, oblicza jej parametry fizjograficzne i CN z pokrycia terenu oraz grup glebowych HSG, a dla zlewni do 250&nbsp;km² — hydrogram odpływu metodą SCS-CN z opadu projektowego, którego wysokość wpisujesz sam. Wszystko na mapie w przeglądarce.</p></div>
       <div class="card"><span class="label">Bez instalacji</span><p>Wystarczy przeglądarka — na komputerze lub telefonie. Nie trzeba znać programów do map (GIS) ani wzorów: Hydrograf liczy sam, a znak (i) przy każdej wartości wyjaśnia, co ona znaczy.</p></div>
     </div>
 
@@ -63,7 +63,7 @@
       <h4 class="label">Hydrograf nie jest</h4>
       <div class="card"><span class="label">Prognozą powodzi</span><p>Nie korzysta z bieżących pomiarów ani prognoz pogody — nie powie, czy rzeka wyleje jutro. Ostrzeżenia hydrologiczne wydaje IMGW-PIB.</p></div>
       <div class="card"><span class="label">Źródłem dokładnych liczb</span><p>Wyniki to szacunki z uproszczonych modeli; prawdziwy przepływ może być wyraźnie inny. Do decyzji i projektów potrzebna jest ocena specjalisty.</p></div>
-      <div class="card"><span class="label">Oficjalną mapą zagrożenia</span><p>Mapa głębokości wody to wstępny wynik dla jednej małej zlewni. Oficjalne mapy zagrożenia powodziowego publikują Wody Polskie.</p></div>
+      <div class="card"><span class="label">Oficjalną mapą zagrożenia</span><p>Mapy głębokości wody z modeli, gdy serwer je ma, to wyniki wstępne dla wybranych zlewni. Oficjalne mapy zagrożenia powodziowego publikują Wody Polskie.</p></div>
     </div>
   </div>
   <p class="hint warn"><strong>Wersja rozwojowa:</strong> wygląd, funkcje i liczby mogą się jeszcze zmieniać.</p>
@@ -101,7 +101,7 @@
   <div class="grid three">
     <div class="step"><span class="number">01</span><strong>Pokaż drogi wody</strong><p>W panelu „Warstwy” (na telefonie przycisk „Warstwy” nad mapą) zaznacz „Linie spływu”. Niebieskie linie pokażą, którędy płynie woda.</p></div>
     <div class="step"><span class="number">02</span><strong>Wskaż miejsce</strong><p>Na pasku nad mapą wybierz „Wybierz zlewnię” i kliknij przy niebieskiej linii — w miejscu, dla którego chcesz poznać zlewnię.</p></div>
-    <div class="step"><span class="number">03</span><strong>Przeczytaj wynik</strong><p>Na mapie pojawi się granica zlewni, a w panelu „Zlewnia” — powierzchnia, wysokości, pokrycie terenu, a niżej deszcz i odpływ.</p></div>
+    <div class="step"><span class="number">03</span><strong>Przeczytaj wynik</strong><p>Na mapie pojawi się granica zlewni, a w panelu „Zlewnia” — powierzchnia, wysokości, pokrycie terenu, a niżej deszcz i odpływ: wpisz w „Hietogramie” wysokość opadu projektowego, a Hydrograf policzy hydrogram.</p></div>
   </div>
   <p class="hint"><strong>Gdzie są dane?</strong> Tylko w obszarze tej instancji Hydrografu<span data-instance-area=""></span>. Mapa po otwarciu sama pokazuje ten obszar; poza nim Hydrograf nie wyznaczy zlewni.</p>
   <p class="hint">Szczegóły każdej funkcji opisują kolejne rozdziały. Coś nie działa albo masz pomysł? Przycisk „Zgłoś uwagę” na górnym pasku.</p>
@@ -111,7 +111,7 @@
         <div><dt>Ciek</dt><dd>Rzeka, potok lub rów, którym płynie woda.</dd></div>
         <div><dt>NMT</dt><dd>Numeryczny model terenu — cyfrowa mapa wysokości, z której Hydrograf odczytuje, dokąd spływa woda.</dd></div>
         <div><dt>Linie spływu</dt><dd>Drogi, którymi woda spływa po terenie, wyliczone z NMT; to na nich wskazuje się miejsce.</dd></div>
-        <div><dt>Opad projektowy</dt><dd>Umowny silny deszcz, np. taki, który zdarza się średnio raz na 100 lat.</dd></div>
+        <div><dt>Opad projektowy</dt><dd>Umowny silny deszcz, np. taki, który zdarza się średnio raz na 100 lat. Jego wysokość w mm wpisujesz sam — z normy, statystyki opadów stacji albo atlasu opadów maksymalnych.</dd></div>
         <div><dt>Hydrogram</dt><dd>Wykres pokazujący, jak po deszczu rośnie i opada ilość wody płynącej w cieku.</dd></div>
       </dl></section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
@@ -121,7 +121,7 @@
   <div class="grid three">
     <div class="card"><span class="label">Obszar danych</span><p>Dane obejmują tylko obszar tej instancji Hydrografu<span data-instance-area></span>. Po otwarciu mapa sama pokazuje ten obszar, a warstwy kończą się na jego granicy.</p></div>
     <div class="card"><span class="label">Poza obszarem</span><p>Kliknięcie w trybie „Wybierz zlewnię” poza liniami spływu kończy się komunikatem „Nie znaleziono zlewni cząstkowej w tym miejscu. Kliknij w obszarze zlewni.” Profil przecinający granicę danych ma przerwę na odcinku bez danych NMT; profil całkiem poza nimi kończy się komunikatem „Linia leży poza zasięgiem NMT: brak danych wysokościowych.”</p></div>
-    <div class="card"><span class="label">Status wyników</span><p>To wersja rozwojowa: wartości i funkcje mogą się zmieniać. Hietogram i hydrogram powstają tylko dla zlewni do 250&nbsp;km². Mapa głębokości wody SFINCS to wynik wstępny, do podmiany.</p></div>
+    <div class="card"><span class="label">Status wyników</span><p>To wersja rozwojowa: wartości i funkcje mogą się zmieniać. Hietogram i hydrogram powstają tylko dla zlewni do 250&nbsp;km². Wyniki modeli w grupie „Wyniki analiz”, np. mapy głębokości wody, to wyniki wstępne.</p></div>
   </div>
   <p class="hint">Zgubiłeś obszar? Ikona ramki „Przybliż do zasięgu warstw” w panelu „Warstwy” pokazuje zasięg włączonych warstw, a gdy żadna nie jest włączona — cały obszar danych.</p>
 
@@ -131,7 +131,7 @@
   <p class="kicker">02 · Orientacja</p>
   <h2>Co jest na ekranie?</h2>
   <div class="split">
-    <figure class=""><a href="Hydrograf-v2-catchment.png"><img class="app-shot wide-shot" src="Hydrograf-v2-catchment.png" width="1800" height="1125" alt="Widok aplikacji po wyznaczeniu zlewni Kamiennika: cztery tryby nad mapą, granica zlewni, panel z powierzchnią 37,11 km² i pasek źródeł."></a><figcaption>Co jest na ekranie? Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class=""><a href="Hydrograf-v2-catchment.png"><img class="app-shot wide-shot" src="Hydrograf-v2-catchment.png" width="1800" height="1125" alt="Widok aplikacji po wyznaczeniu zlewni Kamiennika: cztery tryby nad mapą, granica zlewni, panel z powierzchnią 37,11 km² i pasek źródeł."></a><figcaption>Co jest na ekranie? Zrzut z wersji 0.8: pasek źródeł ma jeszcze linie danych opadowych IMGW-PIB, których obecna wersja nie pokazuje. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Górny pasek</span><p>Nazwa aplikacji i kontekst („Mapa / Zlewnia … km²”), przycisk „Zgłoś uwagę”, przycisk „Instrukcja” (otwiera najpierw okno powitalne), „Aplikacje” i motyw Auto · Jasny · Ciemny. „Aplikacje” to lista innych aplikacji ekosystemu (np. Hydrologa, Archiwisty), gdy ta instalacja Hydrografa je zna; każda otwiera się we własnej karcie.</p></div>
       <div class="card"><span class="label">Panele</span><p>Po lewej szyna Mapa · Logowanie i panel „Warstwy”, po prawej panel „Zlewnia” z wynikami; w trybie sieci po prawej panel „Sieć zlewni”.</p></div>
@@ -139,7 +139,7 @@
     </div>
   </div>
   <p class="hint">Krawędź panelu przeciągnij, by zmienić szerokość; dwuklik przywraca domyślną, a przeglądarka zapamięta wybór. × w „Warstwach” zwija panel, × w „Zlewni” chowa go, a wynik zostaje na mapie (przycisk „Zlewnia” go przywraca); kosz w „Zlewni” czyści wynik.</p>
-  <p>Pod mapą pasek źródeł danych podaje źródła tego, co widać na mapie i w panelach: przy opadzie PMAXTP dwie linie IMGW-PIB, przy danych GUGiK (NMT, BDOT10k) i gleb SoilGrids krótko „Źródło: GUGiK (…)” i „Źródło: ISRIC SoilGrids, CC BY 4.0”. Przycisk „Źródła i warunki” otwiera ich pełne brzmienie z warunkami korzystania z danych; to samo pokazuje okno powitalne. W serwisie publicznym odnośnik „Regulamin” jest na dole lewego paska aplikacji (na telefonie na końcu dolnego paska), pod spisem treści tej instrukcji, na końcu listy „Aplikacje” oraz w oknach „Źródła i warunki” i powitalnym; regulamin otwiera się w nowej karcie.</p>
+  <p>Pod mapą pasek źródeł danych podaje źródła tego, co widać na mapie i w panelach: przy danych GUGiK (NMT, BDOT10k) i gleb SoilGrids krótko „Źródło: GUGiK (…)” i „Źródło: ISRIC SoilGrids, CC BY 4.0”, przy własnej serii opadu z eksportu Obserwatora — linie IMGW-PIB albo ČHMÚ z pliku. Opad projektowy, który wpisujesz sam, nie ma linii źródła. Przycisk „Źródła i warunki” otwiera ich pełne brzmienie z warunkami korzystania z danych; to samo pokazuje okno powitalne. W serwisie publicznym odnośnik „Regulamin” jest na dole lewego paska aplikacji (na telefonie na końcu dolnego paska), pod spisem treści tej instrukcji, na końcu listy „Aplikacje” oraz w oknach „Źródła i warunki” i powitalnym; regulamin otwiera się w nowej karcie.</p>
 
 
 <section class="guide-subsection" id="modes">
@@ -151,7 +151,7 @@
     <div class="card"><span class="label">Wybierz zlewnię · Jedna zlewnia</span><p>Kursor zmienia się w krzyżyk, a panel „Zlewnia” się otwiera; u góry mapy wybierasz, co wyznaczyć — domyślnie „Jedna zlewnia”. Kliknij przy linii spływu — Hydrograf wyznaczy zlewnię klikniętego odcinka (<a href="#delineation">zobacz odpowiednią część</a>).</p></div>
     <div class="card"><span class="label">Wybierz zlewnię · Sieć zlewni</span><p>Kliknij przekrój zamykający, potem ujścia dopływów i wodowskazy: po każdej zmianie mapa pokaże podgląd sieci, a znaczniki — węzły J (w zbiegu cieków) i P (poza zbiegiem). „Oblicz charakterystyki” poda parametry zlewni, odcinków i węzłów dla Hydrologa (<a href="#network">rozdział 06</a>). Zlewnia i sieć zostają, gdy przełączasz opcje; tryb wraca do opcji wybranej ostatnio.</p></div>
     <div class="card"><span class="label">Profil terenu</span><p>Klikaj punkty linii; profil narysuje ponowne kliknięcie ostatniego punktu, dwuklik lub „Rysuj profil”. <kbd>Backspace</kbd> cofa punkt, <kbd>Esc</kbd> porzuca linię. Wykres — w szufladzie u dołu mapy (<a href="#profile">zobacz rozdział 08</a>).</p></div>
-    <div class="card"><span class="label">Identyfikuj</span><p>Kliknij miejsce: okienko poda współrzędne w trzech układach („Kopiuj”), wysokość, najbliższy ciek, pokrycie terenu z CN dla AMC I–III, glebę i sieć spływu, a z wynikiem SFINCS — głębokość wody.</p></div>
+    <div class="card"><span class="label">Identyfikuj</span><p>Kliknij miejsce: okienko poda współrzędne w trzech układach („Kopiuj”), wysokość, najbliższy ciek, pokrycie terenu z CN dla AMC I–III, glebę i sieć spływu, a z włączonym wynikiem modelu z poziomem wody — głębokość wody.</p></div>
   </div>
   <p class="hint"><kbd>Esc</kbd> przerywa rysowanie, potem zamyka okienko punktu; gdy nic nie rysujesz, zwija panel „Zlewnia” jak ×, a wynik zostaje na mapie: czyści go tylko kosz. W „Sieci zlewni” <kbd>Esc</kbd> też tylko chowa panel.</p>
 
@@ -162,24 +162,15 @@
   <p class="kicker">03 · Warstwy</p>
   <h2>Panel „Warstwy”</h2>
   <div class="split">
-    <figure class="detail"><a href="Hydrograf-v2-layers.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, SFINCS i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody."></a><figcaption>Panel „Warstwy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="detail"><a href="Hydrograf-v2-layers.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, wynikiem SFINCS i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody."></a><figcaption>Panel „Warstwy”. Zrzut z wersji 0.8: wynik SFINCS dla Kamiennika nie jest już publikowany, a pasek źródeł ma jeszcze linie danych opadowych IMGW-PIB. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Wiersz warstwy</span><p>Pole wyboru włącza warstwę, suwak ustawia krycie w %. Pełną nazwę skróconego wiersza pokaże najechanie kursorem.</p></div>
       <div class="card"><span class="label">Trzy grupy</span><p>Warstwy podkładowe (teren, wody, gleby, pokrycie), Wyniki analiz (linie spływu, wyniki modeli) i Podkłady kartograficzne — mapa tła, zawsze jedna, oraz nakładka „Mapa zagrożenia powodziowego”. Przeglądarka zapamięta wybrany podkład.</p></div>
       <div class="card"><span class="label">Przybliż do zasięgu</span><p>Ikona ramki obok tytułu panelu dopasowuje widok do włączonych warstw, a gdy żadna nie jest włączona — do całego obszaru danych.</p></div>
-      <div class="card"><span class="label">Legendy</span><p>NMT, linie spływu, grupy glebowe, pokrycie terenu, wynik SFINCS i mapa zagrożenia powodziowego mają legendę w lewym dolnym rogu mapy, dopóki są włączone.</p></div>
+      <div class="card"><span class="label">Legendy</span><p>NMT, linie spływu, grupy glebowe, pokrycie terenu, wyniki modeli i mapa zagrożenia powodziowego mają legendę w lewym dolnym rogu mapy, dopóki są włączone.</p></div>
     </div>
   </div>
   <p class="hint">„Kanalizacja deszczowa” pojawia się na liście tylko wtedy, gdy serwer ma dane kanalizacji — dla obecnego obszaru ich nie ma.</p>
-  <aside class="provider-lines" aria-label="Dane opadowe PMAXTP">
-    <p class="provider-title">Dane opadowe PMAXTP</p>
-    <p>Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    <p>Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a> zostały przetworzone</p>
-    <p>„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022</p>
-    <div class="provider-terms">
-      <p>Regulamin danych PMAXTP: <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    </div>
-  </aside>
 
 
 <section class="guide-subsection" id="basemaps">
@@ -209,7 +200,7 @@
       <h4 class="label">Wyniki analiz</h4>
       <dl class="defs">
         <div><dt>Linie spływu</dt><dd>Sieć wyliczona z NMT — <a href="#flow-lines">więcej tutaj</a>.</dd></div>
-        <div><dt>Głębokość wody — SFINCS…</dt><dd>Wynik modelu hydraulicznego — <a href="#sfincs">więcej tutaj</a>.</dd></div>
+        <div><dt>Wyniki modeli</dt><dd>Wyniki analiz policzonych poza aplikacją, np. głębokość wody z modelu hydraulicznego, gdy serwer je ma — <a href="#sfincs">więcej tutaj</a>.</dd></div>
       </dl>
     </div>
   </div>
@@ -231,26 +222,14 @@
 </section>
 <section class="guide-subsection" id="sfincs">
 
-  <h3>Głębokość wody z modelu SFINCS</h3>
-  <div class="split">
-    <figure class=""><a href="Hydrograf-v2-sfincs.png"><img class="app-shot wide-shot" src="Hydrograf-v2-sfincs.png" width="1469" height="1038" alt="Warstwa SFINCS na mapie zlewni Kamiennika i legenda maksymalnej głębokości wody z klasami od 0,05 do ponad 2 m."></a><figcaption>Głębokość wody z modelu SFINCS. Kliknij obraz, aby powiększyć.</figcaption></figure>
-    <div class="stack">
-      <div class="card"><span class="label">Co pokazuje</span><p>Największą głębokość wody w każdym miejscu w symulacji modelem hydraulicznym 2D SFINCS: zlewnia Kamiennika (ok. 37 km²), opad PMAXTP na 24 h przy p = 1%. To warstwa dla jednej zlewni i jednego scenariusza, nie prognoza.</p></div>
-      <div class="card"><span class="label">Legenda</span><p>„Maks. głębokość wody [m]”: 0,05–0,2 · 0,2–0,5 · 0,5–1 · 1–2 · &gt;&nbsp;2. Domyślne krycie — 80&nbsp;%.</p></div>
-      <div class="card"><span class="label">(i) przy nazwie</span><p>Co pokazuje warstwa, jak ją czytać i z jakich danych powstała.</p></div>
-      <div class="card"><span class="label">Założenia symulacji</span><p>36&nbsp;h symulacji: 24&nbsp;h opadu (134,5&nbsp;mm, rozkład Beta) i 12&nbsp;h recesji. Siatka 5&nbsp;m na NMT 5&nbsp;m bez zmian, szorstkość Manninga i CN z pokrycia terenu BDOT10k i grup glebowych SoilGrids, bez kalibracji; koryta nie są wpalone w NMT, stawy są na starcie puste.</p></div>
-    </div>
+  <h3>Wyniki modeli, np. głębokość wody SFINCS</h3>
+  <div class="grid two">
+    <div class="card"><span class="label">Co pokazuje</span><p>Wyniki analiz policzonych poza aplikacją, np. największą głębokość wody w każdym miejscu w symulacji modelem hydraulicznym 2D SFINCS — dla jednego obszaru i jednego scenariusza, nie prognoza. Wiersze pojawiają się w grupie „Wyniki analiz” (albo w grupie nazwanej przez wynik) tylko wtedy, gdy serwer ma takie wyniki.</p></div>
+    <div class="card"><span class="label">Legenda i krycie</span><p>Każdy wynik ma własną legendę w lewym dolnym rogu mapy, np. „Maks. głębokość wody [m]”, i suwak krycia — domyślnie 80&nbsp;%.</p></div>
+    <div class="card"><span class="label">(i) przy nazwie</span><p>Co pokazuje warstwa, jak ją czytać, z jakich danych i przy jakich założeniach (opad, siatka, szorstkość) powstała.</p></div>
+    <div class="card"><span class="label">Woda i źródła</span><p>Wynik z poziomem wody dodaje wodę do <a href="#profile">profilu terenu</a> i głębokość do okienka trybu „Identyfikuj”. Wynik policzony z danymi dostawcy ma jego linie źródła: pasek pod mapą pokazuje je, dopóki warstwa jest włączona.</p></div>
   </div>
-  <p class="hint warn">WYNIK WSTĘPNY, nie do projektowania i nie oficjalna mapa zagrożenia powodziowego — porównaj go z warstwą MZP. Opad spada na całą siatkę modelu, a MZP liczono dla przepływu w rzece, więc warstwa obejmuje znacznie więcej terenu. Zapora zbiornika Świerzawa nie ma w modelu upustu dennego ani przelewu: od ok. 28,6&nbsp;h woda przelewa się przez najniższy punkt korony zapory w NMT (281,16&nbsp;m n.p.m.), choć rzeczywisty przelew (korona 279,63&nbsp;m n.p.m.) zadziałałby po ok. 20&nbsp;h, więc poziom wody w zbiorniku jest zawyżony. W 24 punktach MZP zwierciadło wody leży średnio ok. 0,9&nbsp;m wyżej niż na MZP, głównie przez dużą szorstkość lasu i łąki w korytach.</p>
-  <aside class="provider-lines" aria-label="Dane opadowe PMAXTP">
-    <p class="provider-title">Dane opadowe PMAXTP</p>
-    <p>Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    <p>Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a> zostały przetworzone</p>
-    <p>„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022</p>
-    <div class="provider-terms">
-      <p>Regulamin danych PMAXTP: <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    </div>
-  </aside>
+  <p class="hint warn">WYNIK WSTĘPNY, nie do projektowania i nie oficjalna mapa zagrożenia powodziowego — porównaj go z warstwą MZP. Gdy opad w modelu spada na całą siatkę, a MZP liczono dla przepływu w rzece, warstwa obejmuje znacznie więcej terenu niż MZP.</p>
 
 </section>
 <section class="guide-subsection" id="mzp">
@@ -261,7 +240,7 @@
     <div class="stack">
       <div class="card"><span class="label">Co to jest</span><p>Oficjalna mapa Wód Polskich z systemu ISOK: gdzie i jak głęboko stanie woda, gdy wyleje rzeka. Hydrograf pobiera ją wprost z serwera Wód Polskich.</p></div>
       <div class="card"><span class="label">0,2&nbsp;% · 1&nbsp;% · 10&nbsp;%</span><p>Szansa na taką powódź w każdym roku: 10&nbsp;% — średnio raz na 10&nbsp;lat, 1&nbsp;% — raz na 100&nbsp;lat, 0,2&nbsp;% — raz na 500&nbsp;lat (rzadka, najwięcej wody). „Raz na 100 lat” nie znaczy „co 100 lat” — może przyjść dwa lata z rzędu.</p></div>
-      <div class="card"><span class="label">Jak włączyć</span><p>W „Podkładach kartograficznych” zaznacz „Mapa zagrożenia powodziowego” i wybierz prawdopodobieństwo. Mapa leży nad podkładem i NMT, ale pod wynikiem SFINCS.</p></div>
+      <div class="card"><span class="label">Jak włączyć</span><p>W „Podkładach kartograficznych” zaznacz „Mapa zagrożenia powodziowego” i wybierz prawdopodobieństwo. Mapa leży nad podkładem i NMT, ale pod wynikami modeli.</p></div>
     </div>
   </div>
   <p class="hint">Głębokości widać po przybliżeniu mapy (od skali ok. 1:50&nbsp;000) i tylko przy rzekach objętych mapami Wód Polskich. Dane: Wody Polskie / ISOK, licencja CC&nbsp;BY&nbsp;4.0.</p>
@@ -354,7 +333,7 @@
 
   <h3>Objaśnienia (i)</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-info.png"><img class="app-shot fit-shot" src="Hydrograf-v2-info.png" width="500" height="1063" alt="Otwarte objaśnienie gęstości sieci rzecznej z odnośnikiem „Więcej w instrukcji” obok parametrów zlewni."></a><figcaption>Objaśnienia (i). Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-info.png"><img class="app-shot fit-shot" src="Hydrograf-v2-info.png" width="500" height="1063" alt="Otwarte objaśnienie gęstości sieci rzecznej z odnośnikiem „Więcej w instrukcji” obok parametrów zlewni."></a><figcaption>Objaśnienia (i). Zrzut z wersji 0.8: karta „Przekazanie do Hydrologa” opisuje jeszcze dawny opad z danych IMGW-PIB. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Gdzie są</span><p>Przy wierszach parametrów, przy Qmax, tp, V i bilansie opadu, przy polach hietogramu i hydrogramu, przy wynikach analiz w panelu „Warstwy” oraz w „Sieci zlewni” — przy rodzajach zlewni i parametrach odcinka.</p></div>
       <div class="card"><span class="label">Jak otworzyć</span><p>Kliknij (i) albo dojdź do niego klawiszem <kbd>Tab</kbd> i naciśnij <kbd>Enter</kbd> lub spację; na telefonie dotknij (i). Ponowne kliknięcie, kliknięcie obok lub <kbd>Esc</kbd> zamyka objaśnienie. Samo najechanie kursorem go nie otwiera.</p></div>
@@ -371,38 +350,27 @@
 
 <section class="part" id="hyetograph">
   <p class="kicker">05 · Opad i odpływ</p>
-  <h2>Hietogram: scenariusz opadu PMAXTP</h2>
-  <aside class="provider-lines" aria-label="Dane opadowe PMAXTP">
-    <p class="provider-title">Dane opadowe PMAXTP</p>
-    <p>Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    <p>Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a> zostały przetworzone</p>
-    <p>„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022</p>
-    <div class="provider-terms">
-      <p>Regulamin danych PMAXTP: <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    </div>
-  </aside>
-  <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-pmaxtp.png"><img class="app-shot fit-shot" src="Hydrograf-v2-pmaxtp.png" width="500" height="1063" alt="Hietogram opadu PMAXTP dla Kamiennika i zestawienie opadu całkowitego, efektywnego oraz współczynnika odpływu."></a><figcaption>Hietogram: scenariusz opadu PMAXTP. Kliknij obraz, aby powiększyć.</figcaption></figure>
-    <div class="stack">
-      <div class="card"><span class="label">Opad PMAXTP</span><p>Suma opadu z atlasu PMAXTP (IMGW-PIB), średnia w zlewni z punktów siatki co 2&nbsp;km ważonych wielobokami Thiessena. Czas trwania 5&nbsp;min–72&nbsp;h (domyślnie 24&nbsp;h), prawdopodobieństwo 0,01–99,9&nbsp;% (domyślnie 1&nbsp;%); p&nbsp;=&nbsp;1&nbsp;% to okres powtarzalności 100&nbsp;lat.</p></div>
-      <div class="card"><span class="label">Rozkład opadu</span><p>Podział opadu na kroki po 5&nbsp;min: Beta (α, β; domyślnie szczyt w 0,2 czasu trwania), Euler II — przyrosty krzywej PMAXTP wysokość–czas trwania, największy od 0,3 czasu trwania, Blokowy — stałe natężenie.</p></div>
-      <div class="card"><span class="label">Uwilgotnienie AMC</span><p>I — suche, II — przeciętne (domyślne), III — mokre. AMC przelicza CN zlewni, a z nim straty, opad efektywny i cały hydrogram.</p></div>
-      <div class="card"><span class="label">Wykres, bilans, eksport</span><p>Wykres „Opad” pokazuje słupkami opad całkowity i efektywny w każdym kroku oraz krok największego opadu Pmax. Pod nim bilans: sumy opadów, skąd opad PMAXTP (liczba punktów), wsp. odpływu, CN użyty (z AMC), S i Ia. „Eksport”: hietogram CSV lub JSON, punkty PMAXTP z wagami jako GeoJSON; „PNG” przy tytule wykresu zapisuje go tak, jak go widać, z liniami źródeł danych pod nim.</p></div>
-    </div>
+  <h2>Hietogram: opad projektowy</h2>
+  <div class="grid two">
+    <div class="card"><span class="label">Opad projektowy P</span><p>W „Hietogramie” wybierz „Opad projektowy” i wpisz w „Opad projektowy P [mm]” wysokość opadu dla wybranego „Czasu trwania” (5&nbsp;min–72&nbsp;h, domyślnie 1&nbsp;h). Pole jest na początku puste: dopóki go nie wypełnisz, hietogram i hydrogram nie powstaną. Wysokość większa niż największe opady zmierzone na świecie w tym czasie trwania jest odrzucana — sprawdź wtedy jednostki (mm, minuty).</p></div>
+    <div class="card"><span class="label">Skąd wziąć wysokość</span><p>Z normy lub wytycznych, według których projektujesz, ze statystyki opadów maksymalnych stacji albo z atlasu opadów maksymalnych. Wartości PMAXTP IMGW-PIB (maksymalne opady o określonym czasie trwania i prawdopodobieństwie przewyższenia) dla punktu pokazuje Obserwator w widoku „PMAXTP” — korzystasz z nich na warunkach IMGW-PIB. Gdy ta instalacja zna adres Obserwatora, nazwa pod polem jest linkiem, który otwiera ten widok w klikniętym punkcie. Hydrograf sam tych wartości nie pobiera.</p></div>
+    <div class="card"><span class="label">Rozkład opadu</span><p>Podział opadu na kroki po 5&nbsp;min: Beta (α, β; domyślnie szczyt w 0,2 czasu trwania) albo Blokowy — stałe natężenie. Deszcz o innym kształcie, np. Eulera typu II, wpisz jako <a href="#custom-series">własną serię</a>.</p></div>
+    <div class="card"><span class="label">Uwilgotnienie AMC</span><p>I — suche, II — przeciętne (domyślne), III — mokre. AMC przelicza CN zlewni, a z nim straty, opad efektywny i cały hydrogram.</p></div>
+    <div class="card"><span class="label">Wykres, bilans, eksport</span><p>Wykres „Opad” pokazuje słupkami opad całkowity i efektywny w każdym kroku oraz krok największego opadu Pmax. Pod nim bilans: sumy opadów, wsp. odpływu, CN użyty (z AMC), S i Ia. „Eksport”: hietogram CSV lub JSON; „PNG” przy tytule wykresu zapisuje go tak, jak go widać, z liniami źródeł danych pod nim.</p></div>
   </div>
-  <p class="hint">Każda zmiana pola przelicza hietogram i hydrogram po chwili — nie ma przycisku „Oblicz”. Pole „Współczynnik redukcji obszarowej (własny)” jest domyślnie puste (bez redukcji); wpisana wartość 0–1 mnoży opad PMAXTP.</p>
+  <p class="hint">Każda zmiana pola przelicza hietogram i hydrogram po chwili — nie ma przycisku „Oblicz”. Pole „Współczynnik redukcji obszarowej (własny)” jest domyślnie puste (bez redukcji); wpisana wartość 0–1 mnoży wpisany opad P, np. gdy opad punktowy ze stacji redukujesz do opadu średniego w zlewni.</p>
 
 
 <section class="guide-subsection" id="custom-series">
 
-  <h3>Własna seria opadu zamiast PMAXTP</h3>
+  <h3>Własna seria opadu zamiast opadu projektowego</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własna seria opadu zamiast PMAXTP. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własna seria opadu zamiast opadu projektowego. Zrzut z wersji 0.8: pierwszy przycisk przełącznika „Źródło opadu” nazywa się teraz „Opad projektowy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Tabela</span><p>W „Hietogramie” wybierz „Własna seria”. Czas trwania i krok [min] tworzą tabelę: czas trwania to wielokrotność kroku, krok do 1440&nbsp;min, najwyżej 2000&nbsp;kroków. „Czas [min]” to koniec kroku.</p></div>
       <div class="card"><span class="label">Wartości</span><p>W „Opad [mm]” wpisz wysokość opadu w kroku (≥&nbsp;0, suma&nbsp;&gt;&nbsp;0) — nie natężenie w mm/h. Kolumnę z arkusza wklejasz od wybranej komórki w dół.</p></div>
       <div class="card"><span class="label">Importuj CSV</span><p>Jedna kolumna — opad z bieżącym krokiem; dwie — czas [min] i opad [mm] w równych odstępach. Separator <code>,</code> <code>;</code> lub tabulator; nagłówek jest pomijany; przy <code>;</code> i tabulatorze działa przecinek dziesiętny. Otworzysz też eksport szeregu Obserwatora (<code>obserwator series export … --variables P --format csv</code>) z opadem dobowym IMGW-PIB lub ČHMÚ: kolumna „P [mm]” dzień po dniu (krok 1440&nbsp;min), najwyżej 2000&nbsp;dni — dłuższy plik jest odrzucany, wyeksportuj krótszy zakres (<code>--start</code>, <code>--end</code>). Linie źródła danych z pliku idą z hydrogramem i jego plikami.</p></div>
-      <div class="card"><span class="label">Przyciski</span><p>„Wczytaj z bieżącego hietogramu” kopiuje ostatni hietogram PMAXTP, „Wyczyść” opróżnia tabelę. Seria dotyczy jednej zlewni — nowa zlewnia ją czyści.</p></div>
+      <div class="card"><span class="label">Przyciski</span><p>„Wczytaj z bieżącego hietogramu” kopiuje Twój ostatni hietogram opadu projektowego, „Wyczyść” opróżnia tabelę. Seria dotyczy jednej zlewni — nowa zlewnia ją czyści.</p></div>
     </div>
   </div>
   <p class="hint">Błąd, np. czas trwania niebędący wielokrotnością kroku albo ujemny opad w wierszu, pokazuje czerwony komunikat; do czasu poprawy hydrogram nie jest przeliczany.</p>
@@ -419,9 +387,9 @@
       <div class="step"><span class="number">04</span><strong>Sprawdź komunikat i sumę</strong><p>„Wklejono … wartości od wiersza 1…” i „Suma: … mm · … kroków po … min”. Czerwony komunikat powie, co poprawić.</p></div>
       <div class="step"><span class="number">05</span><strong>Odczytaj hydrogram</strong><p>Przeliczy się sam. To odpowiedź na to jedno zdarzenie — bez przypisanego prawdopodobieństwa.</p></div>
     </div>
-    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własny opad z arkusza lub pliku CSV. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-rainfall.png"><img class="app-shot fit-shot" src="Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm."></a><figcaption>Własny opad z arkusza lub pliku CSV. Zrzut z wersji 0.8: pierwszy przycisk przełącznika „Źródło opadu” nazywa się teraz „Opad projektowy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
   </div>
-  <p class="hint">Start od opadu projektowego: „Wczytaj z bieżącego hietogramu” kopiuje do tabeli ostatni hietogram PMAXTP tej zlewni — potem zmieniaj wartości.</p>
+  <p class="hint">Start od opadu projektowego: „Wczytaj z bieżącego hietogramu” kopiuje do tabeli Twój ostatni hietogram opadu projektowego tej zlewni — potem zmieniaj wartości.</p>
 
 </section>
 <section class="guide-subsection" id="hydrograph">
@@ -444,7 +412,7 @@
 
   <h3>Porównaj uwilgotnienie AMC</h3>
   <div class="grid four">
-    <div class="step"><span class="number">01</span><strong>Ustal scenariusz</strong><p>Wyznacz zlewnię do 250&nbsp;km². W „Hietogramie” wybierz czas trwania, prawdopodobieństwo i rozkład — i nie zmieniaj ich do końca porównania.</p></div>
+    <div class="step"><span class="number">01</span><strong>Ustal scenariusz</strong><p>Wyznacz zlewnię do 250&nbsp;km². W „Hietogramie” wpisz opad projektowy, wybierz czas trwania i rozkład — i nie zmieniaj ich do końca porównania.</p></div>
     <div class="step"><span class="number">02</span><strong>Zapisz AMC II</strong><p>Przy „II — przeciętne” zanotuj z bilansu „Opad efektywny” i „CN użyty”, a z sekcji „Hydrogram” — Qmax, tp i V.</p></div>
     <div class="step"><span class="number">03</span><strong>Przełącz na I i III</strong><p>Wybierz „I — suche”, potem „III — mokre”. Wyniki przeliczą się same — zanotuj te same wartości.</p></div>
     <div class="step"><span class="number">04</span><strong>Porównaj</strong><p>Mokra zlewnia (III): wyższy CN, mniejsza retencja S i mniejsze straty Ia, więcej opadu efektywnego, wyższe Qmax i V. Sucha (I) — odwrotnie.</p></div>
@@ -457,7 +425,7 @@
 
   <h3>Tryb zaawansowany: własne dane wejściowe</h3>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-advanced.png"><img class="app-shot fit-shot" src="Hydrograf-v2-advanced.png" width="500" height="1000" alt="Własna wartość CN równa 70 w trybie zaawansowanym i przeliczony hydrogram dla opadu PMAXTP."></a><figcaption>Tryb zaawansowany: własne dane wejściowe. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-advanced.png"><img class="app-shot fit-shot" src="Hydrograf-v2-advanced.png" width="500" height="1000" alt="Własna wartość CN równa 70 w trybie zaawansowanym i przeliczony hydrogram."></a><figcaption>Tryb zaawansowany: własne dane wejściowe. Zrzut z wersji 0.8: podpowiedź nad wynikiem opisuje jeszcze dawne źródło opadu. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Włącz</span><p>W sekcji „Hydrogram” włącz „Tryb zaawansowany”: 16 pól z wartościami zlewni (powierzchnia, obwód, długość, wysokości, spadki, ciek główny, najdłuższa droga spływu, jej spadek i spadek wyrównany, spływ powierzchniowy — długość i spadek, odległość do środka ciężkości L<sub>c</sub>, CN) z dokładnością wyników, spadek wyrównany do 0,001&nbsp;%.</p></div>
       <div class="card"><span class="label">Zmień</span><p>Wpisz własną wartość — hydrogram przeliczy się po chwili. Pole dostaje znacznik „zmieniono” i podpis „Hydrograf: …”, przy przełączniku pojawia się licznik „Zmienione: N”, a nad wykresem — lista zmian.</p></div>
@@ -474,10 +442,10 @@
   <div class="grid four">
     <div class="step"><span class="number">01</span><strong>Wyznacz zlewnię</strong><p>Pod sekcjami panelu „Zlewnia” jest część „Przekazanie do Hydrologa”. Opisuje, co przekaże: parametry zlewni, a gdy hydrogram jest obliczony — także opad, model i wynik.</p></div>
     <div class="step"><span class="number">02</span><strong>Kopiuj albo zapisz</strong><p>„Kopiuj do Hydrologa” kładzie przekazanie (JSON <code>nogat-handoff/1</code>) do schowka, „Plik przekazania” pobiera je jako plik <code>hydrograf_handoff_&lt;nazwa&gt;.json</code> (nazwa małymi literami, bez polskich znaków, np. <code>hydrograf_handoff_kaczawa-siec-3-zlewnie.json</code>). Idzie to, co pokazuje panel, także zmiany trybu zaawansowanego.</p></div>
-    <div class="step"><span class="number">03</span><strong>Wczytaj w Hydrologu</strong><p>W „Hydrogramie zlewni” Hydrologa: „Wczytaj z Hydrografa”, a w nim „Wklej ze schowka” albo „Plik przekazania…”. Gdy ta instalacja zna adres Hydrologa, komunikat po skopiowaniu lub zapisie ma link „Otwórz Hydrologa”. Opad PMAXTP otwiera się z punktem i wysokością z Hydrografa, a Euler II — także z krzywą wysokość–czas trwania, z której go zbudowano.</p></div>
+    <div class="step"><span class="number">03</span><strong>Wczytaj w Hydrologu</strong><p>W „Hydrogramie zlewni” Hydrologa: „Wczytaj z Hydrografa”, a w nim „Wklej ze schowka” albo „Plik przekazania…”. Gdy ta instalacja zna adres Hydrologa, komunikat po skopiowaniu lub zapisie ma link „Otwórz Hydrologa”. Opad projektowy otwiera się z wysokością, czasem trwania i rozkładem z Hydrografa; z własnym współczynnikiem redukcji obszarowej wysokość jest już zredukowana, a współczynnik idzie obok niej.</p></div>
     <div class="step"><span class="number">04</span><strong>Porównaj wynik</strong><p>Hydrolog liczy hydrogram sam i stawia Qmax, czas do szczytu i objętość obok wyniku Hydrografa, z wersją Hydrologa, którą liczył każdy z nich.</p></div>
   </div>
-  <p class="hint">Gdy przeglądarka nie daje dostępu do schowka (strona otwarta przez zwykłe HTTP), pojawia się pole z zaznaczonym tekstem przekazania: skopiuj go <kbd>Ctrl</kbd>+<kbd>C</kbd>. Czas koncentracji przechodzi jako metoda Tc: Hydrolog liczy go sam z danych zlewni. Samą zlewnię, bez obliczonego hydrogramu, Hydrolog otwiera z opadem PMAXTP w ujściu z Hydrografa: prawdopodobieństwo i czas trwania wybierasz w Hydrologu. Całą sieć z „Wybierz zlewnię” → „Sieć zlewni” przekazują te same przyciski — <a href="#network-result">więcej tutaj</a>.</p>
+  <p class="hint">Gdy przeglądarka nie daje dostępu do schowka (strona otwarta przez zwykłe HTTP), pojawia się pole z zaznaczonym tekstem przekazania: skopiuj go <kbd>Ctrl</kbd>+<kbd>C</kbd>. Czas koncentracji przechodzi jako metoda Tc: Hydrolog liczy go sam z danych zlewni. Samą zlewnię, bez obliczonego hydrogramu, Hydrograf przekazuje bez opadu: opad ustawiasz w Hydrologu. Całą sieć z „Wybierz zlewnię” → „Sieć zlewni” przekazują te same przyciski — <a href="#network-result">więcej tutaj</a>.</p>
 
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
@@ -519,33 +487,33 @@
 
 <section class="part" id="step-sfincs">
   <p class="kicker">07 · Krok po kroku</p>
-  <h2>Odczytaj wynik SFINCS</h2>
+  <h2>Odczytaj wynik modelu</h2>
   <div class="grid three rows">
-    <div class="step"><span class="number">01</span><strong>Włącz warstwę</strong><p>W „Warstwach” zaznacz „Głębokość wody — SFINCS, opad 24&nbsp;h, p&nbsp;=&nbsp;1%”. W lewym dolnym rogu mapy pojawi się legenda.</p></div>
-    <div class="step"><span class="number">02</span><strong>Pokaż cały wynik</strong><p>Wyłącz inne warstwy i kliknij „Przybliż do zasięgu warstw” — mapa pokaże zasięg modelu, czyli zlewnię Kamiennika.</p></div>
-    <div class="step"><span class="number">03</span><strong>Odczytaj klasę</strong><p>Kolor porównaj z legendą „Maks. głębokość wody [m]”. Zmniejsz krycie albo wybierz „Ortofotomapa GUGiK”, by zobaczyć teren pod wodą.</p></div>
-    <div class="step"><span class="number">04</span><strong>Przeczytaj (i)</strong><p>Kliknij (i) przy nazwie warstwy: co pokazuje, jak ją czytać i z jakich danych powstała. Na telefonie dotknij (i).</p></div>
-    <div class="step"><span class="number">05</span><strong>Porównaj z siecią</strong><p>Włącz „Linie spływu” lub „Cieki BDOT10k”. Rozległe płytkie plamy na zboczach to woda opadu spływająca po całej siatce modelu — założenia symulacji opisuje <a href="#sfincs">podrozdział o warstwie</a>.</p></div>
+    <div class="step"><span class="number">01</span><strong>Włącz warstwę</strong><p>W „Warstwach” zaznacz wynik modelu, np. głębokość wody SFINCS — wiersz jest tylko wtedy, gdy serwer ma taki wynik. W lewym dolnym rogu mapy pojawi się legenda.</p></div>
+    <div class="step"><span class="number">02</span><strong>Pokaż cały wynik</strong><p>Wyłącz inne warstwy i kliknij „Przybliż do zasięgu warstw” — mapa pokaże zasięg modelu.</p></div>
+    <div class="step"><span class="number">03</span><strong>Odczytaj klasę</strong><p>Kolor porównaj z legendą, np. „Maks. głębokość wody [m]”. Zmniejsz krycie albo wybierz „Ortofotomapa GUGiK”, by zobaczyć teren pod wodą.</p></div>
+    <div class="step"><span class="number">04</span><strong>Przeczytaj (i)</strong><p>Kliknij (i) przy nazwie warstwy: co pokazuje, jak ją czytać, z jakich danych i przy jakich założeniach powstała. Na telefonie dotknij (i).</p></div>
+    <div class="step"><span class="number">05</span><strong>Porównaj z siecią</strong><p>Włącz „Linie spływu” lub „Cieki BDOT10k”. Gdy opad w modelu spada na całą siatkę, rozległe płytkie plamy na zboczach to woda spływająca po stokach — zob. <a href="#sfincs">podrozdział o wynikach modeli</a>.</p></div>
     <div class="step"><span class="number">06</span><strong>Wnioskuj ostrożnie</strong><p>Traktuj mapę jako podgląd metody, nie zasięg zalewu. Jeśli coś wygląda nie tak — zgłoś uwagę.</p></div>
   </div>
-  <p class="hint warn">Wynik wstępny, bez kalibracji: poziom wody w zbiorniku Świerzawa jest zawyżony, a w korytach zwierciadło leży średnio wyżej niż na MZP. Ta warstwa nie służy do projektowania ani do oceny ryzyka dla konkretnych budynków.</p>
+  <p class="hint warn">Wynik modelu bez kalibracji to wynik wstępny: nie służy do projektowania ani do oceny ryzyka dla konkretnych budynków.</p>
 
 
 <section class="guide-subsection" id="hydrograph-sfincs">
 
-  <h3>Hydrogram a mapa SFINCS — dwa różne wyniki</h3>
+  <h3>Hydrogram a mapa głębokości — dwa różne wyniki</h3>
   <table class="compare">
     <thead><tr><td></td><th scope="col">Hydrogram (Hydrograf)</th><th scope="col">Mapa głębokości (SFINCS)</th></tr></thead>
     <tbody>
       <tr><th scope="row">Co pokazuje</th><td data-label="Hydrogram">Przepływ w ujściu w czasie: Qmax, tp, V.</td><td data-label="SFINCS">Największą głębokość wody w każdym miejscu zlewni.</td></tr>
       <tr><th scope="row">Model</th><td data-label="Hydrogram">Hydrologiczny: straty SCS-CN i hydrogram jednostkowy (SCS, Nash, Snyder).</td><td data-label="SFINCS">Hydrauliczny 2D: przepływ wody po siatce 5&nbsp;m z NMT.</td></tr>
       <tr><th scope="row">Czas</th><td data-label="Hydrogram">Cały przebieg fali: przepływ w kolejnych minutach.</td><td data-label="SFINCS">Na mapie tylko maksimum z całej symulacji, bez przebiegu w czasie.</td></tr>
-      <tr><th scope="row">Zakres</th><td data-label="Hydrogram">Każda wyznaczona zlewnia do 250&nbsp;km², liczony na żądanie.</td><td data-label="SFINCS">Jedna zlewnia (Kamiennik) i jeden scenariusz, policzone raz poza aplikacją.</td></tr>
-      <tr><th scope="row">Dane wejściowe</th><td data-label="Hydrogram">Opad PMAXTP uśredniony w zlewni lub własna seria; CN z pokrycia terenu, przeliczany wg AMC.</td><td data-label="SFINCS">Opad PMAXTP 24 h, p = 1%, model SFINCS; NMT, BDOT10k i HSG. Scenariusz modelu jest stały.</td></tr>
-      <tr><th scope="row">Status</th><td data-label="Hydrogram">Wersja rozwojowa — sprawdzaj „Zakres stosowalności”.</td><td data-label="SFINCS">Wynik wstępny, bez kalibracji; poziom wody w zbiorniku Świerzawa zawyżony.</td></tr>
+      <tr><th scope="row">Zakres</th><td data-label="Hydrogram">Każda wyznaczona zlewnia do 250&nbsp;km², liczony na żądanie.</td><td data-label="SFINCS">Jeden obszar i jeden scenariusz, policzone raz poza aplikacją.</td></tr>
+      <tr><th scope="row">Dane wejściowe</th><td data-label="Hydrogram">Opad projektowy, który wpisujesz sam, lub własna seria; CN z pokrycia terenu, przeliczany wg AMC.</td><td data-label="SFINCS">Opad i dane terenu przyjęte w modelu (np. NMT, BDOT10k i HSG); scenariusz modelu jest stały.</td></tr>
+      <tr><th scope="row">Status</th><td data-label="Hydrogram">Wersja rozwojowa — sprawdzaj „Zakres stosowalności”.</td><td data-label="SFINCS">Wynik wstępny; założenia i ograniczenia podaje (i) warstwy.</td></tr>
     </tbody>
   </table>
-  <p class="hint">Porównanie scenariuszy dla Kamiennika: zlewnię wyznacz przy ujściu do Kaczawy (ok. 51,0154°N, 15,8899°E; ok. 37 km²). PMAXTP 24 h, p = 1% w Hydrografie jest uśredniany dla zlewni; gotowa warstwa SFINCS przedstawia osobną symulację tego deszczu. Zestawiaj zasięg i czas, ale nie utożsamiaj punktowej głębokości z przepływem w ujściu.</p>
+  <p class="hint">Wynik modelu porównuj z hydrogramem tylko przy tym samym deszczu: wyznacz zlewnię w ujściu z obszaru modelu i wpisz w „Hietogramie” wysokość i czas trwania opadu modelu, które podaje (i) warstwy. Zestawiaj zasięg i czas, ale nie utożsamiaj punktowej głębokości z przepływem w ujściu.</p>
 
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
@@ -554,7 +522,7 @@
   <p class="kicker">08 · Profil terenu</p>
   <h2>Przekrój terenu wzdłuż linii</h2>
   <div class="split">
-    <figure class=""><a href="Hydrograf-v2-profile.png"><img class="app-shot wide-shot" src="Hydrograf-v2-profile.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m."></a><figcaption>Przekrój terenu wzdłuż linii. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class=""><a href="Hydrograf-v2-profile.png"><img class="app-shot wide-shot" src="Hydrograf-v2-profile.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m."></a><figcaption>Przekrój terenu wzdłuż linii. Zrzut z wersji 0.8: pasek źródeł i karta „Przekazanie do Hydrologa” opisują jeszcze dawny opad z danych IMGW-PIB. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="steps-list">
       <div class="step"><span class="number">01</span><strong>Włącz „Profil terenu”</strong><p>Na pasku nad mapą; pomaga warstwa „NMT (wysokości)”. Pojawi się pasek rysowania z licznikiem punktów.</p></div>
       <div class="step"><span class="number">02</span><strong>Klikaj punkty linii</strong><p>Kliknięcie (dotknięcie) dodaje punkt; „Cofnij” lub <kbd>Backspace</kbd> usuwa ostatni, „Anuluj” lub <kbd>Esc</kbd> porzuca linię.</p></div>
@@ -570,7 +538,7 @@
   <p class="kicker">09 · Telefon i motyw</p>
   <h2>Na telefonie i po zmroku</h2>
   <div class="split">
-    <figure class="portrait"><a href="Hydrograf-v2-phone.png"><img class="app-shot fit-shot" src="Hydrograf-v2-phone.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin."></a><figcaption>Na telefonie i po zmroku. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="portrait"><a href="Hydrograf-v2-phone.png"><img class="app-shot fit-shot" src="Hydrograf-v2-phone.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin."></a><figcaption>Na telefonie i po zmroku. Zrzut z wersji 0.8: pasek źródeł ma jeszcze linie danych opadowych IMGW-PIB. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Do 860&nbsp;px szerokości</span><p>Przy szerokości do 860 px szyna nawigacji Mapa · Logowanie · Regulamin staje się dolnym paskiem. W górnym pasku pozostają ikony: „Zgłoś uwagę”, „Instrukcja” (okno powitalne), „Aplikacje” (lista rozwija się pod paskiem) i przełącznik motywu. Pasek źródeł danych pod mapą zwija się do jednego wiersza: gdy linie się w nim nie mieszczą, ucina je wielokropek, a „więcej” rozwija pasek w miejscu („zwiń” zwija go z powrotem); „Źródła i warunki” zostaje obok.</p></div>
       <div class="card"><span class="label">Arkusze</span><p>„Warstwy” i „Zlewnia” (w „Sieci zlewni” — „Sieć”) wysuwają się od dołu, zawsze jeden naraz. Otwierają je przyciski na pasku nad mapą, zamyka uchwyt u góry arkusza; po wyznaczeniu zlewni arkusz „Zlewnia” otwiera się sam.</p></div>
@@ -596,7 +564,7 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="troubleshooting"><p class="kicker">11 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Mapa głębokości wody nie wygląda jak oficjalna mapa zagrożenia</dt><dd>Warstwa SFINCS to osobna symulacja dla Kamiennika, opadu 24 h i p = 1%, a nie mapa MZP Wód Polskich. Przeczytaj (i) przy nazwie warstwy i porównaj scenariusze przed wyciągnięciem wniosków.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
+<section class="part" id="troubleshooting"><p class="kicker">11 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>„Popraw zaznaczone pola: Opad projektowy P (Hietogram)”</dt><dd>Hydrogram powstaje dopiero z wysokością opadu: wpisz w „Opad projektowy P [mm]” wartość większą od 0 dla wybranego czasu trwania albo wybierz „Własna seria”. Wysokość większa niż największe opady zmierzone na świecie w tym czasie trwania jest odrzucana — sprawdź jednostki (mm, minuty).</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Mapa głębokości wody nie wygląda jak oficjalna mapa zagrożenia</dt><dd>Wynik modelu to osobna symulacja jednego scenariusza opadu, a nie mapa MZP Wód Polskich. Przeczytaj (i) przy nazwie warstwy i porównaj scenariusze przed wyciągnięciem wniosków.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 <section class="part" id="quantities-explained" aria-labelledby="quantities-explained-title"><p class="kicker">12 · Objaśnienia</p><h2 id="quantities-explained-title">Objaśnienia wielkości i metod</h2>
 <p>Dłuższe objaśnienia wielkości z panelu „Zlewnia”, pól i wyników hietogramu i hydrogramu oraz elementów „Sieci zlewni”: z czego się je liczy, co z nich wynika dla odpływu, kiedy metoda ma zastosowanie i na jakich źródłach się opiera. Objaśnienie (i) podaje krótko definicję, wzór, sposób odczytu i źródła, a „Więcej w instrukcji” prowadzi do jego podrozdziału w tej części.</p>
 <section class="guide-subsection" id="o-parameters">
@@ -821,7 +789,7 @@
       <li>Gdy przekrój zamykający leży w&nbsp;zbiegu, sieć kończy się tuż nad nim: jego komórka i&nbsp;komórki spływające do niej z&nbsp;boku (mniej niż 1&nbsp;ha) leżą poza siecią.</li>
     </ul>
     <p>Zlewnia cząstkowa (w HEC-HMS element „subbasin”) przekształca opad w&nbsp;hydrogram odpływu w&nbsp;swoim ujściu: odejmuje straty i&nbsp;liczy odpływ. W&nbsp;węźle hydrogram dopływu dodaje się do innych fal, które tam wpływają. Szczyt poniżej zbiegu zależy od tego, jak w&nbsp;czasie nałożą się szczyty fal, a&nbsp;to zależy od czasu przepływu fal przez odcinki.</p>
-    <p>W&nbsp;Hydrografie dopływ dostaje parametry wyznaczonej zlewni (powierzchnia, CN, pokrycie terenu, grupy glebowe, morfometria, wagi PMAXTP), zmierzone z&nbsp;jego własnych komórek. Do Hydrologa (<a href="#network-result">przekazanie</a>) dopływ trafia jako zlewnia cząstkowa z&nbsp;modelem odpływu SCS-CN w&nbsp;domyślnych ustawieniach Hydrologu, opisana jako „Dopływ do P…” powyżej węzła P, a&nbsp;w węźle J&nbsp;– „Dopływ do J… (ciek główny)” na rzece głównej i&nbsp;„Dopływ do J…” na innym cieku; nazwa punktu opisuje sam węzeł („Zbieg: …”), nie jego dopływy. Hydrogramy elementów i&nbsp;całej sieci liczy Hydrolog.</p>
+    <p>W&nbsp;Hydrografie dopływ dostaje parametry wyznaczonej zlewni (powierzchnia, CN, pokrycie terenu, grupy glebowe, morfometria), zmierzone z&nbsp;jego własnych komórek. Do Hydrologa (<a href="#network-result">przekazanie</a>) dopływ trafia jako zlewnia cząstkowa z&nbsp;modelem odpływu SCS-CN w&nbsp;domyślnych ustawieniach Hydrologu, opisana jako „Dopływ do P…” powyżej węzła P, a&nbsp;w węźle J&nbsp;– „Dopływ do J… (ciek główny)” na rzece głównej i&nbsp;„Dopływ do J…” na innym cieku; nazwa punktu opisuje sam węzeł („Zbieg: …”), nie jego dopływy. Hydrogramy elementów i&nbsp;całej sieci liczy Hydrolog.</p>
     <p class="explain-src">Źródła: USACE 2000&nbsp;(HEC-HMS); USDA-NRCS 2014&nbsp;(NEH 630-17); KZGW 2017</p>
   </div>
   <div class="explain" id="o-network-intermediate">
@@ -859,16 +827,16 @@
   <p>Objaśnienia pól sekcji „Hietogram” i&nbsp;wierszy bilansu pod wykresem „Opad”. Jak z&nbsp;nich korzystać, opisuje rozdział <a href="#hyetograph">„Opad i&nbsp;odpływ”</a>.</p>
   <div class="explain" id="o-hydro-duration">
     <h4>Czas trwania opadu <math><mrow><mi>D</mi></mrow></math></h4>
-    <p>Czas trwania opadu projektowego. Wysokość opadu <math><mrow><mi>P</mi></mrow></math> dla wybranych <math><mrow><mi>D</mi></mrow></math> i&nbsp;<math><mrow><mi>p</mi></mrow></math> to kwantyl opadu maksymalnego z&nbsp;atlasu PMAXTP (IMGW-PIB), uśredniony w&nbsp;zlewni metodą wieloboków równego opadu (Thiessena): każdy punkt siatki danych PMAXTP waży tyle, jaką część zlewni zajmuje jego wielobok – obszar bliższy temu punktowi niż innym. Bez granicy zlewni (żądanie API z&nbsp;własną morfometrią bez <code>pmaxtp_grid</code>) opad jest interpolowany w&nbsp;punkcie z&nbsp;4&nbsp;najbliższych punktów siatki metodą odwrotnych odległości (IDW, potęga 2); zob. <a href="#o-pmaxtp_interpolation">„Opad PMAXTP: skąd wysokość”</a>.</p>
+    <p>Czas trwania opadu projektowego, dla którego wpisujesz jego wysokość <span class="nowrap"><math><mrow><mi>P</mi></mrow></math>:</span> 5&nbsp;min–72&nbsp;h, domyślnie 1&nbsp;h. Wysokość musi należeć do tego czasu trwania – opad godzinny i&nbsp;dobowy o&nbsp;tym samym prawdopodobieństwie mają różne wysokości; skąd ją wziąć, opisuje <a href="#o-design-depth">„Opad projektowy P: skąd wysokość”</a>.</p>
     <p>Dłuższy opad ma większą sumę, ale mniejsze średnie natężenie; <math><mrow><msub><mi>Q</mi><mrow><mi>max</mi></mrow></msub></mrow></math> zależy od obu, a&nbsp;krytyczny czas trwania – dający największe wezbranie – nie jest znany z&nbsp;góry (wg DVWK zwykle między <math><mrow><msub><mi>T</mi><mi>c</mi></msub></mrow></math> a&nbsp;<span class="nowrap"><math><mrow><mn>2</mn><msub><mi>T</mi><mi>c</mi></msub></mrow></math>),</span> dlatego warto porównać kilka czasów trwania. W&nbsp;Hydrografie hietogram dzieli opad na <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> kroków po 5&nbsp;min.</p>
-    <p>PMAXTP podaje opady punktowe; Hydrograf uśrednia je w&nbsp;zlewni, ale sam nie redukuje ich do opadu obszarowego – KZGW 2017&nbsp;uznaje opad punktowy za reprezentatywny do ok. 10&nbsp;km², a&nbsp;dla zlewni 10–&#8288;100&nbsp;km² podaje redukcję do 10&nbsp;% (DVWK). Własny współczynnik redukcji możesz wpisać w&nbsp;polu <a href="#o-hydro-arf">„Współczynnik redukcji obszarowej (własny)”</a>.</p>
-    <p class="explain-src">Źródła: IMGW-PIB 2022&nbsp;(PMAXTP); KZGW 2017; DVWK 1984&nbsp;(za KZGW 2017)</p>
+    <p>Wysokość ze stacji lub z&nbsp;atlasu to zwykle opad punktowy; Hydrograf sam nie redukuje go do opadu obszarowego – KZGW 2017&nbsp;uznaje opad punktowy za reprezentatywny do ok. 10&nbsp;km², a&nbsp;dla zlewni 10–&#8288;100&nbsp;km² podaje redukcję do 10&nbsp;% (DVWK). Własny współczynnik redukcji możesz wpisać w&nbsp;polu <a href="#o-hydro-arf">„Współczynnik redukcji obszarowej (własny)”</a>.</p>
+    <p class="explain-src">Źródła: KZGW 2017; DVWK 1984&nbsp;(za KZGW 2017)</p>
   </div>
   <div class="explain" id="o-hydro-arf">
     <h4>Współczynnik redukcji obszarowej (własny) <math><mrow><mi>ARF</mi></mrow></math></h4>
-    <p>Twój własny mnożnik opadu PMAXTP, przeliczający średnią opadów punktowych na opad obszarowy. Pole puste (domyślnie) – bez redukcji. Hydrograf nie wylicza tego współczynnika ani nie stosuje żadnego wzoru domyślnego: wartość i&nbsp;jej uzasadnienie (krzywa redukcyjna, źródło) są po stronie użytkownika. Nie dotyczy własnej serii opadu.</p>
+    <p>Twój własny mnożnik wpisanej wysokości opadu <span class="nowrap"><math><mrow><mi>P</mi></mrow></math>,</span> przeliczający opad punktowy na opad obszarowy, średni w&nbsp;zlewni. Pole puste (domyślnie) – bez redukcji. Hydrograf nie wylicza tego współczynnika ani nie stosuje żadnego wzoru domyślnego: wartość i&nbsp;jej uzasadnienie (krzywa redukcyjna, źródło) są po stronie użytkownika. Nie dotyczy własnej serii opadu.</p>
     <p>Opad punktowy jest reprezentatywny tylko dla małych zlewni, do ok. 10&nbsp;km²; dla większych opad obszarowy jest mniejszy – redukcja rośnie z&nbsp;powierzchnią zlewni i&nbsp;maleje z&nbsp;czasem trwania opadu, a&nbsp;dla zlewni 10–&#8288;100&nbsp;km² nie przekracza 10&nbsp;%.</p>
-    <p>W&nbsp;Hydrografie <math><mrow><mi>P</mi></mrow></math> jest sumą hietogramu i&nbsp;wchodzi do bilansu SCS-CN; bilans pokazuje wtedy wiersz „Redukcja obszarowa” z&nbsp;wysokością przed redukcją, a&nbsp;współczynnik trafia do <a href="#o-rain-export">eksportu</a> i&nbsp;do <a href="#handoff">przekazania do Hydrologa</a>. Przy rozkładzie Euler II mnoży całą krzywą wysokość–czas trwania, z&nbsp;której powstaje deszcz.</p>
+    <p>W&nbsp;Hydrografie <math><mrow><mi>P</mi></mrow></math> jest sumą hietogramu i&nbsp;wchodzi do bilansu SCS-CN; bilans pokazuje wtedy wiersz „Redukcja obszarowa” z&nbsp;wysokością przed redukcją, a&nbsp;współczynnik trafia do <a href="#o-rain-export">eksportu</a> i&nbsp;do <a href="#handoff">przekazania do Hydrologa</a>.</p>
     <p class="explain-src">Źródła: KZGW 2017; DVWK 1984&nbsp;(za KZGW 2017); Chow i&nbsp;in. 1988&nbsp;(za KZGW 2017)</p>
   </div>
   <div class="explain" id="o-hydro-hyetograph-type">
@@ -876,13 +844,11 @@
     <p>Sposób rozłożenia opadu na <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> kroków <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> = 5&nbsp;min w&nbsp;czasie trwania <span class="nowrap"><math><mrow><mi>D</mi></mrow></math>;</span> opad w&nbsp;<math><mrow><mi>i</mi></mrow></math>-tym kroku to <span class="nowrap"><math><mrow><msub><mi>P</mi><mi>i</mi></msub></mrow></math>,</span> a&nbsp;kroki mają razem całą sumę opadu <span class="nowrap"><math><mrow><mi>P</mi></mrow></math>.</span> Rozkłady:</p>
     <dl class="explain-vars">
       <div><dt>Beta</dt><dd>natężenie w&nbsp;czasie względnym ma kształt gęstości rozkładu Beta o&nbsp;parametrach <math><mrow><mi>α</mi></mrow></math> i&nbsp;<math><mrow><mi>β</mi></mrow></math> (KZGW 2017, wz. 2.20–&#8288;2.22), a&nbsp;krok dostaje opad, który spada w&nbsp;jego przedziale: <span class="nowrap"><math><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><mi>P</mi><mo>⋅</mo><mrow><mo stretchy="false">[</mo><mrow><msub><mi>I</mi><mrow><mi>i</mi><mo lspace="0" rspace="0">/</mo><mi>n</mi></mrow></msub><mrow><mo stretchy="false">(</mo><mrow><mi>α</mi><mo>,</mo><mi>β</mi></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><msub><mi>I</mi><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo lspace="0" rspace="0">/</mo><mi>n</mi></mrow></msub><mrow><mo stretchy="false">(</mo><mrow><mi>α</mi><mo>,</mo><mi>β</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>,</span> gdzie <math><mrow><msub><mi>I</mi><mi>u</mi></msub><mrow><mo stretchy="false">(</mo><mrow><mi>α</mi><mo>,</mo><mi>β</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math> to dystrybuanta rozkładu Beta – część sumy, która spadła do chwili <math><mrow><mi>u</mi><mo>⋅</mo><mi>D</mi></mrow></math></dd></div>
-      <div><dt>Euler II</dt><dd>deszcz Eulera typu II (ATV-DVWK-A 118) z&nbsp;krzywej wysokość–czas trwania <math><mrow><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mi>D</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math> opadu PMAXTP wybranego <span class="nowrap"><math><mrow><mi>p</mi></mrow></math>:</span> bloki to przyrosty krzywej <span class="nowrap"><math><mrow><mi mathvariant="normal">Δ</mi><msub><mi>h</mi><mi>j</mi></msub><mo>=</mo><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mi>j</mi><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>j</mi><mo>−</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>,</span> <span class="nowrap"><math><mrow><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo>=</mo><mn>0</mn></mrow></math>;</span> <math><mrow><mi mathvariant="normal">Δ</mi><msub><mi>h</mi><mn>1</mn></msub></mrow></math> leży w&nbsp;bloku, który zaczyna się w&nbsp;0,3&nbsp;czasu trwania zaokrąglonym w&nbsp;dół do pełnego kroku, <span class="nowrap"><math><mrow><mi mathvariant="normal">Δ</mi><msub><mi>h</mi><mn>2</mn></msub></mrow></math>,</span> <math><mrow><mi mathvariant="normal">Δ</mi><msub><mi>h</mi><mn>3</mn></msub></mrow></math>… wypełniają czas przed nim aż do początku opadu, a&nbsp;pozostałe idą po nim, w&nbsp;kolejności czasów trwania</dd></div>
       <div><dt>Blokowy</dt><dd>stałe natężenie, <math><mrow><msub><mi>P</mi><mi>i</mi></msub><mo>=</mo><mi>P</mi><mo lspace="0" rspace="0">/</mo><mi>n</mi></mrow></math></dd></div>
     </dl>
-    <p>Przy tej samej sumie i&nbsp;czasie trwania rozkład natężenia zmienia wysokość i&nbsp;czas kulminacji: opad efektywny SCS-CN liczy się od sumy narastającej, więc ten sam blok opadu daje więcej odpływu, gdy spada później (straty <math><mrow><msub><mi>I</mi><mi>a</mi></msub></mrow></math> są już pokryte). Polska metodyka (za DVWK 1984) zaleca deszcz z&nbsp;maksimum w&nbsp;środku czasu trwania – to inny rozkład niż Euler II. W&nbsp;Hydrografie przy własnej serii opadu rozkład nie jest używany.</p>
-    <p>W&nbsp;Hydrografie krzywa <math><mrow><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mi>D</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math> Eulera II to opad PMAXTP każdego z&nbsp;16&nbsp;czasów trwania tablicy (5&nbsp;min–72&nbsp;h) przy wybranym <span class="nowrap"><math><mrow><mi>p</mi></mrow></math>,</span> uśredniony tak jak wysokość opadu (wielobokami Thiessena w&nbsp;zlewni, bez granicy zlewni – IDW w&nbsp;punkcie) i&nbsp;pomnożony przez własny współczynnik redukcji obszarowej, gdy go podano; deszcz zachowuje więc kształt krzywej, a&nbsp;cały ma wysokość <span class="nowrap"><math><mrow><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mi>D</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>.</span> Czasy między punktami tablicy (20, 25, 35&nbsp;min…) są interpolowane liniowo względem ln <span class="nowrap"><math><mrow><mi>D</mi></mrow></math>,</span> bez ekstrapolacji, więc krok nie może być krótszy niż 5&nbsp;min. Każde <math><mrow><mi>m</mi></mrow></math> bloków wokół szczytu ma wysokość <span class="nowrap"><math><mrow><mi>h</mi><mrow><mo stretchy="false">(</mo><mrow><mi>m</mi><mo>⋅</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>:</span> np. 15&nbsp;min wokół szczytu ma opad PMAXTP dla 15&nbsp;min. Położenia szczytu się nie podaje.</p>
+    <p>Przy tej samej sumie i&nbsp;czasie trwania rozkład natężenia zmienia wysokość i&nbsp;czas kulminacji: opad efektywny SCS-CN liczy się od sumy narastającej, więc ten sam blok opadu daje więcej odpływu, gdy spada później (straty <math><mrow><msub><mi>I</mi><mi>a</mi></msub></mrow></math> są już pokryte). Polska metodyka (za DVWK 1984) zaleca deszcz z&nbsp;maksimum w&nbsp;środku czasu trwania – w&nbsp;rozkładzie Beta daje go <span class="nowrap"><math><mrow><mi>α</mi><mo>=</mo><mi>β</mi><mo>&gt;</mo><mn>1</mn></mrow></math>.</span> W&nbsp;Hydrografie przy własnej serii opadu rozkład nie jest używany; deszcz o&nbsp;innym kształcie, np. Eulera typu II, wpisz jako <a href="#custom-series">własną serię</a>.</p>
     <p>Rozkład Beta daje każdemu krokowi całkę gęstości w&nbsp;jego przedziale, a&nbsp;nie wartość gęstości w&nbsp;punkcie, więc kroki mają dokładnie całą sumę także wtedy, gdy gęstość jest nieskończona na końcu opadu (<math><mrow><mi>α</mi><mo>&lt;</mo><mn>1</mn></mrow></math> lub <span class="nowrap"><math><mrow><mi>β</mi><mo>&lt;</mo><mn>1</mn></mrow></math>).</span></p>
-    <p class="explain-src">Źródła: KZGW 2017; ATV-DVWK 2001&nbsp;(A 118, za Thewes 2005); Malitz 2009; Kaźmierczak i&nbsp;Kotowski 2012; Chow i&nbsp;in. 1988; Wachulec i&nbsp;in. 2016</p>
+    <p class="explain-src">Źródła: KZGW 2017; Chow i&nbsp;in. 1988; Wachulec i&nbsp;in. 2016</p>
   </div>
   <div class="explain" id="o-hydro-alpha">
     <h4>Parametr <math><mrow><mi>α</mi></mrow></math> rozkładu Beta</h4>
@@ -901,27 +867,26 @@
   </div>
   <div class="explain" id="o-custom-rain">
     <h4>Własna seria opadu</h4>
-    <p>Własna seria, np. z&nbsp;deszczomierza, daje hydrogram konkretnego zdarzenia – bez przypisanego prawdopodobieństwa – i&nbsp;zachowuje rzeczywisty rozkład natężenia, który obok sumy i&nbsp;czasu trwania decyduje o&nbsp;kulminacji. W&nbsp;Hydrografie seria zastępuje czas trwania, prawdopodobieństwo i&nbsp;rozkład opadu PMAXTP; hydrogram jest liczony z&nbsp;krokiem <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> serii, a&nbsp;straty SCS-CN i&nbsp;przeliczenie AMC działają tak samo jak dla opadu PMAXTP.</p>
-    <p>Tabela ma <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> wierszy z&nbsp;czasem końca kroku i&nbsp;opadem; jej wypełnianie, import CSV i&nbsp;przyciski opisuje <a href="#custom-series">„Własna seria opadu zamiast PMAXTP”</a>. W&nbsp;pliku CSV z&nbsp;dwiema kolumnami czas [min] to koniec kroku albo 0&nbsp;na początku, a&nbsp;czasy w&nbsp;równych odstępach wyznaczają krok. Eksport szeregu Obserwatora to opad dobowy: kolumna „P [mm]” z&nbsp;krokiem 1440&nbsp;min, dzień po dniu, bez dni bez pomiaru („missing”) i&nbsp;sum z&nbsp;kilku dni („accumulated”), najwyżej 2000&nbsp;dni. Jego linie źródła danych, IMGW-PIB albo ČHMÚ, idą z&nbsp;hydrogramem i&nbsp;jego plikami; API sprawdza je z&nbsp;liniami tego dostawcy.</p>
+    <p>Własna seria, np. z&nbsp;deszczomierza, daje hydrogram konkretnego zdarzenia – bez przypisanego prawdopodobieństwa – i&nbsp;zachowuje rzeczywisty rozkład natężenia, który obok sumy i&nbsp;czasu trwania decyduje o&nbsp;kulminacji. W&nbsp;Hydrografie seria zastępuje wysokość, czas trwania i&nbsp;rozkład opadu projektowego; hydrogram jest liczony z&nbsp;krokiem <math><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> serii, a&nbsp;straty SCS-CN i&nbsp;przeliczenie AMC działają tak samo jak dla opadu projektowego.</p>
+    <p>Tabela ma <math><mrow><mi>n</mi><mo>=</mo><mi>D</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">Δ</mi><mi>t</mi></mrow></math> wierszy z&nbsp;czasem końca kroku i&nbsp;opadem; jej wypełnianie, import CSV i&nbsp;przyciski opisuje <a href="#custom-series">„Własna seria opadu zamiast opadu projektowego”</a>. W&nbsp;pliku CSV z&nbsp;dwiema kolumnami czas [min] to koniec kroku albo 0&nbsp;na początku, a&nbsp;czasy w&nbsp;równych odstępach wyznaczają krok. Eksport szeregu Obserwatora to opad dobowy: kolumna „P [mm]” z&nbsp;krokiem 1440&nbsp;min, dzień po dniu, bez dni bez pomiaru („missing”) i&nbsp;sum z&nbsp;kilku dni („accumulated”), najwyżej 2000&nbsp;dni. Jego linie źródła danych, IMGW-PIB albo ČHMÚ, idą z&nbsp;hydrogramem i&nbsp;jego plikami; API sprawdza je z&nbsp;liniami tego dostawcy.</p>
     <p class="explain-src">Źródła: KZGW 2017</p>
   </div>
-  <div class="explain" id="o-pmaxtp_interpolation">
-    <h4>Opad PMAXTP: skąd wysokość</h4>
-    <p>Wysokość opadu PMAXTP powstaje z&nbsp;punktów siatki danych (kwantyle atlasu PMAXTP IMGW-PIB co 2&nbsp;km). „Średnia w&nbsp;zlewni”: średnia ważona metodą wieloboków równego opadu (Thiessena) – wagą punktu jest część zlewni, która leży bliżej niego niż innych punktów; liczba to punkty, których wieloboki obejmują zlewnię. „W punkcie (IDW)”: interpolacja w&nbsp;klikniętym punkcie z&nbsp;4&nbsp;najbliższych punktów, gdy granica zlewni nie jest znana (żądanie API z&nbsp;własną morfometrią).</p>
-    <p>Do modelu opad–odpływ potrzebny jest opad średni w&nbsp;zlewni, a&nbsp;metoda wieloboków równego opadu jest jedną z&nbsp;dwóch najczęściej stosowanych (obok izohiet). Opad z&nbsp;jednego punktu jest reprezentatywny tylko dla małych zlewni, do ok. 10&nbsp;km².</p>
-    <p>W&nbsp;Hydrografie ta wysokość jest sumą hietogramu; punkty, ich opad i&nbsp;wagi pobierzesz przyciskami „Hietogram JSON” i&nbsp;„Punkty PMAXTP (GeoJSON)” (<a href="#o-rain-export">„Eksport hietogramu”</a>).</p>
-    <p>Średnia opadów punktowych nie jest opadem obszarowym: Hydrograf sam nie stosuje współczynnika redukcji (dla zlewni 10–&#8288;100&nbsp;km² do 10&nbsp;%, DVWK); możesz wpisać własny w&nbsp;polu <a href="#o-hydro-arf">„Współczynnik redukcji obszarowej (własny)”</a>.</p>
-    <p class="explain-src">Źródła: KZGW 2017; IMGW-PIB 2022&nbsp;(PMAXTP); DVWK 1984&nbsp;(za KZGW 2017)</p>
+  <div class="explain" id="o-design-depth">
+    <h4>Opad projektowy <math><mrow><mi>P</mi></mrow></math>: skąd wysokość</h4>
+    <p>Wysokość opadu projektowego <math><mrow><mi>P</mi></mrow></math> [mm] dla wybranego czasu trwania <math><mrow><mi>D</mi></mrow></math> wpisujesz sam; Hydrograf nie podstawia wartości domyślnej i&nbsp;nie pobiera opadu z&nbsp;żadnego atlasu. Typowe źródła: norma lub wytyczne, według których projektujesz (z&nbsp;wymaganym prawdopodobieństwem przewyższenia), statystyka opadów maksymalnych pobliskiej stacji albo atlas opadów maksymalnych. Wartości PMAXTP IMGW-PIB dla punktu pokazuje Obserwator w&nbsp;widoku „PMAXTP” (tablice kwantyli dla 16&nbsp;czasów trwania i&nbsp;27&nbsp;prawdopodobieństw); korzystasz z&nbsp;nich na warunkach IMGW-PIB, a&nbsp;Hydrograf ich nie pobiera ani nie zapisuje.</p>
+    <p>Prawdopodobieństwo przewyższenia należy do źródła wysokości, nie do Hydrografa: hydrogramowi przypisuje się prawdopodobieństwo opadu – to założenie metodyki, bo opad stuletni nie zawsze wywołuje wezbranie stuletnie.</p>
+    <p>Wysokość z&nbsp;jednego punktu (stacji, punktu atlasu) jest reprezentatywna tylko dla małych zlewni, do ok. 10&nbsp;km²; dla większych sprowadza ją do opadu średniego w&nbsp;zlewni współczynnik z&nbsp;pola <a href="#o-hydro-arf">„Współczynnik redukcji obszarowej (własny)”</a> (dla zlewni 10–&#8288;100&nbsp;km² do 10&nbsp;%, DVWK). Wysokość większa niż obwiednia największych opadów zmierzonych na świecie, <span class="nowrap"><math><mrow><msub><mi>P</mi><mrow><mi>max</mi></mrow></msub><mo>=</mo><mn>422</mn><mo>⋅</mo><msup><mi>D</mi><mn>0,475</mn></msup></mrow></math></span> mm z&nbsp;<math><mrow><mi>D</mi></mrow></math> w&nbsp;godzinach (422&nbsp;mm w&nbsp;1&nbsp;h, ok. 1909&nbsp;mm w&nbsp;24&nbsp;h), jest odrzucana jako prawdopodobny błąd jednostek.</p>
+    <p>W&nbsp;Hydrografie <math><mrow><mi>P</mi></mrow></math> (po redukcji obszarowej, gdy ją podano) jest sumą hietogramu i&nbsp;wchodzi do bilansu SCS-CN; wysokość i&nbsp;czas trwania zapisuje „Hietogram JSON” (<a href="#o-rain-export">„Eksport hietogramu”</a>), a&nbsp;<a href="#handoff">przekazanie do Hydrologa</a> niesie je jako opad projektowy.</p>
+    <p class="explain-src">Źródła: KZGW 2017; DVWK 1984&nbsp;(za KZGW 2017); Jennings 1950</p>
   </div>
   <div class="explain" id="o-rain-export">
     <h4>Eksport hietogramu</h4>
-    <p>Pliki pozwalają sprawdzić i&nbsp;powtórzyć obliczenie opadu projektowego poza Hydrografem, np. wczytać punkty i&nbsp;granicę zlewni do QGIS. Zawierają wartości z&nbsp;ostatnio policzonego hydrogramu:</p>
+    <p>Pliki pozwalają sprawdzić i&nbsp;powtórzyć obliczenie opadu projektowego poza Hydrografem, np. w&nbsp;arkuszu kalkulacyjnym. Zawierają wartości z&nbsp;ostatnio policzonego hydrogramu:</p>
     <dl class="explain-vars">
       <div><dt>„Hietogram CSV”</dt><dd>kroki hietogramu – czas od i&nbsp;do [min], opad, opad efektywny i&nbsp;opad narastający [mm]</dd></div>
-      <div><dt>„Hietogram JSON”</dt><dd>te same kroki ze scenariuszem (czas trwania, prawdopodobieństwo, typ hietogramu) i&nbsp;punktami PMAXTP</dd></div>
-      <div><dt>„Punkty PMAXTP (GeoJSON)”</dt><dd>punkty siatki użyte do wysokości opadu (WGS84) z&nbsp;opadem, wagą, polem wieloboku Thiessena w&nbsp;zlewni [km²] albo odległością od punktu IDW [m] i&nbsp;współrzędnymi PL-1992; przy średniej w&nbsp;zlewni także jej granica, przy IDW – punkt interpolacji</dd></div>
+      <div><dt>„Hietogram JSON”</dt><dd>te same kroki ze scenariuszem (wysokość i&nbsp;czas trwania opadu, typ hietogramu)</dd></div>
     </dl>
-    <p>Własna seria opadu nie ma punktów PMAXTP. Nazwy plików podają czas trwania i&nbsp;prawdopodobieństwo, np. <code>hydrograf_hyetograph_24h_p1.csv</code>, <code>hydrograf_hyetograph_24h_p1.json</code> i&nbsp;<code>hydrograf_pmaxtp-points_24h_p1.geojson</code>; własna seria daje <code>hydrograf_hyetograph_custom.csv</code> i&nbsp;<code>hydrograf_hyetograph_custom.json</code>. Z&nbsp;własnym współczynnikiem redukcji kroki hietogramu są już zredukowane, JSON i&nbsp;GeoJSON podają współczynnik i&nbsp;wysokość przed redukcją, a&nbsp;nazwy plików kończą się na „_arf…”, np. <code>hydrograf_hyetograph_24h_p1_arf0.9.csv</code>.</p>
+    <p>Nazwy plików podają czas trwania i&nbsp;wysokość opadu, np. <code>hydrograf_hyetograph_60min_50mm.csv</code> i&nbsp;<code>hydrograf_hyetograph_60min_50mm.json</code>; własna seria daje <code>hydrograf_hyetograph_custom.csv</code> i&nbsp;<code>hydrograf_hyetograph_custom.json</code>. Z&nbsp;własnym współczynnikiem redukcji kroki hietogramu są już zredukowane, JSON podaje współczynnik i&nbsp;wysokość przed redukcją, a&nbsp;nazwy plików kończą się na „_arf…”, np. <code>hydrograf_hyetograph_60min_50mm_arf0.9.csv</code>.</p>
   </div>
   <div class="explain" id="o-total_effective_mm">
     <h4>Opad efektywny <math><mrow><msub><mi>P</mi><mi mathvariant="normal">e</mi></msub></mrow></math></h4>
@@ -1132,10 +1097,10 @@
   </div>
 </section>
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section></div></main>
-<script defer="" src="../js/guide.js?v=77c16d0e63"></script>
+<script defer="" src="../js/guide.js?v=b0451b447a"></script>
 <script defer="" src="../js/theme-switch.js?v=0e6e479911"></script>
 <script defer="" src="../js/instance.js?v=04b557b531"></script>
-<script defer="" src="../js/terms.js?v=8a010e90bc"></script>
+<script defer="" src="../js/terms.js?v=666cc0c0b1"></script>
 <script type="module" src="../js/nogat.js?v=774a0d069d"></script>
 
 
