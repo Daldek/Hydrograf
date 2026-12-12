@@ -197,6 +197,6 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
 - DEV-16.2: `docs/CLA.md` is missing until the author supplies the text.
 - DEV-18, DEV-19: profile `tool` only; settings from the environment (`.env.example`) and
   from the `nogat.toml` NOGAT_CONFIG names (`[nogat.operator]`, `[nogat] gui`; `state_dir`,
-  `basemaps`, `basemap_mirrors`, `basemap_extra` of `[hydrograf]` or `[nogat]`); data
-  through Kartograf in the pipeline scripts.
+  `basemaps`, `basemap_mirrors`, `basemap_extra` of `[hydrograf]` or `[nogat]`); data through
+  Kartograf, and the store of a project without root as Kartograf resolves it (ADR-095).
 - AGI-6.3: the gateway errors of nginx are not problem documents.

@@ -38,7 +38,11 @@ from tests.kartograf_offline import (
 from tests.kartograf_offline import offline as offline  # noqa: F401
 from utils.archiwista_project import Pin, pins_digest, project_area, read_project
 from utils.kartograf_set import set_inputs
-from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE, HSG_DEPTH_RULES
+from utils.kartograf_store import (
+    DEFAULT_HSG_DEPTH_RULE,
+    HSG_DEPTH_RULES,
+    KARTOGRAF_ROOT_SETTINGS,
+)
 
 # The area overlaps these two sheets; the third lies beside them, below the first.
 AREA_SHEETS = ["N-33-130-D-d-1-1", "N-33-130-D-d-1-2"]
@@ -696,6 +700,122 @@ class TestRefusals:
 
         assert run.code == 9
         assert run.document["details"]["reason"] == "pin_unreadable"
+
+
+@pytest.fixture
+def host_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[[str], Path]:
+    """Write this host's ``nogat.toml`` with ``text``, named by NOGAT_CONFIG.
+
+    Kartograf's own variables are cleared, so the file alone gives its store root.
+    """
+
+    def write(text: str) -> Path:
+        for name in ("KARTOGRAF_ROOT", "KARTOGRAF_DATA_DIR", "NOGAT_DATA_DIR"):
+            monkeypatch.delenv(name, raising=False)
+        path = tmp_path / "nogat.toml"
+        path.write_text(text, encoding="utf-8")
+        monkeypatch.setenv("NOGAT_CONFIG", str(path))
+        return path
+
+    return write
+
+
+def _without_root(project: Project, **member: Any) -> None:
+    """Give the project's Kartograf store no root, as Archiwista writes it (ADR-095)."""
+    project.document["stores"] = [{"producer": "kartograf", **member}]
+
+
+@pytest.mark.usefixtures("offline")
+class TestHostStore:
+    """A store without ``root`` is this host's Kartograf store (ADR-095)."""
+
+    @pytest.mark.parametrize("member", [{}, {"root": None}], ids=["absent", "null"])
+    @pytest.mark.parametrize("table", ["[kartograf] root", "[nogat] data_dir"])
+    def test_a_store_without_root_is_the_one_nogat_toml_names(
+        self, project, bootstrap, host_config, tmp_path, member, table
+    ):
+        if table == "[kartograf] root":
+            root = project.store.root
+            host_config(f"[kartograf]\nroot = '{root}'\n")
+        else:
+            data_dir = tmp_path / "nogat"
+            root = data_dir / "kartograf"
+            shutil.copytree(project.store.root, root)
+            host_config(f"[nogat]\ndata_dir = '{data_dir}'\n")
+        _without_root(project, **member)
+
+        run = bootstrap("--project", str(project.write()), "--set", SET)
+
+        assert run.code == 0, run.err
+        assert f"Magazyn:     {root}\n" in run.out
+
+    def test_hydrograf_kartograf_root_comes_before_nogat_toml(
+        self, project, bootstrap, host_config, monkeypatch, tmp_path
+    ):
+        host_config(f"[nogat]\ndata_dir = '{tmp_path / 'elsewhere'}'\n")
+        monkeypatch.setenv("HYDROGRAF_KARTOGRAF_ROOT", str(project.store.root))
+        _without_root(project)
+
+        run = bootstrap("--project", str(project.write()), "--set", SET)
+
+        assert run.code == 0, run.err
+        assert f"Magazyn:     {project.store.root}\n" in run.out
+
+    @pytest.mark.parametrize("relative", [False, True], ids=["absolute", "relative"])
+    def test_a_root_of_the_file_is_read_as_written(
+        self, project, bootstrap, host_config, tmp_path, relative
+    ):
+        """nogat.toml names another store; the project's own root still counts."""
+        host_config(f"[nogat]\ndata_dir = '{tmp_path / 'elsewhere'}'\n")
+        store = project.store.root
+        written = os.path.relpath(store, project.directory) if relative else str(store)
+        project.document["stores"] = [{"producer": "kartograf", "root": written}]
+
+        run = bootstrap("--project", str(project.write()), "--set", SET)
+
+        assert run.code == 0, run.err
+        assert f"Magazyn:     {project.directory / written}\n" in run.out
+
+    def test_a_store_without_root_missing_on_this_host(
+        self, project, bootstrap, host_config, tmp_path
+    ):
+        data_dir = tmp_path / "nogat"
+        host_config(f"[nogat]\ndata_dir = '{data_dir}'\n")
+        _without_root(project)
+
+        run = bootstrap("--project", str(project.write()), "--set", SET)
+
+        assert run.code == 8
+        assert run.document["code"] == "store_unavailable"
+        details = run.document["details"]
+        assert details["reason"] == "store_missing"
+        assert details["root"] == str(data_dir / "kartograf")
+        assert details["setting"] == "<data_dir>/kartograf"
+        assert run.document["hint"]
+
+    @pytest.mark.skipif(os.geteuid() == 0, reason="root searches any directory")
+    def test_a_store_of_this_host_that_cannot_be_searched(
+        self, project, bootstrap, host_config, tmp_path
+    ):
+        """A root Kartograf cannot look into, as on a share that is down: exit 8."""
+        locked = tmp_path / "locked"
+        root = locked / "kartograf"
+        root.mkdir(parents=True)
+        host_config(f"[kartograf]\nroot = '{root}'\n")
+        _without_root(project)
+        locked.chmod(0)
+        try:
+            run = bootstrap("--project", str(project.write()), "--set", SET)
+        finally:
+            locked.chmod(0o700)
+
+        assert run.code == 8
+        details = run.document["details"]
+        assert details["reason"] == "store_missing"
+        assert details["root"] == str(root)
+        assert details["setting"] == KARTOGRAF_ROOT_SETTINGS
 
 
 @pytest.mark.usefixtures("offline")

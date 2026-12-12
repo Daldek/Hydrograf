@@ -17,7 +17,9 @@ manifest of the analysis results and `instance.json`), the admin key
 request; without either, every admin route refuses with `admin_key_not_configured`; for
 Docker Compose `ADMIN_API_KEY_HOST_FILE` and `HYDROGRAF_SECRETS_GID`), the shared Kartograf
 store (`HYDROGRAF_KARTOGRAF_ROOT`, read only
-through a closed set of an Archiwista project, `bootstrap --project --set`), the other GUIs of
+through a closed set of an Archiwista project, `bootstrap --project --set`; a project whose store
+names no `root` reads this host's store, by default `kartograf/` in the `data_dir` of `[nogat]`
+in `nogat.toml`, ADR-095), the other GUIs of
 the ecosystem that the top bar's „Aplikacje” lists (`HYDROGRAF_GUI`, a JSON object such as
 `{"hydrolog": "http://127.0.0.1:8070/"}`; without it the table `gui` of `[nogat]` in the file
 of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is also the
@@ -170,6 +172,22 @@ The entrypoint of the image (`backend/entrypoint.sh`) waits for the database and
 `POSTGRES_HOST`. `docker compose run --rm api python -m scripts.<name>` therefore migrates
 first, while `docker run --rm <image> python -m scripts.<name>` without either, for a script
 that needs no database (`scripts.write_instance_info`, `--help`), starts at once.
+
+A bootstrap from a set reads the project and its Kartograf store at their host paths (ADR-067).
+A project of Nogat DEV-18.7 lies in `<data_dir>/projects`, and its store names no `root`, so the
+store is `<data_dir>/kartograf` of the `nogat.toml` that Compose mounts at `/config/nogat.toml`
+(ADR-095). The compose files do not mount `data_dir` yet; the one-off container mounts it
+read-only at its host path, `DATA_DIR` below (a CIFS share may need a `--user` whose group it
+lets read):
+
+```bash
+docker compose run --rm --no-deps -v DATA_DIR:DATA_DIR:ro api \
+    python -m scripts.bootstrap --project DATA_DIR/projects/NAME --set SET \
+    --skip-infra --skip-serve --dry-run
+```
+
+Without `--dry-run` the same command runs the bootstrap; `--skip-infra` and `--skip-serve`
+leave the database and the stack to the host.
 
 ## Service logs
 
