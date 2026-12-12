@@ -15,6 +15,15 @@
 > name) or `obszary/` (a project not yet migrated), as `area.path` records it, within
 > `archiwista-project/1`; any other folder stays `project_file_invalid`, `/2` stays
 > `project_schema_unsupported`, and the manifest's member `layout` is ignored.
+>
+> **Amended by ADR-095 (2026-12-12):** a store of `archiwista-project/1` may name no `root`
+> (Archiwista's ADR-066, Nogat DEV-18.7). The project's Kartograf store is then this host's:
+> `HYDROGRAF_KARTOGRAF_ROOT` when it is set, else the root Kartograf resolves
+> (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`,
+> `<data_dir>/kartograf`). The checks of decision 1 do not change; such a store that is not a
+> marked store is `store_unavailable` (`store_missing`, exit 8, the message `host_store_unusable`
+> with `details.setting`). In a deployment of DEV-18.7 the mount of decision 2 is `data_dir` at its
+> host path.
 
 **Date:** 2026-11-02
 **Status:** accepted

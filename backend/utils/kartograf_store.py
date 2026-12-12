@@ -6,7 +6,7 @@ is used once, as plain files (``output_dir``). The cache of raw downloads of Hyd
 of its own, ``<cache_dir>/kartograf``: Kartograf refuses a root that holds other files,
 so the store has a directory to itself. The SQLite metadata cache of Kartograf stays
 beside it, in ``<cache_dir>``: the store would refuse a foreign file, and SQLite needs a
-local disk. Every script passes the root and the cache explicitly; none relies on
+local disk. Every download passes the root and the cache explicitly; none relies on
 ``KARTOGRAF_ROOT`` or on the default store in the data directory of the user.
 
 ADR-066, ADR-067. ``HYDROGRAF_KARTOGRAF_ROOT`` names a store outside the cache directory
@@ -15,6 +15,11 @@ project (``utils.archiwista_project``). While it is set, every download into a s
 is refused (:func:`refuse_shared_store`): a write goes only into the private store of
 the cache directory (:func:`private_store_dir`). The metadata cache stays in
 ``<cache_dir>``, and the cache clean leaves a shared store whole.
+
+ADR-095. A project whose Kartograf store names no ``root`` keeps its pins in this
+host's Kartograf store (:func:`host_store_root`): ``HYDROGRAF_KARTOGRAF_ROOT``, else the
+root Kartograf resolves from ``KARTOGRAF_ROOT`` or ``nogat.toml`` (Nogat DEV-18.7), read
+only.
 
 This module only builds paths and reads reports, so a script that imports it for a path
 does not import Kartograf.
@@ -38,8 +43,11 @@ logger = logging.getLogger(__name__)
 STORE_DIR_NAME = "kartograf"
 # A Kartograf store shared with Archiwista, read only (ADR-066, ADR-067). Not
 # Kartograf's own KARTOGRAF_ROOT: a root set for the Kartograf command line must not
-# redirect the pipeline.
+# redirect the pipeline; it counts only for a project that names no store (ADR-095).
 STORE_ROOT_ENV = "HYDROGRAF_KARTOGRAF_ROOT"
+# The settings that give Kartograf's store root when the error of a root it cannot
+# search hides which one did (kartograf.store_root(), DEV-19.2)
+KARTOGRAF_ROOT_SETTINGS = "KARTOGRAF_ROOT, [kartograf] root or <data_dir>/kartograf"
 # <cache_dir>/kartograf_meta.db (+ -wal, -shm): the SQLite metadata cache of Kartograf.
 METADATA_CACHE_NAME = "kartograf_meta.db"
 # The sheet grid of Hydrograf: PL-1992 (EPSG:2180), the one GUGiK publishes the NMT in.
@@ -110,6 +118,46 @@ def shared_store_root() -> Path | None:
     """
     value = os.environ.get(STORE_ROOT_ENV, "").strip()
     return Path(value).expanduser() if value else None
+
+
+def host_store_root() -> tuple[Path, str]:
+    """Return this host's Kartograf store and the setting that names it.
+
+    The store that an entry of an Archiwista project's ``stores`` without ``root``
+    means (Archiwista's ADR-066, ADR-095): the one ``HYDROGRAF_KARTOGRAF_ROOT`` names,
+    else the root that Kartograf itself resolves (``kartograf.store_root()``, Nogat
+    DEV-19.2): ``KARTOGRAF_ROOT``, ``root`` of ``[kartograf]`` in ``nogat.toml`` (the
+    file of ``NOGAT_CONFIG``, else the user's), else ``<data_dir>/kartograf`` with
+    ``data_dir`` of ``[nogat]`` (DEV-18.2, DEV-18.7). Only the root's marker is looked
+    for; nothing is read.
+
+    Returns
+    -------
+    tuple[Path, str]
+        The root and the setting that gave it: ``HYDROGRAF_KARTOGRAF_ROOT``,
+        ``KARTOGRAF_ROOT``, ``[kartograf] root`` or ``<data_dir>/kartograf``; for a
+        root whose marker Kartograf cannot look for (a share that is down, a directory
+        without the search permission) the marker's directory and
+        ``KARTOGRAF_ROOT_SETTINGS``, so that the check of the store reports the error.
+    """
+    shared = shared_store_root()
+    if shared is not None:
+        return shared, STORE_ROOT_ENV
+    from kartograf import store_root
+
+    try:
+        found = store_root()
+    except OSError as error:
+        if not error.filename:
+            raise
+        return Path(error.filename).parent, KARTOGRAF_ROOT_SETTINGS
+    match found.source:
+        case "env":
+            return found.root, str(found.name)
+        case "file":
+            return found.root, f"{found.name} root"
+        case _:
+            return found.root, "<data_dir>/kartograf"
 
 
 def store_dir(cache_dir: Path) -> Path:

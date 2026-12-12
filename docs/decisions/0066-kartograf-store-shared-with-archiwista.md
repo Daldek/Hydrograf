@@ -1,5 +1,11 @@
 # ADR-066: The Kartograf store shared with Archiwista
 
+> **Amended by ADR-095 (2026-12-12):** `KARTOGRAF_ROOT` (option B) counts for a project of
+> Archiwista whose Kartograf store names no `root`: that store is this host's,
+> `HYDROGRAF_KARTOGRAF_ROOT` when it is set, else the root Kartograf resolves (`KARTOGRAF_ROOT`,
+> `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`). The downloads and the private store
+> of the pipeline still ignore it.
+
 **Date:** 2026-11-02
 **Status:** accepted; superseded in part by ADR-067 (decisions 2 and 4)
 **Amends:** ADR-061 (the store of the pipeline may be a store outside the cache directory)
