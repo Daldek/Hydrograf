@@ -370,7 +370,11 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
     the hand-off's rainfall provenance `{"source": "user", "areal_reduction_factor": 0.9}`,
     no provider line on the user's watershed) and refused 0, −5, 5000 mm in 60 min, a depth
     without its duration, 5000 min, Euler II and the old `duration`/`probability` with
-    Polish messages. Left for others:
+    Polish messages. CI's browser tests of `1e4abd5` failed two tests of the network on a
+    race older than the branch: switching to „Sieć zlewni” wraps the bar's hint and moves
+    the map down 27 px, and the map measured its container a frame later; it now does in
+    the task of the switch (`js/app.js`, with `test_network_switch_measures_the_map_in_its_own_task`).
+    Left for others:
     - a deployment runs `alembic upgrade head` and its operator removes
       `sfincs-kamiennik-24h-p1` from `frontend/data/results/index.json` (its rain was
       PMAXTP's; P7's runs replace it);
