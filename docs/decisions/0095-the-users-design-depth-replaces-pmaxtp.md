@@ -114,11 +114,18 @@ The change of `/api/v1` (ADR-091):
    hand-off's rainfall is `{"kind": "design", "hyetograph_type", "total_mm",
    "duration_min"}` (with α and β for Beta), its provenance `{"source": "user"}` with the
    `areal_reduction_factor` the user gave.
-4. **The form** asks for „Opad projektowy P [mm]” for a chosen duration and tells where a
-   depth can come from: Obserwator's view „PMAXTP” shows IMGW-PIB's values for a point, on
-   IMGW-PIB's terms. Where the deployment's `[nogat] gui` names Obserwator, the name links
-   its view at the clicked point (`?view=pmaxtp&lat=…&lon=…`). Hydrograf neither calls
-   Obserwator nor stores what the user takes from it.
+4. **The form** asks for „Opad projektowy P [mm]” for a chosen duration and names two
+   places to look a depth up (the author's decision of 2026-12-12, „Do obu.”, after the
+   licence audit of that day): the source, IMGW-PIB's PMAXTP atlas
+   (https://klimat.imgw.pl/opady-maksymalne, checked on 2026-12-12; its update, IMGW-PIB's
+   and the Wrocław University of Science and Technology's project FEnIKS-PMAXTP begun on
+   1 November 2025, has no address of its own yet), on IMGW-PIB's terms, with the line that
+   the user answers for the right to use the value entered; and Obserwator's view
+   „PMAXTP” as a preview for non-commercial use. Where the deployment's `[nogat] gui` names
+   Obserwator, its name links that view at the clicked point (`?view=pmaxtp&lat=…&lon=…`).
+   The hint is one entry of the front end's text table (`DEPTH_SOURCE` of
+   `frontend/js/info-texts.js`, Polish and English), so its targets change in one place.
+   Hydrograf neither calls the atlas or Obserwator nor stores what the user takes from them.
 5. **Euler II** is no longer a design hyetograph (option A); `hyetograph_type` is `beta` or
    `block`.
 6. **The depth** is above 0 and at most 422 · D^0.475 mm (option A).

@@ -141,8 +141,6 @@ body {
 .fit-shot { flex: none; height: 100%; width: auto; max-width: 64%; }
 /* Landscape screen shots: half the slide, as tall as their proportions allow */
 .wide-shot { flex: none; align-self: flex-start; width: 53%; height: auto; max-height: 100%; }
-/* Left part of a wide shot (panel and legend), larger */
-.crop-left { width: 42%; aspect-ratio: 1; object-fit: cover; object-position: left center; }
 .strip-shot { flex: none; align-self: center; width: 50%; height: auto; }
 
 /* Numbered steps */
@@ -267,7 +265,6 @@ body {
     .hint { padding: var(--space-3) var(--space-4); }
     .rule { height: 5px; }
     .app-shot, .fit-shot, .wide-shot, .strip-shot { width: 100%; max-width: 100%; height: auto; max-height: none; flex: none; align-self: stretch; }
-    .crop-left { aspect-ratio: auto; object-fit: contain; }
     .stack, .steps-list, .col { gap: var(--space-3); }
     .steps-list .step { grid-template-columns: 32px 1fr; column-gap: 10px; row-gap: var(--space-1); }
     .defs > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: var(--space-2) 0; }

@@ -285,31 +285,36 @@
     }
 
     /**
-     * Point the hint under the design depth to Obserwator's view „PMAXTP” at the
-     * clicked point (its GUI's deep link: view, lat, lon), in a new tab, when the
-     * deployment's GUI table (GET /api/v1/gui, js/nogat.js) names Obserwator;
-     * otherwise the name stays plain text. Hydrograf only links to it: it never
-     * asks Obserwator for anything.
+     * Fill the hint under the design depth from Hydrograf.depthSource
+     * (js/info-texts.js): each target's name is a link in a new tab where the
+     * entry gives an address (for a GUI target: when the deployment's GUI
+     * table names it and a point is clicked), otherwise plain text.
      */
-    function updateObserwatorLink(click) {
-        var place = document.getElementById('hydro-depth-obserwator');
-        if (!place) return;
-        var address = Hydrograf.nogat ? Hydrograf.nogat.address('obserwator') : null;
-        place.textContent = '';
-        if (!address || !click || click.lat == null || click.lng == null) {
-            place.textContent = 'Obserwator';
-            return;
-        }
-        var url = new URL(address, location.href);
-        url.searchParams.set('view', 'pmaxtp');
-        url.searchParams.set('lat', click.lat.toFixed(4));
-        url.searchParams.set('lon', click.lng.toFixed(4));
-        var link = document.createElement('a');
-        link.href = url.href;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = 'Obserwator';
-        place.appendChild(link);
+    function updateDepthHint(click) {
+        var hint = document.getElementById('hydro-depth-hint');
+        var source = Hydrograf.depthSource;
+        if (!hint || !source) return;
+        hint.textContent = '';
+        // split() with a group alternates text and the keys of the {key} marks
+        source.pl.split(/\{(\w+)\}/).forEach(function (part, i) {
+            if (i % 2 === 0) {
+                hint.appendChild(document.createTextNode(part));
+                return;
+            }
+            var target = source.links[part];
+            var base = target.gui && Hydrograf.nogat ? Hydrograf.nogat.address(target.gui) : null;
+            var href = target.link(base, click);
+            if (!href) {
+                hint.appendChild(document.createTextNode(target.name));
+                return;
+            }
+            var link = document.createElement('a');
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.textContent = target.name;
+            hint.appendChild(link);
+        });
     }
 
     // ── Auto-regeneration ──────────────────────────────────────────────
@@ -347,7 +352,7 @@
         if (!data.watershed.hydrograph_available) return;
 
         var click = Hydrograf.app.getClickCoords();
-        updateObserwatorLink(click);
+        updateDepthHint(click);
         // Advanced mode may replace the morphometry and an own rainfall series
         // the design storm; no request while a form is invalid, and the
         // earlier result is hidden because it no longer matches the form
@@ -662,6 +667,7 @@
     function init() {
         initDurations();
         initScenarioForm();
+        updateDepthHint(null);
 
         var hyetographType = document.getElementById('hydro-hyetograph-type');
         if (hyetographType) {

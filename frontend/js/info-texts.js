@@ -81,6 +81,64 @@
         ],
     };
 
+    /**
+     * Where the app points the user for a design depth (ADR-095): the hint
+     * under the field (#hydro-depth-hint, filled by hydrograph.js) and the
+     * reading of 'hydro-depth' below. The one place to edit for another
+     * target. The UI shows `pl`; `en` documents it for a later English UI.
+     *
+     *   pl, en   the hint; {key} marks where the name of `links[key]` goes,
+     *            as a link when its `link` gives an address
+     *   links    the targets by key:
+     *     name   the linked name
+     *     gui    key of the deployment's GUI table (GET /api/v1/gui,
+     *            js/nogat.js) whose address `link` receives, or null for a
+     *            fixed address
+     *     link   (base, point) → the address for the clicked point
+     *            {lat, lng}, or null for plain text; `base` is the GUI
+     *            table's address of `gui` (null when it names none)
+     *   text     (lang) → the hint as plain text, the names in place
+     *
+     * The source is IMGW-PIB's PMAXTP atlas, a fixed link, on IMGW-PIB's
+     * terms. Obserwator is a preview for non-commercial use: its view
+     * „PMAXTP” at the point (its GUI's deep link `?view=pmaxtp&lat&lon`,
+     * four decimals). Links open in a new tab; Hydrograf never asks either
+     * of them for anything.
+     */
+    var DEPTH_SOURCE = {
+        pl: 'Opad projektowy P [mm] dla wybranego czasu trwania wpisujesz sam. Źródło wartości: atlas PMAXTP IMGW-PIB ({atlas}), na warunkach IMGW-PIB; za prawo do użycia wpisanej wartości odpowiadasz Ty. Podgląd do użytku niekomercyjnego: {obserwator}.',
+        en: 'You type the design depth P [mm] for the chosen duration yourself. Source of the values: IMGW-PIB\'s PMAXTP atlas ({atlas}), on IMGW-PIB\'s terms; you are responsible for the right to use the value you type. Preview for non-commercial use: {obserwator}.',
+        links: {
+            atlas: {
+                name: 'klimat.imgw.pl/opady-maksymalne',
+                gui: null,
+                link: function () {
+                    return 'https://klimat.imgw.pl/opady-maksymalne';
+                },
+            },
+            obserwator: {
+                name: 'Obserwator',
+                gui: 'obserwator',
+                link: function (base, point) {
+                    if (!base || !point || point.lat == null || point.lng == null) return null;
+                    var url = new URL(base, location.href);
+                    url.searchParams.set('view', 'pmaxtp');
+                    url.searchParams.set('lat', point.lat.toFixed(4));
+                    url.searchParams.set('lon', point.lng.toFixed(4));
+                    return url.href;
+                },
+            },
+        },
+        text: function (lang) {
+            var links = this.links;
+            return this[lang].replace(/\{(\w+)\}/g, function (mark, key) {
+                return links[key].name;
+            });
+        },
+    };
+
+    window.Hydrograf.depthSource = DEPTH_SOURCE;
+
     window.Hydrograf.infoTexts = {
         // ── Parametry podstawowe ───────────────────────────────────────
         area_km2: {
@@ -544,7 +602,7 @@
                 ['D', 'czas trwania opadu', 'h'],
             ],
             unit: 'mm (większy od 0)',
-            reading: 'Wartości PMAXTP IMGW-PIB dla punktu pokazuje Obserwator w widoku „PMAXTP” (na warunkach IMGW-PIB). Opad punktowy jest reprezentatywny do ok. 10 km²; w większej zlewni zmniejsza go współczynnik redukcji obszarowej.',
+            reading: DEPTH_SOURCE.text('pl') + ' Opad punktowy jest reprezentatywny do ok. 10 km²; w większej zlewni zmniejsza go współczynnik redukcji obszarowej.',
             sources: 'KZGW 2017; DVWK 1984 (za KZGW 2017); Jennings 1950',
             guide: 'o-design-depth',
         },

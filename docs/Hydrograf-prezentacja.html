@@ -5,8 +5,9 @@
 <title>Hydrograf — prezentacja użytkownika</title>
 <!-- Standalone slide presentation. The user guide is now a separate scrolling page.
      Images are shared with the guide and live in ../frontend/guide/.
-     Hydrograf-prezentacja.pdf is printed from this file in headless Chromium (16:9 pages
-     of 960 × 540 pt, backgrounds on, title „Hydrograf — przewodnik użytkownika”). -->
+     No PDF is kept: the earlier Hydrograf-prezentacja.pdf showed PMAXTP and was removed;
+     print it again from this file in headless Chromium (16:9 pages of 960 × 540 pt,
+     backgrounds on, title „Hydrograf — przewodnik użytkownika”) once slides 21 and 28 fit. -->
 <link rel="icon" type="image/svg+xml" href="../frontend/img/hydrograf.svg">
 <link rel="stylesheet" href="../frontend/css/tokens.css">
 <link rel="stylesheet" href="../frontend/guide/presentation.css">
@@ -20,7 +21,7 @@
   <span class="dev">WERSJA ROZWOJOWA</span>
   <div class="rule"></div>
   <p class="lead">Mapa, zlewnie, opad i odpływ — od pierwszego kliknięcia do własnych scenariuszy.</p>
-  <p class="minor">Wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Liczymy na Wasze uwagi — przycisk „Zgłoś uwagę” znajdziesz na górnym pasku nad mapą. Zrzuty ekranu pochodzą z wersji 0.8: pasek źródeł pod mapą ma na nich jeszcze linie danych opadowych IMGW-PIB, których obecna wersja nie pokazuje.</p>
+  <p class="minor">Wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Liczymy na Wasze uwagi — przycisk „Zgłoś uwagę” znajdziesz na górnym pasku nad mapą. Zrzuty ekranu pochodzą z wersji 0.8.</p>
   <div class="footer"><span>HYDROGRAF · PRZEWODNIK UŻYTKOWNIKA</span><span>01 / 33</span></div>
 </section>
 <section class="slide" id="spis" aria-label="Slajd 2: spis treści">
@@ -136,7 +137,6 @@
   <p class="kicker">02 · Orientacja</p>
   <h2>Co jest na ekranie?</h2>
   <div class="split">
-    <img class="app-shot wide-shot" src="../frontend/guide/Hydrograf-v2-catchment.png" width="1800" height="1125" alt="Widok aplikacji po wyznaczeniu zlewni Kamiennika: cztery tryby nad mapą, granica zlewni, panel z powierzchnią 37,11 km² i pasek źródeł.">
     <div class="stack">
       <div class="card"><span class="label">Górny pasek</span><p>Nazwa aplikacji i kontekst („Mapa / Zlewnia … km²”), przycisk „Zgłoś uwagę”, przycisk „Instrukcja” (otwiera najpierw okno powitalne), „Aplikacje” (inne aplikacje ekosystemu, gdy ta instalacja je zna) i motyw Auto · Jasny · Ciemny.</p></div>
       <div class="card"><span class="label">Panele</span><p>Po lewej szyna Mapa · Logowanie i panel „Warstwy”, po prawej panel „Zlewnia” z wynikami; w trybie sieci po prawej panel „Sieć zlewni”.</p></div>
@@ -164,7 +164,6 @@
   <p class="kicker">03 · Warstwy</p>
   <h2>Panel „Warstwy”</h2>
   <div class="split">
-    <img class="app-shot wide-shot crop-left" src="../frontend/guide/Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, wynikiem SFINCS z wersji 0.8 i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody.">
     <div class="stack">
       <div class="card"><span class="label">Wiersz warstwy</span><p>Pole wyboru włącza warstwę, suwak ustawia krycie w %. Pełną nazwę skróconego wiersza pokaże najechanie kursorem.</p></div>
       <div class="card"><span class="label">Trzy grupy</span><p>Warstwy podkładowe (teren, wody, gleby, pokrycie), Wyniki analiz (linie spływu, wyniki modeli) i Podkłady kartograficzne — mapa tła, zawsze jedna, oraz nakładka „Mapa zagrożenia powodziowego”. Przeglądarka zapamięta wybrany podkład.</p></div>
@@ -237,7 +236,6 @@
   <p class="kicker">03 · Warstwy</p>
   <h2>Mapa zagrożenia powodziowego (MZP)</h2>
   <div class="split">
-    <img class="app-shot wide-shot" src="../frontend/guide/Hydrograf-v2-mzp.png" width="1750" height="1063" alt="Mapa zagrożenia powodziowego dla prawdopodobieństwa 1% w okolicy Legnicy, z legendą głębokości i otwartym panelem warstw.">
     <div class="stack">
       <div class="card"><span class="label">Co to jest</span><p>Oficjalna mapa Wód Polskich z systemu ISOK: gdzie i jak głęboko stanie woda, gdy wyleje rzeka. Hydrograf pobiera ją wprost z serwera Wód Polskich.</p></div>
       <div class="card"><span class="label">0,2&nbsp;% · 1&nbsp;% · 10&nbsp;%</span><p>Szansa na taką powódź w każdym roku: 10&nbsp;% — średnio raz na 10&nbsp;lat, 1&nbsp;% — raz na 100&nbsp;lat, 0,2&nbsp;% — raz na 500&nbsp;lat (rzadka, najwięcej wody). „Raz na 100 lat” nie znaczy „co 100 lat” — może przyjść dwa lata z rzędu.</p></div>
@@ -329,7 +327,6 @@
   <p class="kicker">04 · Zlewnia</p>
   <h2>Objaśnienia (i)</h2>
   <div class="split">
-    <img class="app-shot fit-shot" src="../frontend/guide/Hydrograf-v2-info.png" width="500" height="1063" alt="Otwarte objaśnienie gęstości sieci rzecznej z odnośnikiem „Więcej w instrukcji” obok parametrów zlewni.">
     <div class="stack">
       <div class="card"><span class="label">Gdzie są</span><p>Przy wierszach parametrów, przy Qmax, tp, V i bilansie opadu, przy polach hietogramu i hydrogramu, przy wynikach analiz w panelu „Warstwy” oraz w „Sieci zlewni” — przy rodzajach zlewni i parametrach odcinka.</p></div>
       <div class="card"><span class="label">Jak otworzyć</span><p>Kliknij (i) albo dojdź do niego klawiszem <kbd>Tab</kbd> i naciśnij <kbd>Enter</kbd> lub spację; na telefonie dotknij (i). Ponowne kliknięcie, kliknięcie obok lub <kbd>Esc</kbd> zamyka objaśnienie. Samo najechanie kursorem go nie otwiera.</p></div>
@@ -344,7 +341,7 @@
   <h2>Hietogram: opad projektowy</h2>
   <div class="grid two">
     <div class="card"><span class="label">Opad projektowy P</span><p>W „Hietogramie” wybierz „Opad projektowy” i wpisz wysokość P [mm] dla wybranego czasu trwania (5&nbsp;min–72&nbsp;h, domyślnie 1&nbsp;h). Bez wysokości hietogram i hydrogram nie powstaną; wysokość ponad największe opady zmierzone na świecie jest odrzucana.</p></div>
-    <div class="card"><span class="label">Skąd wziąć wysokość</span><p>Z normy lub wytycznych, ze statystyki opadów stacji albo z atlasu opadów maksymalnych. Wartości PMAXTP IMGW-PIB dla punktu pokazuje Obserwator w widoku „PMAXTP” — na warunkach IMGW-PIB; Hydrograf ich nie pobiera.</p></div>
+    <div class="card"><span class="label">Skąd wziąć wysokość</span><p>Z normy lub wytycznych, ze statystyki opadów stacji albo z atlasu opadów maksymalnych. Źródło wartości: atlas PMAXTP IMGW-PIB (klimat.imgw.pl/opady-maksymalne), na warunkach IMGW-PIB; za prawo do użycia wpisanej wartości odpowiadasz Ty. Podgląd do użytku niekomercyjnego: Obserwator. Hydrograf tych wartości nie pobiera.</p></div>
     <div class="card"><span class="label">Rozkład i AMC</span><p>Podział opadu na kroki po 5&nbsp;min: Beta (α, β; domyślnie szczyt w 0,2 czasu trwania) albo Blokowy — stałe natężenie. AMC I — suche, II — przeciętne (domyślne), III — mokre przelicza CN zlewni.</p></div>
     <div class="card"><span class="label">Wykres, bilans, eksport</span><p>Wykres „Opad” pokazuje opad całkowity i efektywny oraz szczyt Pmax. Pod nim bilans: sumy opadów, wsp. odpływu, CN użyty (z AMC), S i Ia. „Eksport”: hietogram CSV lub JSON.</p></div>
   </div>
@@ -355,7 +352,6 @@
   <p class="kicker">05 · Opad i odpływ</p>
   <h2>Własna seria opadu zamiast opadu projektowego</h2>
   <div class="split">
-    <img class="app-shot fit-shot" src="../frontend/guide/Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm.">
     <div class="stack">
       <div class="card"><span class="label">Tabela</span><p>W „Hietogramie” wybierz „Własna seria”. Czas trwania i krok [min] tworzą tabelę: czas trwania to wielokrotność kroku, krok do 1440&nbsp;min, najwyżej 2000&nbsp;kroków. „Czas [min]” to koniec kroku.</p></div>
       <div class="card"><span class="label">Wartości</span><p>W „Opad [mm]” wpisz wysokość opadu w kroku (≥&nbsp;0, suma&nbsp;&gt;&nbsp;0) — nie natężenie w mm/h. Kolumnę z arkusza wklejasz od wybranej komórki w dół.</p></div>
@@ -377,7 +373,6 @@
       <div class="step"><span class="number">04</span><strong>Sprawdź komunikat i sumę</strong><p>„Wklejono … wartości od wiersza 1…” i „Suma: … mm · … kroków po … min”. Czerwony komunikat powie, co poprawić.</p></div>
       <div class="step"><span class="number">05</span><strong>Odczytaj hydrogram</strong><p>Przeliczy się sam. To odpowiedź na to jedno zdarzenie — bez przypisanego prawdopodobieństwa.</p></div>
     </div>
-    <img class="app-shot fit-shot" src="../frontend/guide/Hydrograf-v2-rainfall.png" width="500" height="763" alt="Formularz opadu własnego z czterema krokami i sumą 45,00 mm.">
   </div>
   <p class="hint">Start od opadu projektowego: „Wczytaj z bieżącego hietogramu” kopiuje do tabeli Twój ostatni hietogram opadu projektowego tej zlewni — potem zmieniaj wartości.</p>
   <div class="footer"><span>DANE · ŹRÓDŁO · WKLEJENIE · KONTROLA · WYNIK</span><span>22 / 33</span></div>
@@ -414,7 +409,6 @@
   <p class="kicker">05 · Opad i odpływ</p>
   <h2>Tryb zaawansowany: własne dane wejściowe</h2>
   <div class="split">
-    <img class="app-shot fit-shot" src="../frontend/guide/Hydrograf-v2-advanced.png" width="500" height="1000" alt="Własna wartość CN równa 70 w trybie zaawansowanym i przeliczony hydrogram.">
     <div class="stack">
       <div class="card"><span class="label">Włącz</span><p>W sekcji „Hydrogram” włącz „Tryb zaawansowany”: 16 pól z wartościami zlewni (powierzchnia, obwód, długość, wysokości, spadki, ciek główny, najdłuższa droga spływu, jej spadek i spadek wyrównany, spływ powierzchniowy — długość i spadek, odległość do środka ciężkości L<sub>c</sub>, CN) z dokładnością wyników, spadek wyrównany do 0,001&nbsp;%.</p></div>
       <div class="card"><span class="label">Zmień</span><p>Wpisz własną wartość — hydrogram przeliczy się po chwili. Pole dostaje znacznik „zmieniono” i podpis „Hydrograf: …”, przy przełączniku pojawia się licznik „Zmienione: N”, a nad wykresem — lista zmian.</p></div>
@@ -499,7 +493,6 @@
   <p class="kicker">08 · Profil terenu</p>
   <h2>Przekrój terenu wzdłuż linii</h2>
   <div class="split">
-    <img class="app-shot wide-shot" src="../frontend/guide/Hydrograf-v2-profile.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m.">
     <div class="steps-list">
       <div class="step"><span class="number">01</span><strong>Włącz „Profil terenu”</strong><p>Na pasku nad mapą; pomaga warstwa „NMT (wysokości)”. Pojawi się pasek rysowania z licznikiem punktów.</p></div>
       <div class="step"><span class="number">02</span><strong>Klikaj punkty linii</strong><p>Kliknięcie (dotknięcie) dodaje punkt; „Cofnij” lub <kbd>Backspace</kbd> usuwa ostatni, „Anuluj” lub <kbd>Esc</kbd> porzuca linię.</p></div>
@@ -514,7 +507,6 @@
   <p class="kicker">09 · Telefon i motyw</p>
   <h2>Na telefonie i po zmroku</h2>
   <div class="split">
-    <img class="app-shot fit-shot" src="../frontend/guide/Hydrograf-v2-phone.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin.">
     <div class="stack">
       <div class="card"><span class="label">Do 860&nbsp;px szerokości</span><p>Przy szerokości do 860 px szyna nawigacji Mapa · Logowanie · Regulamin staje się dolnym paskiem. W górnym pasku pozostają ikony: „Zgłoś uwagę”, „Instrukcja” (okno powitalne), „Aplikacje” (lista rozwija się pod paskiem) i przełącznik motywu. Pasek źródeł zwija się do jednego wiersza: „więcej” rozwija go, „zwiń” zwija.</p></div>
       <div class="card"><span class="label">Arkusze</span><p>„Warstwy” i „Zlewnia” (w „Sieci zlewni” — „Sieć”) wysuwają się od dołu, zawsze jeden naraz. Otwierają je przyciski na pasku nad mapą, zamyka uchwyt u góry arkusza; po wyznaczeniu zlewni arkusz „Zlewnia” otwiera się sam.</p></div>

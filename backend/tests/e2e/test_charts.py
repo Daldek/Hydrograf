@@ -339,10 +339,14 @@ def test_typed_design_depth_draws_its_storm_and_empty_one_starts_no_job(
     starts = [s for s in tab.sent_since(mark, JOB_START) if s.method == "POST"]
     assert starts == [], starts
     expect(page.locator("#hydro-depth-err")).to_have_text("Podaj wartość.")
-    # The hint names Obserwator, a link only where the deployment's GUI table names it
-    # (the site's names none)
-    expect(hint).to_contain_text("pokazuje Obserwator")
-    expect(hint.get_by_role("link")).to_have_count(0)
+    # The hint links IMGW-PIB's PMAXTP atlas, the source; Obserwator, the preview, is a
+    # link only where the deployment's GUI table names it (the site's names none)
+    expect(hint).to_contain_text("Podgląd do użytku niekomercyjnego: Obserwator.")
+    links = hint.get_by_role("link")
+    expect(links).to_have_count(1)
+    expect(links).to_have_text("klimat.imgw.pl/opady-maksymalne")
+    expect(links).to_have_attribute("href", "https://klimat.imgw.pl/opady-maksymalne")
+    expect(links).to_have_attribute("target", "_blank")
 
     with page.expect_response(HYDROGRAPH) as started:
         depth.fill(str(DESIGN_DEPTH_MM))

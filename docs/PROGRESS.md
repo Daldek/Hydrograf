@@ -207,8 +207,6 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
    - Kartograf keeps the mode of a temporary file on the files it moves from `/tmp` (RCN
      `_unpack_checked_layers`, WFS `_fetch_features`), so other uids cannot read them (Nogat plan
      D10; Kartograf's to fix).
-   - `docs/Hydrograf-prezentacja.pdf` predates chapter 06 „Sieć zlewni” (printed 2026-11-05);
-     its HTML twin has the chapter, the PDF was not printed again.
 10. **Network methodology, open** (ADR-080). Each with its proposal:
     1. *Closed by the author on 2026-11-11:* a large tributary without a point that joins a
        reach between its ends stays in the reach's przyrzecze (plan `2026-11-11-network-nodes`).
@@ -256,7 +254,7 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
       them it has no regulamin); its prod overlay runs one API process;
     - the GeoTIFFs of the SFINCS result (`max_depth.tif`, `wse_max.tif`) carry no lines
       (Hydraulik's publication); `analyze_watershed` outputs written before 2026-11-13 keep N and
-      „Regulamin: …” until rerun; `docs/Hydrograf-prezentacja.pdf` is not printed again.
+      „Regulamin: …” until rerun.
 14. **The reports of the old form.** Production's `hydro_db.feedback` holds 30 reports (ids
     11–40, 2026-08-02 to 2026-11-05): 3 with a contact (ids 11, 12, 13), all 30 with a User-Agent
     and a page URL, 7 with diagnostics; a backup of 26 of them (ids 11–36) is in
@@ -313,12 +311,11 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
     sets a new `terms_effective` in `[nogat.operator]` of its nogat.toml for the regulamin 1.1
     (production: `~/.config/nogat/nogat.toml`, 2026-11-14 when read on 2026-11-25), and one
     with a copy or an own base map adds its origin to its nginx file
-    (`docs/USAGE.md`, „Base maps”). The slides' copy of the „Warstwy” picture is the guide's
-    file; `docs/Hydrograf-prezentacja.pdf` is not printed again.
+    (`docs/USAGE.md`, „Base maps”).
 22. **Charts on the kit (step 5 of Nogat's plan `2026-11-24-unified-charts`, ADR-090):** branch
     `feat/kit-charts`, released in v0.7.0. The guide's pictures of the charts
-    (`Hydrograf-v2-rzezba.png`, `-pmaxtp.png`, `-hydrogram.png`, `-profil.png`,
-    `-zaawansowany.png`) still show Chart.js: to be retaken from the live service, which runs
+    (`Hydrograf-v2-relief.png`, `-hydrograph.png`; the others went with PMAXTP, Next 25)
+    still show Chart.js: to be retaken from the live service, which runs
     the kit's charts since v0.7.2 (deployed 2026-11-28, Nogat's PROGRESS; the e2e site's
     synthetic catchment is not the guide's Kamiennik), with the slides' copies.
 23. **API v1 (step HG1 of Nogat's plan `2026-11-24-latarnik`, ADR-091):** branch
@@ -356,7 +353,7 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
     only; ADR-092, Consequences): every ratio within the budget of four times, so the land
     cover stays a dynamic layer. Not done:
     - the guide's and the slides' pictures of the map were taken on Leaflet (in
-      `Hydrograf-v2-zlewnia.png` its zoom buttons and the credit „Leaflet” show): to be
+      `Hydrograf-v2-network.png` its zoom buttons and the credit „Leaflet” show): to be
       retaken from the live service once it runs 0.8.0, as Next 22's charts. A local
       server with the browser tests' data gives no meaningful picture: their catchment is
       the synthetic DEM of `tests/fixtures/pipeline_run.py`, where the pictures show the
@@ -382,10 +379,13 @@ scheduled in [BACKLOG.md](BACKLOG.md) and [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
       the kit's app menu still describes Obserwator with „PMAXTP” (its own offer);
     - Nogat's `ecosystem.yaml`: Hydrograf's route `precipitation depth`, its edge to
       Obserwator and its data source `imgw-pib` go (DEV-17.5);
-    - `docs/Hydrograf-prezentacja.pdf` still shows PMAXTP: reprint it from the HTML once
-      the overflow of slides 21 and 28, older than this change, is fixed;
-    - the guide's screenshots of version 0.8 still show the PMAXTP form and lines in the
-      strip (their captions say so); retake them from a deployment of 0.9.0.
+    - `docs/Hydrograf-prezentacja.pdf` showed PMAXTP and was removed: print it again from
+      the HTML once slides 21 and 28 fit (their overflow is older than this change);
+    - the guide's and the slides' screenshots that showed PMAXTP (the form, its lines in
+      the sources strip, the hand-off card, the Kamiennik SFINCS layer) were removed with
+      their figures: `Hydrograf-v2-catchment.png`, `-layers.png`, `-mzp.png`, `-info.png`,
+      `-rainfall.png`, `-advanced.png`, `-profile.png`, `-phone.png`; take new ones from a
+      deployment of 0.9.0.
 
 ## Open questions
 
