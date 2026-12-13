@@ -1,6 +1,6 @@
 # ADR-083: The providers' lines in every product: one module, the responses, the hand-off and the exports
 
-> **Amended by ADR-085 (2026-11-13):** `core/attribution.py` also holds GUGiK's line G (with
+> **Amended by [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (2026-11-13):** `core/attribution.py` also holds GUGiK's line G (with
 > the products and dates of `sources` in `instance.json`) and ISRIC's SG; the responses of the
 > watershed, the network, the hydrograph, the point card, the terrain profile and
 > `GET /api/terms` carry the lines of the data they are made of, and the strip of the map
@@ -18,7 +18,7 @@ coordinator's decision by delegation of the author; below)
 The author ordered on 2026-11-13 that every product of the ecosystem with data of IMGW-PIB
 carries the lines the provider's terms prescribe, verbatim. Nogat set them in DEV §20 of
 its standard (ECO-060, commit `bbb58a8` on its branch `fix/provider-attribution`, step 1 of
-its plan `docs/plans/2026-11-13-provider-attribution.md`), with the optional fields
+its plan [`docs/plans/2026-11-13-provider-attribution.md`](../plans/2026-11-13-provider-attribution.md)), with the optional fields
 `attribution` and `terms_notice` of `nogat-handoff/1`. Hydrograf's only provider data are
 the PMAXTP quantiles of IMGW-PIB that the preprocessing fetches through Obserwator into
 `precipitation_data`. The PMAXTP terms ask for the source with the address of the PMAXTP
@@ -32,7 +32,7 @@ Before this decision no product named the provider beyond „IMGW-PIB 2022 (PMAX
 literature line of two (i) texts. The products with PMAXTP data:
 
 - `POST /api/generate-hydrograph`: the precipitation, the hyetograph, the hydrograph, the
-  water balance and the hand-off `nogat-handoff/1` to Hydrolog (ADR-068);
+  water balance and the hand-off `nogat-handoff/1` to Hydrolog ([ADR-068](0068-handoff-to-hydrolog-built-by-the-api.md));
 - the sections „Hietogram” and „Hydrogram” of the panel (charts, balance, tables) and the
   hand-off panel;
 - the exports „Hietogram CSV”, „Hietogram JSON” and „Punkty PMAXTP (GeoJSON)”

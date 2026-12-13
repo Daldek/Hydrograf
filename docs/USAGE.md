@@ -117,7 +117,7 @@ The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until 
 
 ### API
 
-Every operation is a command of Hydrograf's catalog (Nogat AGI §2 and §6, ADR-091), named
+Every operation is a command of Hydrograf's catalog (Nogat AGI §2 and §6, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), named
 `<group> <verb>` and served at `/api/v1/<group>/<verb>`; the table under
 [Capabilities](#capabilities) lists them. What a command takes and gives:
 
@@ -183,7 +183,7 @@ files outside the checkout (the admin key), and `.env` is not committed.
 ### Kartograf store paths
 
 For `bootstrap --project PATH --set NAME`, a project whose Kartograf store entry has
-no `root` (absent or null) means this host's store (ADR-095). Hydrograf chooses
+no `root` (absent or null) means this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)). Hydrograf chooses
 `HYDROGRAF_KARTOGRAF_ROOT` when set; otherwise Kartograf resolves `KARTOGRAF_ROOT`,
 then `root` of `[kartograf]` in the `nogat.toml` named by `NOGAT_CONFIG` (or the
 user's `~/.config/nogat/nogat.toml`), then `<data_dir>/kartograf` with `data_dir`
@@ -234,7 +234,7 @@ mounts `./state/hydrograf` of the checkout, which needs the same; see
 The map offers the base maps of Nogat's kit, the entries of `frontend/nogat/nogat-basemaps.json`
 (`openfreemap` „OpenFreeMap szary”, the default; `gugik-osm` „OSM GUGiK szary (tylko
 Polska)”; `gugik-ortho` „Ortofotomapa GUGiK”), every entry by default (Nogat DEV-15.15,
-ADR-089). A deployment chooses in its `nogat.toml`, in `[hydrograf]` or, shared by the GUIs
+[ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). A deployment chooses in its `nogat.toml`, in `[hydrograf]` or, shared by the GUIs
 of the deployment, in `[nogat]` (the first section that has the key wins):
 
 ```toml
@@ -277,7 +277,7 @@ instance may mount its own file there); without it the browser refuses its tiles
 ## Behind a proxy
 
 The API takes the client's address, which its request limit, its job limit and the
-visitors of the statistics need, from `X-Forwarded-For` (Nogat AGI-6.9, ADR-091): when
+visitors of the statistics need, from `X-Forwarded-For` (Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): when
 the peer of the API is a loopback or private hop (nginx, a proxy on the host), the
 right-most address of the header that is no such hop; a public peer is the client itself.
 `X-Real-IP` and Cloudflare's `CF-Connecting-IP` are not read. nginx sends
@@ -292,7 +292,7 @@ the same header on each proxied location and the locations of `docker/nginx.conf
 
 The admin paths are `/admin`, `/admin/*` and `/api/v1/admin/*`: a Cloudflare Access
 application (or another gate) in front of the admin panel names these three. The routes
-under `/api/` before ADR-091, `/api/admin/*` among them, are no longer proxied.
+under `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md), `/api/admin/*` among them, are no longer proxied.
 
 ## Jobs
 
@@ -337,10 +337,10 @@ The entrypoint of the image (`backend/entrypoint.sh`) waits for the database and
 first, while `docker run --rm <image> python -m scripts.<name>` without either, for a script
 that needs no database (`scripts.write_instance_info`, `--help`), starts at once.
 
-A bootstrap from a set reads the project and its Kartograf store at their host paths (ADR-067).
+A bootstrap from a set reads the project and its Kartograf store at their host paths ([ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)).
 A project of Nogat DEV-18.7 lies in `<data_dir>/projects`, and its store names no `root`, so the
 store is `<data_dir>/kartograf` of the `nogat.toml` that Compose mounts at `/config/nogat.toml`
-(ADR-095). The compose files do not mount `data_dir` yet; the one-off container mounts it
+([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)). The compose files do not mount `data_dir` yet; the one-off container mounts it
 read-only at its host path, `DATA_DIR` below (a CIFS share may need a `--user` whose group it
 lets read):
 
@@ -366,7 +366,7 @@ keeping only its name, the status, the bytes, `duration_ms` and the class of the
 start with a summary of the settings, the stop and the deletions. The map tiles
 (`/api/tiles/`) are logged only when they fail. Each record has a random `request_id` that
 is never sent to the client. No log holds the client's address, a cookie, a header other
-than that class of the User-Agent, or a request body (DEV-12.5, ADR-084).
+than that class of the User-Agent, or a request body (DEV-12.5, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)).
 
 On the Docker host the files are in `<NOGAT_STATE_DIR>/hydrograf/logs/` (`.env`); without
 Docker, in `~/.local/state/nogat/hydrograf/logs/` by default. The last 14 days in time
@@ -414,7 +414,7 @@ the checkout; `.env` is not committed.
 
 ### Public service
 
-Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, ADR-084):
+Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):
 
 - **Regulamin.** With `[nogat.operator]` in the file of `NOGAT_CONFIG` the API fills Nogat's
   regulamin (`frontend/nogat/nogat-terms.html`, kit 1.4.2, regulamin 1.1) once per process with the
@@ -454,7 +454,7 @@ process (the Compose files do).
 
 ### Admin panel
 
-The panel is Nogat's kit page at `/admin/` (Nogat DEV-15.13, ADR-086; `/admin` answers 308
+The panel is Nogat's kit page at `/admin/` (Nogat DEV-15.13, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md); `/admin` answers 308
 to it): „Zgłoszenia”, „Statystyki” and „Stan” of the kit, then Hydrograf's „Zasoby”,
 „Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”. Its API is under
 `/api/v1/admin/`; every route needs the header `X-Admin-Key` with the key of `ADMIN_API_KEY`
@@ -501,13 +501,13 @@ but `visitors`.
 | Administration: reports, statistics, status, resources, DEM processing, cleanup, boundary and sewer upload | `/admin/*` with the `X-Admin-Key` header (see [Admin panel](#admin-panel)) | none |
 
 The base maps of the interface are those of Nogat's kit (`frontend/nogat/nogat-basemaps.json`,
-ADR-089): OpenFreeMap in the kit's grey style with Polish names (vector), the grey
+[ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)): OpenFreeMap in the kit's grey style with Polish names (vector), the grey
 OpenStreetMap of GUGiK and the orthophoto of GUGiK, the browser
 keeping the choice; the flood hazard map (MZP) of Wody
 Polskie is an overlay from their WMS service. The results of external analyses (for
 example SFINCS runs of Hydraulik) are tile layers listed in the manifest
 `frontend/data/results/index.json` (schema `hydrograf-results/1`). The interface is static
-vanilla JS with the map on MapLibre GL JS (ADR-092), vendored in `frontend/vendor/` (no page
+vanilla JS with the map on MapLibre GL JS ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)), vendored in `frontend/vendor/` (no page
 loads a script, style or font from another site), in the Nogat visual identity
 (`frontend/css/tokens.css`) with Nogat's GUI kit (`frontend/nogat/`: the menu „Aplikacje”,
 the hand-off, the strip of sources, the base maps, the charts with their zoom and PNG, the
@@ -521,7 +521,7 @@ v3.0.0; Hydrograf imports the package `obserwator`).
 
 Hydrograf is a service with preprocessing scripts, not a command-line tool or an MCP
 server, so it has no `AGENTS.md` and no `llms.txt`. Its API is a command catalog for
-agents (Nogat AGI §2, ADR-091): `GET /api/v1/commands/list` names every command with its
+agents (Nogat AGI §2, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): `GET /api/v1/commands/list` names every command with its
 route and `GET /api/v1/commands/schema` gives its options, rules, examples and error
 codes (see [API](#api)); the OpenAPI document is at `/api/v1/openapi.json`, with `/docs`
 as the interactive page.
@@ -581,9 +581,9 @@ project, the shared store) exits with the code of the registry, listed in the
 | OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
 
 The lines of IMGW-PIB, GUGiK and ISRIC come from `backend/core/attribution.py` (Nogat DEV §20,
-ADR-083, ADR-085) in `attribution` and `terms_notice`; the strip under the map shows
+[ADR-083](decisions/0083-provider-attribution-in-every-product.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)) in `attribution` and `terms_notice`; the strip under the map shows
 their short forms. CORINE Land Cover (Copernicus) is not used: the land cover is
-BDOT10k's (ADR-074). Esri's orthophoto is no longer offered (ADR-085). The data are
+BDOT10k's ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)). Esri's orthophoto is no longer offered (ADR-085). The data are
 downloaded by Kartograf and Obserwator, whose documentation has the details. Downloaded
 and derived data are written to `data/` and `cache/` (outside Git) and to the database;
 pass on the lines of `attribution` and `terms_notice` that Hydrograf gives with its

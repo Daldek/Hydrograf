@@ -3,7 +3,7 @@
 Approved: 2026-11-13, the author's order in session (the attribution the IMGW-PIB terms require
 MUST be in every product with their data), as step 4 of Nogat's plan
 `docs/plans/2026-11-13-provider-attribution.md` (Nogat `bbb58a8`, DEV §20, ECO-060); the
-details by delegated authority, decided in ADR-083.
+details by delegated authority, decided in [ADR-083](../decisions/0083-provider-attribution-in-every-product.md).
 
 Requirements: Nogat DEV-20.2 (PMAXTP: PS, PP, M), DEV-20.4 (one place in the code, the
 order), DEV-20.5 (the surfaces and file forms), DEV-20.6 (`attribution` in JSON and the
@@ -44,7 +44,7 @@ other provider data (no danepubliczne.imgw.pl, hydro.imgw.pl or ČHMÚ data).
    results layer, the point card and the profile.
 4. `scripts/analyze_watershed.py`.
 5. The guide, the slides and the PDF.
-6. Documents: ADR-083, ARCHITECTURE, README, CHANGELOG, PROGRESS.
+6. Documents: [ADR-083](../decisions/0083-provider-attribution-in-every-product.md), [ARCHITECTURE](../ARCHITECTURE.md), README, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md).
 
 ## Verification
 

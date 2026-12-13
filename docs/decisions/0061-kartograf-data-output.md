@@ -1,6 +1,6 @@
 # ADR-061: Kartograf data output: the store for the cache, plain files for single-use rasters
 
-> **Amended by ADR-066 and ADR-067 (2026-11-02):** `HYDROGRAF_KARTOGRAF_ROOT` may name a store
+> **Amended by [ADR-066](0066-kartograf-store-shared-with-archiwista.md) and [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) (2026-11-02):** `HYDROGRAF_KARTOGRAF_ROOT` may name a store
 > outside the cache directory, shared with Archiwista (ADR-066). Since ADR-067 that store is
 > read-only for Hydrograf: Archiwista alone writes it, Hydrograf reads it only as the input of
 > `bootstrap --project PATH --set NAME` (the pins of a closed set of an Archiwista project), and
@@ -8,7 +8,7 @@
 > store `<cache_dir>/kartograf` of this ADR stays and the downloads write it. The metadata cache
 > stays in `<cache_dir>` either way, and the cache clean leaves a shared store whole.
 
-> **Amended by ADR-079 (2026-11-10):** the HSG raster of bootstrap step 5 is Kartograf's
+> **Amended by [ADR-079](0079-soil-groups-from-the-least-permeable-layer.md) (2026-11-10):** the HSG raster of bootstrap step 5 is Kartograf's
 > `calculate_hsg(depth_rule="least-permeable")` of 0–100 cm by default
 > (`soil.hsg_depth_rule`; `topsoil` keeps the 0–5 cm layer of the table below).
 
@@ -25,7 +25,7 @@ writes the default store in the data directory of the user. The classes `LandCov
 `HSGCalculator` are gone from the public API (`download_landcover`, `download_soil`,
 `calculate_hsg`, `hsg_statistics` replace them), `DownloadManager(provider, *, root=)` takes the
 provider first, `calculate_hsg` requires `depth`, the find functions require `sheet_system`,
-and the errors are `KartografError`s with a registry code and a hint (ADR-060 pinned the other
+and the errors are `KartografError`s with a registry code and a hint ([ADR-060](0060-pin-producer-heads-by-commit.md) pinned the other
 two producers; this one moves Kartograf from `v0.7.0` to the head).
 
 Hydrograf has to choose the target of each of its downloads. I ran the real Kartograf with the
@@ -89,7 +89,7 @@ scripts catch `KartografError` where the old code caught `Exception` to mean "th
 - A store needs hard links: the cache directory cannot be on FAT, exFAT or SMB.
 - The land cover of a CN calculation is the area-weighted sum of every county of the bbox; 0.7.0
   analysed the one county of the centre of the bbox.
-- ADR-057, exception (a) (private `Bdot10kProvider._get_teryt_for_point`) is closed: Kartograf finds
+- [ADR-057](../DECISIONS.md#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf), exception (a) (private `Bdot10kProvider._get_teryt_for_point`) is closed: Kartograf finds
   the counties of an area itself; the WFS code of Hydrograf and its contract test are deleted.
 - Tests run the real Kartograf with its provider classes stubbed (`tests/kartograf_offline.py`)
   and build the stores they only read with `kartograf.testing`.
@@ -125,7 +125,7 @@ flushes stray stdout of `kartograf-mcp` to stderr. Hydrograf asks Kartograf for 
 starts no MCP server, so no call moved.
 
 **2026-11-02: the pin moved to `eab8612`.** At the merge into `feature/store-migration`
-(docs/plans/2026-11-02-store-migration.md, step S1) the pin follows the commit that Archiwista
+([docs/plans/2026-11-02-store-migration.md](../plans/2026-11-02-store-migration.md), step S1) the pin follows the commit that Archiwista
 pins, `eab8612` of Kartograf's `feature/archiwista-projects` (0.8.0.dev0). It selects the sheets
 of a geometry file by the features, not by their envelopes (`find_sheets_for_geometry`: a polygon
 takes the sheets it overlaps), removes the projects that Archiwista keeps (Hydrograf uses none),

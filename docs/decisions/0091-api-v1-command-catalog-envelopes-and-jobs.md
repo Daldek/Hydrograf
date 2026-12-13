@@ -3,8 +3,8 @@
 **Date:** 2026-11-25
 **Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-11-24-latarnik.md`, approved
 by the author on 2026-11-24 with the answers to its questions 1 to 6; Nogat ECO-095 and AGI
-§6 of the standard in preparation, Nogat `develop` f5f6e67). Amends ADR-050, ADR-059,
-ADR-080, ADR-081, ADR-084 and ADR-086.
+§6 of the standard in preparation, Nogat `develop` f5f6e67). Amends [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-059](0059-rest-errors-as-problem-json.md),
+[ADR-080](0080-network-delineation-at-control-points.md), [ADR-081](0081-network-preview-on-the-catchment-graph.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md).
 
 ## Context
 
@@ -116,7 +116,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
    probability, `interpolation` (`thiessen`), `area_km2`, `pmaxtp_points` and the lines of PMAXTP
    (`attribution`, `terms_notice`). It is the depth `hydrograph generate` takes for the
    same watershed and scenario (`core.precipitation`'s `thiessen_cells` and
-   `areal_depth`, ADR-069), so a hydrograph made from it by Hydrolog
+   `areal_depth`, [ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)), so a hydrograph made from it by Hydrolog
    equals Hydrograf's own. `422 unsupported`, `boundary_too_large`, above 10 000 km²;
    `404 no_data`, `no_design_depth_data`, without PMAXTP points.
 5. **OpenAPI** at `/api/v1/openapi.json`: paths relative to the base, `servers`
@@ -159,7 +159,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
 - The catalog, its list, the envelopes, the server and job documents and OpenAPI are
   checked against Nogat's schemas by `backend/tests/contract/test_catalog.py` and
   `test_openapi.py`.
-- ADR-050, ADR-080 and ADR-081 keep their computations; their routes are the commands
-  above. ADR-059's `operationId` is the catalog's and its 429 also has `job_limit`.
-  ADR-084's client address is `X-Forwarded-For`'s. ADR-086's admin paths are `/admin`,
+- [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-080](0080-network-delineation-at-control-points.md) and [ADR-081](0081-network-preview-on-the-catchment-graph.md) keep their computations; their routes are the commands
+  above. [ADR-059](0059-rest-errors-as-problem-json.md)'s `operationId` is the catalog's and its 429 also has `job_limit`.
+  [ADR-084](0084-public-service-terms-limit-and-statistics.md)'s client address is `X-Forwarded-For`'s. [ADR-086](0086-admin-panel-on-the-nogat-kit.md)'s admin paths are `/admin`,
   `/admin/` and `/api/v1/admin/*`.

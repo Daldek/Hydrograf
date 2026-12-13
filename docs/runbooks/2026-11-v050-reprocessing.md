@@ -3,7 +3,7 @@
 For the author, on the production host, in the production checkout `~/workspace/Hydrograf`
 (the system Docker daemon, `DOCKER_HOST` unset). It brings the database of production to the
 v0.5.0 code: migration 004, the four new columns of `stream_catchments` for the thresholds
-10000 and 100000 m² (ADR-070), the stream networks and sub-catchments of 1 km² and 10 km²
+10000 and 100000 m² ([ADR-070](../decisions/0070-flow-path-heads-measured-in-preprocessing.md)), the stream networks and sub-catchments of 1 km² and 10 km²
 (report #27) and their tiles. **No step runs the DEM again** (section 9 says when that would be
 needed). Steps 4–6 write to the production database and `data/`, `frontend/tiles/`: run them
 only with the author's decision, at a quiet hour.
@@ -63,7 +63,7 @@ docker tag hydrograf-api:latest hydrograf-api:pre-v050
 
 The data of `data/nmt` were cut on 2026-11-01 to the Kaczawa catchment: 62 cells of the
 divide became nodata, and the heads of 19 sub-catchments of 10000 m² and 11 of 100000 m² lie
-on them (ADR-070). The backfill therefore reads the rasters of the run itself, from the
+on them ([ADR-070](../decisions/0070-flow-path-heads-measured-in-preprocessing.md)). The backfill therefore reads the rasters of the run itself, from the
 backup made before the cut:
 
 ```bash
@@ -208,14 +208,14 @@ the two old thresholds).
 
 Expected cost: the run of 2026-10-30 (raster of 66.3 million cells, 42 million valid) took
 43.5 min for the processing step (37 min of it the hydrology) at a peak of about 7.0 GB; the
-peak scales with the cells of the raster (~103 B per cell, `docs/TECHNICAL_DEBT.md`), so the cut
+peak scales with the cells of the raster (~103 B per cell, [`docs/TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md)), so the cut
 raster of 58.6 million cells needs about 6 GB and 40–50 min, plus about 2.5 min for the two new
 thresholds. To stay clear of the OOM:
 
 - only in a one-off container (`docker compose run --rm --no-deps -T api …`, limit 8G), never
   with `docker compose exec` in `hydro_api`;
 - rasters above ~80 million cells need the swap of the host (8G + 8G fits ~160 million) or the
-  fixes F1–F7 of `docs/TECHNICAL_DEBT.md` (about 9 GB at 183 million); `--hydro-resolution`
+  fixes F1–F7 of [`docs/TECHNICAL_DEBT.md`](../TECHNICAL_DEBT.md) (about 9 GB at 183 million); `--hydro-resolution`
   coarsens the grid and changes the data;
 - cutting the DEM into tiles is not an option: the flow directions and accumulation need the
   whole catchment;

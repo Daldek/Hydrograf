@@ -1,28 +1,28 @@
 # ADR-084: Hydrograf as a public service: the regulamin, the request limit in the app, logs without addresses, daily totals and a form without contact
 
-> **Amended by ADR-085 (2026-11-13):** the logs follow Nogat's ECO-066: `core/nogat_logging.py`
+> **Amended by [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (2026-11-13):** the logs follow Nogat's ECO-066: `core/nogat_logging.py`
 > writes access, app and lifecycle records to `<state_dir>/hydrograf/logs/`, deleted after 14
 > days; nginx keeps no log and passes no `X-Request-ID`; Docker's log driver is `local`;
 > journald, `docker/journald.conf` and structlog are gone. The regulamin drops the blocks
 > `copernicus` and `esri`.
 
-> **Amended by ADR-086 (2026-11-14):** the admin paths are `/admin` (308 to `/admin/`),
+> **Amended by [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (2026-11-14):** the admin paths are `/admin` (308 to `/admin/`),
 > `/admin/` and `/api/admin/*`; `/admin.html` is gone. The panel's requests are limited but
 > counted in no daily total, and its answers carry `Cache-Control: no-store`.
 
-> **Amended by ADR-091 (2026-11-25):** the client's address is the right-most address of
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the client's address is the right-most address of
 > `X-Forwarded-For` that is no loopback or private hop; nginx appends its peer
 > (`$proxy_add_x_forwarded_for`) and sends no `X-Real-IP`, and `CF-Connecting-IP` is not
 > read. A client runs at most 2 jobs (429 `job_limit`). The routes are under `/api/v1`,
 > the admin paths `/admin`, `/admin/` and `/api/v1/admin/*`; `analyses_run` counts the
 > design depths and the start of a hydrograph's or a network's job.
 
-> **Amended by ADR-093 (2026-12-02):** the regulamin is served at `/terms.html`;
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the regulamin is served at `/terms.html`;
 > `/regulamin.html` answers `308` to it and is no page view of the daily totals, and
 > `GET /api/v1/terms` and `nogat-server/1`'s `terms.url` name `/terms.html`. Its title and text
 > stay „Regulamin”.
 
-> **Amended by ADR-094 (2026-12-02):** the API answers `/index.html` itself, the start page
+> **Amended by [ADR-094](0094-social-preview-of-the-start-page.md) (2026-12-02):** the API answers `/index.html` itself, the start page
 > read from `./frontend` (mounted at `/frontend`, not only `./frontend/nogat`) with its Open
 > Graph tags filled from the entry `hydrograf` of `[nogat] gui` (Nogat DEV-15.18), not with
 > `X-Accel-Redirect`; the admin page and the guide keep it.
@@ -57,7 +57,7 @@ address on the Docker network (172.18.0.1 on production), so every client shared
 bucket, and the 429 was nginx's HTML page (the AGI-6.3 deviation of `CLAUDE.md`). The
 access log wrote `$remote_addr`, `$remote_user` and the referrer, the error log the
 `error` level with `client:`, uvicorn its own access log, and json-file kept up to
-500 MiB per container, months of lines. The form (ADR-053) sent an optional contact, the
+500 MiB per container, months of lines. The form ([ADR-053](../DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta)) sent an optional contact, the
 page's URL and, opted in, diagnostics with the User-Agent, the URL and the last 50 events;
 the server stored the User-Agent of every report. nginx served the HTML pages, which the
 API never saw. Production's API runs one process (the development override, `--reload`),
@@ -107,7 +107,7 @@ B, E, G and J.
   `GET /api/terms` gives the front end its address and the operator's e-mail, both null
   without an operator: no footer, no menu entry, no e-mail under the form. The table `gui`
   now comes from HYDROGRAF_GUI and, when that is empty, from the same file (DEV-18.1's
-  order), which amends ADR-082.
+  order), which amends [ADR-082](0082-nogat-kit-menu-and-handoff.md).
 - The footer of the map (`#site-footer`, `js/terms.js`) and of the guide: the statement
   and „Regulamin”; the app menu gets `terms`.
 - The limit and the totals (`api/traffic.py`, `core/request_limit.py`, `core/usage.py`):
@@ -116,7 +116,7 @@ B, E, G and J.
   same window instead, the form besides at most 5 reports in 5 minutes, `/health` not
   counted. Over a limit: `Retry-After` with the seconds to the end of the address's
   window, the Polish page for a page, the problem `rate_limited` for a route (documented
-  as 429 of every `/api/` operation), which amends ADR-059. Ended windows are forgotten
+  as 429 of every `/api/` operation), which amends [ADR-059](0059-rest-errors-as-problem-json.md). Ended windows are forgotten
   within 5 s. Visitors, page views (GET of a page served), analyses (successful
   delineations of a watershed or a network, hydrographs, terrain profiles) and downloads
   (`POST /api/downloads`, which the front end sends for each file it saves; it builds
@@ -142,7 +142,7 @@ B, E, G and J.
   Migration 007 adds `context` and comments the old columns; the admin list gives each
   report `context` and `legacy` (the old fields, null for new reports). The form shows
   the DEV-15.12 line with the operator's e-mail; `js/diagnostics.js` with its event log
-  and its wrapper of `fetch` is gone, which supersedes ADR-053.
+  and its wrapper of `fetch` is gone, which supersedes [ADR-053](../DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta).
 - Admin: `/admin`, `/admin.html` and `/api/admin/*` stay, with `X-Admin-Key`; Cloudflare
   Access protects them in front of the tunnel.
 

@@ -6,8 +6,8 @@ answers left open were proposed by the coordinator and approved by the author (N
 N1: the ids by the place of a node, numbered by the network, variant 1); N8's numbering from the
 closing section upward is the coordinator's reading of the author's „P1 for the lowest point”.
 
-Requirements: ADR-080 and its plan [`2026-11-10-network-delineation.md`](2026-11-10-network-delineation.md)
-(D2 to D5, D11, D12, D14, D15, amended here); ADR-081 and the plan
+Requirements: [ADR-080](../decisions/0080-network-delineation-at-control-points.md) and its plan [`2026-11-10-network-delineation.md`](2026-11-10-network-delineation.md)
+(D2 to D5, D11, D12, D14, D15, amended here); [ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md) and the plan
 [`2026-11-11-network-preview.md`](2026-11-11-network-preview.md) (the preview composes the same tree).
 
 ## Why
@@ -49,7 +49,7 @@ His answers to the coordinator's questions:
 - **Two points on one node** do not arise in his model: a closing section at a confluence
   already splits it, so a second point there should not be made.
 - **The main river** at a confluence stays the one of the larger upstream area
-  (`trace_main_channel`, ADR-046), as the network is built on flow lines; MPHP's hierarchy would
+  (`trace_main_channel`, [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)), as the network is built on flow lines; MPHP's hierarchy would
   be another plan.
 - **The names:** A means nothing. A node's id says where it lies, not who placed it: `J` is
   always a confluence (a point drawn to one, the closing section at one, or a junction the
@@ -60,7 +60,7 @@ His answers to the coordinator's questions:
   computation.
 - **The cells at a node** (N5): variant 1.
 - **A large tributary without a point** that joins a reach between its ends stays in the reach's
-  przyrzecze (PROGRESS Next 10.1 is closed by this answer).
+  przyrzecze ([PROGRESS](../PROGRESS.md) Next 10.1 is closed by this answer).
 
 ## Decisions
 
@@ -208,12 +208,12 @@ stay.
   the closing section alone („Oblicz charakterystyki” enabled with no other point). The labels
   „Przekrój zamykający”, „Zlewnia (całość)” without A, and the tree rows of a node entered without
   a reach („J4 → J1”).
-- `index.html`, `js/info-texts.js`, `docs/INFO_TEXTS_SOURCES.md`, the guide's chapter 06 „Sieć
+- `index.html`, `js/info-texts.js`, [`docs/INFO_TEXTS_SOURCES.md`](../INFO_TEXTS_SOURCES.md), the guide's chapter 06 „Sieć
   zlewni”, the presentation: A goes, `J` and `P` as N1 says them, „przy ujściu” becomes „w
   węźle”, the closing section at a confluence splits it.
-- ADR-080 amended (D3, D4, D5, D11, D12, D14, D15); `docs/CHANGELOG.md`, `docs/ARCHITECTURE.md`,
-  `docs/COMPUTATION_PIPELINE.md`, `docs/integrations/HYDROLOG.md` (the outlet `O`, the ids of
-  nodes); PROGRESS Next 10.1 closed.
+- [ADR-080](../decisions/0080-network-delineation-at-control-points.md) amended (D3, D4, D5, D11, D12, D14, D15); [`docs/CHANGELOG.md`](../CHANGELOG.md), [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md),
+  [`docs/COMPUTATION_PIPELINE.md`](../COMPUTATION_PIPELINE.md), [`docs/integrations/HYDROLOG.md`](../integrations/HYDROLOG.md) (the outlet `O`, the ids of
+  nodes); [PROGRESS](../PROGRESS.md) Next 10.1 closed.
 
 ## Stages
 

@@ -20,14 +20,14 @@ section 6 does, only with the author's decision, at a quiet hour.
 
 | Change since `94d7523` | On production | Needs |
 |---|---|---|
-| Sink fixing never creates flow cycles (`3b968d0`) | the saved run has the cycles of the old fix (the PROGRESS before 2026-11-10, `git show 39849f0:docs/PROGRESS.md`: 2,335 on the production raster, outlets understated by about 1,047 km² in total) | full `process_dem` |
-| ADR-071, processing by PGW units | not used: production stays one raster | migration 005 (two empty tables) |
-| ADR-072/077, the burned lines flow the way of their watercourse | about 110 km of lines, mostly `OT_SWRM_L`, digitized against the DEM (table in §1) | full `process_dem` (smoothing is on by default) |
-| ADR-073, enclosed nodata filled | off: `dem.fill_enclosed_nodata` defaults to `false` and `process_dem` never sets it | nothing |
-| ADR-074, land cover from the BDOT10k attributes; migration 006 drops `land_cover.cn_value` | categories change (table in §1) | migration 006, re-import of the 8 packages |
-| ADR-075, CN of the soil-cover complexes; Hydrolog `4fad769` | catchment CN is computed at query time from `land_cover` × `soil_hsg` | the two tables above, the new image |
-| ADR-076, bootstrap refuses uncovered NMT sheets | only bootstrap step 1, which is not run | nothing |
-| ADR-078, wetlands (`OT_OIMK_A`) are group D, KU lawns are `inny` | 2.836 km² of soil becomes D inside the boundary | soil step (bootstrap step 5) with the packages; land cover re-import |
+| Sink fixing never creates flow cycles (`3b968d0`) | the saved run has the cycles of the old fix (the [PROGRESS](../PROGRESS.md) before 2026-11-10, `git show 39849f0:docs/PROGRESS.md`: 2,335 on the production raster, outlets understated by about 1,047 km² in total) | full `process_dem` |
+| [ADR-071](../decisions/0071-pgw-units-and-boundary-event-routing.md), processing by PGW units | not used: production stays one raster | migration 005 (two empty tables) |
+| [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md)/077, the burned lines flow the way of their watercourse | about 110 km of lines, mostly `OT_SWRM_L`, digitized against the DEM (table in §1) | full `process_dem` (smoothing is on by default) |
+| [ADR-073](../decisions/0073-fill-enclosed-nodata.md), enclosed nodata filled | off: `dem.fill_enclosed_nodata` defaults to `false` and `process_dem` never sets it | nothing |
+| [ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), land cover from the BDOT10k attributes; migration 006 drops `land_cover.cn_value` | categories change (table in §1) | migration 006, re-import of the 8 packages |
+| [ADR-075](../decisions/0075-cn-of-soil-cover-complexes.md), CN of the soil-cover complexes; Hydrolog `4fad769` | catchment CN is computed at query time from `land_cover` × `soil_hsg` | the two tables above, the new image |
+| [ADR-076](../decisions/0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md), bootstrap refuses uncovered NMT sheets | only bootstrap step 1, which is not run | nothing |
+| [ADR-078](../decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md), wetlands (`OT_OIMK_A`) are group D, KU lawns are `inny` | 2.836 km² of soil becomes D inside the boundary | soil step (bootstrap step 5) with the packages; land cover re-import |
 | `instance.json` (welcome dialog names the area) | file missing | `write_instance_info` |
 | `bdot_streams` names `'nan'` | 3,436 of 3,812 rows | none: `cut.py` (§4.9) loads `bdot_streams` again from the cut `hydro_merged.gpkg` with the fixed loader (no `UPDATE`) |
 | Stream burning | production has no `config.yaml`, so `dem.stream_burning` is the default `all`; the `process_dem` CLI burns `all` as well | nothing |
@@ -95,7 +95,7 @@ the old one, so the DEM run of §4.9 can move them a little):
   basin of the production D8 raster, the old category CN) gives 69.6, the production value.
   Whole Kaczawa, recomputed the same way: CN 73.1 → 67.0. All the ADRs push the CN down on
   soil B (meadow instead of arable land for `PTTR:trawiasta`, forest B 55 instead of 60, arable
-  B 75 instead of 78); ADR-078 adds a little (+0.3 on h07).
+  B 75 instead of 78); [ADR-078](../decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) adds a little (+0.3 on h07).
 - Design hydrograph, 50.861 N 16.144 E, 1 h, p = 10 %: 0.02 km², P 29.47 mm, CN 73.4,
   **Qmax 0.015 m³/s** (production recorded 0.028 on 2026-11-04 with `9e50785`; the baseline
   of §4.4 takes it again on `94d7523`).
@@ -568,7 +568,7 @@ the boundary with nodata outside the kept sub-catchments of 10000 m², not outsi
 polygon: the boundary is the divide of the run of 2026-10-30, and a new run drains other cells,
 so a cut by the polygon leaves cells in the tables that the rasters lack and labels in the
 rasters that the tables lack (the run of 2026-11-10: 64,321 and 6,540 cells, re-cut on
-2026-11-10, §11). The network delineation's check B5 (ADR-080) and the precise mode count the
+2026-11-10, §11). The network delineation's check B5 ([ADR-080](../decisions/0080-network-delineation-at-control-points.md)) and the precise mode count the
 cells of the rasters, the graph counts the rows. `land_cover` and `soil_hsg` are cut to the
 boundary by `clip.py`; `precipitation_data` was cut on 2026-11-01 and the run does not touch it.
 
@@ -680,7 +680,7 @@ defaults are those of the run of 2026-10-30: depth 2 m, smoothing on, burning `a
 `--waterbody-mode none`, no enclosed-nodata fill, no units; the new code adds the thresholds
 of 1 and 10 km², which production took on 2026-11-05 from the cut rasters. The run writes its
 rasters (`dem_mosaic_01_dem` to `_10_subcatchments_*`) into `$STG/precut/out` and replaces
-`stream_network`, `stream_catchments` (with the flow path heads, ADR-070, traced before the
+`stream_network`, `stream_catchments` (with the flow path heads, [ADR-070](../decisions/0070-flow-path-heads-measured-in-preprocessing.md), traced before the
 cut as the backfill of v0.5.0 did) and `bdot_streams` (all 30,105 lines, matched against the
 segments for `is_real_stream` as on 2026-10-30). Expected log: `Read raster: 8405x7894
 cells`; `Monotonic smoothing: … (N against their digitized direction: a to the mouth, b down
@@ -919,7 +919,7 @@ git -C "$PROD" worktree remove "$WT" && rm -rf "$STG"
 ```
 
 `$BK` (dumps, env, frontend data, the replaced files, heads) stays like the earlier backups.
-`docs/PROGRESS.md` records the production state (commit, alembic `006`, the values of §5).
+[`docs/PROGRESS.md`](../PROGRESS.md) records the production state (commit, alembic `006`, the values of §5).
 
 ## 10. Durations
 
@@ -997,7 +997,7 @@ compares production with staging on the same code.
 
 ### Re-cut of the rasters to the units of the tables (2026-11-10, 23:49–23:54 CET)
 
-The smoke of the network delineation (ADR-080, S2) found 108 of the 41,515 sub-catchments of
+The smoke of the network delineation ([ADR-080](../decisions/0080-network-delineation-at-control-points.md), S2) found 108 of the 41,515 sub-catchments of
 1 ha differing from `dem_mosaic_10_subcatchments_10000.tif`. The run of §4.9 had written both,
 but `cut.py` cut them two ways: the rows by flow topology (the closure of the outlet segments),
 the rasters by the boundary polygon, which is the divide of the run of 2026-10-30. So 64,321
@@ -1046,7 +1046,7 @@ them.
 - `data/nmt.pre-recut` (the rasters cut to the boundary, 0.98 GB) stays for the rollback: stop
   the API, reverse the two renames, start it. Land cover, soil groups, `bdot_streams`, the
   overlays, the depressions, the DEM tiles and `instance.json` still end at the boundary, so the
-  block has no land cover or soil groups (PROGRESS, Next).
+  block has no land cover or soil groups ([PROGRESS](../PROGRESS.md), Next).
 - The `cut.py` of §4.2 was rewritten the same night to cut the rasters to the kept units: run on
   a throwaway copy of the tables with the reproduced rasters, it gave the rasters of 23:53 bit for
   bit in 65 s. §5 gained the row of `units.py`, which on the rasters cut to the boundary reports
@@ -1055,9 +1055,9 @@ them.
 ### The review instance kaczawa2 (2026-11-11, 03:03–03:31 CET)
 
 The runbook ran once more, beside production and only reading it, for the review copy kaczawa2
-(`127.0.0.1:8082`, PROGRESS, kaczawa2 instance): the inputs of §4.9 from before the cut, the
+(`127.0.0.1:8082`, [PROGRESS](../PROGRESS.md), kaczawa2 instance): the inputs of §4.9 from before the cut, the
 `develop` of `c5e0bb8`, and the boundary taken from the run's kept units instead of the polygon
-of 2026-11-01, so the land cover, the soil groups (ADR-079), `bdot_streams` and the presented
+of 2026-11-01, so the land cover, the soil groups ([ADR-079](../decisions/0079-soil-groups-from-the-least-permeable-layer.md)), `bdot_streams` and the presented
 layers cover the 1.6 km² block above. Its steps K0–K13, their times and checks are not in the
 repository: they live in `~/data/hydrograf-kaczawa2/README`, with the helpers in
 `~/data/hydrograf-kaczawa2/scripts/` (`cut.py`, `compare.sql`, `probe.py`, `flowacc.py` and
@@ -1098,7 +1098,7 @@ Different: `bdot_streams`, `depressions`, `land_cover`, `soil_hsg`; in `frontend
   `compare.sql` on `hydro_db` equals kaczawa2's `logs/compare-after.txt`; `next11.py` in a
   one-off container equals kaczawa2's `logs/next11.log`; the watershed of 747.92 km² at
   51.15636 N 16.07643 E at 100 000 m² has its main channel (55.36 km, Lc 48.21 km); the welcome
-  dialog names „zlewnia Kaczawy (ok. 792 km²)”; the HSG layer shows the groups C of ADR-079; the
+  dialog names „zlewnia Kaczawy (ok. 792 km²)”; the HSG layer shows the groups C of [ADR-079](../decisions/0079-soil-groups-from-the-least-permeable-layer.md); the
   public host answers. The HSG raster of the rebuild was copied to production's
   `cache/soil_hsg/`.
 - Accepted by the author on 2026-11-12. Then removed: the database `hydro_db_pre_2026_11_12`,
@@ -1107,5 +1107,5 @@ Different: `bdot_streams`, `depressions`, `land_cover`, `soil_hsg`; in `frontend
   (`./dc down -v`, its image, its worktree, `~/data/hydrograf-kaczawa2`) after its README,
   `scripts/`, `logs/`, `env.sh`, `dc`, `compose.instance.yml` and the `SHA256SUMS` of its inputs
   were copied to `/data/nmt/hydrograf-backup-2026-11-12/kaczawa2/`; the paths of
-  `~/data/hydrograf-kaczawa2/` above now live there. The rollback from the backup: PROGRESS,
+  `~/data/hydrograf-kaczawa2/` above now live there. The rollback from the backup: [PROGRESS](../PROGRESS.md),
   Production, Backup and rollback.

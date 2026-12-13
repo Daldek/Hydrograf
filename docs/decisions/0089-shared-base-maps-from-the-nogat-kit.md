@@ -1,6 +1,6 @@
 # ADR-089: The base maps from Nogat's kit: its catalogue, its switcher, the settings and a static CSP
 
-> **Amended by ADR-092 (2026-11-25):** the map is MapLibre GL JS 6.14.0's, so the kit's
+> **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map is MapLibre GL JS 6.14.0's, so the kit's
 > `maplibreBasemap` draws every entry (point 2: no Leaflet adapter, no MapLibre GL 4.7.1);
 > the credit is in MapLibre's credit control (point 4); `connect-src` names the flood hazard
 > map's WMS too (point 7); the admin page's `img-src` and `connect-src` name its base map's
@@ -101,5 +101,5 @@ image Leaflet gives each tile it removes (known defect 4 of the browser tests).
 - A deployment with a copy (`basemap_mirrors`) or an own base map (`basemap_extra`) adds its
   origin to its own copy of the nginx file; the repository's file names the catalogue's
   origins only.
-- ADR-065 is amended (the base maps and their fallback), ADR-085 (the orthophoto as a
-  catalogue entry, the regulamin's blocks) and ADR-086 (the admin map and its `img-src`).
+- [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended (the base maps and their fallback), [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (the orthophoto as a
+  catalogue entry, the regulamin's blocks) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the admin map and its `img-src`).

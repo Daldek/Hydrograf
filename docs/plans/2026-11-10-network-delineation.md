@@ -7,7 +7,7 @@ Requirements: the author's decisions B1–B7; Nogat plan
 `docs/plans/2026-11-10-node-provenance-in-handoff.md` (`e133635`: the origin of each node in
 `nogat-handoff/1`, whose D7 leaves the origin parameters to this plan); Hydrolog plan
 `docs/plans/2026-11-10-network-wizard.md` (`5b115fa`: Sieć opens a network hand-off laid out,
-A6); ADR-021, ADR-046, ADR-050, ADR-054, ADR-068, ADR-069, ADR-070; decision ADR-080. Scope:
+A6); [ADR-021](../DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime), [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel), [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m), [ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), [ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md), [ADR-070](../decisions/0070-flow-path-heads-measured-in-preprocessing.md); decision [ADR-080](../decisions/0080-network-delineation-at-control-points.md). Scope:
 the new `POST /api/delineate-network`, its core modules, the hand-off of a network and the
 map mode „Sieć zlewni”; the cell measures of `scripts/export_catchment_parameters.py` move
 into `core/`. Not in scope: routing and the cross-sections of the reaches (Hydrolog's, B4), a
@@ -56,11 +56,11 @@ Hydrograf (this plan) and Hydrolog's GUI (A1–A3, A6).
 
 | Fact | Consequence |
 |---|---|
-| The catchment graph holds one sub-catchment per stream segment and threshold, each draining into one below (ADR-021); a segment ends at every confluence and change of Strahler order (`core/stream_extraction.py::vectorize_streams`), so it drains into the head cell of the segment below | every confluence of a network is a boundary of its sub-catchments: a junction needs no raster (B3) |
-| The precise mode takes the cells draining to the clicked cell in a window of the saved rasters (`core/raster_service.py`, pyflwdir, at most `MAX_WINDOW_CELLS` = 40 M) and its statistics from the graph for the whole sub-catchment of the click (ADR-054, Consequences) | the sub-catchment of a point would be counted in two elements |
+| The catchment graph holds one sub-catchment per stream segment and threshold, each draining into one below ([ADR-021](../DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)); a segment ends at every confluence and change of Strahler order (`core/stream_extraction.py::vectorize_streams`), so it drains into the head cell of the segment below | every confluence of a network is a boundary of its sub-catchments: a junction needs no raster (B3) |
+| The precise mode takes the cells draining to the clicked cell in a window of the saved rasters (`core/raster_service.py`, pyflwdir, at most `MAX_WINDOW_CELLS` = 40 M) and its statistics from the graph for the whole sub-catchment of the click ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m), Consequences) | the sub-catchment of a point would be counted in two elements |
 | `scripts/export_catchment_parameters.py` measures the panel's parameters from the cells of a polygon on the saved rasters; `test_a_delineated_watershed_gets_the_values_of_the_panel` finds them equal to `_build_watershed_response` for every whole-unit watershed of a synthetic `process_dem` run | measured from its cells, an element gets the parameters of a delineation (B4), the parts of split units included |
-| `trace_main_channel` goes up at each confluence into the branch of the largest `upstream_area_km2` (ADR-046) | the main river of any point is defined without river names |
-| `outlet_flow_dist_m` of a sub-catchment is the flow distance at the cell below its outlet, the head cell of the one below (ADR-054), from `04b_stream_distance` | the flow distance at a junction is in the graph, at a point in the same raster |
+| `trace_main_channel` goes up at each confluence into the branch of the largest `upstream_area_km2` ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)) | the main river of any point is defined without river names |
+| `outlet_flow_dist_m` of a sub-catchment is the flow distance at the cell below its outlet, the head cell of the one below ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m)), from `04b_stream_distance` | the flow distance at a junction is in the graph, at a point in the same raster |
 | `hydrolog-network/1` (Hydrolog `759d7ef`, pinned): subcatchment (`watershed`, `runoff`, optional `rainfall`), reach (`muskingum-cunge` requires `length_km` and `slope_m_per_m`, the section is optional), junction (`from` of one or more), outlet (`from` of exactly one), ids `^\w[\w.-]*$` up to 64 characters; `description` (up to 500 characters) and `position` came later (`46c743f`, in `develop` `055a433`) | the whole network fits; a node's `description` needs a pin at `46c743f` or later |
 | `runoff {"model": "curve-number"}` is SCS with Kirpich's tc by default (the schema), which needs `cn`, `flow_path_length_km` and `flow_path_slope_m_per_m` | each subcatchment carries them where they can be measured |
 | `nogat-handoff/1` gains the optional `node_provenance`, `{node id: {input: origin}}`, an entry winning over `provenance` (Nogat plan, D1–D4) | the origins below |
@@ -75,7 +75,7 @@ Hydrograf (this plan) and Hydrolog's GUI (A1–A3, A6).
   outlet cell, which drains into the head cell of the unit below.
 - **Control point:** A or a point of the request, after snapping (D2, D3).
 - **Trunk of a control point p:** its main river, from p's cell up its unit's segment, then up
-  the units `trace_main_channel(u_p, …)` chooses (ADR-046).
+  the units `trace_main_channel(u_p, …)` chooses ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)).
 - **Element:** a subcatchment (headwater or tributary) or a przyrzecze: the cells draining to
   one outlet cell (D5).
 - **fd:** the flow distance to the outlet of the grid, `04b_stream_distance` [m].
@@ -171,10 +171,10 @@ Why: B2 makes the main river above the first junction a headwater, and the paths
 alone carry no main river: with points at tributary mouths the first merge of two paths lies on
 the main river below both, and the headwater, often most of the area, would fall into the
 przyrzecze of the first reach and enter its junction unrouted. The main river of each control
-point by the rule of the delineation (ADR-046) gives HEC-HMS's layout for points at tributary
+point by the rule of the delineation ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)) gives HEC-HMS's layout for points at tributary
 mouths and the same layout nested for points above points (a gauge on a tributary with points
 on its own tributaries). Every confluence as a junction would make hundreds of elements at
-1 ha. ADR-080, option 1.
+1 ha. [ADR-080](../decisions/0080-network-delineation-at-control-points.md), option 1.
 
 *Amended 2026-11-11 (the coordinator, after the author's report on kaczawa2):* the points q whose
 paths enter p's trunk through one unit u (a branch without a point at its mouth) form a branch
@@ -184,13 +184,13 @@ its nodes and edges are as in 3 and 4, its lowest node enters J(q) by an edge th
 its mouth, D3), and the points whose paths enter it through one unit form a branch of the branch
 in the same way. The junctions of the mouth rule (D3) include these confluences. S2's decision 1
 (the points of a branch meet only where their paths merge) is superseded: it is option A of
-ADR-080's decision 1 inside a branch, and with points on the tributaries of a branch the main
+[ADR-080](../decisions/0080-network-delineation-at-control-points.md)'s decision 1 inside a branch, and with points on the tributaries of a branch the main
 river of the branch above the uppermost of them fell into the przyrzecze of the first reach
 (Results, after the author's report). Now every reach runs down a main river: a river that joins
 it inside its przyrzecze drains no more than the river the reach brings to that confluence
 (`tests/unit/test_network_tree.py` checks it on every network it builds).
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N4:* every control point is a node of
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N4:* every control point is a node of
 the tree, whether points lie above it or not. A point not at a node (`P<n>`) splits its river: the
 element above it (a headwater, or the reach from the next node up with its przyrzecze) enters it,
 and it enters the next node down by a reach with its przyrzecze. A point at a node (`J<n>`) is
@@ -239,7 +239,7 @@ a point that enters the junction. Every reach still runs down a main river, and 
 holds a river that joins at a junction (`tests/unit/test_network_tree.py` checks both on every
 network it builds).
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N5 (the author's variant 1):* a point
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N5 (the author's variant 1):* a point
 at a node takes the place of the confluence junction: each branch's element ends at the outlet
 cell of its unit above the node, and the node's own cell and the cells that drain into it from
 the side belong to the element below it (the przyrzecze of its reach down); no unit is split by a
@@ -302,8 +302,8 @@ measures what pyflwdir's `path` measured. An element is measured with them:
   1 m bins the units have, normalized as `aggregate_hypsometric` does.
 - **Outlet:** the element's outlet cell (D5), its elevation in the filled DEM, in WGS84.
 - **Flow paths:** `watershed_flow_paths` on the element's cells, closed downstream (D5), from the
-  fd of the cell below the outlet (ADR-054): the longest flow path and its slope from its head,
-  the divide path, the overland segment down to the first 1 ha stream cell (ADR-070).
+  fd of the cell below the outlet ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m)): the longest flow path and its slope from its head,
+  the divide path, the overland segment down to the first 1 ha stream cell ([ADR-070](../decisions/0070-flow-path-heads-measured-in-preprocessing.md)).
 - **Main channel:** up from the outlet into the element's stream cell of the largest
   accumulation, as `trace_main_channel` goes up the element's units only; its length by D8
   steps, its slope from its source; its BDOT10k part from `stream_network.is_real_stream` of the
@@ -316,14 +316,14 @@ measures what pyflwdir's `path` measured. An element is measured with them:
 - **From the boundary (D9):** perimeter and shape indices (`calculate_shape_indices`); land cover
   with the CN of the soil-cover complexes and the shares of forest and urban land, and the soil
   groups (`build_land_cover_stats`, `build_hsg_stats`, the boundary simplified 20 m above 5 km²,
-  as the panel does); the PMAXTP Thiessen weights (`thiessen_cells`, ADR-069);
+  as the panel does); the PMAXTP Thiessen weights (`thiessen_cells`, [ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md));
   `hydrograph_available` up to 250 km².
 
 The result is a `WatershedResponse` per element, the panel's model: the front end shows an
-element as it shows a watershed, and the hand-off takes its `morphometry` as ADR-068 does. Why:
+element as it shows a watershed, and the hand-off takes its `morphometry` as [ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md) does. Why:
 the export's test proves these measures equal to the panel's for whole units, and they are exact
 for the parts of split units; the graph's path would need pseudo-units in every function keyed
-by `segment_idx`, and a precise delineation per element would read a window each (ADR-080,
+by `segment_idx`, and a precise delineation per element would read a window each ([ADR-080](../decisions/0080-network-delineation-at-control-points.md),
 option 3).
 
 ### D9. The boundaries are one coverage
@@ -348,12 +348,12 @@ For the edge from node n down to node m:
   `resolve_dem_path`) at the two cells (B4). Where it is not positive,
   `MIN_REACH_SLOPE_M_PER_M` = 0.0001 (0.1 ‰), with the origin `"slope": "minimum"` and a
   notice. Why the NMT and not the filled DEM: the filled DEM carries the 2 m of the burning and
-  the strict descent of ADR-072 and ADR-077 on burned lines only, so a reach with one burned end
+  the strict descent of [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) and [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) on burned lines only, so a reach with one burned end
   gets 2 m wrong; the floor, because Hydrolog refuses a slope that is not positive and a lowland
   reach of a few cells can show none.
 - `vector_length_km` (the check of B4): the reach's D8 line is sampled every 10 m; each sample
   takes the nearest line of `bdot_streams` within 25 m (`BDOT_BUFFER_M`, the matching buffer of
-  ADR-044); the length is the sum, over consecutive samples, of the distance along their line
+  [ADR-044](../DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu)); the length is the sum, over consecutive samples, of the distance along their line
   when they share it, else between their projections. Null when a sample has no line within
   25 m. `vector_source` is `"bdot10k"`: the table holds BDOT10k's SWRS, SWKN and SWRM lines, the
   MPHP watercourses among them without their identifiers. Why: the BDOT10k lines split at every
@@ -380,13 +380,13 @@ sums (`area_check`). Why: two independent counts, the preprocessing's unit areas
 window's labels, catch a unit missing from the window and a label missing from the graph;
 compared in cells, since the graph keeps `area_km2` as float32.
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N5:* for the closing section at a
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N5:* for the closing section at a
 node the cells of the elements are compared with the sum of the cells of the branches that enter
 it (the units above the node's cell): its own cell and side cells lie outside the network.
 
 ### D12. Errors
 
-Problem documents of the registry's codes (ADR-059); the new message IDs with English and Polish
+Problem documents of the registry's codes ([ADR-059](../decisions/0059-rest-errors-as-problem-json.md)); the new message IDs with English and Polish
 texts in `core/messages.py`; `details` names the point (`point_id`, `point_ids`), so the map
 marks it.
 
@@ -407,7 +407,7 @@ Points on the same unit are no error (D6). An element above 250 km² is no error
 `hydrograph_available` is false and a notice names it, since SCS-CN's limit applies to each
 subcatchment, not to the network.
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N1, N4 and N6:* `points` may be empty
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N1, N4 and N6:* `points` may be empty
 (0 to 30; the closing section alone is a network); `outlet.id` has no default `A` and is required.
 The ids of the request are the client's handles: unique, of the pattern above, named in
 `details` (`point_id`, `point_ids`) and never in the hand-off. Two points on one cell after N3,
@@ -427,7 +427,7 @@ public.
 ### D14. The hand-off
 
 `core/handoff.py` gains `build_network_handoff` beside `build_handoff`, with the same envelope
-constants (ADR-068):
+constants ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md)):
 
 - **Envelope:** `schema`, `created_at`, `producer` (Hydrograf and its version), `subject`;
   `provenance` `{"watershed": {"source": "hydrograf", "point": "A", "latitude": …,
@@ -465,7 +465,7 @@ constants (ADR-068):
     (its point's id, if any), `latitude`, `longitude`.
 - **Copies and pins:** S3 copies Nogat's envelope of its step 1 into
   `schemas/nogat/handoff-1.schema.json`, its commit and SHA-256 in `schemas/nogat/README.md` and
-  the CHANGELOG (as for `8727f6e`), and pins Hydrolog at the commit of Nogat's release set then
+  the [CHANGELOG](../CHANGELOG.md) (as for `8727f6e`), and pins Hydrolog at the commit of Nogat's release set then
   current, at `46c743f` or later (the schema with `description`; after Hydrolog's library stages
   W1 and W2, HUB-5.2).
 
@@ -473,14 +473,14 @@ No `position`: Sieć lays a network without positions out from its structure (Hy
 D8). The single-watershed hand-offs of `delineate-watershed` and `generate-hydrograph` do not
 change (Nogat D7).
 
-*Amended 2026-11-11 (ADR-080 amended: two kinds of subcatchment for the person; D10a):* a
+*Amended 2026-11-11 ([ADR-080](../decisions/0080-network-delineation-at-control-points.md) amended: two kinds of subcatchment for the person; D10a):* a
 headwater is named as a tributary, „Dopływ do punktu P3 (name)”, „Dopływ do ujścia przy P3
 (name)”, without a point „Dopływ powyżej J1” and at A's junction „Dopływ do przekroju A (name)”;
 a confluence names the point at the top of its trunk, whose subcatchment the trunk brings directly
 or by its reach, before the points of its side branches („Zbieg: dopływ P1, dopływ P2”); a reach
 of the minimum slope is a `lag` (D10). The `element` `"headwater"` of `node_provenance` stays.
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N1 and N7:* the kind `tributary`
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N1 and N7:* the kind `tributary`
 goes: every point is a node, so a subcatchment is a `headwater` („Dopływ”) or an `intermediate`
 („Przyrzecze”). The outlet is `O` (was `OUT`), `from` the closing section's node, and
 `provenance.watershed.point` is that node's id (`J1` or `P1`); no id of the request reaches the
@@ -508,7 +508,7 @@ receives from; for one tributary at its mouth: `Z1` (headwater), `Z2` (tributary
 `Z3` (its przyrzecze), `J2` (at A), `OUT`, the order of Nogat's example. The same points in any
 order give the same network.
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`, N1 and N8:* the hand-off keeps this
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md), N1 and N8:* the hand-off keeps this
 order (each node after every node it receives), but the numbers are given by a walk from the
 closing section upward, each node before the branches it receives (the trunk first, then by
 descending accumulation), each kind counted on its own: the closing section is `J1` or `P1`,
@@ -602,7 +602,7 @@ Response (`DelineateNetworkResponse`, 200):
   the ids; the front end words them.
 - `handoff`: D14.
 
-*Amended 2026-11-11 by plan `2026-11-11-network-nodes.md`:* `outlet.id` is required, `points`
+*Amended 2026-11-11 by plan [`2026-11-11-network-nodes.md`](2026-11-11-network-nodes.md):* `outlet.id` is required, `points`
 holds 0 to 30; `points[]` lists the closing section first, each with `at_node` (was `at_mouth`)
 and its `node` (`J<n>` or `P<n>`); `subcatchments[].kind` is `headwater` or `intermediate`;
 `junctions[]` are the nodes, each with `name` (its point's, or null).
@@ -614,7 +614,7 @@ the layers of the result and the panel section), `js/api.js` (`delineateNetwork(
 `js/app.js` (the mode `network` in `setClickMode`, `onMapClick` and `MODE_HINTS`),
 `js/handoff.js` (the contents of a network's hand-off; the section serves the mode that shows),
 `index.html` (the button „Sieć zlewni” in `#mode-toolbar` after „Wybierz zlewnię”, the panel
-section, the script), `css/app.css` (colours only from `tokens.css`, ADR-065), `js/info-texts.js`
+section, the script), `css/app.css` (colours only from `tokens.css`, [ADR-065](../decisions/0065-nogat-visual-identity-and-archiwista-shell.md)), `js/info-texts.js`
 (the (i) of the element kinds, a reach's length, slope and check length),
 `instrukcja/index.html`; `python3 scripts/bump_asset_versions.py` before each commit.
 
@@ -691,7 +691,7 @@ units with three tributaries, one of them with a tributary of its own:
    a gauge above every junction: the headwater ends at the gauge.
 4. Points on a tributary's tributary and at the tributary's mouth: the tributary's own trunk,
    headwater and junction.
-5. The trunk takes the larger upstream area (ADR-046): a point on the smaller branch of a
+5. The trunk takes the larger upstream area ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)): a point on the smaller branch of a
    confluence is a tributary, on the larger a gauge.
 6. Two points in one unit, and a point in A's unit: the split specifications (the outlets of each
    unit in the order of the flow); a point that does not reach A → `network_point_outside`; two
@@ -745,14 +745,14 @@ inserted:
     `vector_length_km`; a reach with a gap in the lines has none.
 21. The response's hand-off validates as in 15.
 
-The front end has no test runner (ADR-068): it is checked in a browser in S5;
+The front end has no test runner ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md)): it is checked in a browser in S5;
 `scripts/bump_asset_versions.py --check` runs in the gate.
 
 **Smoke on real data (S5)**, on production's Kaczawa, read only: a throwaway stack
 (`docker compose -p network-smoke`, the branch's image, a database restored from a `pg_dump` of
 `hydro_db`, production's `data/nmt` mounted read only, a free port), removed afterwards.
 
-- Network 1: A on the Kaczawa at its 238.7 km² node (51.128° N, 15.909° E, ADR-069); P1 on the
+- Network 1: A on the Kaczawa at its 238.7 km² node (51.128° N, 15.909° E, [ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); P1 on the
   Kamiennik at 51.01538° N, 15.890496° E (37.23 km² as one watershed, store-migration plan, S2);
   two more tributary mouths and one gauge on the Kaczawa between them, chosen on the map at the
   smoke and recorded in Results.
@@ -770,24 +770,24 @@ The front end has no test runner (ADR-068): it is checked in a browser in S5;
 
 ## Documentation
 
-- `docs/decisions/0080-network-delineation-at-control-points.md` and its row in
-  `docs/DECISIONS.md` (with this plan).
-- `docs/ARCHITECTURE.md`: §2.2 the endpoint (request, response, errors), §2.4 the modules
+- [`docs/decisions/0080-network-delineation-at-control-points.md`](../decisions/0080-network-delineation-at-control-points.md) and its row in
+  [`docs/DECISIONS.md`](../DECISIONS.md) (with this plan).
+- [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md): §2.2 the endpoint (request, response, errors), §2.4 the modules
   `core/network_tree.py`, `core/network_delineation.py` and `core/cell_parameters.py`, the front
   end's module map (`js/network.js`).
-- `docs/COMPUTATION_PIPELINE.md`: the network (the tree, the cells, the measures, the reaches,
+- [`docs/COMPUTATION_PIPELINE.md`](../COMPUTATION_PIPELINE.md): the network (the tree, the cells, the measures, the reaches,
   B5).
-- `docs/SCOPE.md`: the network delineation in scope (routing stays out); `docs/PRD.md` if it
+- [`docs/SCOPE.md`](../SCOPE.md): the network delineation in scope (routing stays out); [`docs/PRD.md`](../PRD.md) if it
   lists the endpoints.
-- `docs/integrations/HYDROLOG.md`: the network hand-off and the pin; `schemas/nogat/README.md`:
+- [`docs/integrations/HYDROLOG.md`](../integrations/HYDROLOG.md): the network hand-off and the pin; `schemas/nogat/README.md`:
   the new copy and its SHA-256.
-- `docs/CHANGELOG.md` `[Unreleased]` `### Added`: the endpoint (S3), the mode (S4).
-- `docs/INFO_TEXTS_SOURCES.md`: the sources of the new (i) (HEC-HMS Technical Reference Manual
+- [`docs/CHANGELOG.md`](../CHANGELOG.md) `[Unreleased]` `### Added`: the endpoint (S3), the mode (S4).
+- [`docs/INFO_TEXTS_SOURCES.md`](../INFO_TEXTS_SOURCES.md): the sources of the new (i) (HEC-HMS Technical Reference Manual
   for the elements, Ponce's Muskingum–Cunge for the reach's length and slope).
 - `frontend/instrukcja/index.html`: slides of the mode.
 - `backend/scripts/README.md`: the export and `process_dem` take their measures from
   `core/cell_parameters.py`.
-- `docs/PROGRESS.md` at each stage.
+- [`docs/PROGRESS.md`](../PROGRESS.md) at each stage.
 
 ## Stages
 
@@ -798,12 +798,12 @@ merge when green, S3 and S4 merge into `develop` in the usual way after S5.
 
 | Stage | Branch | Content | Needs | Merged |
 |---|---|---|---|---|
-| S0 | `plan/network-delineation` | this plan, ADR-080 | — | fast-forward, 2026-11-10 |
+| S0 | `plan/network-delineation` | this plan, [ADR-080](../decisions/0080-network-delineation-at-control-points.md) | — | fast-forward, 2026-11-10 |
 | S1 | `refactor/cell-parameters` | `core/cell_parameters.py` (D8), the export and `process_dem` importing it; no change of behaviour | — | `ca5a0bb`, 2026-11-10 |
 | S2 | `feat/network-delineation-core` | `core/network_tree.py` (pure, on the graph: D3–D5, D15), `core/network_delineation.py` (snapping D2, window D7, splits D6, element raster, B5, measures D8, coverage D9, reaches D10), `CatchmentGraph.upstream_tree`; tests 1–14 | S1 | `30e7295`, 2026-11-10 (no change users see) |
-| S3 | `feat/network-delineation-api` | endpoint, models, messages, `build_network_handoff`, the envelope's copy, the Hydrolog pin, tests 15–21, ARCHITECTURE, COMPUTATION_PIPELINE, SCOPE, HYDROLOG, CHANGELOG | S2; Nogat's step 1 merged; a Nogat release set with Hydrolog at or after its W2 | with S4, `824bebd`, 2026-11-11 |
-| S4 | `feat/network-delineation-ui` | front end, guide, (i) texts and their sources, CHANGELOG | S3 | `824bebd`, 2026-11-11 |
-| S5 | on S4's branch | the smoke, Results, PROGRESS | S4 | with S4, `824bebd`, 2026-11-11 |
+| S3 | `feat/network-delineation-api` | endpoint, models, messages, `build_network_handoff`, the envelope's copy, the Hydrolog pin, tests 15–21, [ARCHITECTURE](../ARCHITECTURE.md), [COMPUTATION_PIPELINE](../COMPUTATION_PIPELINE.md), [SCOPE](../SCOPE.md), HYDROLOG, [CHANGELOG](../CHANGELOG.md) | S2; Nogat's step 1 merged; a Nogat release set with Hydrolog at or after its W2 | with S4, `824bebd`, 2026-11-11 |
+| S4 | `feat/network-delineation-ui` | front end, guide, (i) texts and their sources, [CHANGELOG](../CHANGELOG.md) | S3 | `824bebd`, 2026-11-11 |
+| S5 | on S4's branch | the smoke, Results, [PROGRESS](../PROGRESS.md) | S4 | with S4, `824bebd`, 2026-11-11 |
 
 Deploying is the coordinator's: a new image, no migration and no data change. After S3 is in
 `develop`, Nogat adds the registry edge of its D10.
@@ -899,7 +899,7 @@ networks (S5).
 zlewnię” (`js/network.js`, the views of the panel in `js/app.js`, `delineateNetwork` in
 `js/api.js`, the network's hand-off in `js/handoff.js`), the six (i) of the element kinds and of
 a reach's length, slope and check length with the section „Sieć zlewni” of
-`docs/INFO_TEXTS_SOURCES.md` (87 rows, all verified), and in the guide and the presentation the
+[`docs/INFO_TEXTS_SOURCES.md`](../INFO_TEXTS_SOURCES.md) (87 rows, all verified), and in the guide and the presentation the
 chapter 06 „Sieć zlewni” (slides 27–28 of 33) and a fifth card on slide 9. Decided in
 S4, beyond the text of the plan: (1) a click on the map always places a point; an element or a
 reach is selected by its label on the map or its row in the tree, so a point can be placed inside

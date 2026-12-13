@@ -3,14 +3,14 @@
 **Date:** 2026-11-25
 **Status:** accepted (step 2 of Nogat's plan `docs/plans/2026-11-24-hydrograf-maplibre.md`,
 approved by the author on 2026-11-24, its design M1 to M14 and the answers to its open
-questions 1 to 8; Nogat DEV-15.7, DEV-15.13, DEV-15.15). Supersedes ADR-003; amends ADR-065,
-ADR-085, ADR-086 and ADR-089.
+questions 1 to 8; Nogat DEV-15.7, DEV-15.13, DEV-15.15). Supersedes [ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps); amends [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md),
+[ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) and [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md).
 
 ## Context
 
-ADR-003 (2026-01-14) chose Leaflet for the map. Since then the map grew around it: the vector
+[ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps) (2026-01-14) chose Leaflet for the map. Since then the map grew around it: the vector
 base map OpenFreeMap drawn by MapLibre GL 4.7.1 through the bridge `maplibre-gl-leaflet`
-0.0.22 (ADR-065, since ADR-089 the kit's Leaflet adapter `leafletBasemap`), the streams, land
+0.0.22 ([ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), since [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) the kit's Leaflet adapter `leafletBasemap`), the streams, land
 cover and storm sewer as vector tiles through Leaflet.VectorGrid 1.3.0 (its last release
 2017-08-28), and seven panes for the order of the layers. Obserwator and Archiwista draw their
 maps with MapLibre GL JS 6.14.0, vendored with the same four files, and Kartograf's planned map
@@ -128,7 +128,7 @@ A:
   and so its pictures in the guide.
 - The kit's `leafletBasemap` has no user in Hydrograf; Nogat's plan removes it in its step 3,
   after this is released.
-- ADR-003 is superseded. ADR-065 is amended (MapLibre GL 4.7.1 and `maplibre-gl-leaflet`,
-  the CSP's `blob:` workers), ADR-085 (the libraries vendored: MapLibre GL JS 6.14.0 alone
-  for the map), ADR-086 (the area map and its page's CSP) and ADR-089 (the base maps drawn by
+- [ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps) is superseded. [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended (MapLibre GL 4.7.1 and `maplibre-gl-leaflet`,
+  the CSP's `blob:` workers), [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (the libraries vendored: MapLibre GL JS 6.14.0 alone
+  for the map), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the area map and its page's CSP) and [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (the base maps drawn by
   the kit's `maplibreBasemap`, their credit in MapLibre's control, the admin page's CSP).

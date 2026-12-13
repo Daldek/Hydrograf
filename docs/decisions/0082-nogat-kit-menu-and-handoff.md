@@ -1,16 +1,16 @@
 # ADR-082: Nogat's app menu and hand-off: the GUIs from HYDROGRAF_GUI, the kit through one module
 
-> **Amended by ADR-084 (2026-11-13):** when HYDROGRAF_GUI is empty, the table `gui` comes
+> **Amended by [ADR-084](0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** when HYDROGRAF_GUI is empty, the table `gui` comes
 > from `[nogat] gui` of the `nogat.toml` named by NOGAT_CONFIG.
 
-> **Amended by ADR-086 (2026-11-14):** `admin.html` is gone; the admin panel at `/admin/` is
+> **Amended by [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (2026-11-14):** `admin.html` is gone; the admin panel at `/admin/` is
 > the kit's `<nogat-admin>` and does not load `js/nogat.js`, which `index.html` and
 > `instrukcja/index.html` load.
 
-> **Amended by ADR-093 (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
 > `instrukcja/index.html`; it loads `js/nogat.js` as before.
 
-> **Amended by ADR-094 (2026-12-02):** `frontend/nogat/` also holds Nogat's social preview
+> **Amended by [ADR-094](0094-social-preview-of-the-start-page.md) (2026-12-02):** `frontend/nogat/` also holds Nogat's social preview
 > image `og-image.png`, listed with its SHA-256 in `nogat.json` beside the kit's
 > `nogat-kit.json` (Nogat DEV-15.6, DEV-15.18).
 
@@ -33,7 +33,7 @@ byte for byte and never edited (DEV-15.6):
   named in its own plan;
 - `nogat-handoff.js` for the hand-off (DEV-15.5): the labels, the file name
   `<subject>.handoff.json`, the text, the clipboard with its fallback, the download and the
-  reading. Building the document stays the API's (ADR-068, ADR-080).
+  reading. Building the document stays the API's ([ADR-068](0068-handoff-to-hydrolog-built-by-the-api.md), [ADR-080](0080-network-delineation-at-control-points.md)).
 
 Hydrograf runs as Docker Compose projects (production, Hydroni, a staging stack), each
 with its own `.env` and public host; the API and nginx run read-only, nginx with
@@ -100,7 +100,7 @@ A4 and B3.
 5. `scripts/bump_asset_versions.py` also versions the relative imports of the modules in
    `js/` (`../nogat/nogat-handoff.js?v=…` in `js/nogat.js`) before the pages, so a new copy of
    the kit changes the addresses of the kit and of the bridge. Unversioned imports stay in
-   the caches of Cloudflare and of the browsers for hours (ARCHITECTURE §5.2), so a new
+   the caches of Cloudflare and of the browsers for hours ([ARCHITECTURE §5.2](../ARCHITECTURE.md#52-nginx-configuration)), so a new
    bridge could meet an old kit.
 6. The copies sit in `frontend/nogat/`: the four kit files and, in `nogat/marks/`, the marks
    of the four GUIs (`archiwista`, `hydrograf`, `hydrolog`, `obserwator`); the favicon and the

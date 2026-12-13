@@ -1,9 +1,9 @@
 # Plan: the network previewed on the catchment graph, its characteristics on confirmation
 
 Approved: 2026-11-11 (the author's design of two stages in „Sieć zlewni”, recorded in
-ADR-081; the technical details by delegation, decided here with their reasons).
+[ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md); the technical details by delegation, decided here with their reasons).
 
-Requirements: ADR-081; the network of ADR-080 and its plan
+Requirements: [ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md); the network of [ADR-080](../decisions/0080-network-delineation-at-control-points.md) and its plan
 [`2026-11-10-network-delineation.md`](2026-11-10-network-delineation.md) (D2 to D5, D10, D15).
 
 ## Goal
@@ -100,14 +100,14 @@ map and the panel, a notice asks for „Oblicz charakterystyki” again and the 
 
 ## Documentation
 
-ADR-081 and its row in `docs/DECISIONS.md`, the amendment note of ADR-080; `docs/ARCHITECTURE.md`
-(§2.1, §2.2.2c, §2.4.10, §4), `docs/COMPUTATION_PIPELINE.md`, `docs/SCOPE.md`, `README.md`;
-`docs/CHANGELOG.md` (the route, the mode); the guide and the presentation (chapter 06);
-`docs/PROGRESS.md`.
+[ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md) and its row in [`docs/DECISIONS.md`](../DECISIONS.md), the amendment note of [ADR-080](../decisions/0080-network-delineation-at-control-points.md); [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)
+(§2.1, §2.2.2c, §2.4.10, §4), [`docs/COMPUTATION_PIPELINE.md`](../COMPUTATION_PIPELINE.md), [`docs/SCOPE.md`](../SCOPE.md), `README.md`;
+[`docs/CHANGELOG.md`](../CHANGELOG.md) (the route, the mode); the guide and the presentation (chapter 06);
+[`docs/PROGRESS.md`](../PROGRESS.md).
 
 ## Stages
 
-One branch, `feat/network-preview` from `develop` `c5e0bb8`: this plan and ADR-081, the route,
+One branch, `feat/network-preview` from `develop` `c5e0bb8`: this plan and [ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md), the route,
 the front end. Merged with `97498bb` on 2026-11-11, after the gate.
 
 ## Results
@@ -133,13 +133,13 @@ error box, so a bad tap on a phone does not open the sheet over the map; (2) whi
 its way, or when it failed, the network drawn before stays, faded, so the map keeps its context;
 (3) the names are not sent with the preview at all; (4) an element without an outline (its polygon
 went to its neighbour) has no label on the map and is selected from the tree; (5) a renamed point
-keeps the characteristics on the map and in the panel (it is not a change of the points, ADR-081
+keeps the characteristics on the map and in the panel (it is not a change of the points, [ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md)
 decision 1) and disables only the hand-off, which carries the names, with a notice of its own. The
 guide's slides 27 and 28, the presentation twin and the picture of the mode show the two stages.
 
 **Merged and deployed** (2026-11-11): `feat/network-preview` entered `develop` with the merge
 `97498bb`, whose tree is that of the branch's head `fefb1e2`, on which `scripts/gate.sh` passed
-(2,111 passed, 170 deselected). ADR-081 was amended the same day (ADR-080 D10a): the preview also
+(2,111 passed, 170 deselected). [ADR-081](../decisions/0081-network-preview-on-the-catchment-graph.md) was amended the same day (ADR-080 D10a): the preview also
 gives the notices `reach_short_or_flat` of the full run (`fix/short-reaches`, `add1a9f`). Hydroni
 (`127.0.0.1:8081`) and the review instance kaczawa2 (`127.0.0.1:8082`) run `develop` `a46adb4`,
 which holds the preview; production (`127.0.0.1:8080`) still runs `894810c`. The plan is closed.

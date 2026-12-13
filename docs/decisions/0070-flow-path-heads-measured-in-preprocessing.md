@@ -69,7 +69,7 @@ in its sub-catchment or its flow distance differs from `max_flow_dist_m`) and ne
 thresholds from the same rasters (`scripts/process_dem.py --from-intermediates`, which
 rebuilds pyflwdir's D8 grid from the saved flow directions and flow distances and refuses
 thresholds already in the database). The production procedure is
-`docs/runbooks/2026-11-v050-reprocessing.md`.
+[`docs/runbooks/2026-11-v050-reprocessing.md`](../runbooks/2026-11-v050-reprocessing.md).
 
 ## Consequences
 

@@ -3,8 +3,8 @@
 **Date:** 2026-12-02
 **Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-12-02-english-identifiers.md`,
 approved by the author on 2026-12-02 with the answers to its open questions; its design E1 to
-E17, Nogat's ECO decision of the round and standard 1.7). Amends ADR-065, ADR-067, ADR-068,
-ADR-082 and ADR-084. Released as the patch Hydrograf 0.8.1.
+E17, Nogat's ECO decision of the round and standard 1.7). Amends [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-068](0068-handoff-to-hydrolog-built-by-the-api.md),
+[ADR-082](0082-nogat-kit-menu-and-handoff.md) and [ADR-084](0084-public-service-terms-limit-and-statistics.md). Released as the patch Hydrograf 0.8.1.
 
 ## Context
 

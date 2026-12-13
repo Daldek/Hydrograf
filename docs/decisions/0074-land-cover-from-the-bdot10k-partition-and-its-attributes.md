@@ -1,6 +1,6 @@
 # ADR-074: The land cover is the BDOT10k partition split by its attributes, with the industrial complexes cut out of it
 
-> **Amended by ADR-078 (2026-11-10):** the wetland overlay `OT_OIMK_A` is used, in the
+> **Amended by [ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) (2026-11-10):** the wetland overlay `OT_OIMK_A` is used, in the
 > soil: bootstrap step 5 makes the soil under it hydrologic soil group D, and the land
 > cover under it keeps its category. The sports and recreation complexes of `OT_KUSK_A`
 > (kompleks sportowo-rekreacyjny, park lub skwer, ogród botaniczny, ogród zoologiczny)
@@ -11,7 +11,7 @@
 
 **Date:** 2026-11-08
 **Status:** accepted (by delegation of the author, 2026-11-08; the open points decided by
-the author 2026-11-08, below; plan `docs/plans/2026-11-08-landcover-industry.md`)
+the author 2026-11-08, below; plan [`docs/plans/2026-11-08-landcover-industry.md`](../plans/2026-11-08-landcover-industry.md))
 
 ## Context
 
@@ -169,15 +169,15 @@ Identifying the rows that a new import of a package replaces:
   the PT layers.
 - Imperviousness of the urban classes from TR-55, table 2-2a: industrial 72%, commercial
   and business 85%, residential 1/3 acre 30%, 1/8 acre 65% (the residential lot sizes are
-  those that the CN of ADR-075 takes for the PTZB kinds); the others are unchanged.
+  those that the CN of [ADR-075](0075-cn-of-soil-cover-complexes.md) takes for the PTZB kinds); the others are unchanged.
 - Invalid geometries are repaired with `make_valid`, which keeps all their area, not with
   `buffer(0)`, which keeps one lobe of a self-intersecting ring (2,500 of 5,000 m² for a
   100 m bow-tie).
 - The import of a package runs in one transaction: its records go to a temporary table,
   the rows they replace (above) are deleted, the records are inserted.
   `--clear-existing` still empties the whole table first.
-- `cn_value` is still written, one value per category (DATA_MODEL §3.3,
-  `zabudowa_przemysłowa` 92); the CN of ADR-075 no longer reads it, and the branch merged
+- `cn_value` is still written, one value per category ([DATA_MODEL §3.3](../DATA_MODEL.md#33-tabela-land_cover),
+  `zabudowa_przemysłowa` 92); the CN of [ADR-075](0075-cn-of-soil-cover-complexes.md) no longer reads it, and the branch merged
   second drops the column with `CATEGORY_CN`. Done when the two branches were merged
   (2026-11-08): migration 006 drops the column and the import no longer writes it.
 
@@ -215,7 +215,7 @@ this decision into a throwaway PostGIS, and intersected with the 223 catchments
   forest inside the fuel depot) and `woda` not at all.
 - With one CN per category (`cn_value`) the CN of every catchment falls, by a median of
   0.6 (0.05 to 4.7 in catchments of at least 1 km², 8.0 in a 0.002 km² one): the
-  grassland weighs 70 instead of 78. The CN that ADR-075 computes from the category,
+  grassland weighs 70 instead of 78. The CN that [ADR-075](0075-cn-of-soil-cover-complexes.md) computes from the category,
   `bdot_class` and the soil group is measured there.
 - The rows are an exact partition of each package: the areas of the records equal the
   areas of the PT layers (13,790.02 km² for the 13 counties, the largest difference

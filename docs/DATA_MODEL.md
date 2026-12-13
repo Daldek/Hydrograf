@@ -7,7 +7,7 @@
 
 **History:**
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
-- 1.9 (2026-11-21): Hydrolog 0.9.0 (ADR-088): §6.2 `flow_path_equal_area_slope_m_per_m` in the morphometry and the watershed's `formula_versions`; §6.3 the whole steps of a design storm (`storm_not_whole_steps`, `euler_ii_step_below_curve`); §6.4 the notice `outside_applicability`, `hydrolog_version` and `formula_versions`, Euler II's `depth_duration_mm` in the hand-off.
+- 1.9 (2026-11-21): Hydrolog 0.9.0 ([ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)): §6.2 `flow_path_equal_area_slope_m_per_m` in the morphometry and the watershed's `formula_versions`; §6.3 the whole steps of a design storm (`storm_not_whole_steps`, `euler_ii_step_below_curve`); §6.4 the notice `outside_applicability`, `hydrolog_version` and `formula_versions`, Euler II's `depth_duration_mm` in the hand-off.
 - 1.8 (2026-11-14): audit against the code of 2026-11-14: the ERD and §4–§5 with `feedback`, `processing_runs` and `processing_units` and the partial indexes of migration 004; `stream_network.source` without a default (`DEM_DERIVED` only), `precipitation_data.source` `IMGW_PMAXTP` only, `sewer_network.source` VARCHAR(255); `perimeter_km` and `hydraulic_length_km` of `stream_catchments` written but no longer read; the limit of `feedback.context` in bytes; §6 the models of `models/schemas.py`; §7 without the data classes that do not exist; no maintenance job.
 
 ---
@@ -156,7 +156,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 
 ### 3.1 ~~Tabela: `flow_network`~~ — USUNIETA (ADR-028)
 
-> **USUNIETA w migracji 015 (2026-02-17).** Tabela przechowywala dane kazdego piksela DEM (~39.4M wierszy dla 8 arkuszy). Ladowanie trwalo ~17 min (58% pipeline). Zadne API endpoint nie czytalo z niej w runtime — wszystkie endpointy korzystaja z `stream_network`, `stream_catchments` i CatchmentGraph. Patrz ADR-028.
+> **USUNIETA w migracji 015 (2026-02-17).** Tabela przechowywala dane kazdego piksela DEM (~39.4M wierszy dla 8 arkuszy). Ladowanie trwalo ~17 min (58% pipeline). Zadne API endpoint nie czytalo z niej w runtime — wszystkie endpointy korzystaja z `stream_network`, `stream_catchments` i CatchmentGraph. Patrz [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17).
 
 ---
 
@@ -229,9 +229,9 @@ INSERT INTO precipitation_data (geom, duration, probability, precipitation_mm, s
 
 **Description:** the land cover of the BDOT10k county packages, a partition of the area
 (the rows do not overlap and cover every imported county): the PT layers split by their
-attributes, with the industrial complexes of `OT_KUPG_A` cut out of them (ADR-074) and
+attributes, with the industrial complexes of `OT_KUPG_A` cut out of them ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)) and
 then the lawns of the sports and recreation complexes and airports (`OT_KUSK_A`,
-`OT_KUKO_A`) cut out of their grass (ADR-078; `scripts/import_landcover.py`). An import
+`OT_KUKO_A`) cut out of their grass ([ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md); `scripts/import_landcover.py`). An import
 replaces the rows of its package's area.
 
 **Schemat SQL:**
@@ -261,7 +261,7 @@ COMMENT ON COLUMN land_cover.imperviousness IS 'Imperviousness of the source (0 
 COMMENT ON COLUMN land_cover.bdot_class IS 'Source: the BDOT10k layer, with the attribute value that decided the category (PTLZ, PTZB:przem.-skład., KUPG:baza paliw, KUSK:park)';
 ```
 
-**Categories and their sources (ADR-074, ADR-078):**
+**Categories and their sources ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)):**
 
 | Category | Sources (`bdot_class`) | Imperviousness |
 |-----------|----------------|------|
@@ -281,7 +281,7 @@ attribute or with another value: it takes the layer's first category
 (`zabudowa_mieszkaniowa`, `grunt_orny`, `inny`, `droga`). The `KUPG`, `KUSK` and `KUKO`
 kinds are listed in `backend/scripts/README.md`. The table holds no CN: the CN of a row
 is that of its soil-cover complex, the TR-55 cover of its category or of its source
-(`core/cn_tables.py`) on its soil group of `soil_hsg` (ADR-075); migration 006 dropped
+(`core/cn_tables.py`) on its soil group of `soil_hsg` ([ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)); migration 006 dropped
 the column `cn_value`, one CN per category.
 
 **Przykładowe rekordy:**
@@ -366,9 +366,9 @@ COMMENT ON COLUMN stream_network.strahler_order IS 'Rząd Strahlera (hierarchia 
 | `upstream_area_km2` | DOUBLE PRECISION | YES | NULL | Powierzchnia zlewni na koncu segmentu [km2] (migracja 003) |
 | `mean_slope_percent` | DOUBLE PRECISION | YES | NULL | Sredni spadek wzdluz segmentu [%] (migracja 003) |
 | `threshold_m2` | INT | NO | - | Prog akumulacji przeplywu [m2] (migracja 005/017). Active thresholds since 2026-11-05: 10000, 100000, 1000000, 10000000 (`core/constants.py` `PIPELINE_THRESHOLDS_M2`) |
-| `segment_idx` | INTEGER | YES | NULL | Indeks segmentu spojny z `stream_catchments.segment_idx` (migracja 014, ADR-026) |
-| `is_real_stream` | BOOLEAN | YES | NULL | Czy segment pokrywa sie z ciekiem BDOT10k (spatial matching, bufor 15m, overlap >= 50%). NULL = nie matchowano, false = splywy algorytmiczne, true = ciek rzeczywisty (migracja 021, ADR-044) |
-| `is_sewer_augmented` | BOOLEAN | YES | FALSE | Czy flow accumulation segmentu zostala zmodyfikowana przez siec kanalizacyjna (migracja 025, ADR-051) |
+| `segment_idx` | INTEGER | YES | NULL | Indeks segmentu spojny z `stream_catchments.segment_idx` (migracja 014, [ADR-026](DECISIONS.md#adr-026-selekcja-oparta-o-poligon-zlewni-2026-02-16)) |
+| `is_real_stream` | BOOLEAN | YES | NULL | Czy segment pokrywa sie z ciekiem BDOT10k (spatial matching, bufor 15m, overlap >= 50%). NULL = nie matchowano, false = splywy algorytmiczne, true = ciek rzeczywisty (migracja 021, [ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu)) |
+| `is_sewer_augmented` | BOOLEAN | YES | FALSE | Czy flow accumulation segmentu zostala zmodyfikowana przez siec kanalizacyjna (migracja 025, [ADR-051](DECISIONS.md#adr-051-integracja-kanalizacji-deszczowej-2026-03-27)) |
 
 **Przykładowe rekordy:**
 ```sql
@@ -469,13 +469,13 @@ CREATE INDEX idx_catchments_divide_flow_path_geom ON stream_catchments USING GIS
 |---------|-----|----------|------|
 | `divide_flow_path_geom` | GEOMETRY(LINESTRING, 2180) | YES | Geometria ścieżki spływu z działu wód (granica zlewni → ujście) |
 
-**Nowa kolumna (migracja 003, ADR-054) — baza dla hydraulic_length_km:**
+**Nowa kolumna (migracja 003, [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m)) — baza dla hydraulic_length_km:**
 
 | Kolumna | Typ | Nullable | Opis |
 |---------|-----|----------|------|
-| `outlet_flow_dist_m` | DOUBLE PRECISION | YES | Flow distance at the outlet point of the sub-catchment [m], sampled from `stream_distance.tif` (`pyflwdir.stream_distance()`). The baseline of the hydraulic length of a watershed, which `CatchmentGraph.aggregate_stats` computes as `(max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` instead of the absolute distance to the outlet of the whole basin (tester's feedback #11, ADR-054). Backfill of existing rows: `scripts/backfill_outlet_flow_dist.py` |
+| `outlet_flow_dist_m` | DOUBLE PRECISION | YES | Flow distance at the outlet point of the sub-catchment [m], sampled from `stream_distance.tif` (`pyflwdir.stream_distance()`). The baseline of the hydraulic length of a watershed, which `CatchmentGraph.aggregate_stats` computes as `(max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` instead of the absolute distance to the outlet of the whole basin (tester's feedback #11, [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m)). Backfill of existing rows: `scripts/backfill_outlet_flow_dist.py` |
 
-**Nowe kolumny (migracja 004, ADR-070) — dane do metod Tc wg ich źródeł i spadek cieku od źródła:**
+**Nowe kolumny (migracja 004, [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md)) — dane do metod Tc wg ich źródeł i spadek cieku od źródła:**
 
 | Kolumna | Typ | Nullable | Opis |
 |---------|-----|----------|------|
@@ -516,8 +516,8 @@ CREATE INDEX idx_depressions_max_depth ON depressions(max_depth_m); -- migracja 
 
 **Description:** the hydrologic soil groups (HSG): the HSG raster of Kartograf
 (SoilGrids; by default the group of the least permeable layer of 0–100 cm,
-`soil.hsg_depth_rule`, ADR-079) polygonized by bootstrap step 5, with the soil under the
-wetlands of BDOT10k (`OT_OIMK_A`) as group D (ADR-078). The polygons do not overlap.
+`soil.hsg_depth_rule`, [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md)) polygonized by bootstrap step 5, with the soil under the
+wetlands of BDOT10k (`OT_OIMK_A`) as group D ([ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)). The polygons do not overlap.
 
 **Schemat SQL:**
 ```sql
@@ -553,7 +553,7 @@ COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
 
 ### 3.8 Tabela: `bdot_streams`
 
-**Opis:** Cieki z BDOT10k — geometrie rzek (SWRS), kanalow (SWKN) i rowow (SWRM) zaimportowane z danych referencyjnych. Uzywane do spatial matching z `stream_network` w celu oznaczenia ciekow rzeczywistych (migracja 021, ADR-044).
+**Opis:** Cieki z BDOT10k — geometrie rzek (SWRS), kanalow (SWKN) i rowow (SWRM) zaimportowane z danych referencyjnych. Uzywane do spatial matching z `stream_network` w celu oznaczenia ciekow rzeczywistych (migracja 021, [ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu)).
 
 **Schemat SQL:**
 ```sql
@@ -592,7 +592,7 @@ COMMENT ON COLUMN bdot_streams.length_m IS 'Dlugosc geometrii [m]';
 
 ### 3.9 Tabela: `sewer_nodes`
 
-**Opis:** Węzły sieci kanalizacji deszczowej — wloty (inlet), wyloty (outlet), połączenia (junction) i zbiorniki retencyjne (storage). Przechowują dane topologiczne, elevacyjne i wyniki obliczeń FA (flow accumulation). Migracja 025 (ADR-051), migracja 027 (ADR-052: zmiana roli `isolated` na `storage` — kompatybilność SWMM/HEC-RAS).
+**Opis:** Węzły sieci kanalizacji deszczowej — wloty (inlet), wyloty (outlet), połączenia (junction) i zbiorniki retencyjne (storage). Przechowują dane topologiczne, elevacyjne i wyniki obliczeń FA (flow accumulation). Migracja 025 ([ADR-051](DECISIONS.md#adr-051-integracja-kanalizacji-deszczowej-2026-03-27)), migracja 027 ([ADR-052](DECISIONS.md#adr-052-jawna-topologia-sieci-kanalizacyjnej-przebudowa): zmiana roli `isolated` na `storage` — kompatybilność SWMM/HEC-RAS).
 
 **Schemat SQL:**
 ```sql
@@ -669,7 +669,7 @@ COMMENT ON COLUMN sewer_nodes.outfall_type IS 'Typ wylotu (np. river, ditch)';
 
 ### 3.10 Tabela: `sewer_network`
 
-**Opis:** Odcinki sieci kanalizacji deszczowej — rury łączące węzły `sewer_nodes`. Przechowują parametry hydrauliczne (średnica, materiał, Manning). Migracja 025, ADR-051.
+**Opis:** Odcinki sieci kanalizacji deszczowej — rury łączące węzły `sewer_nodes`. Przechowują parametry hydrauliczne (średnica, materiał, Manning). Migracja 025, [ADR-051](DECISIONS.md#adr-051-integracja-kanalizacji-deszczowej-2026-03-27).
 
 **Schemat SQL:**
 ```sql
@@ -743,7 +743,7 @@ COMMENT ON COLUMN sewer_network.source IS 'Źródło danych (np. plik, WFS, DB)'
 
 ### 3.11 Tabela: `feedback`
 
-**Description:** the reports of „Zgłoś uwagę” (remarks, errors, suggestions) from the main page. Migration 002, `context` migration 007 (ADR-084). A report holds its text and the context the interface adds (Nogat DEV-15.12): no contact, no User-Agent, no address of the client. The columns `contact`, `page_url`, `user_agent` and `diagnostics` hold only what the reports of the form before ADR-084 sent (on production ids 11–40); no new report fills them, and a later migration drops them once the operator has handled those reports.
+**Description:** the reports of „Zgłoś uwagę” (remarks, errors, suggestions) from the main page. Migration 002, `context` migration 007 ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)). A report holds its text and the context the interface adds (Nogat DEV-15.12): no contact, no User-Agent, no address of the client. The columns `contact`, `page_url`, `user_agent` and `diagnostics` hold only what the reports of the form before ADR-084 sent (on production ids 11–40); no new report fills them, and a later migration drops them once the operator has handled those reports.
 
 **SQL schema:**
 ```sql
@@ -773,7 +773,7 @@ CREATE INDEX idx_feedback_created_at ON feedback USING btree (created_at DESC);
 | `contact` | TEXT | YES | NULL | The old form's optional contact (at most 200 characters); NULL in every new report |
 | `page_url` | TEXT | YES | NULL | The old form's page address; NULL in every new report |
 | `user_agent` | TEXT | YES | NULL | The User-Agent the server stored with the old form; NULL in every new report |
-| `diagnostics` | JSONB | YES | NULL | The old form's opt-in diagnostics (the last 50 events, the workspace, the environment; ADR-053, superseded); NULL in every new report |
+| `diagnostics` | JSONB | YES | NULL | The old form's opt-in diagnostics (the last 50 events, the workspace, the environment; [ADR-053](DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta), superseded); NULL in every new report |
 | `is_read` | BOOLEAN | NO | false | Read in the admin panel |
 | `context` | JSONB | YES | NULL | `{view, station, parameters, app_version}`: the map mode, `null` (Hydrograf has no stations), the view's parameters (map, clicked point, watershed, hydrograph settings, profile line) and the app version the server adds; at most 100,000 bytes as JSON (`FEEDBACK_CONTEXT_MAX_BYTES`); NULL in the reports of the old form |
 
@@ -803,7 +803,7 @@ SHA-256) that a resumed run and the publication check again. The published table
 
 ### 4.1 Klucze Obce (Foreign Keys)
 
-> ~~**flow_network.downstream_id → flow_network.id**~~ — USUNIETA (ADR-028). Tabela `flow_network` zostala wyeliminowana w migracji 015.
+> ~~**flow_network.downstream_id → flow_network.id**~~ — USUNIETA ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)). Tabela `flow_network` zostala wyeliminowana w migracji 015.
 
 **sewer_nodes.root_outlet_id → sewer_nodes.id**
 - Self-referencing FK — wskazuje węzeł wylotowy składowej spójnej (migracja 025)
@@ -824,7 +824,7 @@ SHA-256) that a resumed run and the publication check again. The published table
 
 **stream_network: unique (COALESCE(name, ''), threshold_m2, ST_GeoHash(ST_Transform(geom, 4326), 12))**
 - Zapobiega duplikatom tego samego odcinka cieku w ramach danego progu
-- Migracja 010 (ADR-019): dodano `threshold_m2` do indeksu unikalnego
+- Migracja 010 ([ADR-019](DECISIONS.md#adr-019-naprawa-deduplikacji-ciekow-multi-threshold)): dodano `threshold_m2` do indeksu unikalnego
 
 ### 4.3 Check Constraints
 
@@ -1066,7 +1066,7 @@ class DelineateRequest(BaseModel):
 }
 ```
 
-**Pydantic models:** `DelineateResponse` (`mode` `"precomputed"` or `"precise"`; `stream`, a `StreamInfo`, in the precomputed mode only; `upstream_segment_indices` and `display_threshold_m2` for the highlighting of the streams of the MVT tiles; `handoff`, the watershed as a hand-off to Hydrolog's GUI, `nogat-handoff/1`, ADR-068; `attribution` and `terms_notice`, ADR-083), `WatershedResponse` (`outlet` an `OutletInfo`, `hydrograph_available` for an area of at most 250 km², `morphometry` a `MorphometricParameters`: area, perimeter, lengths, elevations, slopes, CN and the shape, relief and flow path indices, among them `flow_path_equal_area_slope_m_per_m`, the equal-area slope of the profile of the longest flow path on the filled DEM, Lutz's Jg, null without the saved filled DEM (ADR-088); `formula_versions`, the `formula_version` of Hydrolog's `tr55_cn` and `equal_area_slope` where they gave a value, Nogat CMP-2.8), `StreamInfo`.
+**Pydantic models:** `DelineateResponse` (`mode` `"precomputed"` or `"precise"`; `stream`, a `StreamInfo`, in the precomputed mode only; `upstream_segment_indices` and `display_threshold_m2` for the highlighting of the streams of the MVT tiles; `handoff`, the watershed as a hand-off to Hydrolog's GUI, `nogat-handoff/1`, [ADR-068](decisions/0068-handoff-to-hydrolog-built-by-the-api.md); `attribution` and `terms_notice`, [ADR-083](decisions/0083-provider-attribution-in-every-product.md)), `WatershedResponse` (`outlet` an `OutletInfo`, `hydrograph_available` for an area of at most 250 km², `morphometry` a `MorphometricParameters`: area, perimeter, lengths, elevations, slopes, CN and the shape, relief and flow path indices, among them `flow_path_equal_area_slope_m_per_m`, the equal-area slope of the profile of the longest flow path on the filled DEM, Lutz's Jg, null without the saved filled DEM ([ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)); `formula_versions`, the `formula_version` of Hydrolog's `tr55_cn` and `equal_area_slope` where they gave a value, Nogat CMP-2.8), `StreamInfo`.
 
 ---
 
@@ -1111,9 +1111,9 @@ class HydrographRequest(BaseModel):
     # model validator: duration and probability, or custom_precipitation
 ```
 
-Pola dodatkowe (aktualny schemat w `backend/models/schemas.py`): `amc` (`"I"`/`"II"`/`"III"`, domyślnie `"II"`), `custom_precipitation` (`{"timestep_min": float > 0 i ≤ 1440, "depths_mm": [float ≥ 0, 1–2000 wartości, suma > 0]}` — zastępuje PMAXTP i hietogram; wtedy `duration` i `probability` mogą być puste) oraz `morphometry` (szybka ścieżka; `cn` jako float). Błędy walidacji: 400 `validation_error` jako `application/problem+json` (ADR-059; opis po angielsku, po polsku z `Accept-Language: pl`).
+Pola dodatkowe (aktualny schemat w `backend/models/schemas.py`): `amc` (`"I"`/`"II"`/`"III"`, domyślnie `"II"`), `custom_precipitation` (`{"timestep_min": float > 0 i ≤ 1440, "depths_mm": [float ≥ 0, 1–2000 wartości, suma > 0]}` — zastępuje PMAXTP i hietogram; wtedy `duration` i `probability` mogą być puste) oraz `morphometry` (szybka ścieżka; `cn` jako float). Błędy walidacji: 400 `validation_error` jako `application/problem+json` ([ADR-059](decisions/0059-rest-errors-as-problem-json.md); opis po angielsku, po polsku z `Accept-Language: pl`).
 
-`custom_precipitation.derived_from` (`"pmaxtp"`, `"imgw"`, `"chmu"` or null, ADR-083 and its amendment of 2026-11-25): the series started as a copy of a PMAXTP hyetogram, or holds IMGW-PIB's archives or ČHMÚ's open data (Obserwator's series export), so the response carries those data's lines. `custom_precipitation.attribution` and `terms_notice` (lists, at most 20 lines of at most 1000 characters, `[]` by default) are the lines of the series' file, unchanged: each must be one of the lines of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line` and `details.line`.
+`custom_precipitation.derived_from` (`"pmaxtp"`, `"imgw"`, `"chmu"` or null, [ADR-083](decisions/0083-provider-attribution-in-every-product.md) and its amendment of 2026-11-25): the series started as a copy of a PMAXTP hyetogram, or holds IMGW-PIB's archives or ČHMÚ's open data (Obserwator's series export), so the response carries those data's lines. `custom_precipitation.attribution` and `terms_notice` (lists, at most 20 lines of at most 1000 characters, `[]` by default) are the lines of the series' file, unchanged: each must be one of the lines of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line` and `details.line`.
 
 A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `duration` that is not a whole number of `timestep_min` is refused before anything is computed (400 `validation_error`, `storm_not_whole_steps`, reason `not_multiple`), and so is an Euler II step shorter than 5 min, where the PMAXTP depth–duration curve starts (`euler_ii_step_below_curve`, reason `not_covered`; Hydrolog ADR-0042). The 5 min default divides every PMAXTP duration.
 
@@ -1178,11 +1178,11 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
 
 Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"pmaxtp"`/`"custom"`); dla własnej serii `precipitation.probability_percent` i `metadata.hyetograph_type` są `null`. Schemat bazy danych bez zmian.
 
-The response also has `attribution` and `terms_notice` (ADR-083): the lines the PMAXTP terms require (Nogat DEV-20.2, DEV-20.7) for a PMAXTP rainfall and for an own series with `derived_from: "pmaxtp"`, IMGW-PIB's S, P and RD for `"imgw"`, ČHMÚ's C and CP for `"chmu"`, empty lists for the user's own data; the hand-off `handoff` carries the same two fields when they are not empty.
+The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)): the lines the PMAXTP terms require (Nogat DEV-20.2, DEV-20.7) for a PMAXTP rainfall and for an own series with `derived_from: "pmaxtp"`, IMGW-PIB's S, P and RD for `"imgw"`, ČHMÚ's C and CP for `"chmu"`, empty lists for the user's own data; the hand-off `handoff` carries the same two fields when they are not empty.
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.catalog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the weighting of the PMAXTP grid (`thiessen_precipitation` or the IDW's), the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. With `euler_ii` the hand-off's rainfall carries `depth_duration_mm`, the PMAXTP depth–duration curve the storm was built from (each duration weighed as the design depth and multiplied by the areal reduction factor; ADR-088).
+`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the weighting of the PMAXTP grid (`thiessen_precipitation` or the IDW's), the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. With `euler_ii` the hand-off's rainfall carries `depth_duration_mm`, the PMAXTP depth–duration curve the storm was built from (each duration weighed as the design depth and multiplied by the areal reduction factor; [ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)).
 
 ---
 
@@ -1213,7 +1213,7 @@ migrations/
     └── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
 ```
 
-The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with ADR-054 (003), ADR-070 (004), ADR-071 (005), ADR-075 (006) and ADR-084 (007) are the files above.
+The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006) and [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) are the files above.
 
 **Przykład migracji (021 — bdot_streams + is_real_stream; before the squash, now part of `001_initial_schema.py`):**
 ```python
@@ -1248,7 +1248,7 @@ def downgrade():
 
 ### 9.1 Szacunki Rozmiaru
 
-**Dla gminy ~100 km² z NMT 1m (po eliminacji flow_network — ADR-028):**
+**Dla gminy ~100 km² z NMT 1m (po eliminacji flow_network — [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)):**
 
 | Tabela | Liczba rekordów | Rozmiar rekordu | Total | Z indeksami |
 |--------|----------------|----------------|-------|-------------|
@@ -1262,7 +1262,7 @@ def downgrade():
 | `sewer_network` | ~500 | ~300 bytes | 0.15 MB | ~0.5 MB |
 | **TOTAL** | | | **~155 MB** | **~336 MB** |
 
-> **Uwaga:** Eliminacja `flow_network` (ADR-028) zmniejszyla rozmiar bazy o ~80% (z ~2.5 GB do ~330 MB dla 8 arkuszy NMT 1m).
+> **Uwaga:** Eliminacja `flow_network` ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)) zmniejszyla rozmiar bazy o ~80% (z ~2.5 GB do ~330 MB dla 8 arkuszy NMT 1m).
 
 ---
 
@@ -1311,7 +1311,7 @@ GROUP BY sn.threshold_m2;
 
 ### 11.1 Import NMT do bazy
 
-> **Uwaga:** Od ADR-028 pipeline DEM nie importuje danych per-piksel do bazy. Zamiast tego generuje warstwy pochodne (stream_network, stream_catchments) bezposrednio z rastrow w pamieci (pyflwdir + numpy). Patrz `scripts/process_dem.py`.
+> **Uwaga:** Od [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17) pipeline DEM nie importuje danych per-piksel do bazy. Zamiast tego generuje warstwy pochodne (stream_network, stream_catchments) bezposrednio z rastrow w pamieci (pyflwdir + numpy). Patrz `scripts/process_dem.py`.
 
 ---
 
@@ -1337,12 +1337,12 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ### 12.1 Kluczowe Punkty
 
-- **12 tables:** precipitation_data, land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped (ADR-028)
+- **12 tables:** precipitation_data, land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17))
 - **7 Alembic migrations** (001–007; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
 - **Walidacja** przez CHECK constraints
-- **Active stream_network thresholds:** 10000, 100000, 1000000, 10000000 m² since 2026-11-05 (`PIPELINE_THRESHOLDS_M2`; threshold 100 removed -- ADR-030)
+- **Active stream_network thresholds:** 10000, 100000, 1000000, 10000000 m² since 2026-11-05 (`PIPELINE_THRESHOLDS_M2`; threshold 100 removed -- [ADR-030](DECISIONS.md#adr-030-usuniecie-progu-fa-100-m²-z-systemu))
 
 ### 12.2 Najważniejsze Constraints
 

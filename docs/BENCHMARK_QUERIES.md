@@ -1,7 +1,7 @@
 # Benchmark zapytań PostGIS — Hydrograf
 
 Dokument śledzący wydajność kluczowych zapytań SQL używanych w selekcji zlewni
-i wyznaczaniu granic zlewni (ADR-039).
+i wyznaczaniu granic zlewni ([ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains)).
 
 ## 1. Środowisko
 
@@ -184,7 +184,7 @@ Uwaga: pierwszy wywołanie ST_Transform jest wolne (cold proj cache). Kolejne < 
 
 ### Q7: ST_DWithin + ORDER BY (stare podejście)
 
-**Źródło:** Usunięty kod (odtworzony do porównania z ADR-039)
+**Źródło:** Usunięty kod (odtworzony do porównania z [ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains))
 
 ```sql
 SELECT segment_idx,
@@ -270,7 +270,7 @@ ST_Contains (Q1) vs ST_DWithin+ORDER BY (Q7):
 
 1. ST_Contains jest ~25% szybsze w mean i p95 od ST_DWithin+ORDER BY
 2. ST_Contains odpytuje `stream_catchments` (poligony), ST_DWithin odpytywało `stream_network` (linie)
-3. Po ADR-039 cała logika selekcji opiera się na jednym wywołaniu ST_Contains, eliminując
+3. Po [ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains) cała logika selekcji opiera się na jednym wywołaniu ST_Contains, eliminując
    3-warstwowy fallback chain i upraszczając kod
 4. Pełny pipeline (Q8) wykonuje się w ~5.7 ms (mean), co jest poniżej budżetu 100 ms
 5. Wąskie gardło: Q4 (merge 50 segmentów) — ST_UnaryUnion rośnie nieliniowo,

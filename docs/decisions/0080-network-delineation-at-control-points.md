@@ -1,13 +1,13 @@
 # ADR-080: A network of subcatchments, reaches and junctions delineated at control points
 
-> **Amended by ADR-091 (2026-11-25):** the delineation is the long command `network
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the delineation is the long command `network
 > delineate`, run only as a job (`POST /api/v1/jobs`); its answer is the envelope
 > `hydrograf-result/1`, the network's `notices` kept inside `result`. The lock of one network
 > at a time waits 600 s instead of 15 s.
 
 **Date:** 2026-11-10
 **Status:** accepted (the author's decisions B1 to B7 of 2026-11-10; the details by delegation);
-amended 2026-11-11 (the mouth rule at every junction; the preview of ADR-081; short and flat
+amended 2026-11-11 (the mouth rule at every junction; the preview of [ADR-081](0081-network-preview-on-the-catchment-graph.md); short and flat
 reaches, D10a; two kinds of subcatchment for the person; the trunk of a branch; a node at a
 confluence; every control point a node, named by where it lies); noted 2026-11-11 (the network
 an option of „Wybierz zlewnię”)
@@ -21,7 +21,7 @@ an option of „Wybierz zlewnię”)
 > przyrzecze of 0.0004 km² where a point near its tributary's mouth met a gauge's path off A's
 > trunk. The plan's D3 records the rule.
 
-> **Amended 2026-11-11 (the author, ADR-081):** the map mode composes the network in a preview
+> **Amended 2026-11-11 (the author, [ADR-081](0081-network-preview-on-the-catchment-graph.md)):** the map mode composes the network in a preview
 > on the catchment graph (`POST /api/delineate-network/preview`: the snapping, the tree and the
 > ids of this ADR, the areas and reach lengths of the units, outlines of their polygons) after
 > every change of the points, and runs this delineation on „Oblicz charakterystyki” (formerly
@@ -55,7 +55,7 @@ an option of „Wybierz zlewnię”)
 > **Amended 2026-11-11 (the coordinator, after the author's report on kaczawa2, „Z12 zostało
 > oznaczone jako przyrzecze”):** the points whose paths enter a trunk through one unit form a
 > branch, and the branch has a trunk of its own: its main river from that unit up, by the rule of
-> every trunk (`trace_main_channel`, the larger upstream area at every confluence, ADR-046). Each
+> every trunk (`trace_main_channel`, the larger upstream area at every confluence, [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)). Each
 > point of the branch joins that trunk as a point joins its parent's trunk, at itself or at the
 > confluence where its path enters it, and the points whose paths enter it through one unit form a
 > branch of the branch. Before, such points met only where their paths merged (the plan's S2,
@@ -98,7 +98,7 @@ an option of „Wybierz zlewnię”)
 > enters its junction alone. The plan's D3 and D5 record the rule.
 
 > **Amended 2026-11-11 (the author, after the kaczawa2 network of A at the confluence of the Nysa
-> Szalona and the Kaczawa with P1 7 m above A; plan `docs/plans/2026-11-11-network-nodes.md`, N1 to
+> Szalona and the Kaczawa with P1 7 m above A; plan [`docs/plans/2026-11-11-network-nodes.md`](../plans/2026-11-11-network-nodes.md), N1 to
 > N8):** every control point is a node of the network, the closing section included, and a node's
 > id says where it lies, not who placed it. A node of the network is a stream cell of the request's
 > `threshold_m2` into which two or more such streams drain. After its snapping every control point
@@ -123,19 +123,19 @@ an option of „Wybierz zlewnię”)
 > `NetworkOutlet.id` has no default `A` and is required, and no handle reaches the hand-off, whose
 > outlet is `O` (was `OUT`). On the author's network P1 is refused beside A; without it the closing
 > section is `J1`, which the Nysa Szalona and the Kaczawa enter. The plan records the rules and
-> amends D3, D4, D5, D11, D12, D14 and D15 of the plan `2026-11-10-network-delineation.md`.
+> amends D3, D4, D5, D11, D12, D14 and D15 of the plan [`2026-11-10-network-delineation.md`](../plans/2026-11-10-network-delineation.md).
 
 > **Noted 2026-11-11 (the author):** „Sieć zlewni” is no longer a mode of its own on the mode bar
 > but an option of the mode „Wybierz zlewnię”: while that mode is on, the radio group „Co
 > wyznaczyć” over the map chooses „Jedna zlewnia” (the default) or „Sieć zlewni”, and the mode
-> returns to the option chosen last in the page. The delineation, the preview of ADR-081, the
+> returns to the option chosen last in the page. The delineation, the preview of [ADR-081](0081-network-preview-on-the-catchment-graph.md), the
 > panel and the hand-off do not change; where this ADR and ADR-081 say „the mode „Sieć zlewni””
 > or „the map mode”, read this option.
 
 ## Context
 
 On 2026-11-10 the author decided that Hydrograf delineates a network for Hydrolog's „Sieć i
-trasowanie” (plan `docs/plans/2026-11-10-network-delineation.md`, which records B1 to B7). The
+trasowanie” (plan [`docs/plans/2026-11-10-network-delineation.md`](../plans/2026-11-10-network-delineation.md), which records B1 to B7). The
 person clicks the closing section A and points on tributaries and on the rivers (gauges); the
 flow paths from the points to A form a tree joined at confluences (B1). The elements are those
 of HEC-HMS: a tributary's catchment to its mouth, the main river above the first junction as a
@@ -152,15 +152,15 @@ origin of every node, which Nogat adds to `nogat-handoff/1` first (B7; Nogat pla
 
 What the construction can build on:
 
-- The catchment graph (ADR-021) holds, per threshold, one sub-catchment per stream segment,
+- The catchment graph ([ADR-021](../DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) holds, per threshold, one sub-catchment per stream segment,
   each draining into one below. Segments end at every confluence and at every change of
   Strahler order (`core/stream_extraction.py::vectorize_streams`), so a sub-catchment drains
   into the head cell of the one below, and every confluence of a threshold's network is a
   boundary of its sub-catchments. The units below are the sub-catchments of 1 ha
   (`DEFAULT_THRESHOLD_M2`); a confluence of any coarser network is one of theirs.
 - A delineation merges whole sub-catchments (precomputed) or takes the cells draining to the
-  clicked cell in a window of the saved rasters (precise, ADR-050), with its statistics from the
-  graph for the whole sub-catchment of the click (ADR-054, Consequences): the unit of a point
+  clicked cell in a window of the saved rasters (precise, [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)), with its statistics from the
+  graph for the whole sub-catchment of the click ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m), Consequences): the unit of a point
   would be counted in two elements.
 - `scripts/export_catchment_parameters.py` measures the panel's parameters from the cells of a
   polygon on the saved rasters, and its test finds them equal to the panel's for every
@@ -186,7 +186,7 @@ What the construction can build on:
    - **B. Every confluence of the stream network a junction** (HEC-GeoHMS's split at a
      threshold): hundreds of elements at 1 ha, most of them not clicked; B2 lists the clicked
      tributaries only.
-   - **C. The main river of each control point (the rule of ADR-046) takes a junction where the
+   - **C. The main river of each control point (the rule of [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)) takes a junction where the
      path of each point above it joins it.** HEC-HMS's layout for points at tributary mouths, the
      same layout nested for points above points, and no river names needed.
 2. **Where a clicked point lies.** As clicked (the precise mode): a click beside the channel
@@ -209,13 +209,13 @@ What the construction can build on:
    gaps and overlaps along the shared edges. **The vectorized elements noded into one coverage
    and simplified as a coverage at 5 m.**
 5. **The slope of a reach.** The filled DEM carries the 2 m of the burning and the strict descent
-   of ADR-072 and ADR-077 on burned lines only, so a reach with one burned end gets 2 m too much
+   of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) and [ADR-077](0077-burned-lines-flow-the-way-of-their-watercourse.md) on burned lines only, so a reach with one burned end gets 2 m too much
    or too little. A regression along the reach is not B4. **The NMT at the two ends**, with a
    floor of 0.1 ‰ where it does not fall, since Hydrolog refuses a slope that is not positive.
 6. **The check length.** A merged BDOT10k line rarely spans a reach (the lines split at every
    tributary); the lines inside a corridor count the tributaries that cross it. **Samples every
    10 m along the reach, each on its nearest BDOT10k line within 25 m.**
-7. **Where the API puts it.** A third mode of `POST /api/delineate-watershed` (ADR-050): its
+7. **Where the API puts it.** A third mode of `POST /api/delineate-watershed` ([ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)): its
    request and response are one watershed's. **A route of its own,
    `POST /api/delineate-network`** (B6).
 
@@ -227,7 +227,7 @@ Option C of 1 and 3 and the options in bold of 2 and 4 to 7:
    to the nearest cell within 100 m whose accumulation reaches the request's `threshold_m2` (the
    network drawn on the map, at least 10,000 m²).
 2. **The tree.** A point's parent is the first control point on its flow path downstream (A at
-   the latest). The trunk of a control point is its main river (ADR-046). A point joins its
+   the latest). The trunk of a control point is its main river ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)). A point joins its
    parent's trunk at itself when it lies on it, else at the confluence where its path enters it,
    a unit boundary (*amended 2026-11-11:* the points whose paths enter it through one unit form a
    branch, which has a trunk of its own that they join in the same way, above). The nodes of a
@@ -275,7 +275,7 @@ Option C of 1 and 3 and the options in bold of 2 and 4 to 7:
 ## Consequences
 
 - The API reads the saved rasters of A's whole catchment for a network, as the precise mode does
-  for one watershed (ADR-050), and runs pyflwdir only on the units of the points: about 2 GB at
+  for one watershed ([ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)), and runs pyflwdir only on the units of the points: about 2 GB at
   the cap of 60 M cells, at most two networks at once with two workers. A network whose window
   exceeds 60 M cells is refused (422): production's whole Kaczawa (58.6 M) fits, the largest
   rivers of Hydroni's h07 do not.

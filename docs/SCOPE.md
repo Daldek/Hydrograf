@@ -32,17 +32,17 @@ This document defines precisely:
 #### 2.1.1 PHASE 1: Watershed Delineation
 
 **✅ In scope:**
-- An interactive web map with the base layers of Nogat's kit (ADR-089): OpenFreeMap grey (vector), OSM GUGiK grey (Poland only), GUGiK orthophoto (Poland only), no base layer; the browser keeps the choice
+- An interactive web map with the base layers of Nogat's kit ([ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)): OpenFreeMap grey (vector), OSM GUGiK grey (Poland only), GUGiK orthophoto (Poland only), no base layer; the browser keeps the choice
 - Point selection by clicking on the map in the mode „Wybierz zlewnię” (its option „Jedna zlewnia”; „Sieć zlewni” in 2.1.7)
 - Automatic detection of the nearest stream (snap-to-stream ST_Distance + fallback ST_Contains)
 - Delineation of the watershed boundary with BFS on the in-memory graph (CatchmentGraph)
-- Smoothing of the watershed boundaries: `ST_SimplifyPreserveTopology` + `ST_ChaikinSmoothing` (ADR-032)
-- Raising buildings in the DEM (+5 m under the BUBD footprints of BDOT10k, ADR-033)
+- Smoothing of the watershed boundaries: `ST_SimplifyPreserveTopology` + `ST_ChaikinSmoothing` ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing))
+- Raising buildings in the DEM (+5 m under the BUBD footprints of BDOT10k, [ADR-033](DECISIONS.md#adr-033-podniesienie-budynkow-w-nmt-building-raising))
 - Showing the boundary on the map (GeoJSON polygon)
 - Export of the boundary as GeoJSON
 - Export of the boundary as Shapefile
 - Execution time: < 10 seconds
-- Selection of a stream segment with upstream traversal (GET `/api/v1/watershed/delineate` with the query parameter `threshold_m2`, ADR-050)
+- Selection of a stream segment with upstream traversal (GET `/api/v1/watershed/delineate` with the query parameter `threshold_m2`, [ADR-050](DECISIONS.md#adr-050-unified-delineate-watershed-endpoint))
 
 **Technical requirements:**
 - Input data: the DEM (NMT) from GUGiK (5 m resolution, downloaded through Kartograf)
@@ -136,7 +136,7 @@ This document defines precisely:
 - XYZ pyramid (zoom 8-16) with a multi-directional hillshade (4 lighting directions)
 
 **Presentation of the results:**
-- The right panel „Zlewnia” (Archiwista shell, Nogat visual identity, ADR-065) with the key values and `<details>` sections, adjustable width
+- The right panel „Zlewnia” (Archiwista shell, Nogat visual identity, [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md)) with the key values and `<details>` sections, adjustable width
 - A table of the parameters in the side panel
 - Tooltips that explain the technical terms
 - Values can be copied
@@ -188,7 +188,7 @@ This document defines precisely:
 - Numerical implementation of the convolution
 
 **Results:**
-- Hydrograph chart (Nogat's kit, `nogat-chart.js`: zoom, readout, PNG; ADR-090)
+- Hydrograph chart (Nogat's kit, `nogat-chart.js`: zoom, readout, PNG; [ADR-090](decisions/0090-charts-on-the-nogat-kit.md))
 - Key parameters:
   - Qmax [m³/s] - peak flow
   - Time to peak [min]
@@ -209,7 +209,7 @@ This document defines precisely:
 #### 2.1.4 Admin Panel (ADR-034)
 
 **✅ In scope:**
-- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; ADR-086) with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE in the header X-Admin-Key; no key, no access
+- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE in the header X-Admin-Key; no key, no access
 - „Zgłoszenia”, „Statystyki” (`stats.jsonl`; the days shown saved as `hydrograf_stats_<first>_<last>.csv`, Nogat DEV-19.21) and „Stan” (status with the checks database, catchment graph, data directory) of the kit
 - „Zasoby”: CPU/RAM (psutil), DB pool and size, rows of the tables, CatchmentGraph, disk usage of the data
 - „Przetwarzanie NMT”: running the bootstrap pipeline from the panel + real-time logs (SSE), the area drawn on a map or a boundary file
@@ -223,7 +223,7 @@ This document defines precisely:
 **✅ In scope:**
 - A `config.yaml` file that configures the pipeline (stream burning, enclosed nodata, soil groups, cache directory, storm sewer)
 - The `--config` flag of `bootstrap.py`
-- The `--waterbody-mode` flag (3 modes: auto, none, custom) that controls the handling of water bodies (ADR-031)
+- The `--waterbody-mode` flag (3 modes: auto, none, custom) that controls the handling of water bodies ([ADR-031](DECISIONS.md#adr-031-flaga---waterbody-mode-do-sterowania-obsługa-zbiornikow-wodnych))
 - A selector of the DEM resolution in the admin panel (5 m / 1 m)
 - The bootstrap route of the admin API (`POST /api/v1/admin/bootstrap/start`) also takes `waterbody_mode`; the form of „Przetwarzanie NMT” does not offer it
 
@@ -247,7 +247,7 @@ This document defines precisely:
 
 **✅ In scope:**
 - The command `network delineate`, run as a job (`POST /api/v1/jobs`): a closing section and 0–30 control points above it (tributaries at their mouths, gauges; the closing section alone is a network), snapped to the streams of the map's threshold within 100 m; „Sieć zlewni” is an option of the mode „Wybierz zlewnię”
-- `POST /api/v1/network/preview` (ADR-081): the same network composed on the catchment graph after every change of the points, in a fraction of a second: the snapped points, the ids of the elements, their areas and outlines, the reach lengths and the errors of the composition, before „Oblicz charakterystyki” runs the delineation
+- `POST /api/v1/network/preview` ([ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md)): the same network composed on the catchment graph after every change of the points, in a fraction of a second: the snapped points, the ids of the elements, their areas and outlines, the reach lengths and the errors of the composition, before „Oblicz charakterystyki” runs the delineation
 - The network of HEC-HMS elements: every point a node (J at a confluence, P elsewhere), subcatchments of two kinds for the person (dopływ, the headwater among them, and the przyrzecze of each reach), reaches and junctions, made of the 1 ha sub-catchments, split where a point lies inside one; the areas of the elements sum to the closing section's catchment, checked to the cell
 - Each subcatchment with the parameters of a delineated watershed (area, CN, land cover, soil groups, morphometry, PMAXTP weights); each reach with its length (the difference of the flow distances of its ends), its slope (the NMT at its ends) and a BDOT10k check length
 - The hand-off of the whole network to Hydrolog's „Sieć i trasowanie”: one `nogat-handoff/1` with one `hydrolog-network/1` and the origin of every node (`node_provenance`)
@@ -263,7 +263,7 @@ This document defines precisely:
 #### 2.2.1 Advanced Functions
 
 **NOT in the MVP:**
-- ❌ Flow routing in the river network (hydraulic modelling — note: the storm-sewer integration is in scope, ADR-051; the network delineation of 2.1.7 hands its reaches to Hydrolog, which routes them)
+- ❌ Flow routing in the river network (hydraulic modelling — note: the storm-sewer integration is in scope, [ADR-051](DECISIONS.md#adr-051-integracja-kanalizacji-deszczowej-2026-03-27); the network delineation of 2.1.7 hands its reaches to Hydrolog, which routes them)
 - ❌ Modelling the retention of reservoirs/ponds
 - ❌ Flood simulation (inundation maps)
 - ❌ Sediment transport modelling
@@ -312,7 +312,7 @@ This document defines precisely:
 - ❌ Saving analyses to a user profile
 - ❌ Analysis history
 - ❌ Multi-user collaboration (sharing, comments)
-- ❌ Roles and permissions (admin, user, viewer) — note: a simple admin API key authentication is implemented (ADR-034), but it is not a full role system
+- ❌ Roles and permissions (admin, user, viewer) — note: a simple admin API key authentication is implemented ([ADR-034](DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny)), but it is not a full role system
 - ❌ Email/SMS notifications about the end of an analysis
 
 #### 2.2.6 Reports and Exports
@@ -338,9 +338,9 @@ This document defines precisely:
 - ~~🎨 Configurable maps (choice of the base layer)~~ — **DONE** (CP4: OSM, ESRI, OpenTopoMap, GUGiK WMTS; today OpenFreeMap grey, OSM GUGiK grey, „Ortofotomapa GUGiK” and none, 2.1.1)
 - ~~🔗 Public API (REST, OpenAPI documentation)~~ — **PARTLY DONE** (OpenAPI/Swagger documentation is available at `/docs`)
 - ~~🔬 Nash IUH / Snyder UH~~ — **DONE** (CP5: 3 UH models with a selector)
-- ~~🗺️ BDOT stream matching~~ — **DONE** (ADR-044: matching the DEM streams to BDOT10k)
+- ~~🗺️ BDOT stream matching~~ — **DONE** ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu): matching the DEM streams to BDOT10k)
 - ~~📐 Flow paths (longest/divide/centroid)~~ — **DONE** (CP5: flow paths in the parameters)
-- ~~✨ Chaikin smoothing of boundaries~~ — **DONE** (ADR-032: ST_ChaikinSmoothing)
+- ~~✨ Chaikin smoothing of boundaries~~ — **DONE** ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing): ST_ChaikinSmoothing)
 - ~~🏛️ WFS TERYT~~ — **DONE** (CP5: integration with the TERYT register; since ADR-061 Kartograf finds the counties of an area, and the WFS code is gone)
 - ~~🔍 DEM auto-discovery~~ — **DONE** (CP5: automatic detection of the DEM sheets)
 - 🧪 Calibration module (comparison with measurements)
@@ -363,8 +363,8 @@ This document defines precisely:
 **Update:** Once, at the setup of the system (or on request after the DEM is updated)
 
 **Preprocessing (pyflwdir):**
-- Raising buildings in the DEM (+5 m under BUBD of BDOT10k, ADR-033)
-- Classification of water bodies (waterbody-mode: auto/none/custom, ADR-031)
+- Raising buildings in the DEM (+5 m under BUBD of BDOT10k, [ADR-033](DECISIONS.md#adr-033-podniesienie-budynkow-w-nmt-building-raising))
+- Classification of water bodies (waterbody-mode: auto/none/custom, [ADR-031](DECISIONS.md#adr-031-flaga---waterbody-mode-do-sterowania-obsługa-zbiornikow-wodnych))
 - Filling depressions (sink filling)
 - Computing flow directions (D8)
 - Computing flow accumulation
@@ -391,11 +391,11 @@ This document defines precisely:
 - `grunt_orny`: arable land
 - `łąka`: meadows, pastures and grassland
 - `las`: forests
-- `inny`: other land, among it the lawns of parks, sports grounds and airports (ADR-078)
+- `inny`: other land, among it the lawns of parks, sports grounds and airports ([ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md))
 
 **Preprocessing:**
-- Import into PostGIS (table `land_cover`, ~112k objects): the PT layers split by their attributes, the industrial complexes, then the sports and recreation complexes and airports cut out of the grass (ADR-074, ADR-078); each row keeps its source in `bdot_class`
-- No CN is stored (migration 006): the CN of every piece where a land cover row lies on a soil group is the TR-55 value of Hydrolog's table for the cover of its category and source, computed at query time (`core/cn_tables.py`, ADR-075)
+- Import into PostGIS (table `land_cover`, ~112k objects): the PT layers split by their attributes, the industrial complexes, then the sports and recreation complexes and airports cut out of the grass ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)); each row keeps its source in `bdot_class`
+- No CN is stored (migration 006): the CN of every piece where a land cover row lies on a soil group is the TR-55 value of Hydrolog's table for the cover of its category and source, computed at query time (`core/cn_tables.py`, [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md))
 - Serving as MVT (`/api/tiles/landcover/`)
 
 #### 3.1.3 Stream Network
@@ -409,7 +409,7 @@ This document defines precisely:
 - Segment index (1-based per threshold)
 - Threshold [m²]
 
-**Matching to BDOT10k (ADR-044):**
+**Matching to BDOT10k ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu)):**
 - Matching the DEM streams to the BDOT10k reference streams
 - Table `bdot_streams` — the reference streams from BDOT10k
 - Naming the streams on the basis of the geometric match
@@ -436,19 +436,19 @@ This document defines precisely:
 - Downloading all 432 scenarios of every grid point (one request per point); the bbox `20.8,52.1,21.2,52.4` gives 238 points, 102,816 records
 - Import into PostGIS (table `precipitation_data`: a record per point, duration and probability, source `IMGW_PMAXTP`)
 - Spatial indexing (GIST)
-- At runtime, the design depth of a watershed is the mean of the grid points weighted by their Thiessen polygons inside it (ADR-069); IDW over the 4 nearest grid points only without a watershed boundary
+- At runtime, the design depth of a watershed is the mean of the grid points weighted by their Thiessen polygons inside it ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW over the 4 nearest grid points only without a watershed boundary
 
 **Update:** Once a year (or when IMGW publishes new data)
 
 #### 3.1.5 Soil Data (HSG)
 
-**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.12.0, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer (ADR-079; `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
+**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.12.0, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
 **Format:** GeoTIFF (the HSG raster of Poland, a version of the Kartograf store) → polygons → PostGIS (table `soil_hsg`)
 **Attributes:** Hydrologic Soil Group (A/B/C/D)
 **Preprocessing:**
 - Clipping to the DEM mosaic and warping to EPSG:2180 (250 m cells)
 - Nearest-neighbour fill of the missing pixels (distance_transform_edt)
-- Polygonization; the soil under the wetlands of the BDOT10k packages (`OT_OIMK_A`) becomes group D (ADR-078) → import into PostGIS (~197 polygons)
+- Polygonization; the soil under the wetlands of the BDOT10k packages (`OT_OIMK_A`) becomes group D ([ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)) → import into PostGIS (~197 polygons)
 
 ---
 
@@ -543,20 +543,20 @@ This document defines precisely:
 
 #### Frontend
 **Languages:** HTML5, CSS3, JavaScript (ES6+) — Vanilla JS, no framework
-**Map:** MapLibre GL JS 6.14.0 (ADR-092; the same files as Obserwator and Archiwista), the base maps through the kit's `maplibreBasemap`, their names in Noto Sans 2.0 (`vendor/openmaptiles-fonts-2.0/`); it needs WebGL 2 (Chrome 56, Firefox 51, Edge 79, Safari 15), without which the panels work without a map
-**Charts:** Nogat's kit `nogat-chart.js` and `nogat-chart.css` (DEV-15.16, ADR-090): SVG in the tokens' classes, zoom and pan of a time, distance or share axis, readout by pointer, finger and keys, PNG with the providers' lines
-**Libraries:** served by Hydrograf from `frontend/vendor/` with their licences and `integrity` (MapLibre's module and worker, loaded by `import()`, checked by their SHA-256 in the contract tests); the CSP allows scripts, styles and fonts from the site only, no CDN (ADR-085)
+**Map:** MapLibre GL JS 6.14.0 ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md); the same files as Obserwator and Archiwista), the base maps through the kit's `maplibreBasemap`, their names in Noto Sans 2.0 (`vendor/openmaptiles-fonts-2.0/`); it needs WebGL 2 (Chrome 56, Firefox 51, Edge 79, Safari 15), without which the panels work without a map
+**Charts:** Nogat's kit `nogat-chart.js` and `nogat-chart.css` (DEV-15.16, [ADR-090](decisions/0090-charts-on-the-nogat-kit.md)): SVG in the tokens' classes, zoom and pan of a time, distance or share axis, readout by pointer, finger and keys, PNG with the providers' lines
+**Libraries:** served by Hydrograf from `frontend/vendor/` with their licences and `integrity` (MapLibre's module and worker, loaded by `import()`, checked by their SHA-256 in the contract tests); the CSP allows scripts, styles and fonts from the site only, no CDN ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 **UI framework:** none (own shell `chrome.css` + `app.css` on the main page; Nogat's kit `nogat-admin.css` and `admin/admin.css` on the admin page), in the tokens
-**Nogat's GUI kit:** 1.3.0 in `frontend/nogat/` (`nogat-kit.json`; copied, never edited): the menu „Aplikacje”, the hand-off to Hydrolog, the strip of the providers' lines, the base maps and their catalogue (ADR-089), the charts (ADR-090), the regulamin template 1.1 and the admin panel; its command form is not used yet
-**Style:** Nogat visual identity (DEV-15.3, ECO-055, ADR-065): tokens in `css/tokens.css` (a copy of Nogat's `design/tokens.css`), the Archiwista shell (top bar, navigation rail, the panels „Warstwy” and „Zlewnia”, phone layout ≤ 860 px), light and dark theme
+**Nogat's GUI kit:** 1.3.0 in `frontend/nogat/` (`nogat-kit.json`; copied, never edited): the menu „Aplikacje”, the hand-off to Hydrolog, the strip of the providers' lines, the base maps and their catalogue ([ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)), the charts (ADR-090), the regulamin template 1.1 and the admin panel; its command form is not used yet
+**Style:** Nogat visual identity (DEV-15.3, ECO-055, [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md)): tokens in `css/tokens.css` (a copy of Nogat's `design/tokens.css`), the Archiwista shell (top bar, navigation rail, the panels „Warstwy” and „Zlewnia”, phone layout ≤ 860 px), light and dark theme
 **Modules:** 25 JS modules of `js/` on `window.Hydrograf` (IIFE): api, map, charts, layers, profile, hydrograph, custom-rain, rain-export, info, info-texts, advanced, depressions, results, identify, coords, network, handoff, attribution, instance, nogat, terms, feedback, welcome, shell, app; the admin page's 5 modules in `frontend/admin/` (admin, resources, processing, cleanup, boundaries) on `window.Hydrograf.admin`; outside the namespace: `theme-init.js`, `theme-switch.js`
 **Map base layers:** the entries of the kit's catalogue `nogat-basemaps.json` the deployment allows (`basemaps`, `basemap_mirrors`, `basemap_extra` of its nogat.toml; `GET /api/v1/basemaps`; ADR-089): OpenFreeMap grey (vector, the kit's grey style with Polish names), OSM GUGiK grey (Poland only), „Ortofotomapa GUGiK” (WMTS of geoportal.gov.pl, Poland only), no base layer; overlay: flood hazard map (MZP) of Wody Polskie (WMS)
-**Pages:** `index.html` (main), `admin/index.html` (admin panel at `/admin/`), `guide/index.html` (user guide at `/guide/`, its former `/instrukcja/` answering 308; ADR-093), `terms.html` (the regulamin of a public deployment, filled by the API; ADR-084; its former `regulamin.html` answers 308)
+**Pages:** `index.html` (main), `admin/index.html` (admin panel at `/admin/`), `guide/index.html` (user guide at `/guide/`, its former `/instrukcja/` answering 308; [ADR-093](decisions/0093-english-identifiers.md)), `terms.html` (the regulamin of a public deployment, filled by the API; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md); its former `regulamin.html` answers 308)
 
 #### Infrastructure
 **Containerization:** Docker + Docker Compose (3 containers: db, api, nginx)
 **Reverse proxy:** Nginx (alpine); it passes the pages and `/api/` to the API and sets no limit of its own
-**Public service (ADR-084):** Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG, a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none), anonymous daily totals in `<data_dir>/hydrograf/stats.jsonl`, „Zgłoś uwagę” with the text and the view's context only
+**Public service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):** Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG, a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none), anonymous daily totals in `<data_dir>/hydrograf/stats.jsonl`, „Zgłoś uwagę” with the text and the view's context only
 **Server:** Own
 **CI/CD:** GitHub Actions (or GitLab CI)
 **Monitoring:** The admin panel `/admin/` („Stan” and „Zasoby”: checks, uptime, CPU/RAM, DB pool) + the health check `/health`
@@ -624,7 +624,7 @@ This document defines precisely:
 - ⚠️ **One-off DEM preprocessing:** ~45 minutes (the bootstrap pipeline, measured on a bbox of ~400 km²)
 - ⚠️ **Needs a server:** at least 8 GB RAM, 100 GB of disk
 - ⚠️ **Can be started from the admin panel** (`/admin/` → „Przetwarzanie NMT”) or from the CLI (`bootstrap.py`)
-- ⚠️ **Buildings are not raised yet:** `process_dem` can raise the DEM under the building footprints (ADR-033), but no script passes them, so the flow paths can cross buildings ([BACKLOG.md](BACKLOG.md))
+- ⚠️ **Buildings are not raised yet:** `process_dem` can raise the DEM under the building footprints ([ADR-033](DECISIONS.md#adr-033-podniesienie-budynkow-w-nmt-building-raising)), but no script passes them, so the flow paths can cross buildings ([BACKLOG.md](BACKLOG.md))
 
 **Hydrological model:**
 - ⚠️ **SCS CN model:** For watersheds < 250 km²
@@ -647,7 +647,7 @@ This document defines precisely:
 - ✓ Understand hydrological terms (or are willing to learn)
 
 **Environment:**
-- ✓ Public access over the internet (production behind a Cloudflare Tunnel) under the regulamin of the service, with the request limit and logs without client addresses (ADR-084, ADR-085); the MVP assumed an internal network
+- ✓ Public access over the internet (production behind a Cloudflare Tunnel) under the regulamin of the service, with the request limit and logs without client addresses ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)); the MVP assumed an internal network
 - ✓ Stable network connection (10 Mbps)
 - ✓ The server runs 24/7 (except maintenance)
 
@@ -659,9 +659,9 @@ This document defines precisely:
 ### 7.3 Legal and Licensing Assumptions
 
 **Data:**
-- ✓ GUGiK data (NMT, BDOT10k): every product made with them carries the line G (the products, the years of their data, the days of download; ADR-085)
-- ✓ IMGW-PIB PMAXTP data: every product made with them carries the lines PS, PP, M and the link to the PMAXTP terms RK (ADR-083)
-- ✓ ISRIC SoilGrids: CC BY 4.0, the line SG on every product made with the soil groups (ADR-085)
+- ✓ GUGiK data (NMT, BDOT10k): every product made with them carries the line G (the products, the years of their data, the days of download; [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
+- ✓ IMGW-PIB PMAXTP data: every product made with them carries the lines PS, PP, M and the link to the PMAXTP terms RK ([ADR-083](decisions/0083-provider-attribution-in-every-product.md))
+- ✓ ISRIC SoilGrids: CC BY 4.0, the line SG on every product made with the soil groups ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 - ✓ OpenStreetMap: ODbL licence (attribution required)
 
 **Code:**
@@ -680,7 +680,7 @@ This document defines precisely:
 ### 8.1 Definition of "Done" for the MVP
 
 **Functionally:**
-- ✅ All user stories (MUST HAVE) of PRD.md are implemented
+- ✅ All user stories (MUST HAVE) of [PRD.md](PRD.md) are implemented
 - ✅ The system delineates a watershed for 95%+ of the clicks on streams
 - ✅ It generates a hydrograph for all 432 scenarios
 
@@ -850,7 +850,7 @@ PHASE 3: Hydrograph generation
 **Code:**
 - ✅ All PRs merged into `main`
 - ✅ Version tags (semantic versioning): `v1.0.0`
-- ✅ CHANGELOG.md updated
+- ✅ [CHANGELOG.md](CHANGELOG.md) updated
 
 **Deployment:**
 - ✅ Docker images built and tested
@@ -928,7 +928,7 @@ PHASE 3: Hydrograph generation
 2. **Analysis:** Impact assessment (time, resources, risk)
 3. **Discussion:** The team + the Product Owner
 4. **Decision:** Go/No-Go
-5. **Documentation:** Update SCOPE.md + PRD.md + CHANGELOG.md
+5. **Documentation:** Update SCOPE.md + [PRD.md](PRD.md) + [CHANGELOG.md](CHANGELOG.md)
 
 **Acceptance criteria of a change:**
 - ✅ Business justification
@@ -974,7 +974,7 @@ PHASE 3: Hydrograph generation
 
 **Document version:** 1.38
 **Date of the last update:** 2026-12-13
-**Current version:** v0.8.4 (`backend/pyproject.toml`): the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13, with Hydrolog `v0.14.2` and Kartograf `v0.12.0`, and a project's Kartograf store without `root` read as this host's store (ADR-095); before it v0.8.3: the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers (ADR-093: the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview (ADR-094), Nogat's kit 1.4.2
+**Current version:** v0.8.4 (`backend/pyproject.toml`): the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13, with Hydrolog `v0.14.2` and Kartograf `v0.12.0`, and a project's Kartograf store without `root` read as this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)); before it v0.8.3: the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers ([ADR-093](decisions/0093-english-identifiers.md): the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)), Nogat's kit 1.4.2
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
@@ -985,13 +985,13 @@ PHASE 3: Hydrograph generation
 - 1.35 (2026-12-11): the release of Hydrograf 0.8.2: the current version v0.8.2; the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` (range `>=0.11.0,<0.15`) and Kartograf `v0.12.0` (range `>=0.10.0,<0.13`) of Nogat's release set v0.8.0 (candidate-22) in 3.1.4 and 5.1; the header and the footer 1.35
 - 1.34 (2026-12-03): the release of Hydrograf 0.8.1: the current version v0.8.1; the tags Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20, within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.34
 - 1.33 (2026-12-01): the release of Hydrograf 0.8.0: the current version v0.8.0; the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` (range `>=0.11.0,<0.12`) and Kartograf `v0.10.0` (range `>=0.10.0,<0.11`) of Nogat's release set candidate-19 in 3.1.4 and 5.1; the header and the footer 1.33
-- 1.32 (2026-11-30): the map on MapLibre GL JS 6.14.0 instead of Leaflet (ADR-092, step 2 of Nogat's plan `2026-11-24-hydrograf-maplibre`, for 0.8.0) in 5.1, without `sewer.js` (25 modules); WebGL 2 in 11.2 NF1; the header and the footer 1.32
+- 1.32 (2026-11-30): the map on MapLibre GL JS 6.14.0 instead of Leaflet ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md), step 2 of Nogat's plan `2026-11-24-hydrograf-maplibre`, for 0.8.0) in 5.1, without `sewer.js` (25 modules); WebGL 2 in 11.2 NF1; the header and the footer 1.32
 - 1.31 (2026-11-29): the release of Hydrograf 0.7.3 (Nogat's kit 1.4.0, ECO-099): the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18 in 3.1.4 and 5.1; the current version v0.7.3; the header and the footer 1.31
 - 1.30 (2026-11-28): the release of Hydrograf 0.7.2: Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17 in 5.1, the current version v0.7.2; the header and the footer 1.30 (the footer said 1.28)
 - 1.29 (2026-11-28): the release of Hydrograf 0.7.1: Obserwator's tag `v3.3.1` of Nogat's release set candidate-17 in 3.1.4 and 5.1, the current version v0.7.1; the header 1.29
 - 1.28 (2026-11-25): the release of Hydrograf 0.7.0: the tags of Nogat's release set candidate-16, Obserwator `v3.3.0` and Hydrolog `v0.10.0` (range `>=0.10.0,<0.11`) with Kartograf's tag `v0.9.0`, in 3.1.4 and 5.1, the current version v0.7.0; the header 1.28 like this history (it said 1.26)
-- 1.27 (2026-11-25): the charts of Nogat's kit instead of Chart.js (ADR-090, step 5 of Nogat's plan `2026-11-24-unified-charts`) in 2.1.3 and 5.1: zoom, readout and PNG
-- 1.26 (2026-11-25): the base maps of Nogat's kit 1.3.0 (ADR-089, step 4 of Nogat's plan `2026-11-24-shared-base-maps`) in 2.1.1 and 5.1: the catalogue's entries the deployment allows, the kit's grey OpenFreeMap with vendored glyphs, the choice kept in the browser, the regulamin template 1.1
+- 1.27 (2026-11-25): the charts of Nogat's kit instead of Chart.js ([ADR-090](decisions/0090-charts-on-the-nogat-kit.md), step 5 of Nogat's plan `2026-11-24-unified-charts`) in 2.1.3 and 5.1: zoom, readout and PNG
+- 1.26 (2026-11-25): the base maps of Nogat's kit 1.3.0 ([ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md), step 4 of Nogat's plan `2026-11-24-shared-base-maps`) in 2.1.1 and 5.1: the catalogue's entries the deployment allows, the kit's grey OpenFreeMap with vendored glyphs, the choice kept in the browser, the regulamin template 1.1
 - 1.25 (2026-11-25): the release state of Hydrograf 0.6.1: the tags Kartograf `v0.9.0` (range `>=0.9.0,<0.10`), Obserwator `v3.2.1` and Hydrolog `v0.9.1` in 3.1.4 and 5.1, the current version v0.6.1
 - 1.24 (2026-11-24): the pins of Nogat's release set candidate-13: Kartograf `05052b3` (0.9.0.dev0, range `>=0.9.0.dev0,<0.10`), Obserwator `1ffe40d` (3.2.1) and Hydrolog `1b25a91` (0.9.1) in 3.1.4 and 5.1; `develop` 0.6.1.dev0; the header 1.24 like this history (it said 1.21)
 - 1.23 (2026-11-22): the release state of Hydrograf 0.6.0: the tags Hydrolog `v0.9.0`, Obserwator `v3.1.0` and Kartograf `v0.8.2` with their ranges in 3.1.4 and 5.1, the current version v0.6.0; Lutz's and Snyder's L the longest flow path, Euler II from the PMAXTP depth–duration curve and the whole time steps in 2.1.3; the file name of the statistics in 2.1.4
@@ -1000,20 +1000,20 @@ PHASE 3: Hydrograph generation
 - 1.20 (2026-11-17): the current version: v0.5.0 released, 0.5.1.dev0 on `fix/0.5.1`
 - 1.19 (2026-11-14): the producers follow the release set candidate-4 of Nogat: Kartograf `c9afdd3`, Obserwator `0394af7`, Hydrolog `9e2cb61`
 - 1.18 (2026-11-14): audit against the code of 2026-11-14: the header version; the data sources (no GIOŚ/RZGW, no CORINE); the point selection of „Wybierz zlewnię”; the sewer import from a file only; `waterbody_mode` in the admin API, not the panel's form; the network of 0–30 points, nodes J/P and two kinds of subcatchment; the base layers and TERYT notes of 2.3; Kartograf 0.8.0.dev0; the vendored libraries, Nogat's kit 0.7.0 and the 26 + 5 JS modules in 5.1; public access in 7.2; the provider lines G, PS/PP/M/RK and SG in 7.3; the current version
-- 1.17 (2026-11-13): the public service (ADR-084): the page `regulamin.html`, the module `terms` instead of `diagnostics`, nginx without its own limit, the request limit, the logs, the daily totals and the form in 5.1
-- 1.16 (2026-11-11): the network preview is in scope (2.1.7, ADR-081: `POST /api/delineate-network/preview`; the mode computes the characteristics on confirmation)
-- 1.15 (2026-11-10): the network delineation at control points is in scope (2.1.7, ADR-080: `POST /api/delineate-network` and the hand-off of a network to Hydrolog); routing stays out (2.2.1)
+- 1.17 (2026-11-13): the public service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)): the page `regulamin.html`, the module `terms` instead of `diagnostics`, nginx without its own limit, the request limit, the logs, the daily totals and the form in 5.1
+- 1.16 (2026-11-11): the network preview is in scope (2.1.7, [ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md): `POST /api/delineate-network/preview`; the mode computes the characteristics on confirmation)
+- 1.15 (2026-11-10): the network delineation at control points is in scope (2.1.7, [ADR-080](decisions/0080-network-delineation-at-control-points.md): `POST /api/delineate-network` and the hand-off of a network to Hydrolog); routing stays out (2.2.1)
 - 1.14 (2026-11-10): Hydrolog follows the release set candidate-3 of Nogat (`b0ac85b`): `930915d`
-- 1.13 (2026-11-10): the soil groups of the least permeable SoilGrids layer of 0-100 cm (3.1.5; ADR-079)
-- 1.12 (2026-11-10): the accumulation thresholds of 2026-11-05, the land cover categories of the code with no stored CN (ADR-074, ADR-075, migration 006), the lawns of KUSK/KUKO in `inny` and the soil under the wetlands as group D (ADR-078)
+- 1.13 (2026-11-10): the soil groups of the least permeable SoilGrids layer of 0-100 cm (3.1.5; [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md))
+- 1.12 (2026-11-10): the accumulation thresholds of 2026-11-05, the land cover categories of the code with no stored CN ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md), migration 006), the lawns of KUSK/KUKO in `inny` and the soil under the wetlands as group D ([ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md))
 - 1.11 (2026-11-10): the producers follow the release set candidate-2 of Nogat (`587c909`): Kartograf `d0990c8`, Obserwator `f9f4ee7`, Hydrolog `759d7ef`
 - 1.10 (2026-11-05): Hydrolog moves to `1ffcd6b` of `develop` (the official inputs of tc); Hydrograf computes tc only with Hydrolog
 - 1.9 (2026-11-04): Obserwator moves to `1ee5457` of the release set (3.0.0.dev0)
 - 1.8 (2026-11-03): the producers follow the release set of Nogat (Kartograf `9deaa31`, Obserwator `ea158dc`, Hydrolog `2eb8bd0`); the package `imgwtools` becomes `obserwator`
 - 1.7 (2026-11-03): the producer IMGWTools is named Obserwator (its v3.0.0); the pin `71bae77` and the package `imgwtools` stay until after v0.5.0
-- 1.6 (2026-11-02): merge of `feature/visual-identity`: Nogat visual identity and the Archiwista shell (ADR-065) in 2.1.1 (base layers OpenFreeMap, OSM GUGiK, ESRI), 2.1.2 (the panel „Zlewnia”) and the frontend stack (MapLibre GL, tokens, Bootstrap only in `/admin`, 24 modules, MZP overlay, the guide `instrukcja/`); Kartograf pinned at `eab8612` (`feature/archiwista-projects`)
-- 1.5 (2026-10-25): Kartograf 0.8.0 and the head commits of the three producers (ADR-060, ADR-061); the HSG source is SoilGrids (ISRIC), not PIG, and its preprocessing is the clip and warp of the HSG raster of Poland
-- 1.4 (2026-10-25): the versions of Hydrolog and IMGWTools follow their pins by commit (ADR-060)
+- 1.6 (2026-11-02): merge of `feature/visual-identity`: Nogat visual identity and the Archiwista shell ([ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md)) in 2.1.1 (base layers OpenFreeMap, OSM GUGiK, ESRI), 2.1.2 (the panel „Zlewnia”) and the frontend stack (MapLibre GL, tokens, Bootstrap only in `/admin`, 24 modules, MZP overlay, the guide `instrukcja/`); Kartograf pinned at `eab8612` (`feature/archiwista-projects`)
+- 1.5 (2026-10-25): Kartograf 0.8.0 and the head commits of the three producers ([ADR-060](decisions/0060-pin-producer-heads-by-commit.md), [ADR-061](decisions/0061-kartograf-data-output.md)); the HSG source is SoilGrids (ISRIC), not PIG, and its preprocessing is the clip and warp of the HSG raster of Poland
+- 1.4 (2026-10-25): the versions of Hydrolog and IMGWTools follow their pins by commit ([ADR-060](decisions/0060-pin-producer-heads-by-commit.md))
 - 1.3 (2026-10-25): translated to English (DEV-2.1); the content is unchanged
 - 1.2 (2026-03-25): last content update
 
