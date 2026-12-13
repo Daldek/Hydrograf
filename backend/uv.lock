@@ -1007,7 +1007,7 @@ wheels = [
 
 [[package]]
 name = "hydrograf"
-version = "0.8.3"
+version = "0.8.4"
 source = { virtual = "." }
 dependencies = [
     { name = "affine" },
@@ -1076,7 +1076,7 @@ requires-dist = [
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
-    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.8" },
+    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?tag=v3.10.0" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10.0.0" },
     { name = "platformdirs", specifier = ">=4.2" },
@@ -1801,8 +1801,8 @@ wheels = [
 
 [[package]]
 name = "obserwator"
-version = "3.9.8"
-source = { git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.8#797e79688b95bc84a4a88636058207eecc880082" }
+version = "3.10.0"
+source = { git = "https://github.com/Daldek/Obserwator.git?tag=v3.10.0#25791e34eeb3a3a499d88337e9ed3a16cce7a385" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },

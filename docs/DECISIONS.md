@@ -71,8 +71,8 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-061](decisions/0061-kartograf-data-output.md) | Kartograf data output: the store for the cache, plain files for single-use rasters | amended by ADR-066, ADR-067 and ADR-079 | 2026-10-25 |
 | [ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md) | Keep affine below 3 until pyflwdir releases its fix | accepted | 2026-10-25 |
 | [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) | Nogat visual identity and Archiwista's shell instead of glassmorphism panels | amended by ADR-085, ADR-086, ADR-089, ADR-090, ADR-092 and ADR-093 (the guide at /guide/) | 2026-11-01 |
-| [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) | The Kartograf store shared with Archiwista | superseded in part by ADR-067 | 2026-11-02 |
-| [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) | Archiwista's sets as the only Kartograf input of the shared store | amended by ADR-079, ADR-087 and ADR-093 (the area under `areas/` or `obszary/`) | 2026-11-02 |
+| [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) | The Kartograf store shared with Archiwista | superseded in part by ADR-067; amended by ADR-095 (`KARTOGRAF_ROOT` for a project store without `root`) | 2026-11-02 |
+| [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) | Archiwista's sets as the only Kartograf input of the shared store | amended by ADR-079, ADR-087, ADR-093 (the area under `areas/` or `obszary/`) and ADR-095 (a store without `root` is this host's) | 2026-11-02 |
 | [ADR-068](decisions/0068-handoff-to-hydrolog-built-by-the-api.md) | The hand-off to Hydrolog is built by the API | amended by ADR-069 and ADR-093 (`hyetograph_type`, Hydrolog 0.11.1) | 2026-11-04 |
 | [ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md) | The PMAXTP design depth is the watershed mean by Thiessen polygons; an optional areal reduction factor of the user | accepted | 2026-11-05 |
 | [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) | Flow path heads, overland segments and channel sources measured in preprocessing | accepted | 2026-11-05 |
@@ -100,6 +100,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 instead of Leaflet | accepted | 2026-11-25 |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers: the guide at /guide/, the terms at /terms.html, Archiwista's `areas/`, the public names with `hyetograph` | accepted | 2026-12-02 |
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview: Open Graph tags, their address from `[nogat] gui` | accepted | 2026-12-02 |
+| [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | accepted | 2026-12-12 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were

@@ -740,6 +740,18 @@ MESSAGES: Final[dict[str, Message]] = {
         "Sprawdź, czy magazyn jest zamontowany pod tą ścieżką, albo zmień magazyn "
         "projektu w Archiwiście („Zmień…”).",
     ),
+    "host_store_unusable": Message(
+        "The project names no root of its Kartograf store, so it is this host's, "
+        "{root} ({setting}), which cannot be used ({state}).",
+        "Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim "
+        "magazyn tego komputera, {root} ({setting}), którego nie można użyć ({state}).",
+        "Point {setting} at the Kartograf store: in a deployment it is kartograf/ in "
+        "the data_dir of [nogat] in nogat.toml (NOGAT_CONFIG), mounted at the same "
+        "path on every host (Nogat DEV-18.7).",
+        "Wskaż w {setting} magazyn Kartografa: we wdrożeniu to kartograf/ w data_dir z "
+        "[nogat] pliku nogat.toml (NOGAT_CONFIG), zamontowanym pod tą samą ścieżką na "
+        "każdym komputerze (Nogat DEV-18.7).",
+    ),
     "project_store_mismatch": Message(
         "The project's Kartograf store {root} is not the store {shared} that "
         "HYDROGRAF_KARTOGRAF_ROOT names.",
