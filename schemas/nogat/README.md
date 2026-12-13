@@ -2,7 +2,10 @@
 
 Verbatim copies (ERR-3, AGI-4.1, DEV-15.6) of the files below of the
 [Nogat](https://github.com/Daldek/Nogat) repository. Nogat's `uv run scripts/ecosystem.py
-drift` reports each copy as current, behind or modified.
+drift` reports each copy as current, behind or modified. Against Nogat v0.9.0 (`main` `99dbb61`,
+standard 1.9) `error_registry.json`, `result-1.schema.json`, `commands-1.schema.json`,
+`command-list-1.schema.json` and `handoff-1.schema.json` are behind Nogat's files; the other
+copies are current.
 
 The standard's agent schemas, the server and job documents and the registry, copied
 from Nogat's `develop` `f5f6e67` (the merge of its `feat/latarnik-nogat`, standard 1.3,
@@ -36,9 +39,10 @@ of a network, and the optional `attribution` and `terms_notice` of its
 ECO-060, with the description and examples of ECO-065: `terms_notice` holds the links to the
 terms only; its first example records the result of Hydrolog 0.9.0 (57.9 m³/s and
 1 046 737.6 m³, the exact Beta storm and Kirpich's 0.0078). SHA-256
-`10de3e18aafe37d413d19bd849730a2bee2b64603eb5d2c01c992f80c662c62f`. The pinned Hydrolog
-0.11.1 (`v0.11.1`) reads the same copy (the same SHA-256), with `node_provenance`, `attribution` and
-`terms_notice`:
+`10de3e18aafe37d413d19bd849730a2bee2b64603eb5d2c01c992f80c662c62f`. Hydrolog 0.11.1
+(`v0.11.1`) read the same copy (the same SHA-256); the pinned Hydrolog 0.14.2 (`v0.14.2`)
+validates against the copy Szkarpawa `v0.4.0` ships, Nogat's current file (`c41c48e`, its
+examples with `hyetograph_type`), with `node_provenance`, `attribution` and `terms_notice`:
 
 - `handoff-1.schema.json` (Nogat `schemas/exchange/handoff-1.schema.json`): the envelope
   `nogat-handoff/1` of data handed between the GUIs of the ecosystem. The API writes the

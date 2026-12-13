@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.42
-**Date:** 2026-12-12
+**Version:** 2.43
+**Date:** 2026-12-13
 **Status:** Approved
 
 ---
@@ -321,7 +321,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.3",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.4",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -337,7 +337,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.3",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.4",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -355,7 +355,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.3",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.4",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -384,7 +384,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.8.3", "api": {"1": "/api/v1"},
+ "services": [{"tool": "hydrograf", "version": "0.8.4", "api": {"1": "/api/v1"},
                "capabilities": ["watershed", "network", "hydrograph", "precipitation", "terrain", "point",
                                 "depressions", "layers", "catalog", "jobs"],
                "gui": "/",                                            // the entry hydrograf of the deployment's GUIs (§2.2.1a), else /
@@ -1027,7 +1027,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.14.2` (0.14.2, Nogat's release set v0.8.0, candidate-23, Hydrograf 0.8.3) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.15`, REL-5.2; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports (ADR-093), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.14.2` (0.14.2, Nogat's release set v0.8.0, candidate-23, Hydrograf 0.8.3; kept in Nogat's release set v0.9.0, candidate-24, Hydrograf 0.8.4) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.15`, REL-5.2; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports (ADR-093), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block, Euler II)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
@@ -2616,11 +2616,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.42
-**Date of the last update:** 2026-12-12
+**Document version:** 2.43
+**Date of the last update:** 2026-12-13
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.43 (2026-12-13): the release of Hydrograf 0.8.4: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.4; §2.4.7 Hydrolog's tag `v0.14.2` kept in Nogat's release set v0.9.0 (candidate-24); the header and the footer 2.43
 - 2.42 (2026-12-12): a project's Kartograf store without `root` is this host's store (ADR-095, Nogat's plan `2026-12-12-one-place-for-paths`, step S3, Nogat DEV-18.7): §1.2 ADR-095 (ADR-066 and ADR-067 amended); §2.1 `utils/archiwista_project.py` and `utils/kartograf_store.py` (`host_store_root()`); the header and the footer 2.42
 - 2.41 (2026-12-11): the release of Hydrograf 0.8.3: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.3; §2.4.7 Hydrolog pinned by its tag `v0.14.2` (0.14.2) of Nogat's release set v0.8.0 (candidate-23), within the unchanged range `>=0.11.0,<0.15` (was `v0.14.1`); the header and the footer 2.41
 - 2.40 (2026-12-11): the release of Hydrograf 0.8.2: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.2; §2.4.7 Hydrolog pinned by its tag `v0.14.1` (0.14.1) of Nogat's release set v0.8.0 (candidate-22), range `>=0.11.0,<0.15` (was `v0.11.1` within `>=0.11.0,<0.12`); the header and the footer 2.40

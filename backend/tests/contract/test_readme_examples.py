@@ -1,9 +1,9 @@
-"""Contract: the examples of README.md agree with the code (DOC-2.6).
+"""Contract: the examples of README.md and docs/USAGE.md agree with the code (DOC-2.6).
 
-The REST examples name a route of the API (``/api/v1``, ADR-091) and send options that
-its command accepts (a job's start, the options of its long command), the table of
-capabilities names existing routes, and the commands of the shell blocks start
-programs and options that exist.
+The REST examples name a route of the API (``/api/v1``, ADR-091), or one the app serves
+outside it (``/health``), and send options that its command accepts (a job's start, the
+options of its long command); the routes the documents name exist; and the commands of
+the shell blocks start programs and options that exist.
 """
 
 import importlib
@@ -17,26 +17,32 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from pydantic import BaseModel
+from starlette.routing import Match
 
 from api import API_BASE, catalog
 from api.jobs import JobStart
 from api.main import app
 from models import schemas
 
-README = Path(__file__).resolve().parents[3] / "README.md"
+ROOT = Path(__file__).resolve().parents[3]
+DOCS = (ROOT / "README.md", ROOT / "docs" / "USAGE.md")
 BACKEND = Path(__file__).resolve().parents[2]
-URL_PREFIX = f"http://localhost:8080{API_BASE}"
+SITE = "http://localhost:8080"
 # Commands the test does not run and does not look into: setup, Docker and reading the
 # logs.
 NOT_CHECKED = {"git", "cd", "cp", "docker", "jq"}
-# Programs that `uv run` starts in the README.
+# Programs that `uv run` starts in the documents.
 UV_RUN_PROGRAMS = {"alembic", "uvicorn", "python"}
 COMMANDS = {command.operation_id: command for command in catalog.COMMANDS}
 
 
+def _text() -> str:
+    return "\n".join(doc.read_text(encoding="utf-8") for doc in DOCS)
+
+
 def _commands() -> list[list[str]]:
-    """Return the commands of the README's bash blocks, continuation lines joined."""
-    text = README.read_text(encoding="utf-8")
+    """Return the commands of the documents' bash blocks, continuation lines joined."""
+    text = _text()
     commands: list[list[str]] = []
     for block in re.findall(r"```bash\n(.*?)```", text, flags=re.S):
         for line in re.sub(r"\\\n", " ", block).splitlines():
@@ -71,21 +77,31 @@ def test_readme_commands_start_known_programs():
             continue
         unknown.append(" ".join(words))
 
-    assert not unknown, f"README commands this test does not know: {unknown}"
+    assert not unknown, f"documented commands this test does not know: {unknown}"
+
+
+def _served_outside_the_api(method: str, path: str) -> bool:
+    """Whether the app serves ``method path`` outside its OpenAPI (``/health``)."""
+    scope = {"type": "http", "path": path, "method": method, "root_path": ""}
+    return any(route.matches(scope)[0] is Match.FULL for route in app.routes)
 
 
 def test_readme_curl_examples_match_the_routes():
     paths = app.openapi()["paths"]
     curls = [words for words in _commands() if words[0] == "curl"]
-    assert curls, "README has no curl example"
+    assert curls, "the documents have no curl example"
 
     for words in curls:
         method = words[words.index("-X") + 1] if "-X" in words else "GET"
         url = next(word for word in words if word.startswith("http"))
-        assert url.startswith(f"{URL_PREFIX}/"), url
-        parts = urlsplit(url[len(URL_PREFIX) :])
-        operation = paths.get(parts.path, {}).get(method.lower())
-        assert operation is not None, f"README names {method} {parts.path}"
+        assert url.startswith(f"{SITE}/"), url
+        parts = urlsplit(url[len(SITE) :])
+        if not parts.path.startswith(f"{API_BASE}/"):
+            assert _served_outside_the_api(method, parts.path), f"{method} {parts.path}"
+            continue
+        api_path = parts.path.removeprefix(API_BASE)
+        operation = paths.get(api_path, {}).get(method.lower())
+        assert operation is not None, f"documented {method} {parts.path}"
         if "-d" in words:
             _check_options(operation, json.loads(words[words.index("-d") + 1]))
         elif parts.query:
@@ -95,11 +111,10 @@ def test_readme_curl_examples_match_the_routes():
 
 def test_readme_capabilities_name_existing_routes():
     paths = app.openapi()["paths"]
-    text = README.read_text(encoding="utf-8")
     # `METHOD /route`: in the table under the prefix /api/v1, elsewhere with it;
     # routes with a {placeholder}, a <placeholder> or a * are not matched.
-    listed = re.findall(r"`(GET|POST|PUT|DELETE) (/[^`{<*]*)`", text)
-    assert listed, "README lists no route"
+    listed = re.findall(r"`(GET|POST|PUT|DELETE) (/[^`{<*]*)`", _text())
+    assert listed, "the documents list no route"
 
     missing = [
         f"{method} {path}"
@@ -107,7 +122,7 @@ def test_readme_capabilities_name_existing_routes():
         if method.lower() not in paths.get(path.removeprefix(API_BASE), {})
     ]
 
-    assert not missing, f"routes of the README that the API lacks: {missing}"
+    assert not missing, f"documented routes that the API lacks: {missing}"
 
 
 def test_readme_bootstrap_options_exist():
@@ -116,7 +131,7 @@ def test_readme_bootstrap_options_exist():
         for words in _commands()
         if words[:5] == ["uv", "run", "python", "-m", "scripts.bootstrap"]
     ]
-    assert commands, "README has no bootstrap example"
+    assert commands, "the documents have no bootstrap example"
     help_text = subprocess.run(
         [sys.executable, "-m", "scripts.bootstrap", "--help"],
         cwd=BACKEND,
@@ -134,7 +149,7 @@ def test_readme_uvicorn_target_exists():
     targets = [
         words[3] for words in _commands() if words[:3] == ["uv", "run", "uvicorn"]
     ]
-    assert targets, "README has no uvicorn example"
+    assert targets, "the documents have no uvicorn example"
 
     for target in targets:
         module, attribute = target.split(":")
