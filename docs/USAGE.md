@@ -40,9 +40,13 @@ document of a running instance (`/api/v1/openapi.json`, with `/docs` as the inte
 
 ## Run
 
-Requirements: Docker with Compose for the full stack; for development also Python 3.12 or
-newer and [uv](https://docs.astral.sh/uv/). The map needs a browser with WebGL 2 (Chrome 56,
+Requirements: Docker with Compose for the full stack (the image holds the pinned Python 3.12
+environment and its system libraries); for development also Python 3.12 or newer and
+[uv](https://docs.astral.sh/uv/). The map needs a browser with WebGL 2 (Chrome 56,
 Firefox 51, Edge 79, Safari 15 or newer); without it the panels work without a map.
+In `.env`, give `POSTGRES_PASSWORD` a nonempty secret and, for a local admin panel,
+`ADMIN_API_KEY` a separate one (a deployment keeps the key in a file; see
+[The admin key](#the-admin-key)).
 
 ```bash
 git clone --branch v0.8.4 --depth 1 https://github.com/Daldek/Hydrograf.git
