@@ -1,6 +1,6 @@
 """GET /api/v1/admin/status: the server and its checks (Nogat DEV-15.13, ADR-086).
 
-The answer has the fields of DEV-15.13 and the three checks the README names:
+The answer has the fields of DEV-15.13 and the three checks docs/USAGE.md names:
 `database`, `catchment_graph` and `data_dir`, each `ok`, `warning` or `failed`.
 """
 
