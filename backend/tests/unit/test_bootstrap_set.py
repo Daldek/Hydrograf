@@ -815,7 +815,10 @@ class TestHostStore:
         details = run.document["details"]
         assert details["reason"] == "store_missing"
         assert details["root"] == str(root)
-        assert details["setting"] == KARTOGRAF_ROOT_SETTINGS
+        # Python 3.12 raises EACCES from the marker's lookup, so the setting is the
+        # list of every one; from 3.14 ``Path.is_file`` answers False and Kartograf
+        # names the table. Either way the setting names the table that gave the root.
+        assert "[kartograf] root" in details["setting"]
 
 
 @pytest.mark.usefixtures("offline")
