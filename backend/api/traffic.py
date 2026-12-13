@@ -64,9 +64,9 @@ FEEDBACK_WINDOW_S = 300
 # Active jobs per client address (AGI-6.10), and the wait a refusal names [s]
 JOBS_PER_CLIENT = 2
 JOB_RETRY_AFTER_S = 10
-# What the totals count besides visitors (README "Statistics"): successful answers of
-# the routes that compute (a job of the hydrograph or the network when it starts), and
-# the files the interface reports it saved
+# What the totals count besides visitors (docs/USAGE.md "Statistics"): successful
+# answers of the routes that compute (a job of the hydrograph or the network when it
+# starts), and the files the interface reports it saved
 ANALYSES = frozenset(
     {
         ("GET", "/api/v1/watershed/delineate"),
@@ -219,7 +219,7 @@ class Traffic:
         return None
 
     def count(self, method: str, path: str, status: int) -> None:
-        """Add a successful answer to the day's totals (README "Statistics")."""
+        """Add a successful answer to the day's totals (USAGE.md "Statistics")."""
         # Neither a refusal nor a redirect: a former address's 308 serves no page, and
         # its page counts when the browser follows it (ADR-093)
         if status >= 300:

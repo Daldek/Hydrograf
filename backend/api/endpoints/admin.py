@@ -184,7 +184,7 @@ class DiskSpace(BaseModel):
 
 
 class StatusCheck(BaseModel):
-    """One check of the status (README "Admin panel")."""
+    """One check of the status (docs/USAGE.md "Admin panel")."""
 
     name: str = Field(description="database, catchment_graph or data_dir")
     status: Literal["ok", "warning", "failed"] = Field(description="What it found")
@@ -313,7 +313,7 @@ STATS_DAYS = 30
 
 
 class StatsDay(BaseModel):
-    """One UTC day of `stats.jsonl` (Nogat DEV-15.11; README "Public service")."""
+    """One UTC day of `stats.jsonl` (Nogat DEV-15.11; USAGE.md "Public service")."""
 
     date: datetime.date
     visitors: int
