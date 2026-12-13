@@ -5,10 +5,18 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.4] - 2026-12-13
+
+A patch from `develop`, Hydrograf's part of Nogat's release set v0.9.0 (candidate-24, verified by verify-candidate run 49056540145), approved by the author on 2026-12-13 („jest zgoda na scalenie i wydania”).
 
 ### Added
 - **A project's Kartograf store without `root` is this host's store** (ADR-095, `utils/archiwista_project.py`, `utils/kartograf_store.host_store_root`; Nogat's plan `2026-12-12-one-place-for-paths`, step S3, Nogat DEV-18.7, Archiwista's ADR-066): `bootstrap --project PATH --set NAME` reads a project file whose entry of `stores` has no `root` (absent or null), as Archiwista writes it for its default store, instead of refusing it as `project_file_invalid`. The store is then this host's Kartograf store: `HYDROGRAF_KARTOGRAF_ROOT` when it is set, else the root Kartograf resolves itself (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `root` of `[kartograf]` in `nogat.toml`, else `<data_dir>/kartograf` with `data_dir` of `[nogat]`), so a project survives a move of the storage. The checks of ADR-067 do not change; such a store that is not a marked Kartograf store is refused with `store_unavailable` (reason `store_missing`, exit 8), its message naming the root and the setting that gave it (`details.setting`). A root written in the project file, absolute or relative to the project, is read as before.
+
+### Changed
+- **Obserwator 3.10.0 of Nogat's release set v0.9.0, pinned by tag within the unchanged range** (`backend/pyproject.toml`, `backend/uv.lock`; REL-5.3, REL-6.4): Obserwator `v3.10.0` (0.8.3 pinned the tag `v3.9.8`, and `develop` the commit `efda7db` of Obserwator's `develop`, its scheduled downloads, while its release 3.10.0 was pending) within `obserwator>=3.1.0,<4`, with Kartograf `v0.12.0` and Hydrolog `v0.14.2` unchanged within `kartograf>=0.10.0,<0.13` and `hydrolog>=0.11.0,<0.15`.
+
+### Deployment
+Not deployed with the release; a deployment of 0.8.4 builds the API's image again (`uv sync --locked` of the Dockerfile) for the new pin. No migration of the database and no data processed again.
 
 ## [0.8.3] - 2026-12-11
 
@@ -1380,7 +1388,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - DATA_MODEL.md - Database schema
 - PRD.md - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...HEAD
+[0.8.4]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/Daldek/Hydrograf/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Daldek/Hydrograf/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/Daldek/Hydrograf/compare/v0.8.0...v0.8.1

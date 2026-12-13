@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.8.3"
+version = "0.8.4"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -101,12 +101,12 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# Nogat's release set candidate-24 (the release round of 2026-12-13, REL-5.3, REL-6.4):
-# Obserwator by the commit efda7db of its develop (O1, the scheduled downloads) while its
-# release 3.10.0 is pending, whose tag the release commit pins; Kartograf v0.12.0 and
-# Hydrolog v0.14.2, the tags of release set v0.8.0 at the set's commits, with Hydrolog's
-# git dependencies Szkarpawa, Statystyk and Meteorolog at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "efda7db6ca3ce5029ddbebc7360d6e7286ab5427" }
+# Nogat's release set v0.9.0 (candidate-24, the release round of 2026-12-13, REL-5.3, REL-6.4):
+# Obserwator by its tag v3.10.0 (O1, the scheduled downloads; the commit efda7db of its
+# develop while the release was pending); Kartograf v0.12.0 and Hydrolog v0.14.2, the tags
+# of release set v0.8.0 at the set's commits, with Hydrolog's git dependencies Szkarpawa,
+# Statystyk and Meteorolog at the tags it pins.
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.10.0" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.14.2" }
 
