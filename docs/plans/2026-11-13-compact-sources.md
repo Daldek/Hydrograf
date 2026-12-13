@@ -3,7 +3,7 @@
 Approved: 2026-11-13, the author's request (the provider lines took too much of every GUI), as
 step 4 of Nogat's plan `docs/plans/2026-11-13-compact-attribution.md` (Nogat `develop`,
 kit 0.5.0 of `5406e5c` and 0.5.1 of `9940bb8`; DEV-20.5, DEV-20.7, ECO-064); the details by
-delegated authority, recorded in the amendment of ADR-083.
+delegated authority, recorded in the amendment of [ADR-083](../decisions/0083-provider-attribution-in-every-product.md).
 
 Requirements: Nogat DEV-20.5 (one strip per view, 12 px, S, P, PS, PP and CK on screen, „Źródła
 i warunki” opening a dialog with every line and the terms; the same content in a welcome window

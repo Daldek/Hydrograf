@@ -2,11 +2,11 @@
 
 **Date:** 2026-11-09
 **Status:** accepted (by delegation of the author, 2026-11-09; plan
-`docs/plans/2026-11-09-stream-directions.md`); amends ADR-072
+[`docs/plans/2026-11-09-stream-directions.md`](../plans/2026-11-09-stream-directions.md)); amends [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md)
 
 ## Context
 
-ADR-072 takes every burned BDOT10k line in its digitized direction and reverses it only
+[ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) takes every burned BDOT10k line in its digitized direction and reverses it only
 where the DEM rises along it by more than 2 m over at least 200 m (`_rises_downstream`).
 On the Hydroni area h07 (5 m NMT, `main` burning) that reverses 10 lines (20.0 km).
 
@@ -23,7 +23,7 @@ first and of the last quarter decides the downstream end), the order of the MPHP
 catchment codes and runs of lines between a node where only lines begin and one where
 only lines end. All numbers below are of the 3,884 burned pieces of `main` (1,445.1 km).
 
-- The verdict reverses 70 lines (40.6 km), the 10 of ADR-072 among them, and sets apart 8
+- The verdict reverses 70 lines (40.6 km), the 10 of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) among them, and sets apart 8
   more (2.9 km): artificial connectors through lakes (`CECHAGEOMETRII = 'sztuczny
   łącznik'`), along which the DEM is a water surface.
 - The mouth test needs neither the DEM nor the digitizing: a watercourse with the MPHP
@@ -36,14 +36,14 @@ only lines end. All numbers below are of the 3,884 burned pieces of `main` (1,44
 - The author reviewed the map of the result (2026-11-09): right, except two doubtful
   cases: the artificial connectors and the networks detached from the main watercourses
   (closed drainage, partly ending in endorheic basins; `main` does not burn them).
-- The lines that ADR-072 misses lie in lowland valleys and channels where the DEM along
+- The lines that [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) misses lie in lowland valleys and channels where the DEM along
   one line rises by less than 2 m or the line is shorter than 200 m. In the mountains the
   per-line rule does the work: on the production Kaczawa (`stream_burning: all`) it
   reverses 109.5 of the 110.1 km that the analysis finds digitized upstream.
 
 ## Options considered
 
-- **The per-line rule only** (ADR-072, the status quo): rejected. On h07 it misses 60 of
+- **The per-line rule only** ([ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md), the status quo): rejected. On h07 it misses 60 of
   the 70 lines digitized upstream (20.6 km).
 - **The DEM of the whole watercourse only**: rejected as the first rule. A flat valley
   gives no direction: along the 12.7 km of the Noteć in h07 the DEM changes by 0.20 m
@@ -74,9 +74,9 @@ first of these rules that decides it:
    way is reversed; the lines of the blocks digitized downstream keep their direction by
    this rule. A block whose own DEM, without connectors, falls by more than 2 m the way it
    is digitized keeps its direction and goes to the next rules: the same 2 m by which the
-   DEM of a line overrides its digitizing in ADR-072. A watercourse digitized one way
+   DEM of a line overrides its digitizing in [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md). A watercourse digitized one way
    throughout is not decided by this rule.
-3. **The DEM of the line** (ADR-072): a line along which the DEM rises by more than 2 m
+3. **The DEM of the line** ([ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md)): a line along which the DEM rises by more than 2 m
    over at least 200 m is reversed.
 4. **The digitized direction.**
 
@@ -84,7 +84,7 @@ An artificial connector never takes its direction from the DEM along it: rules 1
 orient it by the topology of its watercourse (rule 2 reads the DEM of the other lines),
 rule 3 does not apply to it, and otherwise it keeps its digitized direction.
 
-Unchanged: the order of the flow, the strict descent and the bridging of gaps of ADR-072,
+Unchanged: the order of the flow, the strict descent and the bridging of gaps of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md),
 and the burning. The classification of the lakes takes each burned line in the direction
 the smoothing gives it, one source of the directions (the coordinator's decision on the
 open point of the plan, 2026-11-09); a line that is not burned keeps the per-line rule of
@@ -122,7 +122,7 @@ ADR-072 there. The diagnostic stays outside the pipeline.
   arm that leaves its receiver and returns to it would be split between its two ends.
 - The mouth must be a node: a tributary that ends on the middle of its receiver gets no
   mouth (on h07 two main lines end on the middle of another), and the smoothing still
-  splits no line (ADR-072).
+  splits no line ([ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md)).
 - The nodes of the smoothing are cells (`_line_nodes`, ends within one cell join), not the
   0.5 m of the diagnostic: on h07 with ends joined within 7.5 m the mouth reverses 74
   lines (46.1 km) and contradicts the mouth test of the diagnostic on one line of a few
@@ -133,7 +133,7 @@ ADR-072 there. The diagnostic stays outside the pipeline.
 - The classification of the lakes and the smoothing agree on every burned line:
   `smooth_streams_monotonic` returns the burned lines in the direction of their flow and
   `classify_endorheic_lakes` takes them (`flow_lines`, matched by their geometry). Before,
-  it read the per-line rule of ADR-072 on the smoothed DEM, along which a line that the
+  it read the per-line rule of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) on the smoothed DEM, along which a line that the
   first two rules reverse rises the way it is digitized by less than 2 m: it was taken as
   digitized, an outflow of a lake as an inflow or the other way round. The lines that are
   not burned (with `main` the ditches, the side arms, and the streams and canals without
@@ -141,5 +141,5 @@ ADR-072 there. The diagnostic stays outside the pipeline.
   (`--no-smooth-streams`) every line does.
 - The smoothing reports which rule reversed how many lines (the plan lists the keys).
   The Hydroni area must be processed again for the published run to follow. On the
-  production Kaczawa the verdict finds 0.6 km beyond ADR-072; the rules of this ADR were
+  production Kaczawa the verdict finds 0.6 km beyond [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md); the rules of this ADR were
   not computed there.

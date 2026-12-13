@@ -1,13 +1,13 @@
 # ADR-081: The network composed on the catchment graph, its characteristics on confirmation
 
-> **Amended by ADR-091 (2026-11-25):** the preview is the command `network preview`,
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the preview is the command `network preview`,
 > `POST /api/v1/network/preview`, its answer the envelope `hydrograf-result/1`.
 
 **Date:** 2026-11-11
 **Status:** accepted (the author's design of 2026-11-11; the details by delegation); amended
 2026-11-11 (the notices of short and flat reaches)
 
-> **Amended 2026-11-11 (ADR-080, D10a):** the preview also gives the full run's notices
+> **Amended 2026-11-11 ([ADR-080](0080-network-delineation-at-control-points.md), D10a):** the preview also gives the full run's notices
 > `reach_short_or_flat` (a reach shorter than 200 m or of the minimum slope, with `move_to` and
 > `lag_min`): it samples the NMT at the end cells of each reach, the junctions at the ends of the
 > stream lines it draws, and finds the outlet cell of a branch above its confluence in a window of
@@ -15,7 +15,7 @@
 
 ## Context
 
-In the mode „Sieć zlewni” of ADR-080 the person places the closing section A and the points
+In the mode „Sieć zlewni” of [ADR-080](0080-network-delineation-at-control-points.md) the person places the closing section A and the points
 above it and presses „Wyznacz sieć”; only the full run (`POST /api/delineate-network`) shows
 where each point snapped, which moved to a mouth, how the tree joins and which elements it
 makes. That run reads the saved rasters of A's whole catchment: 3 s for the Kamiennik (37 km²),
@@ -41,15 +41,15 @@ comes with the characteristics.
 
 What the preview can build on:
 
-- The catchment graph (ADR-021) holds, for each unit of 1 ha, its area (exact in cells, D11 of
-  ADR-080), the unit below it, the upstream area and the flow distance at its outlet cell, and the
+- The catchment graph ([ADR-021](../DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) holds, for each unit of 1 ha, its area (exact in cells, D11 of
+  [ADR-080](0080-network-delineation-at-control-points.md)), the unit below it, the upstream area and the flow distance at its outlet cell, and the
   same for the sub-catchments of 10 ha, 1 km² and 10 km². A confluence of a coarser network is a
   confluence of every finer one, so a coarser sub-catchment is made of whole units of 1 ha.
 - `stream_catchments` holds the polygon of each sub-catchment (simplified by the preprocessing at
   twice the cell size; 180 vertices a unit of 1 ha on production) and `stream_network` the line of
   its stream, smoothed by Chaikin with its ends kept (the junction cell is the last vertex of the
   line above it).
-- The snapping of ADR-080 (D2) takes the cell of the largest accumulation, its unit, flow distance
+- The snapping of [ADR-080](0080-network-delineation-at-control-points.md) (D2) takes the cell of the largest accumulation, its unit, flow distance
   and the path below it from five rasters around the click; the graph holds none of them per cell.
 - Measured on 2026-11-11 on production's database (read only): `ST_Union` of 1,000 units of 1 ha
   takes 1.4 s, of 10,000 units 23 s; the whole area holds 41,515.
@@ -97,13 +97,13 @@ Option B of 1 and 2, D of 3 and the options in bold of 4 and 5:
    elements and the hand-off; a change of the points makes its result stale, and the map and the
    panel show the preview of the new points until it runs again.
 2. **The same composition.** The preview snaps with `snap_point` and builds the tree with
-   `build_network_tree` (ADR-080, D2 to D5, D15): the ids, kinds and inflows of the elements, the
+   `build_network_tree` ([ADR-080](0080-network-delineation-at-control-points.md), D2 to D5, D15): the ids, kinds and inflows of the elements, the
    places of the points and junctions, the mouth rule and the errors of the composition are the
    full run's. It reads no window of A's catchment, so it has no 422; it takes no lock (D13 stays
    the full run's) and its other failures are 500 `network_preview_failed`.
 3. **Areas** exact to the cell (option 2B); a subcatchment above 250 km² is the notice
    `over_scs_cn_limit`, as in the full run.
-4. **Reaches:** the difference of the flow distances of the ends (ADR-080, D10), equal to the full
+4. **Reaches:** the difference of the flow distances of the ends ([ADR-080](0080-network-delineation-at-control-points.md), D10), equal to the full
    run's; the line from the stream lines, simplified at 1 m.
 5. **Outlines** from the cover of option 3D, simplified, snapped and united on a grid of 10 m,
    without the slivers between the units. A unit split by a point goes whole to the element with

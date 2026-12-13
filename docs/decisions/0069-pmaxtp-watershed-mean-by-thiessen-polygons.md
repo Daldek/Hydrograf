@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-05
 **Status:** accepted (the author, 2026-11-05; plan
-`docs/plans/2026-11-05-pmaxtp-watershed-mean.md`)
+[`docs/plans/2026-11-05-pmaxtp-watershed-mean.md`](../plans/2026-11-05-pmaxtp-watershed-mean.md))
 
 ## Context
 

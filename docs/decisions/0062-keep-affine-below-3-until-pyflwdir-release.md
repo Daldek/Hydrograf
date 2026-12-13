@@ -6,7 +6,7 @@
 ## Context
 
 `backend/pyproject.toml` caps `affine>=2.4,<3` (`f3f23dd`, 2026-10-18, carried into
-`pyproject.toml` by the uv step of ADR-058): affine 3 made `Affine` an attrs class instead of a
+`pyproject.toml` by the uv step of [ADR-058](0058-adopt-nogat-standard-2-1.md)): affine 3 made `Affine` an attrs class instead of a
 namedtuple, and pyflwdir hands the transform to functions that numba compiles, which cannot
 type that class (`Cannot determine Numba type of affine.Affine`).
 
@@ -26,8 +26,8 @@ numba 0.68.0, numpy 2.5.4 and Python 3.12:
   typing of `pyflwdir.gis_utils.distance` with `Cannot determine Numba type of <class
   'affine.Affine'>`. `FlwdirRaster.set_transform` turns any transform, a tuple too, into an
   `Affine`, so no call of Hydrograf can avoid it, and `scripts/process_dem.py` needs both
-  calls: `stream_distance` for `stream_distance.tif` and `hydraulic_length_km` (ADR-054),
-  `path` for the flow paths (ADR-048).
+  calls: `stream_distance` for `stream_distance.tif` and `hydraulic_length_km` ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m)),
+  `path` for the flow paths ([ADR-048](../DECISIONS.md#adr-048-droga-spływu-z-działu-wód-jako-osobna-geometria)).
 - pyflwdir's own tests at `v0.5.12` pass as shipped (84), because its `tests/conftest.py` sets
   `NUMBA_DISABLE_JIT=1`. With the JIT on, 39 fail and 3 error with affine 3.0.1, against 6 and
   3 with affine 2.4.0; the 33 more are the same numba error (`slope`, `distance`, `spread2d`,

@@ -3,7 +3,7 @@
 Approved: 2026-11-13, the author's order in session (one regulamin for every public GUI of
 the ecosystem and the rules that make its text true), as step 3 of Nogat's plan
 `docs/plans/2026-11-13-gui-terms.md` (Nogat `develop` `2b513d0`, DEV-15.7 to DEV-15.12,
-DEV-18.1, ECO-061 to ECO-063); the details by delegated authority, decided in ADR-084.
+DEV-18.1, ECO-061 to ECO-063); the details by delegated authority, decided in [ADR-084](../decisions/0084-public-service-terms-limit-and-statistics.md).
 
 Requirements: Nogat DEV-15.7 (the kit's regulamin filled from `[nogat.operator]`, the link
 in every view and the menu's `terms`), DEV-15.8 (the statement), DEV-15.9 (300 requests in
@@ -52,8 +52,8 @@ local run) there is no regulamin, no footer, no menu entry and no e-mail under t
    `legacy`; `js/diagnostics.js` removed; the DEV-15.12 line. Done.
 6. The front end: the footer (`js/terms.js`), the menu's `terms`, `POST /api/downloads`
    for each saved file (hietogram CSV and JSON, PMAXTP GeoJSON, hand-off file). Done.
-7. Documents: ADR-084, DECISIONS, README, CHANGELOG, PROGRESS, CLAUDE, ARCHITECTURE,
-   DATA_MODEL, SCOPE. Done.
+7. Documents: [ADR-084](../decisions/0084-public-service-terms-limit-and-statistics.md), [DECISIONS](../DECISIONS.md), README, [CHANGELOG](../CHANGELOG.md), [PROGRESS](../PROGRESS.md), CLAUDE, [ARCHITECTURE](../ARCHITECTURE.md),
+   [DATA_MODEL](../DATA_MODEL.md), [SCOPE](../SCOPE.md). Done.
 
 ## Verification
 

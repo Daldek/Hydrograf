@@ -6,8 +6,8 @@ Requirements: the author's goal of 2026-11-08 (land cover and CN of Hydrograf as
 methodologically correct as the data allow, for the 223 catchments h07 of the Hydroni
 instance) and the author's rule for industrial land (KUPG production, service or repair
 plants, fuel depots, gasworks, combined heat and power plants and waste treatment plants;
-not solar or wind farms, not mines). Decision ADR-074; the CN from the land cover and the
-soil groups is ADR-075 (branch `feat/cn-by-soil-group`). Scope: the import of the land
+not solar or wind farms, not mines). Decision [ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md); the CN from the land cover and the
+soil groups is [ADR-075](../decisions/0075-cn-of-soil-cover-complexes.md) (branch `feat/cn-by-soil-group`). Scope: the import of the land
 cover (`backend/scripts/import_landcover.py`) and the content of the `land_cover` rows
 (category, geometry, `bdot_class`, imperviousness); no schema change. Branch
 `feat/landcover-industry`.
@@ -55,7 +55,7 @@ rozdz. 7 (land use complexes).
 ## Method
 
 1. Each PT polygon gets its category from its layer and, for PTZB, PTTR, PTNZ and PTPL,
-   from the attribute (table in ADR-074). PTUT and PTRK go to `łąka` (TR-55, table 2-2c:
+   from the attribute (table in [ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)). PTUT and PTRK go to `łąka` (TR-55, table 2-2c:
    orchards are "woods-grass combination", brush is close to meadow; neither is
    cultivated land); PTWZ to `inny`.
 2. Industrial land is PTZB przemysłowo-składowa, PTZB handlowo-usługowa (commercial, kept
@@ -81,7 +81,7 @@ rozdz. 7 (land use complexes).
    to the PT layers; the PTTR, PTZB and PTPL splits; layers without the attribute),
    `tests/integration/test_import_landcover_db.py` (marker `db`: a second import replaces
    its rows and keeps the neighbour's, also one whose interior point lies in the package).
-3. ✅ ADR-074, DATA_MODEL §3.3, CHANGELOG, `backend/scripts/README.md`, the info texts of
+3. ✅ [ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), [DATA_MODEL §3.3](../DATA_MODEL.md#33-tabela-land_cover), [CHANGELOG](../CHANGELOG.md), `backend/scripts/README.md`, the info texts of
    Lutz's W and U and of the urbanisation index.
 4. ✅ Measurement on the 13 packages (below).
 5. The Hydroni land cover imported again from the 13 packages: by the coordinator after the
@@ -91,7 +91,7 @@ rozdz. 7 (land use complexes).
 
 The 13 packages imported with the code of `develop` and of this branch into a throwaway
 PostGIS (`docker compose -p lcind-measure`, removed afterwards), intersected with the 223
-catchments of `Obszar_h07.gpkg` (2,940.69 km²); the table per category is in ADR-074,
+catchments of `Obszar_h07.gpkg` (2,940.69 km²); the table per category is in [ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md),
 Consequences. In short:
 
 - `łąka` 14.36 → 294.81 km² and `grunt_orny` 2,118.22 → 1,835.04 km² (the grassland of
@@ -110,8 +110,8 @@ Consequences. In short:
 ## Open
 
 - The other KU complexes, the buildings (OT_BUBD_A) and the wetland overlay (OT_OIMK_A)
-  are not used (ADR-074, options); a farm, solar farm or mine keeps its PT cover.
+  are not used ([ADR-074](../decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), options); a farm, solar farm or mine keeps its PT cover.
   Decided by the author 2026-11-08: the solar farms stay `inny`, commercial land stays
   in `zabudowa_przemysłowa` (told apart by `bdot_class`), PTUT stays `łąka`.
-- ✅ `cn_value` goes with ADR-075: the branch merged second drops the column and
+- ✅ `cn_value` goes with [ADR-075](../decisions/0075-cn-of-soil-cover-complexes.md): the branch merged second drops the column and
   `CATEGORY_CN`. Done on `integrate/landcover-cn` (2026-11-08): migration 006.

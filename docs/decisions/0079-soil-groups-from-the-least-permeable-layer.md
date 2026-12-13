@@ -2,12 +2,12 @@
 
 **Date:** 2026-11-10
 **Status:** accepted (the author's decision of 2026-11-10; the details by delegation)
-**Amends:** ADR-075 (the HSG data of `soil_hsg`: the 0–5 cm layer), ADR-067 (decision 3:
+**Amends:** [ADR-075](0075-cn-of-soil-cover-complexes.md) (the HSG data of `soil_hsg`: the 0–5 cm layer), [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) (decision 3:
 the segment of the HSG pin of a set)
 
 ## Context
 
-ADR-075 took the hydrologic soil groups of `soil_hsg` from Kartograf's
+[ADR-075](0075-cn-of-soil-cover-complexes.md) took the hydrologic soil groups of `soil_hsg` from Kartograf's
 `calculate_hsg(depth="0-5cm")`: the USDA texture of the SoilGrids clay, sand and silt of the
 0–5 cm layer, classified by the texture table of Kartograf's ADR-025. NEH 630 chapter 7
 (USDA-NRCS 2009, p. 7-1 to 7-3, table 7-1) assigns the group by the water transmitting layer
@@ -25,7 +25,7 @@ et al. (1982) and gives the cell the group of that layer's texture by the table 
 one-layer call. The raster is a version of the store segment
 `hsg/global_soilgrids_0-100cm_least-permeable_mean`; Kartograf takes exactly one of `depth`
 and `depth_rule`. After the raster, bootstrap step 5 makes the soil under the wetlands of
-BDOT10k group D (ADR-078).
+BDOT10k group D ([ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)).
 
 The author decided on 2026-11-10: Hydrograf takes the soil group of the least permeable
 SoilGrids layer of 0–100 cm, by default on every instance; the wetlands stay group D after it.
@@ -34,7 +34,7 @@ SoilGrids layer of 0–100 cm, by default on every instance; the wetlands stay g
 
 The soil groups:
 
-- **The 0–5 cm layer (status quo of ADR-075):** rejected as the default. It ignores a less
+- **The 0–5 cm layer (status quo of [ADR-075](0075-cn-of-soil-cover-complexes.md)):** rejected as the default. It ignores a less
   permeable layer under the surface, against NEH 630 chapter 7, and makes group A of the
   loamy sand of the surface over sandy loam (4.8 % of h07). It stays available as the rule
   `topsoil`, which gives the groups of before.
@@ -44,7 +44,7 @@ The soil groups:
   2026-11-09). With the Ksat of Rawls et al. (1982) they put loam, silt loam and silt into C,
   while the texture table that classifies one layer puts them into B, so a uniform loam
   profile would get one group from the profile and another from its layer. Hydrograf takes
-  Kartograf's rule as it is and does not classify the textures itself (ADR-057).
+  Kartograf's rule as it is and does not classify the textures itself ([ADR-057](../DECISIONS.md#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf)).
 - **The continuous Ksat of Saxton and Rawls (2006):** not offered by Kartograf (its ADR-061,
   option b: it needs organic matter, and it moved 2.1 % of h07 to group A).
 - **The least permeable layer of 0–100 cm, `depth_rule="least-permeable"` (chosen, the
@@ -76,7 +76,7 @@ How a run takes the rule:
    panel, which runs with the `config.yaml` of the backend): the raster of Poland of the rule
    (EPSG:2180 `167000 29000 860000 814000`), a version of `<cache_dir>/kartograf`, computed
    once and reused after.
-3. **A set** (amends decision 3 of ADR-067): the HSG pin is a version of the segment of the
+3. **A set** (amends decision 3 of [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md)): the HSG pin is a version of the segment of the
    rule; the pins of an HSG raster of the other rule are verified and not used. Without a
    raster of the rule whose requested box covers the mosaic, the run is refused before step 1
    (`no_data`, exit 14, reason `set_hsg_missing`): the message names the segment and the rule,
@@ -87,15 +87,15 @@ How a run takes the rule:
 4. **The record.** `bootstrap_set.json` keeps `hsg_depth_rule` (null when step 5 is skipped);
    `instance.json` gives `hsg`, the rule and its segment (null when unknown), and
    `write_instance_info --hsg-depth-rule` names the rule for data without a record.
-5. **The CN on demand** of `analyze_watershed` (`get_hsg_from_soilgrids`, ADR-075 decision 6)
+5. **The CN on demand** of `analyze_watershed` (`get_hsg_from_soilgrids`, [ADR-075](0075-cn-of-soil-cover-complexes.md) decision 6)
    takes the default rule; that path reads no configuration.
-6. **The wetlands** of BDOT10k (`OT_OIMK_A`) stay group D after the raster (ADR-078): the rule
+6. **The wetlands** of BDOT10k (`OT_OIMK_A`) stay group D after the raster ([ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)): the rule
    assumes a profile deeper than 100 cm to an impermeable layer and to the water table
    (Kartograf's ADR-061, decision 5), and the water table is what the wetlands add.
 
 ## Consequences
 
-- h07 (SoilGrids 2.0, the raster of set h07/2026-2 as ADR-075 measured it): the groups of the
+- h07 (SoilGrids 2.0, the raster of set h07/2026-2 as [ADR-075](0075-cn-of-soil-cover-complexes.md) measured it): the groups of the
   raster go from B 95.1 %, A 4.8 % (C 7 km²) to B 98.5 %, C 1.5 % of the area: the loamy sand
   of the surface becomes B, the sandy clay loam at 60–100 cm C. Measured on the raster that
   set h07/2026-4 pins (2026-11-10, below), over the 69,719 cells of h07: A 5.33 % → 0,
@@ -118,7 +118,7 @@ How a run takes the rule:
   0–5 cm raster gives production's `soil_hsg` and its CN (67.0, 61.2) exactly. Production
   takes the new groups at its next step 5; not applied yet.
 - Every instance needs step 5 again for the new groups, and the CN follows them at query time
-  (ADR-075). Hydroni's bootstrap from h07/2026-3, whose only HSG raster is that of 0–5 cm, is
+  ([ADR-075](0075-cn-of-soil-cover-complexes.md)). Hydroni's bootstrap from h07/2026-3, whose only HSG raster is that of 0–5 cm, is
   refused; set h07/2026-4 (closed 2026-11-10, 728 pins) is 2026-3 with the raster of the rule
   of `67000 -71000 960000 914000` instead of the 0–5 cm one, computed by
   `kartograf soil hsg --depth-rule least-permeable --bbox 67000,-71000,960000,914000` into the

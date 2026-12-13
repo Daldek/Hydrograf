@@ -1,10 +1,10 @@
 # ADR-068: The hand-off to Hydrolog is built by the API
 
-> **Amended by ADR-069 (2026-11-05):** the PMAXTP depth is the watershed mean by Thiessen
+> **Amended by [ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md) (2026-11-05):** the PMAXTP depth is the watershed mean by Thiessen
 > polygons, and the rainfall's provenance carries the `interpolation` that made it,
 > `thiessen` or `idw`, not always `idw`.
 
-> **Amended by ADR-093 (2026-12-02):** the network's design rainfall carries Hydrolog 0.11.1's
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the network's design rainfall carries Hydrolog 0.11.1's
 > field `hyetograph_type`, not `hietogram_type`, so a hand-off of Hydrograf 0.8.1 opens only in
 > Hydrolog 0.11.1 or newer; Hydrograf imports Hydrolog's `…Hyetograph` classes.
 

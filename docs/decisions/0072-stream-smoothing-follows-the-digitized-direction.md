@@ -1,6 +1,6 @@
 # ADR-072: The stream smoothing follows the digitized direction and descends strictly
 
-> **Amended by ADR-077 (2026-11-09):** the direction of a burned line comes first from the
+> **Amended by [ADR-077](0077-burned-lines-flow-the-way-of-their-watercourse.md) (2026-11-09):** the direction of a burned line comes first from the
 > mouth of its MPHP watercourse, then from the DEM along its whole watercourse for the
 > blocks of lines digitized against the rest of it (a block whose own DEM falls by more
 > than 2 m the way it is digitized keeps it); the per-line rule of this ADR decides only
@@ -9,19 +9,19 @@
 
 **Date:** 2026-11-07
 **Status:** accepted (by delegation of the author, 2026-11-07; plan
-`docs/plans/2026-11-07-crossing-river-direction.md`); amends ADR-041
+[`docs/plans/2026-11-07-crossing-river-direction.md`](../plans/2026-11-07-crossing-river-direction.md)); amends [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków)
 
 ## Context
 
 A user of the Hydroni instance reported that the short stretch of the Noteć in the north of
 the area h07 flows the wrong way: the Noteć flows west, towards Ujście and Czarnków. In the
-published run (5 m, 708 sheets, `main` burning, ADR-071) the BDOT10k line of the Noteć runs
+published run (5 m, 708 sheets, `main` burning, [ADR-071](0071-pgw-units-and-boundary-event-routing.md)) the BDOT10k line of the Noteć runs
 14.6 km inside h07, entering at (390,856, 581,622) and leaving at (378,236, 581,466)
 (EPSG:2180). Of 591 samples of the D8 directions every 25 m along it, 562 point upstream
 (east), 7 downstream; the flow accumulation grows eastwards and the river leaves the data
 at its upstream end.
 
-The smoothing of ADR-041 (`smooth_streams_monotonic`) orients every burned line from one
+The smoothing of [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków) (`smooth_streams_monotonic`) orients every burned line from one
 outlet per connected component of the line network: the line end at the frame of the
 raster with the lowest DEM value, read at the end's cell clamped into the frame. Four
 defects compound:
@@ -77,7 +77,7 @@ the input, and the catchment beyond a crossing is not.
 
 The direction of a burned river:
 
-- **One outlet per component from the DEM** (ADR-041 as implemented), with nodata left
+- **One outlet per component from the DEM** ([ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków) as implemented), with nodata left
   out of the choice: rejected. On a flat valley the two crossings of the Noteć differ by
   centimetres of water-surface noise, and a component can have several exits (two rivers
   joined by a canal) and loops.
@@ -136,7 +136,7 @@ Strahler orders and the sub-catchments of every product; a decision of its own.
   (`_rasterize_line_ordered`, `_cell_of`): the cells the burning lowers.
 
 Unchanged: the burning (`dem.stream_burning`, 2 m), the fill with outlets at the edge of the
-data, the lake drain points, the one fill of ADR-071. `--no-smooth-streams` still leaves the
+data, the lake drain points, the one fill of [ADR-071](0071-pgw-units-and-boundary-event-routing.md). `--no-smooth-streams` still leaves the
 burned channel without a direction.
 
 ## Consequences

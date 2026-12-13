@@ -10,7 +10,7 @@ DEV-15.16, ECO-090, kit 1.3.0)
 Obserwator's feedback #9 (2026-11-23) asked for zoom, pan and a reset of the view in the
 charts of every GUI, and the author answered on 2026-11-24: one behaviour and one
 implementation of charts across the GUIs. Nogat's kit 1.3.0 (already copied into
-`frontend/nogat/` by ADR-089) holds that implementation, `nogat-chart.js` and
+`frontend/nogat/` by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md)) holds that implementation, `nogat-chart.js` and
 `nogat-chart.css`: `drawChart(container, spec)` draws an SVG with its axes, series,
 marks, legend, a readout by pointer, finger and keys, and on a chart of a time or a value
 the zoom (a drag selects a range, Ctrl with the wheel or two fingers zoom around the
@@ -81,7 +81,7 @@ of theme. None zoomed; none was exported as a picture.
 6. „PNG” beside each chart's title (in the profile drawer's head, its icon alone on a
    phone) saves the chart as shown (the range shown, its y fitted, without the readout)
    by the kit's `toPng`, with the lines of the response the chart is drawn from
-   (`attribution`, then `terms_notice`) under it (Nogat DEV-20.5, ADR-083), named by
+   (`attribution`, then `terms_notice`) under it (Nogat DEV-20.5, [ADR-083](0083-provider-attribution-in-every-product.md)), named by
    Nogat's DEV-19.21: `hydrograf_hyetograph_<stem>.png` and
    `hydrograf_hydrograph_<stem>.png` with the stem of the hietogram's CSV (`24h_p1`,
    `custom`), `hydrograf_terrain-profile.png`, `hydrograf_hypsometric-curve.png`,
@@ -99,4 +99,4 @@ of theme. None zoomed; none was exported as a picture.
   for byte (DEV-15.6); a feature of a chart is a request to Nogat (DEV-17.5).
 - The browser tests `backend/tests/e2e/test_charts.py` check the zoom, the pan, the
   reset, the readout, the phone, the PNG and the theme on Hydrograf's views.
-- ADR-065 is amended: its Chart.js charts repainted by stylers are the kit's charts.
+- [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended: its Chart.js charts repainted by stylers are the kit's charts.

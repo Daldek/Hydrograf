@@ -4,15 +4,15 @@ Approved: 2026-11-07 (by delegation of the author: the Nogat coordinator's assig
 the Hydroni user report on the Noteć).
 
 Requirements: the user report (the short stretch of the Noteć in the north of h07 flows the
-opposite way; the Noteć flows west, towards Ujście and Czarnków); ADR-041 (smoothing),
-ADR-071 (one fill of the whole grid); decision ADR-072. Scope: the preparation of the DEM
+opposite way; the Noteć flows west, towards Ujście and Czarnków); [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków) (smoothing),
+[ADR-071](../decisions/0071-pgw-units-and-boundary-event-routing.md) (one fill of the whole grid); decision [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md). Scope: the preparation of the DEM
 (`core/hydrology.py`, used by `process_dem` and its unit path alike); no API, database or
 configuration change. Branch `fix/crossing-river-direction`.
 
 ## Findings
 
 All on the published Hydroni run (`unit_runs/67d6842a…`, 5 m, 708 sheets, `main` burning,
-code `3cd48a5`), read only; details and numbers in ADR-072.
+code `3cd48a5`), read only; details and numbers in [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md).
 
 - **The reversal.** The BDOT10k line of the Noteć runs 14.6 km inside h07, from
   (390,856, 581,622) to (378,236, 581,466) (EPSG:2180). 562 of 591 D8 samples along it
@@ -47,7 +47,7 @@ code `3cd48a5`), read only; details and numbers in ADR-072.
    no line ends and does not lead back to it.
 6. No outlet is chosen, no drain point is added at the downstream crossing and no edge cell
    is raised at the upstream one: with 1 and 3 the crossing cells already order the fill,
-   and a drain point would leave the tie of a flat to pyflwdir's queue (ADR-072, options).
+   and a drain point would leave the tie of a flat to pyflwdir's queue ([ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md), options).
 7. Inflow at the upstream crossing is not added (the area beyond the data is unknown to the
    pipeline and would change the accumulation of every product): a decision for the author.
 
@@ -61,7 +61,7 @@ code `3cd48a5`), read only; details and numbers in ADR-072.
    quarters into its cells (8 cases), and split by a 15 m gap (4 cases). All 12 fail on
    `3cd48a5` (or with the gaps not bridged) and pass; the equivalence of the unit run and
    the whole raster (`test_unit_equivalence.py`) passes unchanged.
-3. ✅ ADR-072, the amendment note of ADR-041, CHANGELOG, `backend/scripts/README.md`.
+3. ✅ [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md), the amendment note of [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków), [CHANGELOG](../CHANGELOG.md), `backend/scripts/README.md`.
 4. ✅ Verification on windows of the Hydroni sheets (below).
 5. The full Hydroni area again: scheduled by the coordinator, not in this branch.
 
@@ -117,4 +117,4 @@ new way, where BDOT10k decides.
 
 - Inflow at the upstream crossings (method, point 7): the author's decision.
 - Lines digitized upstream with less than 2 m of relief, gaps over 50 m and lines ending on
-  the middle of another stay as described in ADR-072.
+  the middle of another stay as described in [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md).

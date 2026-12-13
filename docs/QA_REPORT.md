@@ -29,7 +29,7 @@
 - CORS: ❌ → ✅ (env var, `allow_credentials=False`)
 - Rate limiting: ❌ → ✅ (3 strefy Nginx)
 - CI/CD: ❌ → ✅ (GitHub Actions: lint + test + security)
-- CHANGELOG: ❌ → ✅
+- [CHANGELOG](CHANGELOG.md): ❌ → ✅
 - pre-commit: ❌ → ✅ (ruff check + format)
 - pyproject.toml: ❌ → ✅
 - constants.py: ❌ → ✅
@@ -108,7 +108,7 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 | core/stream_extraction.py | 8 unit | ✅ |
 | core/zonal_stats.py | 16 unit | ✅ |
 | core/raster_io.py | 4 unit | ⚠️ Niskie |
-| core/flow_graph.py | 18 unit | ❌ USUNIETY (ADR-022, sesja 33) |
+| core/flow_graph.py | 18 unit | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) |
 | core/morphometry_raster.py | — | ❌ Brak dedykowanych |
 | core/database.py | — | ❌ Brak dedykowanych |
 | api/endpoints/ (wszystkie) | 110 integ. | ✅ |
@@ -142,11 +142,11 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 | db_bulk.py | 867 | Bulk INSERT via COPY | ✅ Aktywny |
 | morphometry.py | 652 | Parametry fizjograficzne | ✅ Aktywny |
 | stream_extraction.py | 603 | Wektoryzacja ciekow, zlewnie | ✅ Aktywny |
-| watershed_service.py | 567 | Wspolna logika delineacji (ADR-022) | ✅ Aktywny |
+| watershed_service.py | 567 | Wspolna logika delineacji ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)) | ✅ Aktywny |
 | catchment_graph.py | 551 | Graf in-memory, BFS, agregacja | ✅ Aktywny |
 | watershed.py | 447 | build_boundary + legacy CLI | ✅ Aktywny |
 | morphometry_raster.py | 386 | Nachylenie, aspekt, TWI, Strahler | ✅ Aktywny |
-| flow_graph.py | 361 | Graf przeplywu | ❌ USUNIETY (ADR-022, sesja 33) |
+| flow_graph.py | 361 | Graf przeplywu | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) |
 | land_cover.py | 346 | Pokrycie terenu, CN | ✅ Aktywny |
 | cn_calculator.py | 334 | HSG-based CN | ✅ Aktywny |
 | precipitation.py | 320 | IDW interpolation | ✅ Aktywny |
@@ -172,28 +172,28 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 
 ### 2.4 Decyzje architektoniczne (ADR)
 
-29 decyzji w `docs/DECISIONS.md`. Kluczowe:
+29 decyzji w [`docs/DECISIONS.md`](DECISIONS.md). Kluczowe:
 
 | ADR | Tytul | Status |
 |-----|-------|--------|
-| ADR-001 | Graf w bazie zamiast rastrow runtime | ✅ Przyjeta |
-| ADR-011 | Development: .venv + Docker db only | ✅ Przyjeta |
-| ADR-016 | pyflwdir zamiast Python pixel loops | ✅ Przyjeta |
-| ADR-017 | Modularna architektura core/ | ✅ Przyjeta |
-| ADR-021 | CatchmentGraph in-memory | ✅ Przyjeta |
-| ADR-022 | Eliminacja FlowGraph z runtime API | ✅ Przyjeta |
-| ADR-023 | Hierarchiczny merge zlewni | ✅ Przyjeta |
-| ADR-024 | Precyzyjna selekcja cieku (konfluencja) | ⛔ Superseded (przez ADR-026) |
-| ADR-025 | Warunkowy prog selekcji | ⛔ Superseded (przez ADR-026) |
-| ADR-026 | Selekcja oparta o poligon zlewni + segment_idx | ⛔ Superseded (przez ADR-027) |
-| ADR-027 | Snap-to-stream w selekcji cieku | ✅ Przyjeta (zastepuje ADR-026) |
-| ADR-022 | Eliminacja FlowGraph z runtime API | ✅ Przyjeta |
-| ADR-029 | Wyznaczanie glownego cieku (trace_main_channel) | ✅ Przyjeta |
+| [ADR-001](DECISIONS.md#adr-001-graf-w-bazie-zamiast-rastrow-runtime) | Graf w bazie zamiast rastrow runtime | ✅ Przyjeta |
+| [ADR-011](DECISIONS.md#adr-011-venv-jako-podstawowe-srodowisko-deweloperskie) | Development: .venv + Docker db only | ✅ Przyjeta |
+| [ADR-016](DECISIONS.md#adr-016-przepisanie-delineate_subcatchments-na-pyflwdirbasins) | pyflwdir zamiast Python pixel loops | ✅ Przyjeta |
+| [ADR-017](DECISIONS.md#adr-017-podzial-process_dempy-na-moduly-core-i-optymalizacja-pipeline) | Modularna architektura core/ | ✅ Przyjeta |
+| [ADR-021](DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime) | CatchmentGraph in-memory | ✅ Przyjeta |
+| [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api) | Eliminacja FlowGraph z runtime API | ✅ Przyjeta |
+| [ADR-023](DECISIONS.md#adr-023-hierarchiczne-zlewnie--merge-zamiast-redundancyjnej-ekstrakcji) | Hierarchiczny merge zlewni | ✅ Przyjeta |
+| [ADR-024](DECISIONS.md#adr-024-precyzyjna-selekcja-cieku--segmentacja-konfluencyjna--fine-threshold-bfs) | Precyzyjna selekcja cieku (konfluencja) | ⛔ Superseded (przez [ADR-026](DECISIONS.md#adr-026-selekcja-oparta-o-poligon-zlewni-2026-02-16)) |
+| [ADR-025](DECISIONS.md#adr-025-warunkowy-prog-selekcji-cieku--fine-bfs-tylko-dla-display_threshold100) | Warunkowy prog selekcji | ⛔ Superseded (przez [ADR-026](DECISIONS.md#adr-026-selekcja-oparta-o-poligon-zlewni-2026-02-16)) |
+| [ADR-026](DECISIONS.md#adr-026-selekcja-oparta-o-poligon-zlewni-2026-02-16) | Selekcja oparta o poligon zlewni + segment_idx | ⛔ Superseded (przez [ADR-027](DECISIONS.md#adr-027-snap-to-stream-zamiast-st_contains-w-selekcji-cieku-2026-02-17)) |
+| [ADR-027](DECISIONS.md#adr-027-snap-to-stream-zamiast-st_contains-w-selekcji-cieku-2026-02-17) | Snap-to-stream w selekcji cieku | ✅ Przyjeta (zastepuje [ADR-026](DECISIONS.md#adr-026-selekcja-oparta-o-poligon-zlewni-2026-02-16)) |
+| [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api) | Eliminacja FlowGraph z runtime API | ✅ Przyjeta |
+| [ADR-029](DECISIONS.md#adr-029-wyznaczanie-glownego-cieku-w-catchmentgraph-trace_main_channel) | Wyznaczanie glownego cieku (trace_main_channel) | ✅ Przyjeta |
 
 ### 2.5 Migracje bazy danych
 
 16 migracji Alembic (`001`–`016`). Kluczowe tabele:
-- ~~`flow_network`~~ (usunieta, migracja 015, ADR-022)
+- ~~`flow_network`~~ (usunieta, migracja 015, [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api))
 - `stream_network` (~117k segmentow, 4 progi, kolumna `segment_idx` z migracji 014)
 - `stream_catchments` (117k zlewni, 6 dodatkowych kolumn z migracji 012)
 - `land_cover` (38.5k rekordow, 12 warstw BDOT10k)
@@ -298,14 +298,14 @@ Dockerfile jest funkcjonalny — poprawki to optymalizacja rozmiaru obrazu.
 
 | Dokument | Status | Uwagi |
 |----------|--------|-------|
-| PROGRESS.md | ✅ Aktualny | 27 sesji udokumentowanych |
-| SCOPE.md | ✅ Zatwierdzony | Data 2026-02-13 |
-| PRD.md | ✅ | Wymagania produktowe |
-| ARCHITECTURE.md | ✅ v1.5 | Zaktualizowana po ADR-022 |
-| DATA_MODEL.md | ✅ | +migracja 013 |
-| DECISIONS.md | ✅ | 28 ADR |
-| CHANGELOG.md | ✅ | Historia zmian per-release |
-| COMPUTATION_PIPELINE.md | ✅ v1.2 | Pipeline preprocessing |
+| [PROGRESS.md](PROGRESS.md) | ✅ Aktualny | 27 sesji udokumentowanych |
+| [SCOPE.md](SCOPE.md) | ✅ Zatwierdzony | Data 2026-02-13 |
+| [PRD.md](PRD.md) | ✅ | Wymagania produktowe |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | ✅ v1.5 | Zaktualizowana po [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api) |
+| [DATA_MODEL.md](DATA_MODEL.md) | ✅ | +migracja 013 |
+| [DECISIONS.md](DECISIONS.md) | ✅ | 28 ADR |
+| [CHANGELOG.md](CHANGELOG.md) | ✅ | Historia zmian per-release |
+| [COMPUTATION_PIPELINE.md](COMPUTATION_PIPELINE.md) | ✅ v1.2 | Pipeline preprocessing |
 | CLAUDE.md | ✅ | Instrukcje dla Claude Code |
 | QA_REPORT.md | ✅ | Niniejszy raport |
 | README.md | ✅ | CP4, 10 endpointow |
@@ -335,7 +335,7 @@ Dockerfile jest funkcjonalny — poprawki to optymalizacja rozmiaru obrazu.
 
 | ID | Opis | Priorytet | Status |
 |----|------|-----------|--------|
-| TD-1 | ~~`flow_graph.py` DEPRECATED~~ USUNIETY (ADR-022, sesja 33) | LOW | ✅ Zrealizowane |
+| TD-1 | ~~`flow_graph.py` DEPRECATED~~ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) | LOW | ✅ Zrealizowane |
 | TD-2 | Hardcoded secrets w defaults | MEDIUM | Do poprawy |
 | TD-3 | Brak .dockerignore | LOW | Do dodania |
 | TD-4 | Niska pokrywalnosc scripts/ (poza process_dem) | MEDIUM | Backlog |
@@ -361,7 +361,7 @@ Mozliwe przyczyny: VectorGrid cache, overlapping `segment_idx` miedzy progami, M
 
 **Priorytet: MEDIUM**
 
-Czas odpowiedzi 10-25s dla duzych zlewni. Bottlenecki: ST_UnaryUnion na wielu poligonach, snap-to-stream, BFS. Kaskadowe progi merge (ADR-024) pomagaja, ale nie eliminuja problemu.
+Czas odpowiedzi 10-25s dla duzych zlewni. Bottlenecki: ST_UnaryUnion na wielu poligonach, snap-to-stream, BFS. Kaskadowe progi merge ([ADR-024](DECISIONS.md#adr-024-precyzyjna-selekcja-cieku--segmentacja-konfluencyjna--fine-threshold-bfs)) pomagaja, ale nie eliminuja problemu.
 
 ### 6.3 Drobne bugi UX (OTWARTE)
 
@@ -389,7 +389,7 @@ Czas odpowiedzi 10-25s dla duzych zlewni. Bottlenecki: ST_UnaryUnion na wielu po
 ### LOW (backlog)
 
 8. **[4.3] Dockerfile** — multi-stage build, .dockerignore
-9. ~~**[5.2/TD-1] Deprecation flow_graph.py**~~ — ZREALIZOWANE (ADR-022, sesja 33)
+9. ~~**[5.2/TD-1] Deprecation flow_graph.py**~~ — ZREALIZOWANE ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33)
 10. **[4.4] pyproject.toml version** — 0.3.0 → 0.4.0 (post CP4)
 11. Formatowanie `models/schemas.py` (po commicie zmian z sesji 27)
 12. Aktualizacja outdated packages

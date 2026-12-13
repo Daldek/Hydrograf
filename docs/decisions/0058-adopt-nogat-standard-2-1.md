@@ -12,11 +12,11 @@ Hydrograf is one of the projects of the Nogat ecosystem. Nogat's standard 2.1
 rules for development, documentation, the agent interface, errors and releases, and
 the producers Hydrograf depends on (Hydrolog, Kartograf, IMGWTools) follow it. Until
 now Hydrograf followed the v1 standard through a Polish copy,
-`docs/DEVELOPMENT_STANDARDS.md`: Ruff with a short rule set (ADR-009), pip with a
+`docs/DEVELOPMENT_STANDARDS.md`: Ruff with a short rule set ([ADR-009](../DECISIONS.md#adr-009-migracja-blackflake8-na-ruff)), pip with a
 pinned `requirements.txt`, mypy not run, a pre-commit hook as the only gate, a Polish
 `CLAUDE.md`, README and documents, and no error registry. The branch `develop` holds
-the storm-sewer integration (ADR-051, ADR-052), the feedback form (ADR-053) and the
-Kartograf 0.7.0 migration (ADR-057); the last release is 0.4.0.
+the storm-sewer integration ([ADR-051](../DECISIONS.md#adr-051-integracja-kanalizacji-deszczowej-2026-03-27), [ADR-052](../DECISIONS.md#adr-052-jawna-topologia-sieci-kanalizacyjnej-przebudowa)), the feedback form ([ADR-053](../DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta)) and the
+Kartograf 0.7.0 migration ([ADR-057](../DECISIONS.md#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf)); the last release is 0.4.0.
 
 ## Options considered
 
@@ -50,7 +50,7 @@ Option C, on the branch `chore/nogat-2.1` from `develop`, in this order:
 
 The data output convention (DEV §19) and the move to the producers' standard 2.1
 releases follow the first release set; the call sites are listed in
-`docs/PROGRESS.md`, Next 2.
+[`docs/PROGRESS.md`](../PROGRESS.md), Next 2.
 
 ## Consequences
 
@@ -58,7 +58,7 @@ releases follow the first release set; the call sites are listed in
   the lowered coverage floor, the mypy overrides for untyped tests, scripts and
   producers, the Linux-only CI, the `benchmark` marker, f-string logs, the 4-space
   JavaScript and the inline Polish interface text. Each one names its way back.
-- ADR-009 and ADR-011 are amended: the Ruff rule set is larger, and uv with a lock
+- [ADR-009](../DECISIONS.md#adr-009-migracja-blackflake8-na-ruff) and [ADR-011](../DECISIONS.md#adr-011-venv-jako-podstawowe-srodowisko-deweloperskie) are amended: the Ruff rule set is larger, and uv with a lock
   file replaces `requirements.txt` and optional dependency groups.
 - The required checks of the branch rulesets are the `gate` job of Python 3.12 and the
   `db` job of `ci.yml`.
@@ -67,7 +67,7 @@ releases follow the first release set; the call sites are listed in
   private vulnerability reporting, the text of `docs/CLA.md`, the `Approved:` lines of
   plans, tags and releases, the replacement of the producers' tag pins, pushing the
   branch and merging it into `develop`.
-- A reader of the code finds English names and text except where `docs/PROGRESS.md`
+- A reader of the code finds English names and text except where [`docs/PROGRESS.md`](../PROGRESS.md)
   lists Polish that remains; the interface text stays Polish (DEV-2.2).
 
 ## Errata

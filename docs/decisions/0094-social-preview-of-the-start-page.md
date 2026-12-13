@@ -3,7 +3,7 @@
 **Date:** 2026-12-02
 **Status:** accepted (step HG1s of Nogat's plan `docs/plans/2026-12-02-social-preview-images.md`,
 approved by the author on 2026-12-02; Nogat DEV-15.18 and ECO-102 of the standard 1.7). Amends
-ADR-082 and ADR-084. Released with the patch Hydrograf 0.8.1.
+[ADR-082](0082-nogat-kit-menu-and-handoff.md) and [ADR-084](0084-public-service-terms-limit-and-statistics.md). Released with the patch Hydrograf 0.8.1.
 
 ## Context
 
@@ -17,7 +17,7 @@ image is Nogat's `design/social/hydrograf/og-image.png`, copied into the GUI's c
 Nogat's files and listed with its SHA-256 (DEV-15.6).
 
 Hydrograf's pages are files of `frontend/` that nginx sends after the API has counted them
-(ADR-084: the API answers `X-Accel-Redirect`), and while the API is down nginx sends the file
+([ADR-084](0084-public-service-terms-limit-and-statistics.md): the API answers `X-Accel-Redirect`), and while the API is down nginx sends the file
 itself (`@page_file`). The API saw only `frontend/nogat/` (`/frontend/nogat` in Docker), for
 the regulamin's template.
 
@@ -69,6 +69,6 @@ Option A.
   and escaped and the `Host` ignored; `tests/contract/test_frontend_kit.py` checks the raw
   page and the manifest's hashes.
 - A deployment recreates the API container for the new mount (`docker compose up -d api`).
-- ADR-082: the front end's copies of Nogat's files beside the kit have a manifest,
-  `nogat/nogat.json`. ADR-084: `/index.html` is answered by the API, not by `X-Accel-Redirect`,
+- [ADR-082](0082-nogat-kit-menu-and-handoff.md): the front end's copies of Nogat's files beside the kit have a manifest,
+  `nogat/nogat.json`. [ADR-084](0084-public-service-terms-limit-and-statistics.md): `/index.html` is answered by the API, not by `X-Accel-Redirect`,
   and the API's mount is `./frontend`.

@@ -25,10 +25,10 @@ Obserwator to biblioteka Python do:
 |---------|-------------|
 | Ręczne pobieranie danych z IMGW | Automatyczne pobieranie przez `fetch_pmaxtp()` |
 | Brak spójności formatów CSV | One object, `PMaXTPResult` (its `data`, a `PMaXTPData`) |
-| Punktowe dane wymagają interpolacji | Grid preprocessing; at runtime the watershed mean by Thiessen polygons (ADR-069) |
+| Punktowe dane wymagają interpolacji | Grid preprocessing; at runtime the watershed mean by Thiessen polygons ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)) |
 | Manualny import do bazy danych | Pipeline INSERT ON CONFLICT z grid WGS84 |
 
-**Decyzja:** ADR-008 — użycie IMGWTools (obecnie Obserwator) zamiast manualnych importów CSV.
+**Decyzja:** [ADR-008](../DECISIONS.md#adr-008-bezposrednia-zaleznosc-imgwtools) — użycie IMGWTools (obecnie Obserwator) zamiast manualnych importów CSV.
 
 ---
 
@@ -192,7 +192,7 @@ Wewnętrznie korzysta z danych opadowych:
 - `probability` — prawdopodobieństwo [%] (np. `1`, `10`, `50`)
 
 **The terms of PMAXTP** (https://klimat.imgw.pl/opady-maksymalne; Nogat DEV-20.2, DEV-20.7,
-ADR-083): every product with the data, all of them processed here, carries the source with
+[ADR-083](../decisions/0083-provider-attribution-in-every-product.md)): every product with the data, all of them processed here, carries the source with
 the address of the PMAXTP page, the note that the data were processed and the monograph of
 the project, then the link to the PMAXTP terms (Nogat ECO-065: linked, never summarised). The response has them in `attribution` and `terms_notice`, from
 `backend/core/attribution.py`.
@@ -264,14 +264,14 @@ cd backend && .venv/bin/python -m pytest tests/unit/test_preprocess_precipitatio
 | Ograniczenie | Opis |
 |-------------|------|
 | Zasięg geograficzny | Tylko Polska (14.0-24.2°E, 49.0-54.9°N) |
-| Typ danych | Dane punktowe — the watershed mean by Thiessen polygons (ADR-069); IDW at a point without a boundary |
+| Typ danych | Dane punktowe — the watershed mean by Thiessen polygons ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW at a point without a boundary |
 | Rozkład domyślny | Only KS (the quantiles) is stored in `precipitation_data`; SG and RB are neither stored nor used |
 | Aktualizacja | Wymagany manualny re-run preprocessingu przy aktualizacji danych IMGW |
-| Areal reduction | The watershed mean of point depths is reduced only by the user's own `areal_reduction_factor` (none by default; KZGW 2017, p. 105: up to 10 % for 10–100 km²); the author's decision (ADR-069) |
+| Areal reduction | The watershed mean of point depths is reduced only by the user's own `areal_reduction_factor` (none by default; KZGW 2017, p. 105: up to 10 % for 10–100 km²); the author's decision ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)) |
 
 ### 10.2 Przyszłe rozszerzenia
 
-- [x] **Agregacja powierzchniowa** — the watershed mean by Thiessen polygons and the user's optional areal reduction factor (ADR-069, 2026-11-05)
+- [x] **Agregacja powierzchniowa** — the watershed mean by Thiessen polygons and the user's optional areal reduction factor ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md), 2026-11-05)
 - [ ] **Użycie rozkładów SG/RB** — udostępnienie górnej granicy i błędu estymacji w API
 - [ ] **Automatyczna aktualizacja** — cykliczne odświeżanie danych opadowych
 - [ ] **Cache HTTP** — cachowanie odpowiedzi Obserwatora dla tych samych współrzędnych

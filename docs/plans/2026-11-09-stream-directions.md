@@ -4,8 +4,8 @@ Approved: 2026-11-09 (by delegation of the author: the Nogat coordinator's assig
 the author's recommendations of 2026-11-09; the guard of rule 2 decided by the
 coordinator the same day).
 
-Requirements: ADR-072 (the smoothing of the burned lines), the author's review of the map
-of the h07 network (2026-11-09), decision ADR-077. Scope: the direction of the burned
+Requirements: [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) (the smoothing of the burned lines), the author's review of the map
+of the h07 network (2026-11-09), decision [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md). Scope: the direction of the burned
 lines in `core/hydrology.py` (`smooth_streams_monotonic` and the loading of the burned
 lines), its unit tests and the diagnostic `scripts/check_stream_directions.py`; no API,
 database or configuration change. Branch `feat/stream-directions`: ADR-077, this plan and
@@ -14,14 +14,14 @@ the diagnostic first; the change of `core/hydrology.py` follows on it.
 ## Findings
 
 All on h07 (5 m NMT, `main` burning, 3,884 burned pieces, 1,445.1 km); details in
-ADR-077.
+[ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md).
 
-- ADR-072 reverses 10 lines (20.0 km). The analysis of the whole network (now the
+- [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) reverses 10 lines (20.0 km). The analysis of the whole network (now the
   diagnostic) reverses 70 (40.6 km), the 10 among them, and sets apart 8 connectors
   through lakes (2.9 km); the mouth test confirms the 49 of the 70 it can check,
   contradicts none and finds 18 more (9.7 km). The author: right, except the connectors
   through lakes and the networks detached from the main watercourses.
-- The rules of ADR-077 on the lines and nodes of the diagnostic (the vector reference,
+- The rules of [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) on the lines and nodes of the diagnostic (the vector reference,
   computed with its functions on the burned pieces only, ends joined within 0.5 m, the DEM
   every 5 m):
 
@@ -29,7 +29,7 @@ ADR-077.
   |---|---:|---:|
   | 1 mouth | 2,600 / 943.6 | 73 / 44.2 |
   | 2 DEM of the watercourse (23 watercourses digitized both ways) | 247 / 118.3 | 23 / 9.6 |
-  | 3 DEM of the line (ADR-072) | 0 | 0 |
+  | 3 DEM of the line ([ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md)) | 0 | 0 |
   | 4 digitized | 1,037 / 383.2 | 0 |
   | all | 3,884 / 1,445.1 | 96 / 53.7 |
 
@@ -186,7 +186,7 @@ point, decided by the coordinator on 2026-11-09): `classify_endorheic_lakes(...,
 flow_lines=None)` looks each of its lines up among `flow_lines` by the normalized geometry
 (`shapely.normalize(line).wkb`; both read the same file the same way) and takes the
 direction of the burned line it finds; any other line keeps `_in_flow_order`, the
-per-line rule of ADR-072 on the DEM it is given. `process_dem` and `process_dem_units`
+per-line rule of [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) on the DEM it is given. `process_dem` and `process_dem_units`
 pass the lines of the smoothing; without the smoothing (`--no-smooth-streams`) every line
 keeps `_in_flow_order`.
 
@@ -208,12 +208,12 @@ In `tests/unit/test_monotonic_smoothing.py`, through a helper that builds the fr
 1. **A block digitized upstream inside a watercourse**: three lines of one name in a row
    on a DEM falling 2–3 m along them, the middle one digitized against the others and
    rising less than 2 m along its digitizing: `segments_reversed_by_watercourse == 1` and
-   the smoothed cells descend strictly over all three lines. Fails today (ADR-072 keeps
+   the smoothed cells descend strictly over all three lines. Fails today ([ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) keeps
    the middle line).
 2. **A connector through a flat lake**: (a) the middle line of a watercourse, a
    connector digitized against the rest, its cells flat: reversed by rule 2;
    (b) a connector digitized with its watercourse whose cells rise more than 2 m the way it
-   is digitized: not reversed (`segments_reversed == 0`; today ADR-072 reverses it).
+   is digitized: not reversed (`segments_reversed == 0`; today [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) reverses it).
 3. **A flat watercourse with its mouth**: a flat DEM, MPHP `18852` in two lines, one
    digitized away from a line of `188` at its end: `segments_reversed_by_mouth == 1`; with
    the receiver coded `189` (no prefix) or a tributary coded `188521`: not reversed.
@@ -245,7 +245,7 @@ In `tests/unit/test_monotonic_smoothing.py`, through a helper that builds the fr
    (`main`): no burned line with `test_ujscia` against `odwraca`; the counts of the table
    above; the guard keeps line 7547 only; no line of MPHP 188 reversed.
 3. `process_dem` on windows of the instance's `dem_mosaic.vrt` (single raster, dry run,
-   `main` burning, smoothing, no lakes, as in the plan of ADR-072): the Noteć window
+   `main` burning, smoothing, no lakes, as in the plan of [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md)): the Noteć window
    (x 372.0–422.1 km, y 575.0–588.2 km) keeps 593 of the 595 D8 samples along the Noteć
    downstream and none upstream; along the Mielneńska Struga (186176912), the Sipiórka
    (18617652) and the Kanał Wrończyński (186658) the D8 samples run the way of their
@@ -259,7 +259,7 @@ In `tests/unit/test_monotonic_smoothing.py`, through a helper that builds the fr
 `test_stream_burning.py`, 2 in `test_lake_drain.py`, 1 in
 `test_check_stream_directions.py`) and the tests of the smoothing, the burning, the lakes,
 the unit equivalence, `process_dem` and its units pass (310). With the per-line rule of
-ADR-072 put back in place of `_line_directions`, the block, the two connectors, the mouth
+[ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) put back in place of `_line_directions`, the block, the two connectors, the mouth
 and the lakes fail. With the smoothing's directions, the lake of the end-to-end test is
 exorheic; read by the per-line rule on the smoothed DEM it was endorheic.
 
@@ -285,13 +285,13 @@ with their chain: they flow west.
 
 **Windows** of `dem_mosaic.vrt` (`gdal_translate -of VRT`), `process_dem` as a dry run with
 `main` burning, the smoothing, no lakes, no catchments and one threshold, this branch
-against its base `87033b5` (ADR-072); scratch in `/tmp`, 25–49 s and 0.9–1.5 GB a run. A D8
+against its base `87033b5` ([ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md)); scratch in `/tmp`, 25–49 s and 0.9–1.5 GB a run. A D8
 sample is a cell of a line, but the two at each end, in the direction of its flow by these
 rules: with the flow when its D8 vector points along the line (the cell two ahead less
 the cell two behind), against when back. The steps are between consecutive cells of the
 line in the smoothed DEM; filled are the cells the depression fill raised.
 
-| Window (EPSG:2180, km); D8 cells changed | Lines | ADR-072 | ADR-077 |
+| Window (EPSG:2180, km); D8 cells changed | Lines | [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) | [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) |
 |---|---|---|---|
 | Kcynka, x 382–398, y 562–575; 27 of 8.3 M | the 4 lines of the Kcynka (18852) reversed, 7.3 km | D8 1,375 with / 0 against; 1,044 steps down / 343 up; 341 cells filled (≤ 0.22 m) | D8 1,375 / 0; 1,386 down / 1 up; none filled |
 | Noteć, x 372.0–422.1, y 575.0–588.2; 0 of 26.5 M | the Noteć (188), 70 lines, 65.5 km, mostly outside the data | D8 3,001 / 0 | D8 3,001 / 0 |
@@ -299,8 +299,8 @@ line in the smoothed DEM; filled are the cells the depression fill raised.
 | same | the Sipiórka (18617652), 1 line reversed by the mouth, 3.1 km | D8 559 / 0; 0 down / 562 up; 560 filled (≤ 2.09 m) | D8 559 / 0; 562 down / 0 up; none filled |
 | x 376–386, y 517–529; 703 of 4.8 M | the Kanał Wrończyński (186658), 9 lines reversed by the mouth, 4.4 km | D8 735 / 3; 0 down / 765 up; 773 filled (≤ 1.94 m) | D8 738 / 0; 765 down / 0 up; none filled |
 
-In the Kcynka window the D8 along the reversed lines already ran downstream with ADR-072:
-its smoothing cut the 4 lines that only ADR-077 reverses (3.5 km) the other way (0 steps
+In the Kcynka window the D8 along the reversed lines already ran downstream with [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md):
+its smoothing cut the 4 lines that only [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) reverses (3.5 km) the other way (0 steps
 down, 617 up), and the depression fill raised 617 of their 621 cells, by up to 2.13 m,
 and drained them out. Now they descend the way they flow and the fill leaves the Kcynka
 alone; a line of 188522 (1.7 km) lies in a basin the fill raises in both runs. The Noteć
@@ -310,7 +310,7 @@ sample now runs to the mouth.
 
 ## Steps
 
-1. ✅ ADR-077, its line in `docs/DECISIONS.md`, the amendment note of ADR-072.
+1. ✅ [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md), its line in [`docs/DECISIONS.md`](../DECISIONS.md), the amendment note of [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md).
 2. ✅ `scripts/check_stream_directions.py`, its tests, `backend/scripts/README.md`
    (`8252a5e`).
 3. ✅ `core/hydrology.py`: `_load_stream_features`, `_quarter_rise`, `_mouth_directions`,
@@ -319,19 +319,19 @@ sample now runs to the mouth.
 4. ✅ The tests above (`55ef7e8`, `ffcf53b`).
 5. ✅ The columns `regula`, `odwraca` and `blok_zachowany` of the diagnostic; its README
    entry (`ffcf53b`).
-6. ✅ Acceptance 2 and 3 (above); `docs/CHANGELOG.md`, `docs/COMPUTATION_PIPELINE.md`,
-   `docs/PROGRESS.md`.
+6. ✅ Acceptance 2 and 3 (above); [`docs/CHANGELOG.md`](../CHANGELOG.md), [`docs/COMPUTATION_PIPELINE.md`](../COMPUTATION_PIPELINE.md),
+   [`docs/PROGRESS.md`](../PROGRESS.md).
 
 ## Open
 
 - ~~The classification of the lakes (`_in_flow_order`) reads every line of the three
-  layers with the per-line rule of ADR-072 on the smoothed DEM, so it may take a burned
+  layers with the per-line rule of [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) on the smoothed DEM, so it may take a burned
   line that rules 1–2 reversed its digitized way.~~ Decided by the coordinator on
   2026-11-09: one source of the directions, the classification takes the burned lines
-  from the smoothing (above, and ADR-077, Consequences).
+  from the smoothing (above, and [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md), Consequences).
 - A tributary ending on the middle of its receiver gets no mouth; a side arm with two
   contacts with its receiver is split between them (none on h07).
 - The networks detached from the main watercourses are burned with `all` and follow the
   same rules; the diagnostic sets their reversed lines apart.
-- The rules were not computed on the production Kaczawa (`all`), where ADR-072 already
+- The rules were not computed on the production Kaczawa (`all`), where [ADR-072](../decisions/0072-stream-smoothing-follows-the-digitized-direction.md) already
   reverses 109.5 of the 110.1 km the analysis finds.

@@ -1,15 +1,15 @@
 # ADR-086: The admin panel on Nogat's kit: /admin/, the core API and Hydrograf's sections
 
-> **Amended by ADR-089 (2026-11-25):** the area map draws the first raster base map the
+> **Amended by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (2026-11-25):** the area map draws the first raster base map the
 > deployment allows (`gugik-osm` by default, none without one) through the kit's
 > `nogat-basemaps.js`, and the page's `img-src` admits `data:` beside its origin (Leaflet's
 > empty image of a removed tile).
 
-> **Amended by ADR-091 (2026-11-25):** the admin API is at `/api/v1/admin/*` (the page's
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the admin API is at `/api/v1/admin/*` (the page's
 > `api="../api/v1/admin/"`), and Cloudflare Access protects `/admin`, `/admin/*` and
 > `/api/v1/admin/*`.
 
-> **Amended by ADR-092 (2026-11-25):** the area map is MapLibre GL JS 6.14.0's (a drag draws
+> **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the area map is MapLibre GL JS 6.14.0's (a drag draws
 > the box, the map never pans; without WebGL 2 the dialog says so and the four fields are
 > typed), and the page's CSP admits its base map's origin in `img-src` and `connect-src`,
 > `worker-src 'self'`, no `data:`.
@@ -28,7 +28,7 @@ with `admin_key_not_configured`, `admin_key_missing` or `admin_key_invalid`, no 
 key, `Cache-Control: no-store`, CSP `'self'`, the requests limited but not counted.
 Hydrograf had a Bootstrap page at `/admin.html` with a dashboard, resources, the DEM
 bootstrap, cleanup, the boundary and sewer uploads and the reports, and drew and logged a
-random key when none was set (ADR-034).
+random key when none was set ([ADR-034](../DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny)).
 
 ## Options considered
 
@@ -63,4 +63,4 @@ A, A and the API kept.
 
 - A deployment must set `ADMIN_API_KEY` or `ADMIN_API_KEY_FILE`, or the panel refuses.
 - Cloudflare Access protects `/admin`, `/admin/*` and `/api/admin/*`; `/admin.html` is 404.
-- ADR-034 is amended: the page and its sections are those above.
+- [ADR-034](../DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny) is amended: the page and its sections are those above.
