@@ -1076,7 +1076,7 @@ requires-dist = [
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
-    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.8" },
+    { name = "obserwator", git = "https://github.com/Daldek/Obserwator.git?rev=a18a1aef3fe194f232842164225acc7014c90bea" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pillow", specifier = ">=10.0.0" },
     { name = "platformdirs", specifier = ">=4.2" },
@@ -1802,7 +1802,7 @@ wheels = [
 [[package]]
 name = "obserwator"
 version = "3.9.8"
-source = { git = "https://github.com/Daldek/Obserwator.git?tag=v3.9.8#797e79688b95bc84a4a88636058207eecc880082" }
+source = { git = "https://github.com/Daldek/Obserwator.git?rev=a18a1aef3fe194f232842164225acc7014c90bea#a18a1aef3fe194f232842164225acc7014c90bea" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },

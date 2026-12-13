@@ -101,10 +101,12 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# The tags of Nogat's release set v0.8.0 (candidate-23, the release round of 2026-12-11,
-# REL-5.3, REL-6.4): Kartograf v0.12.0, Obserwator v3.9.8 and Hydrolog v0.14.2, with
-# Hydrolog's git dependencies Szkarpawa, Statystyk and Meteorolog at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.9.8" }
+# Nogat's release set candidate-24 (the release round of 2026-12-13, REL-5.3, REL-6.4):
+# Obserwator by the commit a18a1ae of its develop (O1, the scheduled downloads) while its
+# release 3.10.0 is pending, whose tag the release commit pins; Kartograf v0.12.0 and
+# Hydrolog v0.14.2, the tags of release set v0.8.0 at the set's commits, with Hydrolog's
+# git dependencies Szkarpawa, Statystyk and Meteorolog at the tags it pins.
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "a18a1aef3fe194f232842164225acc7014c90bea" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.14.2" }
 
