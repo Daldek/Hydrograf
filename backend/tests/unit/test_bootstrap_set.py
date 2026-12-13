@@ -41,7 +41,6 @@ from utils.kartograf_set import set_inputs
 from utils.kartograf_store import (
     DEFAULT_HSG_DEPTH_RULE,
     HSG_DEPTH_RULES,
-    KARTOGRAF_ROOT_SETTINGS,
 )
 
 # The area overlaps these two sheets; the third lies beside them, below the first.
