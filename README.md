@@ -33,9 +33,9 @@ Open the map at http://localhost:8080 and the admin panel at http://localhost:80
 
 ## More
 
-- [Operating instructions](docs/USAGE.md)
-- [In-app guide](frontend/guide/index.html), served at `/guide/`
-- [Changelog](docs/CHANGELOG.md)
-- [Licence](LICENSE)
+- [Operating instructions](https://github.com/Daldek/Hydrograf/blob/main/docs/USAGE.md)
+- [In-app guide](https://github.com/Daldek/Hydrograf/blob/main/frontend/guide/index.html), served at `/guide/`
+- [Changelog](https://github.com/Daldek/Hydrograf/blob/main/docs/CHANGELOG.md)
+- [Licence](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)
 
 MIT licence · Author: Piotr de Bever
