@@ -186,6 +186,9 @@ app.include_router(
     tags=["Admin"],
     responses=problem_responses(401),
 )
+# Every other address under the admin API, after the admin routes so that they win:
+# the key first, then not_found (Nogat DEV-15.20)
+app.include_router(admin.unknown_router, prefix=API_BASE)
 
 
 @app.get("/", include_in_schema=False)

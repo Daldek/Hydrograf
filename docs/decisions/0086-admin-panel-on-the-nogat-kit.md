@@ -14,6 +14,11 @@
 > typed), and the page's CSP admits its base map's origin in `img-src` and `connect-src`,
 > `worker-src 'self'`, no `data:`.
 
+> **Erratum 2026-12-14 (Nogat DEV-15.20, DEV-15.13 amended; [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md)'s erratum):** "every
+> admin route" includes every other address at or below `/api/v1/admin`: it checks the key
+> first (`401` with the reasons of decision 3) and answers `404 not_found` only with it, so
+> a caller without the key cannot tell which admin routes exist.
+
 **Date:** 2026-11-14
 **Status:** accepted
 

@@ -714,7 +714,7 @@ class _PagesHandler(BaseHTTPRequestHandler):
 
     def _route(self) -> None:
         path = urlsplit(self.path).path
-        if path.startswith(("/api/v1/", "/api/tiles/")) or path == "/health":
+        if path.startswith("/api/") or path == "/health":
             status, headers, body = self._proxy(self.path)
             self._send(status, headers + self._server_headers(), body)
         elif path == "/admin":
@@ -745,14 +745,14 @@ class _PagesHandler(BaseHTTPRequestHandler):
         elif re.search(r"\.(pbf|geojson|mbtiles|pmtiles)$", path, re.IGNORECASE):
             self._file(FRONTEND / path[1:], [_NO_STORE, _SERVER_HEADERS[0]])
         else:
-            # location /: try_files $uri $uri/ /index.html
+            # location /: try_files $uri $uri/ =404
             target = FRONTEND / path[1:]
             if path != "/" and target.is_file():
                 self._file(target, self._server_headers())
             elif (target / "index.html").is_file():
                 self._page(path.rstrip("/") + "/index.html")
             else:
-                self._page("/index.html")
+                self._send(404, [("Content-Type", "text/plain")], b"404 Not Found")
 
     def _page(self, path: str) -> None:
         """An HTML page: through the API, which names its file (X-Accel-Redirect)."""

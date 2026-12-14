@@ -5,6 +5,17 @@
 Nogat `develop` f5f6e67). Amends [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-059](0059-rest-errors-as-problem-json.md),
 [ADR-080](0080-network-delineation-at-control-points.md), [ADR-081](0081-network-preview-on-the-catchment-graph.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md).
 
+> **Erratum 2026-12-14 (Nogat DEV-15.20, DEV-15.13 amended, standard 1.11):** decision 6
+> let a path below `/api/` that no location proxies fall to the static files' rules, and
+> `try_files` answered every unknown path with the start page and `200`. An unknown path
+> answers `404`, never a page: every other path below `/api/` (the routes before this
+> decision, `/api/admin/` included) goes to the API through `location ^~ /api/` and is the
+> problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular
+> expression of the static files takes such a path; `location /` is
+> `try_files $uri $uri/ =404`. Every other address at or below `/api/v1/admin` is an admin
+> route (`unknown_router` of `api/endpoints/admin.py`, included after the admin routes,
+> and nginx's `= /api/v1/admin`): `401` without the right key, `404 not_found` with it.
+
 ## Context
 
 Hydrograf's REST API was a set of routes under `/api/` that had grown with the interface:
@@ -130,6 +141,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
    `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), `/api/tiles/`,
    the pages and `/health`. `/api/` and `/api/admin/` are gone: no location proxies them,
    so an old route reaches the static files' rules (`try_files`, the map page).
+   *(Erratum of 2026-12-14, above: they reach the API's `not_found`.)*
 7. **The tiles stay at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`**, the one path below `/api/`
    outside `/api/v1`: they are no command (binary MVT of the map, no envelope, no options
    an agent would choose), the map's style and cache key their URLs, and they keep their

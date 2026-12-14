@@ -180,6 +180,21 @@ def test_an_unknown_page_is_not_found(client, page):
     assert client.get(page).status_code == 404
 
 
+# nginx passes every path under /api/ to the API (Nogat DEV-15.20): the former routes
+# before /api/v1, the former admin API and any other answer not_found, never a page
+@pytest.mark.parametrize(
+    "path",
+    ["/api/", "/api/no-such-route", "/api/delineate-watershed", "/api/admin/status"],
+)
+def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
+    response = client.get(path)
+
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["code"] == "not_found"
+    assert response.json()["details"] == {"reason": "route_not_found", "path": path}
+
+
 def test_regulamin_of_a_public_deployment(client, terms, pmaxtp):
     terms(TERMS)
     pmaxtp(True)
