@@ -4,8 +4,9 @@ Verbatim copies (ERR-3, AGI-4.1, DEV-15.6) of the files below of the
 [Nogat](https://github.com/Daldek/Nogat) repository. Nogat's `uv run scripts/ecosystem.py
 drift` reports each copy as current, behind or modified. Against Nogat v0.9.0 (`main` `99dbb61`,
 standard 1.9) `error_registry.json`, `result-1.schema.json`, `commands-1.schema.json`,
-`command-list-1.schema.json` and `handoff-1.schema.json` are behind Nogat's files; the other
-copies are current.
+`command-list-1.schema.json` and `handoff-1.schema.json` are behind Nogat's files;
+`server-1.schema.json` and `job-1.schema.json` are those of standard 1.10 (`0eb8fef`, their
+descriptions without references to plans); the other copies are current.
 
 The standard's agent schemas, the server and job documents and the registry, copied
 from Nogat's `develop` `f5f6e67` (the merge of its `feat/latarnik-nogat`, standard 1.3,
@@ -23,10 +24,12 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
   `GET /api/v1/commands/schema`, `GET /api/v1/commands/list`). REST errors are
   `application/problem+json` with the members of the error document (AGI-6.3).
 - `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`): `nogat-server/1`,
-  the answer of `GET /api/v1/server`. Copied again from Nogat's `develop` `18a9f81`
-  (standard 1.7, whose examples name the regulamin `/terms.html`) for Hydrograf 0.8.1.
+  the answer of `GET /api/v1/server`. Copied again from Nogat `0eb8fef` (standard 1.10,
+  whose description no longer refers to plans; its examples name the regulamin
+  `/terms.html`, as since `18a9f81` of Hydrograf 0.8.1).
 - `job-1.schema.json` (Nogat `schemas/exchange/job-1.schema.json`): `nogat-job/1`, the job
-  of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`).
+  of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`). Copied again from Nogat
+  `0eb8fef` (standard 1.10, whose description no longer refers to plans).
 
 `backend/tests/contract/test_catalog.py` validates Hydrograf's documents against these copies.
 

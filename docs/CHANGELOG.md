@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- The working documents (the progress note, the plans, the runbooks, the QA report and the cross-project analysis) are kept outside the repository and the documentation is neutral (Nogat ECO-116, DOC-1.9).
+- The working documents (the progress note, the plans, the runbooks, the QA report and the cross-project analysis) are kept outside the repository and the documentation is neutral (Nogat ECO-116, DOC-1.9). `schemas/nogat/server-1.schema.json` and `job-1.schema.json` are copied again from Nogat `0eb8fef` (standard 1.10), whose descriptions no longer refer to plans; nothing they validate changes.
 
 ## [0.8.4] - 2026-12-13
 
