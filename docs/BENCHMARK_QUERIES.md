@@ -315,9 +315,8 @@ e.dispose()
 Na gałęzi `feature/storage-benchmark` (commit `5962720`, przed jej usunięciem) powstał skrypt
 `backend/scripts/benchmark_storage.py` (1141 linii, nie przeniesiony; dostępny w historii git
 pod tym commitem) z instrukcją `docs/STORAGE_BENCHMARK.md`. Pytanie: czy źródłem prawdy
-wspólnego GUI ekosystemu (Archiwista + Hydrograf; plan w Nogacie
-`docs/plans/2026-10-20-unified-gui.md`) mogą być pliki GeoPackage/GeoParquet wczytane do
-pamięci zamiast PostGIS, bez spowolnienia Hydrografa.
+wspólnego GUI ekosystemu (Archiwista + Hydrograf) mogą być pliki GeoPackage/GeoParquet
+wczytane do pamięci zamiast PostGIS, bez spowolnienia Hydrografa.
 
 - Zakres: eksport `stream_catchments`, `stream_network`, `land_cover` (tylko odczyt bazy);
   czas wczytania i budowy indeksów przestrzennych (osobny proces na format); zapytania Q1–Q8

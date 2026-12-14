@@ -1,8 +1,7 @@
 """Browser tests of the flood hazard map (MZP) and of the order of the overlays.
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1 ("Tests"), read through the
-requests the page sends, the layers panel, the map's legend and
-``Hydrograf.map.describe()``:
+ADR-092, read through the requests the page sends, the layers panel, the map's legend
+and ``Hydrograf.map.describe()``:
 
 * "MZP: no request to wody.isok.gov.pl below 1:50 000, the hint and the legend":
   ``test_hazard_map_on_farther_than_1_50000_asks_nothing_and_hints`` turns the layer

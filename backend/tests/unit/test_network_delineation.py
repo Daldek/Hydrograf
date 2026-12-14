@@ -564,8 +564,8 @@ def test_a_point_at_the_mouth_of_a_tributarys_tributary_is_that_confluence(
     run, graph, db, settings
 ):
     # No point at T1's mouth: P1 30 m above the corner where T1a joins T1's main river,
-    # the arm from the north (0.80 km² there, T1a 0.32 km²), as on the author's
-    # Kaczawa of 2026-11-11. P1 moves to the corner and receives both, the arm as its
+    # the arm from the north (0.80 km² there, T1a 0.32 km²), as on the Kaczawa of a test
+    # network of 2026-11-11. P1 moves to the corner and receives both, the arm as its
     # main river; its reach runs down T1 to the node the network makes at T1's mouth
     tree, grid, elements, _ = elements_of(
         graph, db, settings, click(run, "A", OUTLET), click(run, "P1", (159, 47))

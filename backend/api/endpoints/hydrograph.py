@@ -132,8 +132,7 @@ EULER_II_SHORTEST_MIN = float(min(DURATION_MIN_TO_STR))
 WHOLE_STEPS_TOLERANCE = 1e-9
 
 # The coefficients of the tc methods that only the request gives, Hydrolog's field ->
-# the request's option: FAA's C and Kerby's N are inputs, never derived (Nogat plan
-# 2026-11-05-official-tc-inputs, D4)
+# the request's option: FAA's C and Kerby's N are inputs, never derived
 _TC_COEFFICIENTS: dict[str, dict[str, str]] = {
     "faa": {"runoff_coeff": "tc_runoff_coeff"},
     "kerby": {"retardance": "tc_retardance"},
@@ -441,11 +440,10 @@ def _calculate_tc(
     """Compute the time of concentration with Hydrolog from the method's own inputs.
 
     Hydrolog's ``WatershedParameters.calculate_tc`` takes for each method the
-    watershed fields its source defines, with no substitute (Nogat plan
-    2026-11-05-official-tc-inputs): Kirpich the longest flow path and its slope, NRCS
-    the flow path, the mean slope and CN, Giandotti the main channel and the
-    elevations, FAA and Kerby the overland segment with C or N, Kerby-Kirpich the
-    overland segment, N and the flow path.
+    watershed fields its source defines, with no substitute: Kirpich the longest flow
+    path and its slope, NRCS the flow path, the mean slope and CN, Giandotti the main
+    channel and the elevations, FAA and Kerby the overland segment with C or N,
+    Kerby-Kirpich the overland segment, N and the flow path.
 
     Parameters
     ----------
@@ -612,7 +610,7 @@ def deprecated_notices(request: HydrographRequest) -> list[HydrographNotice]:
 
     The fields ``hietogram_*`` of Hydrograf 0.8.0 answer as ``hyetograph_*`` through
     0.8.x; the notice names the new field and the version that removes the old one
-    (ADR-093, E17 of the plan).
+    (ADR-093).
     """
     given = request.deprecated_fields()
     return [

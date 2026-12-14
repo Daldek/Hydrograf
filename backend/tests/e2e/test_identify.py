@@ -1,13 +1,13 @@
 """Browser tests of the mode „Identyfikuj” (js/identify.js): where its marker shows.
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „identify's marker
-stays above the sheet at 390 px”: on a phone a tap low on the map, where the point
-card opens as a bottom sheet, puts the marker on the place tapped and the map moves so
-that the marker shows above the sheet's top edge (``keepMarkerVisible``); on a desktop
-the marker shows on the place clicked, beside the card. The card is found by its role
-and name, its answer by GET /api/v1/point/identify (the command ``point identify``);
-the marker is the overlay ``identify-marker`` of ``Hydrograf.map.describe()``, its
-page pixel read by ``screen_point`` once the view is still.
+ADR-092: the marker of „Identyfikuj” stays above the sheet at 390 px. On a phone a tap
+low on the map, where the point card opens as a bottom sheet, puts the marker on the
+place tapped and the map moves so that the marker shows above the sheet's top edge
+(``keepMarkerVisible``); on a desktop the marker shows on the place clicked, beside the
+card. The card is found by its role and name, its answer by GET /api/v1/point/identify
+(the command ``point identify``); the marker is the overlay ``identify-marker`` of
+``Hydrograf.map.describe()``, its page pixel read by ``screen_point`` once the view is
+still.
 """
 
 from collections.abc import Callable

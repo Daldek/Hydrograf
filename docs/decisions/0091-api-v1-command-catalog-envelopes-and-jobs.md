@@ -1,9 +1,8 @@
 # ADR-091: The API at /api/v1: a command catalog, result envelopes and jobs
 
 **Date:** 2026-11-25
-**Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-11-24-latarnik.md`, approved
-by the author on 2026-11-24 with the answers to its questions 1 to 6; Nogat ECO-095 and AGI
-§6 of the standard in preparation, Nogat `develop` f5f6e67). Amends [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-059](0059-rest-errors-as-problem-json.md),
+**Status:** accepted (2026-11-24; Nogat ECO-095 and AGI §6 of the standard in preparation,
+Nogat `develop` f5f6e67). Amends [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-059](0059-rest-errors-as-problem-json.md),
 [ADR-080](0080-network-delineation-at-control-points.md), [ADR-081](0081-network-preview-on-the-catchment-graph.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md).
 
 ## Context
@@ -17,21 +16,20 @@ request, under nginx's 120 s; and the client's address came from Cloudflare's
 `CF-Connecting-IP`, believed only when nginx's `X-Real-IP` was a private hop. `CLAUDE.md`
 listed these as deviations from AGI-4.1, AGI-4.2, AGI-6.1 and AGI-6.2.
 
-Nogat's plan for Latarnik (the ecosystem's access point) makes every tool's server speak
+For Latarnik (the ecosystem's access point), Nogat's ECO-095 and AGI §6 make every tool's server speak
 one API: a catalog of `<group> <verb>` commands served at `/api/v1/<group>/<verb>` (AGI-6.1),
 OpenAPI at `/api/v1/openapi.json` (AGI-6.2), `nogat-server/1` at `GET /api/v1/server`
 (AGI-6.7), the client's address from the right-most `X-Forwarded-For` entry that is no
-trusted proxy (AGI-6.9), and the long commands as jobs, `nogat-job/1` (AGI-6.10). Its flow F1
-also needs a catchment's design depth from Hydrograf as a command of its own (the plan's
-question 4), so that one point gives one design depth in the ecosystem. Step HG1 is
-Hydrograf's: its catalog and `/api/v1`, the envelope, jobs, the design depth, `X-Forwarded-For`
+trusted proxy (AGI-6.9), and the long commands as jobs, `nogat-job/1` (AGI-6.10). One of its
+flows also needs a catchment's design depth from Hydrograf as a command of its own, so that
+one point gives one design depth in the ecosystem. Hydrograf's part is its catalog and
+`/api/v1`, the envelope, jobs, the design depth, `X-Forwarded-For`
 through its nginx, the frontend on `/api/v1` and `/api` removed, in one minor after `0.6.0`.
 
 ## Options considered
 
-- **A: `/api/v1` from a catalog, `/api` removed in the same release** (chosen, as the plan
-  says): one API, the frontend moved with it, the routes of `ecosystem.yaml` changed with
-  it by Nogat's N2.
+- **A: `/api/v1` from a catalog, `/api` removed in the same release** (chosen): one API,
+  the frontend moved with it, the routes of `ecosystem.yaml` changed with it by Nogat.
 - **B: `/api/v1` beside the old `/api` for a release.** Rejected: Hydrograf is `0.x`
   (a minor may break, REL-1.1); its one known client is its own frontend, which moves in
   the same commit; two route sets would double the limit's paths, the tests and the
@@ -44,7 +42,7 @@ For the client's address:
 - **`X-Forwarded-For` with `$proxy_add_x_forwarded_for`, right-most non-private hop**
   (chosen, AGI-6.9): the same rule behind the Cloudflare Tunnel, behind Latarnik and alone.
 - **Keep `CF-Connecting-IP`.** Rejected: only Cloudflare sends it; behind Latarnik every
-  client would be one address at the limit (the plan's risk table).
+  client would be one address at the limit.
 
 For the catalog's `function` and `examples[].call` of an `app` without a command line:
 
@@ -147,7 +145,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
 - Hydrograf meets AGI-4.1, AGI-4.2, AGI-6.1, AGI-6.2, AGI-6.7, AGI-6.9 and AGI-6.10; the
   deviations of `CLAUDE.md` for them are gone. Only the gateway errors of nginx (502, 504)
   stay outside the problem documents (AGI-6.3).
-- Breaking for every client of `/api/*` but the tiles: a `0.x` minor (REL-1.1). Nogat's N2
+- Breaking for every client of `/api/*` but the tiles: a `0.x` minor (REL-1.1). Nogat
   changes Hydrograf's routes in `ecosystem.yaml`.
 - A deployment behind Cloudflare Access protects `/api/v1/admin/*` instead of
   `/api/admin/*`, and a deployment's own nginx file needs the new locations and

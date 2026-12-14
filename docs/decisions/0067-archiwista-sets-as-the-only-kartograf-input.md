@@ -31,17 +31,15 @@
 
 ## Context
 
-[ADR-066](0066-kartograf-store-shared-with-archiwista.md) shared the Kartograf store of the public Archiwista instance,
-`/home/claude-agent/data/archiwista-public/store`, with Hydrograf and made the bootstrap a second
-writer: a `run --rm` container that mounted the store read-write
+[ADR-066](0066-kartograf-store-shared-with-archiwista.md) shared the Kartograf store of the public Archiwista instance
+with Hydrograf and made the bootstrap a second writer: a `run --rm` container that mounted the
+store read-write
 (`HYDROGRAF_KARTOGRAF_STORE_MODE=rw`), guarded by a time window (`writes_in_progress`, step 2 stops
 when a staging entry changed in the last 10 minutes) and by a rule for people (nobody starts an
 Archiwista download while a bootstrap runs). The results of a run were tied to no list of inputs:
 whatever the store held when step 2 ran.
 
-On 2026-11-02 the author chose variant B of the cross-project plan
-`docs/plans/2026-11-02-archiwista-sets-for-hydrograf.md` of Nogat (branch
-`plan/archiwista-sets-hydrograf`, from commit `d2f17ac`):
+Decided 2026-11-02 for Hydrograf and Archiwista together (option B below):
 
 - Archiwista is the only program that writes the shared store.
 - Hydrograf reads it only through a project of Archiwista (`archiwista-project/1`, the file
@@ -50,8 +48,8 @@ On 2026-11-02 the author chose variant B of the cross-project plan
   input of the bootstrap is a pin of the set, checked before step 1; a missing or changed input
   stops the run with a code of the error registry and a hint naming the Archiwista action that
   fixes it.
-- Consumers read closed sets only. Archiwista's draft sets (step A2 of that plan, agreed with
-  Hydrograf) give a set a `state`: `open` (*w budowie*, its content changes) or `closed` (absent
+- Consumers read closed sets only. Archiwista's draft sets (agreed with Hydrograf) give a
+  set a `state`: `open` (*w budowie*, its content changes) or `closed` (absent
   is closed, so every set written before draft sets is closed). Closing writes `closed_at`,
   `closed_by` and `pins_sha256` together; a closed set is frozen (no re-pin, no new pin) and
   changes only by „Otwórz do edycji”, an edit and „Zamknij zestaw”, which writes a new digest.
@@ -62,7 +60,7 @@ On 2026-11-02 the author chose variant B of the cross-project plan
 - D4: the set's HSG raster covers Poland's box widened by 100 km, EPSG:2180
   `67000 -71000 960000 914000`; Hydrograf checks that the pinned raster covers the NMT mosaic,
   not a fixed box.
-- D8: a bootstrap from a set in the admin panel is out of scope (a later plan); the panel refuses
+- D8: a bootstrap from a set in the admin panel is out of scope for now; the panel refuses
   against the shared store.
 - D11: UID 999 (the container user `hydro`) reads the store only (`rX`), as Hydrograf no longer
   writes it.
@@ -71,7 +69,7 @@ IMGW PMAXTP (step 6 of the bootstrap) stays outside sets.
 
 ## Options considered
 
-- **A. Keep [ADR-066](0066-kartograf-store-shared-with-archiwista.md): the bootstrap writes the shared store too.** Rejected by the author: two
+- **A. Keep [ADR-066](0066-kartograf-store-shared-with-archiwista.md): the bootstrap writes the shared store too.** Rejected: two
   writers, a time guard that sees only a snapshot and a rule that people must keep, and results
   not tied to a set.
 - **B. Archiwista alone writes; Hydrograf reads a closed set strictly and stops on a missing
@@ -169,18 +167,18 @@ Option B.
     `ACTIVE_WRITE_WINDOW_S`, `STAGING_GLOB`, the write guard of step 2, [ADR-066](0066-kartograf-store-shared-with-archiwista.md)'s rule that nobody
     downloads in Archiwista while a bootstrap runs, and `HYDROGRAF_KARTOGRAF_STORE_MODE` of
     `docker-compose.staging.yml`.
-11. **Mounts and ACL** (staging, step H2 of the plan). The store and the project's directory are
+11. **Mounts and ACL** (staging). The store and the project's directory are
     mounted read-only at their host paths:
     `${HYDROGRAF_KARTOGRAF_STORE}:${HYDROGRAF_KARTOGRAF_STORE}:ro` with
     `HYDROGRAF_KARTOGRAF_ROOT: ${HYDROGRAF_KARTOGRAF_STORE}`, and
     `${HYDROGRAF_PROJECT_DIR}:${HYDROGRAF_PROJECT_DIR}:ro` with
-    `HYDROGRAF_PROJECT_DIR=/home/claude-agent/data/archiwista-public/projects/kaczawa` (after the
-    author moves Kaczawa there, step A4). The owner `claude-agent` narrows [ADR-066](0066-kartograf-store-shared-with-archiwista.md)'s grant to read
+    `HYDROGRAF_PROJECT_DIR=/srv/data/projects/<project>`. The owner, `<writer>` (the account
+    that runs Archiwista), narrows [ADR-066](0066-kartograf-store-shared-with-archiwista.md)'s grant to read
     (D11), on the store and on the project's directory:
 
     ```bash
     setfacl -R -m u:999:rX <dir>
-    setfacl -R -d -m u:999:rX,u:claude-agent:rwX <dir>
+    setfacl -R -d -m u:999:rX,u:<writer>:rwX <dir>
     ```
 
     The default entries keep every new version and every new project file readable for UID 999.
@@ -201,7 +199,7 @@ Option B.
   start; a set reopened later is refused by the next run (`set_open`).
 - Hydrograf downloads only into its private store. A run against the shared store needs a closed
   set that holds every input; what is missing is added in Archiwista, never by Hydrograf.
-- Every pin is read whole before step 1 (about 1.1 GB for the Kaczawa set of the plan).
+- Every pin is read whole before step 1 (about 1.1 GB for the set of the Kaczawa area).
 - **[ADR-066](0066-kartograf-store-shared-with-archiwista.md) fact 4 was wrong for BDOT10k** (erratum there): the mode defect (`tempfile.mkdtemp`
   plus `shutil.move`, which narrows the ACL mask across file systems) is in Kartograf's
   `_unpack_checked_layers` (`src/kartograf/transport/unit_package.py:559-588`, used only by
@@ -209,14 +207,14 @@ Option B.
   cut-outs of `_fetch_features` (`src/kartograf/download/collections.py:3182-3195`). BDOT10k
   packages are merged in `TMPDIR`, copied by content (`shutil.copyfile`) into the staging
   directory and published with `os.replace`, so UID 999 reads them; the writers of the NMT, the
-  SoilGrids inputs and the HSG raster are not affected either. Kartograf fixes the two writers in
-  its own session (D10).
+  SoilGrids inputs and the HSG raster are not affected either. Kartograf fixes the two writers
+  on its own (D10).
 - Rollback: unset `HYDROGRAF_KARTOGRAF_ROOT` to return to the private store, where the downloads
   work as before.
 - Risk: a project directory created again loses its ACL; the bootstrap then stops with
   `io_error` (`pin_unreadable`, or `project_file_unreadable`) until the `setfacl` commands of
   item 11 run again.
 - Risk: `archiwista-project/1` changes; only that schema id is read (`unsupported` otherwise).
-- Draft sets of one producer only (Archiwista's D12): a set of several producers would need
+- Draft sets of one producer only (Archiwista's ADR-049, erratum 6): a set of several producers would need
   `archiwista-project/2`; Hydrograf reads only the `kartograf` pins of a set and ignores the
   others.

@@ -2,8 +2,7 @@
 
 **Date:** 2026-11-21
 **Status:** proposed (implemented in Hydrograf 0.6.0 by commit `86fb9d6` of the branch
-`feat/hydrolog-0.9.0`, step 2 of Nogat's plan `2026-11-19-hydrolog-0.9.0-consumers`; the
-author has not accepted it yet)
+`feat/hydrolog-0.9.0`)
 
 ## Context
 
@@ -108,9 +107,9 @@ The Euler II curve with a reduction factor:
   najdłuższej drogi spływu”, or `morphometry` of the request. The other methods do not read it.
 - The instances checked on 2026-11-21 (read only) have it: the DEM directory of the production
   instance holds `dem_mosaic_02_filled.tif` of its run of 2026-11-17 on the grid of its label
-  rasters (8142 × 7196 cells of 5 m), and Hydroni's active unit run `dem_mosaic_02_filled.vrt`
-  (its 27 unit sources present) on the grid of its labels (16302 × 14302 cells). After the
-  deployment of this change both compute Lutz's estimation.
+  rasters (8142 × 7196 cells of 5 m), and the active unit run of the instance on area h07
+  `dem_mosaic_02_filled.vrt` (its 27 unit sources present) on the grid of its labels
+  (16302 × 14302 cells). After the deployment of this change both compute Lutz's estimation.
 - Lutz's results change wherever the profile is not straight; a concave profile has a lower Jg,
   so a later and lower peak (Hydrolog ADR-0053: the Kamiennik's K 92.1 → 104.3 min, peak
   35.0 → 32.2 m³/s).

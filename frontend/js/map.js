@@ -1,6 +1,5 @@
 /**
- * Hydrograf Map module: the one owner of the map's library (Nogat's plan
- * 2026-11-24-hydrograf-maplibre, M12).
+ * Hydrograf Map module: the one owner of the map's library (ADR-092, M12).
  *
  * MapLibre GL JS 6.14.0 (vendor/maplibre-gl-6.14.0/) draws the map. Its ES module is
  * loaded by import() from this classic script, so the map comes later than the page's
@@ -11,7 +10,7 @@
  *
  * The map's setup, its slots, its tooltip and its drawing (M3, M4, M9, M10) are
  * functions here free of Hydrograf's other modules, so that a map shell of Nogat's kit
- * can lift them (the plan's open question 7).
+ * can lift them.
  */
 (function () {
     'use strict';
@@ -1641,7 +1640,7 @@
 
     // ===== Markers: the network's points and labels =====
 
-    // A dragged point this close to the map's edge pans the map (open question 5)
+    // A dragged point this close to the map's edge pans the map
     var EDGE_PX = 20;
     var EDGE_STEP_PX = 10;
     var markers = [];   // every marker made, shown or not
@@ -1857,11 +1856,10 @@
 
     // ===== What the map draws (the browser tests of tests/e2e) =====
     //
-    // describe() reads what the map draws the same way whatever library draws it
-    // (Nogat's plan 2026-11-24-hydrograf-maplibre, step 1): the overlays from the
-    // bottom up with their opacity, the network's point markers and the view in
-    // degrees and as a scale. An overlay is listed while it is shown and the view's zoom
-    // lies within its layers' zoom range.
+    // describe() reads what the map draws the same way whatever library draws it: the
+    // overlays from the bottom up with their opacity, the network's point markers and the
+    // view in degrees and as a scale. An overlay is listed while it is shown and the
+    // view's zoom lies within its layers' zoom range.
 
     // The scale as a WMS server computes it: metres of EPSG:3857 per CSS pixel over
     // OGC's standard rendering pixel of 0.28 mm; MapLibre's world is 512 px wide

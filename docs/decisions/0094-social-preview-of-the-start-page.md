@@ -1,8 +1,7 @@
 # ADR-094: The start page's social preview: Open Graph tags, their address from `[nogat] gui`
 
 **Date:** 2026-12-02
-**Status:** accepted (step HG1s of Nogat's plan `docs/plans/2026-12-02-social-preview-images.md`,
-approved by the author on 2026-12-02; Nogat DEV-15.18 and ECO-102 of the standard 1.7). Amends
+**Status:** accepted (2026-12-02; Nogat DEV-15.18 and ECO-102 of the standard 1.7). Amends
 [ADR-082](0082-nogat-kit-menu-and-handoff.md) and [ADR-084](0084-public-service-terms-limit-and-statistics.md). Released with the patch Hydrograf 0.8.1.
 
 ## Context
@@ -26,8 +25,8 @@ the regulamin's template.
 - **A. The API answers `/index.html` from memory, the marker line filled.** As it answers the
   regulamin; the address is the one the regulamin's `service_url` already names.
 - **B. nginx fills the tags (`sub_filter` of an address in its configuration).** The address
-  would be written twice, in `nogat.toml` and in nginx's configuration, and the plan keeps
-  `docker/nginx.conf` unchanged.
+  would be written twice, in `nogat.toml` and in nginx's configuration, and
+  `docker/nginx.conf` is to stay unchanged.
 - **C. The address written into `index.html`.** Wrong for every other deployment, and a page
   of the repository would name one operator's host.
 

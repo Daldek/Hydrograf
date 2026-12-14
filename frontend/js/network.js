@@ -1,6 +1,5 @@
 /**
- * Hydrograf „Sieć zlewni”, an option of the mode „Wybierz zlewnię” (ADR-080, ADR-081;
- * plans docs/plans/2026-11-10-network-delineation.md and docs/plans/2026-11-11-network-nodes.md).
+ * Hydrograf „Sieć zlewni”, an option of the mode „Wybierz zlewnię” (ADR-080, ADR-081).
  *
  * The first click of the option places the closing section, the next ones the control
  * points above it (tributaries at their mouths, gauges): markers that drag (also by
@@ -52,7 +51,7 @@
     // The pause after a change of the points before their preview is asked for [ms]
     var PREVIEW_DELAY_MS = 300;
 
-    // Two kinds of elements (plan 2026-11-11-network-nodes, N7): the kind `headwater` of the
+    // Two kinds of elements (ADR-080, N7): the kind `headwater` of the
     // API, the river above a node it enters without a reach, shows as a dopływ.
     var KIND_LABELS = { headwater: 'Dopływ', intermediate: 'Przyrzecze' };
     var KIND_INFO = { headwater: 'network-headwater', intermediate: 'network-intermediate' };

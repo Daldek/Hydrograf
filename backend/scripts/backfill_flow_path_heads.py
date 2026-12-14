@@ -16,7 +16,7 @@ stops before it writes anything. Idempotent.
 Usage
 -----
     cd backend
-    python -m scripts.backfill_flow_path_heads --input /data/nmt/dem_mosaic.tif
+    python -m scripts.backfill_flow_path_heads --input ../data/nmt/dem_mosaic.tif
     python -m scripts.backfill_flow_path_heads --input ... --thresholds 10000 --dry-run
 """
 
@@ -229,7 +229,9 @@ def main() -> None:
     parser.add_argument(
         "--input",
         required=True,
-        help="DEM of the run whose rasters were saved (e.g. /data/nmt/dem_mosaic.tif)",
+        help=(
+            "DEM of the run whose rasters were saved (e.g. ../data/nmt/dem_mosaic.tif)"
+        ),
     )
     parser.add_argument(
         "--output-dir",

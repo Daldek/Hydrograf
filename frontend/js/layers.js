@@ -345,8 +345,7 @@
      * Row of an analysis result (results.js): tile layer with the manifest's
      * opacity and extent, legend while on (its provider lines go to the view's
      * strip), description and source in an (i). The map draws a result from its
-     * first tile level (the manifest's `min_zoom`, Nogat's plan
-     * 2026-11-24-hydrograf-maplibre, open question 4): farther out the row says
+     * first tile level (the manifest's `min_zoom`, ADR-092): farther out the row says
      * „Przybliż mapę” while it is on.
      * Turning on or off a result with a water level redraws an open terrain
      * profile with or without its water surface.

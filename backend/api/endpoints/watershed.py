@@ -263,7 +263,7 @@ _PREVIEW_MIN_TOLERANCE_M = 1.0
 _PREVIEW_MAX_CATCHMENTS = 5000
 
 # An outlet farther than this from the point of the request gets the notice
-# outlet_far_from_point (E7-GAP-04, Nogat plan 2026-11-16-large-basins, topic 4)
+# outlet_far_from_point (E7-GAP-04)
 OUTLET_NOTICE_DISTANCE_M = 500.0
 
 

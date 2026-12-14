@@ -366,7 +366,7 @@ class TestTheHandoff:
     def test_the_closing_section_alone_is_a_network_hydrolog_reads(
         self, client, run, cell, nodes
     ):
-        # The plan's cases 1 and 2: a node of one inflow or of two
+        # Cases 1 and 2: a node of one inflow or of two
         response = run_job(client, COMMAND, network_of(run, ("A", cell, "Rzeka")))
 
         assert response.status_code == 200, response.text
@@ -428,7 +428,7 @@ NAMES = {
             "J3": "Zbieg: Trzeci",
         },
     ),
-    # The plan's case 4 with a name: a P above a J the network makes
+    # Case 4 with a name: a P above a J the network makes
     "a point up a tributary": (
         lambda run: network_of(run, ("A", OUTLET, "Rzeka"), ("P1", UP_T2, "Nysa Mała")),
         {
@@ -719,7 +719,7 @@ class TestProblems:
     def test_a_point_beside_a_closing_section_at_a_confluence_is_refused(
         self, client, run
     ):
-        # The plan's case 9 (N6): the point 10 m above A moves to A's node, which
+        # Case 9 (N6): the point 10 m above A moves to A's node, which
         # already divides the catchment into the rivers that join there
         body = network_of(run, ("A", AT_T1), ("P1", (159, 85)))
 

@@ -1,16 +1,16 @@
 """Browser test of a theme switch repainting the map's overlays (js/map.js).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „a theme switch
-repaints the overlays (pixels of the boundary and a stream in both themes)”. Without a
-base map („bez podkładu”, the map's background is the token ``--surface-2``), with
-the streams („Linie spływu”) and a delineated watershed on the map, the view one step
-out so that the main river's lower course below the watershed shows: a pixel of the
-watershed's boundary (at a vertex of the answer's boundary on its western divide) is
-the light theme's ``--tool-hydrograf`` and a pixel of the main river's stream (row
-207, outside the watershed) its ``--info``; after the page's own control „Ciemny”
-(``#theme-dark``) the same pixels are the dark theme's tokens. Each colour is read as
-the nearest of both themes' ``--tool-hydrograf``, ``--info``, ``--surface`` and
-``--surface-2`` (light read before the switch, dark after, by ``token_colors``).
+ADR-092: a theme switch repaints the overlays (pixels of the boundary and a stream in
+both themes). Without a base map („bez podkładu”, the map's background is the token
+``--surface-2``), with the streams („Linie spływu”) and a delineated watershed on the
+map, the view one step out so that the main river's lower course below the watershed
+shows: a pixel of the watershed's boundary (at a vertex of the answer's boundary on its
+western divide) is the light theme's ``--tool-hydrograf`` and a pixel of the main
+river's stream (row 207, outside the watershed) its ``--info``; after the page's own
+control „Ciemny” (``#theme-dark``) the same pixels are the dark theme's tokens. Each
+colour is read as the nearest of both themes' ``--tool-hydrograf``, ``--info``,
+``--surface`` and ``--surface-2`` (light read before the switch, dark after, by
+``token_colors``).
 """
 
 import math

@@ -540,7 +540,7 @@ none), converted to AMC I and III as for the hydrograph.
 
 ### 6.2 Czas koncentracji (tc)
 
-Hydrograf nie wybiera danych metod sam: `_calculate_tc` buduje Hydrologowe `WatershedParameters` z morfometrii (obszar grafu bez zaokrąglenia, CN użyty w obliczeniu) i współczynników żądania i woła `calculate_tc(tc_method)` (Nogat plan `2026-11-05-official-tc-inputs`, D5). Każda metoda bierze pola, które definiuje jej źródło, bez zastępników (bez spadku cieku zamiast spadku drogi spływu, bez C z CN, bez domyślnego N 0,4, bez długości BDOT10k i bez „L_max − L_k”):
+Hydrograf nie wybiera danych metod sam: `_calculate_tc` buduje Hydrologowe `WatershedParameters` z morfometrii (obszar grafu bez zaokrąglenia, CN użyty w obliczeniu) i współczynników żądania i woła `calculate_tc(tc_method)`. Każda metoda bierze pola, które definiuje jej źródło, bez zastępników (bez spadku cieku zamiast spadku drogi spływu, bez C z CN, bez domyślnego N 0,4, bez długości BDOT10k i bez „L_max − L_k”):
 
 | Metoda | Pola `WatershedParameters` | Źródło |
 |---|---|---|
@@ -645,7 +645,7 @@ The response also gives `hydrolog_version` and `formula_versions`: the `formula_
 
 **Endpoint:** the job `network delineate` (`POST /api/v1/jobs`; `backend/api/endpoints/network.py`)
 **Modules:** `core/network_tree.py` (the tree on the catchment graph), `core/network_delineation.py` (the rasters), `core/cell_parameters.py` (the measures), `core/handoff.py` (`build_network_handoff`)
-**Decision:** [ADR-080](decisions/0080-network-delineation-at-control-points.md); the details and their reasons: plans [`docs/plans/2026-11-10-network-delineation.md`](plans/2026-11-10-network-delineation.md) (D1–D15) and [`docs/plans/2026-11-11-network-nodes.md`](plans/2026-11-11-network-nodes.md) (N1–N8, which amend D3–D5, D11, D12, D14 and D15)
+**Decision:** [ADR-080](decisions/0080-network-delineation-at-control-points.md); the labels D1–D15 and N1–N8 (N1–N8 amend D3–D5, D11, D12, D14 and D15) mark the parts of the decision in the sections below
 
 A closing section and up to 30 control points above it, or the closing section alone, become a network of HEC-HMS elements: subcatchments (`headwater`, shown as „Dopływ”, and `intermediate`, „Przyrzecze”, the przyrzecze of a reach), reaches and nodes, with the closing section's node flowing into the outlet `O`. Every control point is a node: `J<n>` at a confluence, `P<n>` elsewhere. The elements are made of the units, the sub-catchments of the graph at `DEFAULT_THRESHOLD_M2` (1 ha), so every confluence is a unit boundary and needs no raster.
 
@@ -687,7 +687,7 @@ A reach shorter than `SHORT_REACH_M` (200 m) or of the minimum slope is a notice
 
 ### 7.8 The preview on the catchment graph (ADR-081)
 
-`POST /api/v1/network/preview` (`core/network_preview.py`, plan [`docs/plans/2026-11-11-network-preview.md`](plans/2026-11-11-network-preview.md)) composes the same network while the person places the points, without the window of 7.3: the snapping of 7.1 (the windows around the clicks) and the tree of 7.2, so the ids, the places and the errors of the composition are those of the full run.
+`POST /api/v1/network/preview` (`core/network_preview.py`) composes the same network while the person places the points, without the window of 7.3: the snapping of 7.1 (the windows around the clicks) and the tree of 7.2, so the ids, the places and the errors of the composition are those of the full run.
 
 | Value | Source |
 |---|---|

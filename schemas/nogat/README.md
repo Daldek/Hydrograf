@@ -4,8 +4,9 @@ Verbatim copies (ERR-3, AGI-4.1, DEV-15.6) of the files below of the
 [Nogat](https://github.com/Daldek/Nogat) repository. Nogat's `uv run scripts/ecosystem.py
 drift` reports each copy as current, behind or modified. Against Nogat v0.9.0 (`main` `99dbb61`,
 standard 1.9) `error_registry.json`, `result-1.schema.json`, `commands-1.schema.json`,
-`command-list-1.schema.json` and `handoff-1.schema.json` are behind Nogat's files; the other
-copies are current.
+`command-list-1.schema.json` and `handoff-1.schema.json` are behind Nogat's files;
+`server-1.schema.json` and `job-1.schema.json` are those of standard 1.10 (`0eb8fef`, their
+descriptions without references to plans); the other copies are current.
 
 The standard's agent schemas, the server and job documents and the registry, copied
 from Nogat's `develop` `f5f6e67` (the merge of its `feat/latarnik-nogat`, standard 1.3,
@@ -23,19 +24,19 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
   `GET /api/v1/commands/schema`, `GET /api/v1/commands/list`). REST errors are
   `application/problem+json` with the members of the error document (AGI-6.3).
 - `server-1.schema.json` (Nogat `schemas/exchange/server-1.schema.json`): `nogat-server/1`,
-  the answer of `GET /api/v1/server`. Copied again from Nogat's `develop` `18a9f81`
-  (standard 1.7, whose examples name the regulamin `/terms.html`) for Hydrograf 0.8.1.
+  the answer of `GET /api/v1/server`. Copied again from Nogat `0eb8fef` (standard 1.10,
+  whose description no longer refers to plans; its examples name the regulamin
+  `/terms.html`, as since `18a9f81` of Hydrograf 0.8.1).
 - `job-1.schema.json` (Nogat `schemas/exchange/job-1.schema.json`): `nogat-job/1`, the job
-  of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`).
+  of a long command (`POST /api/v1/jobs`, `backend/api/jobs.py`). Copied again from Nogat
+  `0eb8fef` (standard 1.10, whose description no longer refers to plans).
 
 `backend/tests/contract/test_catalog.py` validates Hydrograf's documents against these copies.
 
 And, outside the standard, the envelope of the hand-offs, copied from Nogat's `develop`
-`2bbb507` (the merge of its `fix/handoff-example-beta`; unchanged at `263e83c`): item 6 of
-Nogat's `docs/plans/2026-11-01-nogat-gui-platform.md`, with the optional `node_provenance` of
-step 1 of its `docs/plans/2026-11-10-node-provenance-in-handoff.md`: the origin of each node
-of a network, and the optional `attribution` and `terms_notice` of its
-`docs/plans/2026-11-13-provider-attribution.md`: the lines the providers' terms require, DEV §20,
+`2bbb507` (the merge of its `fix/handoff-example-beta`; unchanged at `263e83c`), with the
+optional `node_provenance`, the origin of each node of a network, and the optional
+`attribution` and `terms_notice`, the lines the providers' terms require, DEV §20,
 ECO-060, with the description and examples of ECO-065: `terms_notice` holds the links to the
 terms only; its first example records the result of Hydrolog 0.9.0 (57.9 m³/s and
 1 046 737.6 m³, the exact Beta storm and Kirpich's 0.0078). SHA-256

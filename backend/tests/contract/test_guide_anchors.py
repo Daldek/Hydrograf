@@ -1,12 +1,11 @@
 """
 The guide's anchors (Nogat DEV-2.6, ECO-101; ADR-093).
 
-Hydrograf 0.8.1 gave the guide's Polish anchors English ids (Nogat's plan
-2026-12-02-english-identifiers, Appendix C). Every anchor of a released guide still
-opens its part: it is an id of the page, or a former id that `js/guide.js` maps to an
-id of the page; an alias is never an id itself, so it cannot shadow one. Every link
-into the guide, its own `href="#…"` and `aria-labelledby` and the app's (i) (the
-`guide` of `js/info-texts.js`), names an id of the page, never a former one.
+Hydrograf 0.8.1 gave the guide's Polish anchors English ids. Every anchor of a released
+guide still opens its part: it is an id of the page, or a former id that `js/guide.js`
+maps to an id of the page; an alias is never an id itself, so it cannot shadow one.
+Every link into the guide, its own `href="#…"` and `aria-labelledby` and the app's (i)
+(the `guide` of `js/info-texts.js`), names an id of the page, never a former one.
 tests/e2e/test_guide.py opens every alias in the browser.
 """
 

@@ -1,7 +1,7 @@
 # ADR-073: Nodata that the DEM encloses is interpolated before the fill, on request
 
 **Date:** 2026-11-07
-**Status:** accepted (the author, 2026-11-09: opt-in `dem.fill_enclosed_nodata`, the default `false`
+**Status:** accepted (2026-11-09: opt-in `dem.fill_enclosed_nodata`, the default `false`
 unchanged)
 
 ## Context
@@ -13,12 +13,12 @@ passes, a cell with five valid neighbours or more). A larger nodata area inside 
 cells around it are outlets: the land that drains to them is endorheic, and its streams and
 sub-catchments have no downstream link, as if the area ended there.
 
-The published Hydroni run (h07, set 2026, run 1 of 2026-11-07, `stream_burning: main`,
+The published run on the area h07 (run 1 of 2026-11-07, `stream_burning: main`,
 `--waterbody-mode none`) has one such area, and nothing else ends the flow inside the data (measured on
 its VRT mosaics and in its database, read only):
 
 - one nodata area enclosed by data: 195,403 cells (4.885 km²; 4 more nodata components reach the
-  frame), the NMT sheet `N-33-120-D-a-3-3`, which the set does not pin; Kartograf's store holds it since
+  frame), the NMT sheet `N-33-120-D-a-3-3`, which the run's set does not pin; Kartograf's store holds it since
   2026-11-07 13:14 UTC (version `2021-06-04_74964`);
 - 171 outlets on its rim drain 40.18 km², 31.41 km² of them inside the 223 MPHP catchments: 96.6 % of
   catchment 1883613 (26.12 of 27.03 km²), 11.3 % of 186174, 3.7 % of 1883617, less in two more; 27, 8,
@@ -30,7 +30,7 @@ its VRT mosaics and in its database, read only):
 ## Alternatives
 
 - **Pin the missing sheet in a new set** (Archiwista): the right data, and outside Hydrograf. It does
-  not answer for another mosaic with a gap; a decision of the author for h07.
+  not answer for another mosaic with a gap; a separate decision for h07.
 - **Outlets on the outer edge only** (pyflwdir's `idxs_pit`): the enclosed nodata stays and is no
   outlet, so it is an obstacle that the fill must pass around: a gap across a valley dams it, and the
   land upstream is raised to the lowest pass of its rim. **Rejected.**
@@ -61,7 +61,7 @@ only when on, so the runs of the default keep their fingerprint and resume as be
   not measured (RMSE about 4 m on the h07 gap), and so are the slope, the TWI and the depressions of
   step 7 there.
 - A run of the same set with and without the setting differs only around the gaps; the alternative
-  Hydroni data (`hydroni-alt`) is such a run.
+  data of the area h07 is such a run.
 - The bootstrap refuses sheets that leave the area, or a hole that their mosaic encloses, uncovered
   ([ADR-076](0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md)), so a missing sheet is named before the mosaic is built instead of drained into; the
   setting fills the holes that remain, those of sheets the run allows with `--allow-uncovered` and

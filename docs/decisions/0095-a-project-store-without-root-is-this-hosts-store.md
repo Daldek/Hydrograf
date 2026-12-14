@@ -1,9 +1,8 @@
 # ADR-095: A project's Kartograf store without `root` is this host's store
 
 **Date:** 2026-12-12
-**Status:** accepted (step S3 of Nogat's plan `docs/plans/2026-12-12-one-place-for-paths.md`,
-approved by the author on 2026-12-12, „ok, wg rekomendacji”: question 2 as recommended; Nogat
-DEV-18.7 of the standard 1.9 in preparation; Archiwista's ADR-066, decision 6). Amends [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md)
+**Status:** accepted (2026-12-12; Nogat DEV-18.7 of the standard 1.9 in preparation;
+Archiwista's ADR-066, decision 6). Amends [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md)
 (decisions 1 and 2).
 
 ## Context
@@ -15,7 +14,7 @@ the same absolute path on every host. A project file of Archiwista named its sto
 path (`stores[].root`), so moving the storage broke every project until Archiwista rewrote it,
 and Hydrograf's bootstrap read that path ([ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) decision 1).
 
-The author answered question 2 of the plan: `stores[].root` becomes optional within
+Decided 2026-12-12: `stores[].root` becomes optional within
 `archiwista-project/1`. A reader that finds no `root` takes this host's root of that producer as
 DEV-18.1 and DEV-19.2 resolve it (the option, `<TOOL>_ROOT`, `[<tool>] root` of `nogat.toml`,
 else `<data_dir>/<tool>`); Archiwista stops writing `root` for its default store and keeps it for a
@@ -79,7 +78,7 @@ Option A.
 6. **Containers.** As [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) decision 2 says, the store and the project are mounted read-only at
    their host paths; in a deployment of DEV-18.7 that is `data_dir`, and `NOGAT_CONFIG` names the
    host's `nogat.toml` (`docker-compose.yml` mounts it at `/config/nogat.toml`). The compose
-   files do not mount `data_dir` yet ([PROGRESS](../PROGRESS.md), Next 25): a one-off container of the bootstrap
+   files do not mount `data_dir` yet: a one-off container of the bootstrap
    adds `-v <data_dir>:<data_dir>:ro` ([`docs/USAGE.md`](../USAGE.md)).
 
 ## Consequences
@@ -91,7 +90,7 @@ Option A.
   `~/.local/share/nogat/kartograf`, usually missing: the refusal names that root and the setting.
 - Not decided here: Hydrograf's own directories of DEV-18.7 part 1 (the database, the tiles, the
   rasters of the pipeline and its cache under `state_dir` and `cache_dir`) and a compose deployment
-  that takes every directory from `nogat.toml` alone ([PROGRESS](../PROGRESS.md), Next 25).
+  that takes every directory from `nogat.toml` alone.
 - Tests: `tests/unit/test_bootstrap_set.py` (`TestHostStore`: the root of `[kartograf] root` and
   of `[nogat] data_dir` for a store without `root`, absent or null; `HYDROGRAF_KARTOGRAF_ROOT`
   before `nogat.toml`; a root of the file, absolute and relative, read as written; a missing store

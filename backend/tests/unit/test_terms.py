@@ -173,13 +173,13 @@ class TestBuildTerms:
 
     def test_hydrograf_gui_names_the_address_before_the_file(self, deployment):
         settings = deployment(
-            OPERATOR, hydrograf_gui='{"hydrograf": "https://hydroni.example/"}'
+            OPERATOR, hydrograf_gui='{"hydrograf": "https://maps.example/"}'
         )
 
         terms = build_terms(settings)
 
         assert terms is not None
-        assert "https://hydroni.example/" in terms.page
+        assert "https://maps.example/" in terms.page
         assert "https://hydrograf.example/" not in terms.page
 
     def test_the_version_is_the_templates(self, deployment, tmp_path):

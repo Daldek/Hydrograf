@@ -33,10 +33,10 @@ ECO-065; below)
 
 ## Context
 
-The author ordered on 2026-11-13 one regulamin for every public GUI of the ecosystem and
-the rules that make its text true. Nogat set them in DEV-15.7 to DEV-15.12 and the table
+Every public GUI of the ecosystem has one regulamin, with the rules that make its text true
+(decided 2026-11-13). Nogat set them in DEV-15.7 to DEV-15.12 and the table
 `operator` of DEV-18.1 (ECO-061 to ECO-063, kit 0.4.0 with regulamin 1.0, Nogat `develop`
-`2b513d0`, its plan `docs/plans/2026-11-13-gui-terms.md`, step 3 for Hydrograf):
+`2b513d0`):
 
 - DEV-15.7: the kit's `nogat-terms.html`, filled from `[nogat.operator]`, at
   `regulamin.html`; a link „Regulamin” in every view and in the app menu (`terms`);
@@ -53,15 +53,15 @@ the rules that make its text true. Nogat set them in DEV-15.7 to DEV-15.12 and t
 Hydrograf before this decision: nginx (`docker/nginx.conf`) limited `/api/` to 10 r/s
 with a burst of 20, tiles to 30 r/s, the admin API to 5 r/s and the form to 1 r/min, keyed
 by `$binary_remote_addr`; behind the Cloudflare Tunnel that is the tunnel connector's
-address on the Docker network (172.18.0.1 on production), so every client shared one
+address on the Docker network, so every client shared one
 bucket, and the 429 was nginx's HTML page (the AGI-6.3 deviation of `CLAUDE.md`). The
 access log wrote `$remote_addr`, `$remote_user` and the referrer, the error log the
 `error` level with `client:`, uvicorn its own access log, and json-file kept up to
 500 MiB per container, months of lines. The form ([ADR-053](../DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta)) sent an optional contact, the
 page's URL and, opted in, diagnostics with the User-Agent, the URL and the last 50 events;
 the server stored the User-Agent of every report. nginx served the HTML pages, which the
-API never saw. Production's API runs one process (the development override, `--reload`),
-the prod overlay two workers.
+API never saw. The API ran one process under the development override (`--reload`) and
+two workers under the prod overlay.
 
 ## Options
 
@@ -156,8 +156,8 @@ B, E, G and J.
 - The deployment sets NOGAT_CONFIG and installs `docker/journald.conf` before the date
   `terms_effective`; without the first there is no regulamin, without the second the
   journal keeps the logs longer than the regulamin says.
-- Hydroni (prod overlay) loses its second worker: two heavy requests share one process's
-  CPU, threads running the I/O and the GIL-free parts in parallel.
+- A deployment with the prod overlay loses its second worker: two heavy requests share one
+  process's CPU, threads running the I/O and the GIL-free parts in parallel.
 - The 30 reports of production's form before this decision keep their contact (3), page
   URL, User-Agent and diagnostics until the operator deletes them; the migration that
   drops those columns follows.
@@ -177,7 +177,7 @@ is filled once per process, so a deployment serves the new regulamin after its r
 
 ## Amendment 2026-11-14: no footer (Nogat DEV-15.7, DEV-15.8)
 
-The author's decision of 2026-11-14: the footer with the statement of DEV-15.8 took space,
+Decided 2026-11-14: the footer goes, since with the statement of DEV-15.8 it took space,
 and „Regulamin” is easy to reach elsewhere. The statement stays as the opening of § 3 of
 the regulamin (its text and version 1.0 unchanged); no view shows it. A public view links
 „Regulamin”, in a new tab, in three places only: the menu „Aplikacje” (the kit's `terms`,

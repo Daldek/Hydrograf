@@ -192,7 +192,7 @@ deployment of Nogat DEV-18.7 keeps it. The dry run prints the store (`Magazyn:`)
 host that is not there is refused with exit 8 and names the setting that gave it:
 
 ```text
-BŁĄD: Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim magazyn tego komputera, /home/USER/.local/share/nogat/kartograf (<data_dir>/kartograf), którego nie można użyć (new).
+BŁĄD: Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim magazyn tego komputera, /srv/data/kartograf (<data_dir>/kartograf), którego nie można użyć (new).
 ```
 
 A set without the HSG raster of the rule, for example one made before ADR-079 with the raster of
@@ -328,9 +328,9 @@ docker exec hydro_api python -m scripts.write_instance_info \
     --boundary-file /data/boundary/zlewnia_kaczawy_790km2_przyciecie.gpkg \
     --hsg-depth-rule least-permeable
 
-# An instance bootstrapped from a set: the area is the project's (checked by its SHA-256), the
-# soil rule the one bootstrap_set.json records
-docker exec hydroni_api python -m scripts.write_instance_info --area-name "obszar h_07"
+# A second instance (HYDROGRAF_CONTAINER_PREFIX=hydro2) bootstrapped from a set: the area is the
+# project's (checked by its SHA-256), the soil rule the one bootstrap_set.json records
+docker exec hydro2_api python -m scripts.write_instance_info --area-name "obszar h_07"
 
 # Date the line G from the files the data were made from (the private store)
 .venv/bin/python -m scripts.write_instance_info \
@@ -524,8 +524,7 @@ the stream network and the sub-catchments into `stream_network` and `stream_catc
 `*_05_slope`, where `*` is the stem of `--input`) and adds the streams and sub-catchments of
 `--thresholds` to the database without touching the thresholds already there (it refuses a threshold
 the database holds). The new streams are matched against the BDOT10k streams of the database. This is
-how the thresholds of 1 km² and 10 km² are added to data processed before them
-(`docs/runbooks/2026-11-v050-reprocessing.md`).
+how the thresholds of 1 km² and 10 km² are added to data processed before them.
 
 ```bash
 cd backend
@@ -650,13 +649,13 @@ Processing complete!
 ```bash
 cd backend
 # Dry run: the owners, the routing, the mosaics; no database
-uv run python -m scripts.process_dem --input /data/nmt/dem_mosaic.vrt --output-dir /data/nmt \
+uv run python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
     --units pgw.gpkg --units-area area.gpkg --dry-run
 # A run of the MPHP catchments grouped by PGW unit: replaces the DEM-derived stream_network and
 # stream_catchments in one transaction; the same command resumes it after an interruption
-uv run python -m scripts.process_dem --input /data/nmt/dem_mosaic.vrt --output-dir /data/nmt \
+uv run python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
     --units pgw.gpkg --units-catchments Obszar_h07.gpkg --units-catchments-layer zlew_h_07 \
-    --units-scratch-dir /mnt/scratch --clear-existing
+    --units-scratch-dir /srv/scratch --clear-existing
 ```
 
 `--units` takes Kartograf's PGW GeoPackage (`pl.pgw.pgw`: the layers `zlewnie_jcwp_rzecznych` and
@@ -847,8 +846,8 @@ each exit of at least `--min-exit-km2`. `catchment_exit_summary` (also the CSV),
 `polygon_to_upstream_area_ratio` (as the export), `exit_count`, `exit_count_over_min`,
 `outlet_exit_km2` and `outlet_destination`, `other_exits_km2` (of which `reentering_km2`, `pit_km2`,
 `nodata_km2`), `largest_other_exit_km2` and `largest_other_exit_to`, and `receivers` (the area that
-leaves to each destination, `key: km²; ...`, the largest first). The 12 polygons of Hydroni
-(5 to 30 km², 5 m cells) take about 20 s.
+leaves to each destination, `key: km²; ...`, the largest first). Twelve polygons of 5 to 30 km²
+(5 m cells) take about 20 s.
 
 ---
 
@@ -899,7 +898,7 @@ The log ends with the counts over the burned lines: the reversed lines by catego
 each rule of the smoothing decides and reverses, the reversed lines of the verdict the rules
 reverse and the other lines they reverse, the lines whose `odwraca` the mouth test contradicts
 and those the guard keeps, the lines the mouth test checks, confirms and contradicts, and the
-lines the mouth says are digitized upstream while the verdict does not. On the Hydroni area h07
+lines the mouth says are digitized upstream while the verdict does not. On the area h07
 (20,279 lines, `main`) a run takes about 55 s and peaks at 2.2 GB (the DEM of the area and
 1 km around it).
 

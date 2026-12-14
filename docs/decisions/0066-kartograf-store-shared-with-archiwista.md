@@ -13,13 +13,13 @@
 ## Context
 
 [ADR-061](0061-kartograf-data-output.md) gave the pipeline a private store, `<cache_dir>/kartograf`, and made every script pass
-its root explicitly. At checkpoint S4 of the store migration
-([`docs/plans/2026-11-02-store-migration.md`](../plans/2026-11-02-store-migration.md)) the author decided that Hydrograf shares the store
-of the public Archiwista instance, `/home/claude-agent/data/archiwista-public/store`: a
-Kartograf store (`kartograf-store/1`, producer 0.8.0.dev0, 2.7 GB, four NMT segments, 735
-versions) that already holds 205 of the 207 sheets of the production area. Archiwista runs as
-`claude-agent` (UID 2001, umask 077), indexes the store every few minutes and writes into it
-through Kartograf's API (`run_command(root=...)`, download jobs started from its interface).
+its root explicitly. During the store migration it was decided (2026-11-02) that Hydrograf
+shares the store of the public Archiwista instance on the same host (in the examples below
+`/srv/data/kartograf`): a Kartograf store (`kartograf-store/1`, producer 0.8.0.dev0, 2.7 GB,
+four NMT segments, 735 versions) that already holds 205 of the 207 sheets of the production
+area. Archiwista runs as its own account (`<writer>` in the commands below; umask 077),
+indexes the store every few minutes and writes into it through Kartograf's API
+(`run_command(root=...)`, download jobs started from its interface).
 The bootstrap of Hydrograf runs in a container as `hydro` (UID 999, umask 022).
 
 Checked on the pinned Kartograf (`eab8612`) and on this host:
@@ -30,7 +30,7 @@ Checked on the pinned Kartograf (`eab8612`) and on this host:
    volume) end in one version directory without locks" (`kartograf/download/versions.py`,
    module docstring). Parallel moves of one link may leave it on an older version until the
    next call repairs it (Kartograf `docs/ARCHITECTURE.md`, "A race without locks"). Each write
-   is staged in `<product>/<variant>/versions/.incoming/<host>_<pid>_<token>/` (its spec D19);
+   is staged in `<product>/<variant>/versions/.incoming/<host>_<pid>_<token>/`;
    leftovers older than 24 h are removed by the next write and reported by `iter_store` as
    `stale_incoming`.
 2. **Nothing shared but the files.** The root holds no index that writers update; the SQLite
@@ -48,13 +48,13 @@ Checked on the pinned Kartograf (`eab8612`) and on this host:
    `_unpack_checked_layers` (`kartograf/transport/unit_package.py`, only the channels with
    `unpack_layers`: the RCN transaction prices, `pl.gugik.rcn`) and in `_fetch_features`
    (`kartograf/download/collections.py`, the WFS cut-outs), which Hydrograf does not use.
-5. **Bind mounts skip the parents.** `/home/claude-agent` and `.../archiwista-public` are 700.
+5. **Bind mounts skip the parents.** The parent directories of the store are 700.
    A container that bind-mounts the store itself does not look them up: UID 999 listed and
    wrote a test store below a 700 parent without any permission on the parents.
 
-Hydrograf itself wrote `<sheet>.prj` files next to the sheets of its store (`normalize_crs`,
-found in step S3); that is fixed in the same change, so Hydrograf writes nothing into a store
-but what Kartograf writes.
+Hydrograf itself wrote `<sheet>.prj` files next to the sheets of its store (`normalize_crs`);
+that is fixed in the same change, so Hydrograf writes nothing into a store but what Kartograf
+writes.
 
 ## Options considered
 
@@ -86,11 +86,12 @@ Option C.
    The cache clean (`scripts.clean --include-cache` and the `cache` target of the panel)
    removes nothing from a shared store, only Hydrograf's metadata cache and the 0.7.0
    directories.
-3. **Permissions.** POSIX ACL on the store only, as its owner (`claude-agent`):
+3. **Permissions.** POSIX ACL on the store only, as its owner (`<writer>`, the account that
+   runs Archiwista):
 
    ```bash
-   setfacl -R -m u:999:rwX /home/claude-agent/data/archiwista-public/store
-   setfacl -R -d -m u:999:rwX,u:claude-agent:rwX /home/claude-agent/data/archiwista-public/store
+   setfacl -R -m u:999:rwX /srv/data/kartograf
+   setfacl -R -d -m u:999:rwX,u:<writer>:rwX /srv/data/kartograf
    ```
 
    The first gives UID 999 read and write on what exists (`X`: search on directories only);
@@ -113,17 +114,17 @@ Option C.
 
 - Archiwista lists Hydrograf's downloads (BDOT10k, SoilGrids, the HSG raster of Poland, new
   sheets) as versions of its store, and Hydrograf reuses Archiwista's sheets.
-- The store lies on `/` (ext4, 95 % used on 2026-11-02, 12 GB free); what the bootstrap adds
-  lands there, not on `/data`.
+- The store lies on the root file system of the host (ext4, 95 % used on 2026-11-02, 12 GB
+  free); what the bootstrap adds lands there, not on the data disk.
 - Limit of fact 4: *(erratum of 2026-11-02, [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md))* BDOT10k packages, of Archiwista and of
   Hydrograf alike, are readable for UID 999. The narrowed mask (`---` for UID 999) concerns only
   the RCN packages and the WFS cut-outs (fact 4), which neither the pipeline nor a set of
-  Hydrograf reads; Kartograf fixes them in its own session.
+  Hydrograf reads; Kartograf fixes them on its own.
 - Staging: `docker-compose.staging.yml` mounts the store at `/kartograf`
   (`HYDROGRAF_KARTOGRAF_STORE` in `.env.staging`) and sets `HYDROGRAF_KARTOGRAF_ROOT=/kartograf`;
   *(erratum of 2026-11-02, [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md))* the mount is read-only for every container and
-  `HYDROGRAF_KARTOGRAF_STORE_MODE` is removed; step H2 mounts the store and the project's
-  directory read-only at their host paths. `docker-compose.yml` of the production stack does
+  `HYDROGRAF_KARTOGRAF_STORE_MODE` is removed; the store and the project's directory are
+  mounted read-only at their host paths. `docker-compose.yml` of the production stack does
   not change.
 - Rollback: unset `HYDROGRAF_KARTOGRAF_ROOT` (the private store returns); `setfacl -R -b` on the
   store removes the ACL and gives back modes 700 and 600.

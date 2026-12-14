@@ -12,8 +12,7 @@
 (function () {
     'use strict';
 
-    // Former anchor -> the id of the page, one alias a line (Nogat's plan
-    // 2026-12-02-english-identifiers, Appendix C)
+    // Former anchor -> the id of the page, one alias a line (ADR-093)
     var ALIASES = {
         'tresc': 'content',
         'spis': 'toc',

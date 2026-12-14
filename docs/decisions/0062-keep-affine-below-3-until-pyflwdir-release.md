@@ -12,9 +12,9 @@ type that class (`Cannot determine Numba type of affine.Affine`).
 
 Nogat's final integration run of 2026-10-25 installed every project of the ecosystem in one
 environment. The cap made it resolve affine 2.4.0, where the lock of every other project has
-3.0.1, and Archiwista, whose previews use the `@` operator of affine 3, failed there (F3 of
-the run's report). Archiwista now declares `affine>=3,<4`, so the two cannot be installed
-together. Whether the cap can go depends on the current pyflwdir.
+3.0.1, and Archiwista, whose previews use the `@` operator of affine 3, failed there.
+Archiwista now declares `affine>=3,<4`, so the two cannot be installed together. Whether
+the cap can go depends on the current pyflwdir.
 
 Checked on 2026-10-25 with pyflwdir 0.5.12 (its latest release, 2026-07-01), affine 3.0.1,
 numba 0.68.0, numpy 2.5.4 and Python 3.12:

@@ -6,8 +6,8 @@ the 20 ha the points snap to; the catchment graph holds both, and a fake databas
 answers the queries of the measures and of the preview (the polygons of the
 sub-catchments united by element, their stream lines). The preview must name every
 element, reach and node as the full run does, give the same areas and reach lengths,
-and draw outlines that follow the elements of the full run. The cases of the plan
-``2026-11-11-network-nodes.md`` run as networks of both. The preview answers on its
+and draw outlines that follow the elements of the full run. The numbered cases of the
+nodes of a network (ADR-080) run as networks of both. The preview answers on its
 route ``POST /api/v1/network/preview``, the full run as a job of ``network delineate``
 (``tests.job_runner``); both carry the network in the envelope's ``result``.
 """
@@ -139,7 +139,7 @@ def request(run, outlet, **points):
     }
 
 
-# The plan's cases (by their numbers) and the networks of the outlines and notices
+# The numbered cases and the networks of the outlines and notices
 NETWORKS = {
     "1 the closing section alone at a confluence": (AT_T1, {}),
     "2 the closing section alone": (OUTLET, {}),
@@ -170,15 +170,15 @@ NETWORKS = {
         OUTLET,
         {"P1": T1_MOUTH, "P2": (123, 96), "P3": T3_MOUTH},
     ),
-    # P1 30 m above the mouth of T1a into T1's main river, as at the Bukowica of the
-    # author's network of 2026-11-11: P1 is that confluence, whose main river, the arm
-    # from the north, is a headwater
+    # P1 30 m above the mouth of T1a into T1's main river, as at the Bukowica of a test
+    # network of 2026-11-11: P1 is that confluence, whose main river, the arm from the
+    # north, is a headwater
     "a point at the mouth of a tributary's tributary": (
         OUTLET,
         {"P1": (159, 47), "P2": T2_MOUTH, "P3": T3_MOUTH},
     ),
-    # The closing section at a confluence, the author's A of 2026-11-11: T1 by the
-    # reach from a point up it, the main river a headwater
+    # The closing section at a confluence, as A of a test network of 2026-11-11: T1 by
+    # the reach from a point up it, the main river a headwater
     "the closing section at a confluence and a point up a branch": (
         AT_T1,
         {"P1": (159, 70)},
@@ -330,7 +330,7 @@ CASES = {
         },
     ),
     "3": (OUTLET, {"P1": MAIN_BELOW_T1}, A_POINT_ON_THE_RIVER),
-    # The plan's case 4: headwater -> P2 -> R2 -> J1 at the tributary's mouth, the
+    # Case 4: headwater -> P2 -> R2 -> J1 at the tributary's mouth, the
     # main river above J1 a headwater, J1 -> R1 -> P1
     "4": (
         OUTLET,
@@ -439,7 +439,7 @@ class TestTheCasesOfThePlan:
         assert [j["id"] for j in preview["junctions"]] == ["P1", "P2"]
 
     def test_the_ids_of_the_request_name_no_node(self, client, run):
-        # The plan's case 10
+        # Case 10
         cells = (OUTLET, T1_MOUTH, UP_T2, UP_T1A)
 
         def network(handles):
@@ -472,7 +472,7 @@ class TestTheCasesOfThePlan:
         assert network(("x", "J1", "Z3", "O")) == network(("A", "P1", "P2", "P3"))
 
     def test_the_same_points_in_another_order_give_the_same_ids(self, client, run):
-        # The plan's case 12
+        # Case 12
         points = {"P1": UP_T2, "P2": UP_T1A, "P3": MAIN_BELOW_T1, "P4": T3_MOUTH}
 
         def network(order):
@@ -604,7 +604,7 @@ class TestComposition:
     def test_a_point_beside_a_closing_section_at_a_confluence_is_refused(
         self, client, run
     ):
-        # The plan's case 9: the point 10 m above the closing section moves to its
+        # Case 9: the point 10 m above the closing section moves to its
         # node, which already divides the catchment (N6)
         body = request(run, AT_T1, P1=(159, 85))
 

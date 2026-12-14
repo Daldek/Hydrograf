@@ -1,8 +1,7 @@
 """Browser tests of the option „Sieć zlewni” of „Wybierz zlewnię” (js/network.js).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „the network: points
-placed, dragged and snapped, a label selects its element and places none, a click on a
-point places none”:
+ADR-092: the network's points are placed, dragged and snapped, a label selects its
+element and places none, a click on a point places none:
 
 * placed and snapped: clicks on the pixels of cells of the synthetic catchment place
   the closing section on the main river above the outlet, a point on T2 two cells

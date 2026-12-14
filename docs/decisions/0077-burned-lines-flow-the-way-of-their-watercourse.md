@@ -1,14 +1,13 @@
 # ADR-077: A burned line flows the way of its watercourse: to its mouth, else down the DEM of the whole watercourse
 
 **Date:** 2026-11-09
-**Status:** accepted (by delegation of the author, 2026-11-09; plan
-[`docs/plans/2026-11-09-stream-directions.md`](../plans/2026-11-09-stream-directions.md)); amends [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md)
+**Status:** accepted (2026-11-09); amends [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md)
 
 ## Context
 
 [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) takes every burned BDOT10k line in its digitized direction and reverses it only
 where the DEM rises along it by more than 2 m over at least 200 m (`_rises_downstream`).
-On the Hydroni area h07 (5 m NMT, `main` burning) that reverses 10 lines (20.0 km).
+On the area h07 (5 m NMT, `main` burning) that reverses 10 lines (20.0 km).
 
 An analysis of the whole BDOT10k network of h07, now the diagnostic
 `backend/scripts/check_stream_directions.py`, finds many more lines digitized upstream.
@@ -33,7 +32,7 @@ only lines end. All numbers below are of the 3,884 burned pieces of `main` (1,44
   of them; it contradicts none of the reversed lines, and it finds 18 more lines (9.7 km)
   digitized upstream that the verdict left as suspect (11), contradictory (5) or right
   (2).
-- The author reviewed the map of the result (2026-11-09): right, except two doubtful
+- A review of the map of the result (2026-11-09) found it right, except two doubtful
   cases: the artificial connectors and the networks detached from the main watercourses
   (closed drainage, partly ending in endorheic basins; `main` does not burn them).
 - The lines that [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) misses lie in lowland valleys and channels where the DEM along
@@ -86,13 +85,13 @@ rule 3 does not apply to it, and otherwise it keeps its digitized direction.
 
 Unchanged: the order of the flow, the strict descent and the bridging of gaps of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md),
 and the burning. The classification of the lakes takes each burned line in the direction
-the smoothing gives it, one source of the directions (the coordinator's decision on the
-open point of the plan, 2026-11-09); a line that is not burned keeps the per-line rule of
-ADR-072 there. The diagnostic stays outside the pipeline.
+the smoothing gives it, one source of the directions (decided 2026-11-09); a line that is
+not burned keeps the per-line rule of ADR-072 there. The diagnostic stays outside the
+pipeline.
 
 ## Consequences
 
-- On h07 (the vector reference of the plan: the lines and nodes of the diagnostic, the
+- On h07 (the vector reference: the lines and nodes of the diagnostic, the
   DEM every 5 m) the rules reverse 96 burned lines (53.7 km) instead of 10 (20.0 km): the
   mouth 73 (44.2 km) of the 2,600 lines it decides, the DEM of the watercourse 23 (9.6 km)
   of the lines of the 23 watercourses digitized both ways, the per-line rule none (its 10
@@ -139,7 +138,8 @@ ADR-072 there. The diagnostic stays outside the pipeline.
   not burned (with `main` the ditches, the side arms, and the streams and canals without
   an MPHP identifier) keep the per-line rule; with the smoothing switched off
   (`--no-smooth-streams`) every line does.
-- The smoothing reports which rule reversed how many lines (the plan lists the keys).
-  The Hydroni area must be processed again for the published run to follow. On the
-  production Kaczawa the verdict finds 0.6 km beyond [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md); the rules of this ADR were
+- The smoothing reports which rule reversed how many lines
+  (`segments_reversed_by_mouth`, `segments_reversed_by_watercourse`,
+  `segments_reversed_by_rise`). The area h07 must be processed again for its published
+  run to follow. On the production Kaczawa the verdict finds 0.6 km beyond [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md); the rules of this ADR were
   not computed there.

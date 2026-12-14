@@ -1,8 +1,7 @@
 # ADR-078: Wetlands are hydrologic soil group D; the grass of sports and recreation complexes and airports is open space
 
 **Date:** 2026-11-10
-**Status:** accepted (the author's decisions of 2026-11-09, below; the details by
-delegation)
+**Status:** accepted (the decisions of 2026-11-09, below)
 **Amends:** [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) (the wetland overlay and the complexes that it left unused), [ADR-075](0075-cn-of-soil-cover-complexes.md)
 (the soil groups of `soil_hsg`, the TR-55 cover of the lawns)
 
@@ -23,7 +22,7 @@ protected from grazing and generally mowed for hay", and the open space of table
 "lawns, parks, golf courses, cemeteries, etc.", by its grass cover: poor below 50%, fair
 50 to 75%, good above 75%.
 
-The author decided on 2026-11-09:
+Decided 2026-11-09:
 
 - **Wetlands:** a wet soil is the soil group's matter: inside the `OT_OIMK_A` polygons the
   hydrologic soil group becomes D; the land cover of the PT partition stays.
@@ -119,7 +118,7 @@ Under the wetlands of h07 the soil groups of the set's HSG raster (as step 5 war
   lądowisko") are 69% grass, 17% forest, 9% arable land and 4% paved; the stations, car
   parks, petrol stations, depots and service areas are paved or built-up, with 0.16 km² of
   grass between them.
-- **The other layers** are left by the author's decision: KUPG (whose industrial kinds
+- **The other layers** stay unchanged by the decision: KUPG (whose industrial kinds
   [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) decided), KUSC, KUOS, KUOZ, KUZA, KUMN, KUHO, KUHU and KUPW (military training
   grounds, none in h07).
 
@@ -127,14 +126,14 @@ Under the wetlands of h07 the soil groups of the set's HSG raster (as step 5 war
 
 The wetlands:
 
-- **D under the wetland, the land cover kept (chosen, the author's decision).** A wetland
+- **D under the wetland, the land cover kept (chosen).** A wetland
   that BDOT10k maps is wet land in its natural, undrained state, the second letter of a
   dual group. The cover of the partition stays: a wet meadow is a meadow, a wet forest a
   forest, and TR-55 has no wetland cover.
 - **A dual group taken as drained (A/D as A, B/D as B):** rejected; the land is mapped as
   wet, so it is not drained.
-- **A wetland category of `land_cover`:** rejected by the author's decision; it would also
-  need a TR-55 row that does not exist.
+- **A wetland category of `land_cover`:** rejected: a wet soil is the soil group's matter,
+  and a category would also need a TR-55 row that does not exist.
 - **Where the soil becomes D.** In bootstrap step 5, which builds `soil_hsg`: chosen. The
   soil polygons are cut at the wetland outlines, so `soil_hsg` stays a partition and the
   CN of [ADR-075](0075-cn-of-soil-cover-complexes.md) reads it unchanged. A wetland table that the CN query reads as a third
@@ -153,7 +152,7 @@ The complexes:
   `inny` land with a row of its own (dirt, graded land) are described better by their own
   covers too. **Only the grass (`łąka`): chosen.** The complex tells what its grass is: a
   lawn, mown and walked on, the open space of TR-55, not a meadow mowed for hay. The paved
-  surfaces stay paved through PT, as the author decided for the airports, and so do the
+  surfaces stay paved through PT, as decided for the airports, and so do the
   buildings, the water, the forest and the fields.
 - **The condition of the open space.** Fair (grass cover 50 to 75%), the cover of `inny`
   in [ADR-075](0075-cn-of-soil-cover-complexes.md): rejected; `inny` is technical land, wasteland and solar farms. **Good (grass
@@ -245,7 +244,7 @@ TR-55 values), per catchment of h07:
   cover row of the watershed now meets.
 - The Kartograf path of `analyze_watershed` ([ADR-075](0075-cn-of-soil-cover-complexes.md), decision 6) keeps the soil groups of
   SoilGrids and the shares of the PT layers.
-- An instance changes at its next import of the packages (step 4) and step 5: Hydroni at
-  its re-bootstrap from h07/2026-3; production (Kaczawa) at its reprocessing, where the
-  change has not been measured.
+- An instance changes at its next import of the packages (step 4) and step 5: the
+  instance on area h07 at its re-bootstrap from h07/2026-3; production (Kaczawa) at its
+  reprocessing, where the change has not been measured.
 - `bdot_class` of the lawns is at most 18 characters of `VARCHAR(20)`.

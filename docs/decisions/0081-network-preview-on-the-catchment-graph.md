@@ -4,8 +4,8 @@
 > `POST /api/v1/network/preview`, its answer the envelope `hydrograf-result/1`.
 
 **Date:** 2026-11-11
-**Status:** accepted (the author's design of 2026-11-11; the details by delegation); amended
-2026-11-11 (the notices of short and flat reaches)
+**Status:** accepted (the design of 2026-11-11); amended 2026-11-11 (the notices of short and
+flat reaches)
 
 > **Amended 2026-11-11 ([ADR-080](0080-network-delineation-at-control-points.md), D10a):** the preview also gives the full run's notices
 > `reach_short_or_flat` (a reach shorter than 200 m or of the minimum slope, with `move_to` and
@@ -19,11 +19,11 @@ In the mode „Sieć zlewni” of [ADR-080](0080-network-delineation-at-control-
 above it and presses „Wyznacz sieć”; only the full run (`POST /api/delineate-network`) shows
 where each point snapped, which moved to a mouth, how the tree joins and which elements it
 makes. That run reads the saved rasters of A's whole catchment: 3 s for the Kamiennik (37 km²),
-5–8 s for the Kaczawa node (240 km²), 14–24 s and 1.8 GB for production's whole area (792 km²,
-plan `2026-11-10-network-delineation`, Results). A point on the wrong branch, off the streams
+5–8 s for the Kaczawa node (240 km²), 14–24 s and 1.8 GB for production's whole area
+(792 km²). A point on the wrong branch, off the streams
 or outside A shows only after it, and every correction costs another run.
 
-The author decided on 2026-11-11 that the mode works in two stages:
+On 2026-11-11 it was decided that the mode works in two stages:
 
 1. **Composition on the graph, live.** Every change of the points sends a light request that
    returns in a fraction of a second: the snapped points (with `at_mouth`), the tree (junctions,
@@ -113,7 +113,7 @@ Option B of 1 and 2, D of 3 and the options in bold of 4 and 5:
 ## Consequences
 
 - The preview gives the tree, the places, the areas and the reach lengths of the full run: equal
-  on production's three networks of the plan (the Kamiennik, the Kaczawa node and the whole area,
+  on production's three networks (the Kamiennik, the Kaczawa node and the whole area,
   read only) and on the synthetic run of the tests, where a test compares them. Its outlines differ
   from the full run's coverage by the split units and the grid (intersection over union 0.93 to
   0.999 on production).

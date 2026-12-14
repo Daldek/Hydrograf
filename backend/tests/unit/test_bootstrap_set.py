@@ -112,7 +112,7 @@ class Store:
             "unit": path.stem,
             "label": None,
             "pinned_at": "2026-11-02T12:00:00Z",
-            "pinned_by": "piotr",
+            "pinned_by": "user",
         }
 
 
@@ -198,7 +198,7 @@ class Project:
             "name": "Kaczawa",
             "description": "Kaczawa do Legnicy",
             "created_at": "2026-11-01T17:37:09Z",
-            "created_by": "piotr",
+            "created_by": "user",
             "area": {
                 "path": "obszary/88627fe9cd5763de.geojson",
                 "sha256": hashlib.sha256(self.area.read_bytes()).hexdigest(),
@@ -223,7 +223,7 @@ class Project:
         self.group.update(
             state="closed",
             closed_at="2026-11-03T08:15:00Z",
-            closed_by="piotr",
+            closed_by="user",
             pins_sha256=pins_digest(
                 Pin(p["producer"], p["version"], p["sha256"], p["size_bytes"])
                 for p in self.group["pins"]
@@ -928,7 +928,7 @@ class TestAreaOptionsAgainstASharedStore:
 
 
 def test_the_digest_is_the_one_archiwista_writes_on_close():
-    """The test vector that Archiwista's draft sets use too (Nogat plan, D12)."""
+    """The test vector that Archiwista's draft sets use too."""
     pins = [
         Pin("kartograf", "nmt/pl_1992_5m_evrf2007/versions/b.asc", "b" * 64, 1),
         Pin("kartograf", "hsg/a.tif", "a" * 64, 1),

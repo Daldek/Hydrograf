@@ -17,7 +17,7 @@ source publishes at 5 m could therefore never be bootstrapped (`set_sheets_missi
 
 The pipeline already averages finer sheets onto the 5 m grid: GUGiK delivers some 5 m sheets of
 2021 as 1 m grids, and step 3 averages each such sheet onto the lattice of the 5 m sheets
-(`utils.raster_utils.align_to_cellsize`, `gdalwarp -r average`) before the mosaic (Hydroni: 20 of
+(`utils.raster_utils.align_to_cellsize`, `gdalwarp -r average`) before the mosaic (area h07: 20 of
 its sheets).
 
 ## Options considered

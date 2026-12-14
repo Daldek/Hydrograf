@@ -1,8 +1,7 @@
 # ADR-069: The PMAXTP design depth is the watershed mean by Thiessen polygons
 
 **Date:** 2026-11-05
-**Status:** accepted (the author, 2026-11-05; plan
-[`docs/plans/2026-11-05-pmaxtp-watershed-mean.md`](../plans/2026-11-05-pmaxtp-watershed-mean.md))
+**Status:** accepted (2026-11-05)
 
 ## Context
 
@@ -57,9 +56,9 @@ know the watershed. The boundary of a 240 km² watershed is about 1.2 MB of GeoJ
 
 ## Decision
 
-Option D, with option E as the user's own input: the author approved the Thiessen
-watershed mean on 2026-11-05 and decided that the areal reduction is optional, entered by
-the user, and absent by default (no curve or formula of Hydrograf).
+Option D, with option E as the user's own input (decided 2026-11-05): the depth is the
+Thiessen watershed mean, and the areal reduction is optional, entered by the user, and absent
+by default (no curve or formula of Hydrograf).
 
 `core/precipitation.py`: `thiessen_cells(boundary, db)` takes the distinct grid
 points within 5 km of the watershed's bounding box (every place lies at most half a cell

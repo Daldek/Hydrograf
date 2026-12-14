@@ -8,17 +8,15 @@
 
 **Date:** 2026-11-13
 **Status:** accepted; amended 2026-11-13 (one strip of the lines on screen, the welcome
-window and `GET /api/terms`: Nogat ECO-064, plan `2026-11-13-compact-sources`; below),
-2026-11-13 (the terms linked, not restated: Nogat ECO-065; below) and 2026-11-25 (an own
-series of IMGW-PIB's or ČHMÚ's data from Obserwator's series export, by option B3; the
-coordinator's decision by delegation of the author; below)
+window and `GET /api/terms`: Nogat ECO-064; below), 2026-11-13 (the terms linked, not
+restated: Nogat ECO-065; below) and 2026-11-25 (an own series of IMGW-PIB's or ČHMÚ's data
+from Obserwator's series export, by option B3; below)
 
 ## Context
 
-The author ordered on 2026-11-13 that every product of the ecosystem with data of IMGW-PIB
-carries the lines the provider's terms prescribe, verbatim. Nogat set them in DEV §20 of
-its standard (ECO-060, commit `bbb58a8` on its branch `fix/provider-attribution`, step 1 of
-its plan [`docs/plans/2026-11-13-provider-attribution.md`](../plans/2026-11-13-provider-attribution.md)), with the optional fields
+Every product of the ecosystem with data of IMGW-PIB carries the lines the provider's terms
+prescribe, verbatim (decided 2026-11-13). Nogat set them in DEV §20 of its standard
+(ECO-060, commit `bbb58a8` on its branch `fix/provider-attribution`), with the optional fields
 `attribution` and `terms_notice` of `nogat-handoff/1`. Hydrograf's only provider data are
 the PMAXTP quantiles of IMGW-PIB that the preprocessing fetches through Obserwator into
 `precipitation_data`. The PMAXTP terms ask for the source with the address of the PMAXTP
@@ -47,7 +45,7 @@ literature line of two (i) texts. The products with PMAXTP data:
   `qmax_scenarios.png` and `analysis_results.json`;
 - the user guide and the slides with screenshots of these results.
 
-The instance at `https://hydrograf-test.debever.pl` is public, without Cloudflare Access.
+The public instance is open to anyone, without Cloudflare Access.
 
 ## Options considered
 
@@ -118,7 +116,7 @@ A1, B3, C2 and D1:
   else.
 - Clients of the API see two new response fields and one new optional request field
   (AGI-4.1, additive). The hand-off stays `nogat-handoff/1`; Hydrolog shows and carries the
-  lines (its step 3 of Nogat's plan); the pinned Hydrolog reads them as unknown fields.
+  lines; the pinned Hydrolog reads them as unknown fields.
 - A result of the manifest shows lines only when its producer wrote them: the entry of the
   SFINCS result in production's `frontend/data/results/index.json` (data, outside Git) must
   get the PMAXTP lines when it is deployed, and the GeoTIFFs it links carry none (their
@@ -128,8 +126,7 @@ A1, B3, C2 and D1:
 
 ## Amendment 2026-11-13: one strip on screen (Nogat ECO-064)
 
-Nogat amended DEV-20.5 and DEV-20.7 (ECO-064, plan `2026-11-13-compact-attribution`, step 4
-here: plan `2026-11-13-compact-sources`): a GUI view shows the lines once, in the kit's strip
+Nogat amended DEV-20.5 and DEV-20.7 (ECO-064): a GUI view shows the lines once, in the kit's strip
 `<nogat-sources>` (S, P, PS and PP on screen, „Źródła i warunki” opening every line and the
 terms), never beside a panel, card, chart, legend or popup. Points 4 and 5 of the decision
 change for the screen only:
@@ -148,7 +145,7 @@ change for the screen only:
 
 ## Amendment 2026-11-13: the terms linked, not restated (Nogat ECO-065)
 
-Nogat's ECO-065 (develop `b29eada`, kit 0.6.0) takes the author's principle that a product
+Nogat's ECO-065 (develop `b29eada`, kit 0.6.0) takes the principle that a product
 carries only what the provider requires and links the rest: DEV §20 drops N, the summary of
 the IMGW-PIB terms, and every terms line names the terms it links, „Regulamin <whose
 terms>: <address>”. For Hydrograf:
@@ -174,9 +171,8 @@ The scenario test of 2026-11-15/16 found that „Importuj CSV” refused the CSV
 that a series converted for the importer lost IMGW-PIB's lines and the link to its terms on
 every product (`rainfall.source: user`, `attribution` without them; E3-04), while Nogat
 DEV-20.6 asks a consumer to carry the lines it receives with data. The last consequence
-above, „An own series imported from a file carries no lines”, made that loss the rule. The
-coordinator decided on 2026-11-25, by delegation of the author, to extend option B3 rather
-than take B2:
+above, „An own series imported from a file carries no lines”, made that loss the rule. On
+2026-11-25 it was decided to extend option B3 rather than take B2:
 
 1. „Importuj CSV” also opens an `obserwator-series-csv`: a header that begins with `date`
    and ends with `attribution`, `terms_notice`, the column `P [mm]` day by day (a step of
@@ -210,4 +206,4 @@ Consequences:
 - A series of hydro.imgw.pl data (RH) would be an origin of its own; Obserwator's
   precipitation series are of the archives.
 - Nogat's `ecosystem.yaml` does not list `obserwator-series-csv` among Hydrograf's exchanges
-  with Obserwator: the edge is Nogat's to add (B4 of the scenario test's report).
+  with Obserwator: the edge is Nogat's to add.
