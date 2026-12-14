@@ -460,7 +460,7 @@ Response: 200 OK
  "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
             "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
 
-GET /index.html                — the start page (text/html, Cache-Control: no-cache), read from frontend/index.html on every request; `/` and the SPA's fallback reach it through nginx (ADR-094)
+GET /index.html                — the start page (text/html, Cache-Control: no-cache), read from frontend/index.html on every request; `/` reaches it through nginx's `index` (ADR-094)
 GET /terms.html                — the regulamin of the deployment (text/html); 404 without an operator; GET /regulamin.html answers 308 to it
 POST /api/v1/downloads         — 204: count one file the interface saved (the daily total downloads)
 
@@ -475,7 +475,7 @@ retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
 `core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`pmaxtp`, `gugik`, `isric`, `wody-polskie`), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
 
-The start page carries the Open Graph tags of Nogat DEV-15.18 ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/`, `/index.html` and the SPA's fallback are all the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
+The start page carries the Open Graph tags of Nogat DEV-15.18 ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/` and `/index.html` are both the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
 
 The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
@@ -895,7 +895,8 @@ Response: 200 OK; the envelope of `layers thresholds`, its result:
 All endpoints require the X-Admin-Key header with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE
 (read per request); without a key on the server every one answers 401 admin_key_not_configured.
 Every answer is Cache-Control: no-store; the requests are limited, never counted (ADR-086).
-Prefix: /api/v1/admin (ADR-091)
+Prefix: /api/v1/admin (ADR-091). Any other address at or below it needs the key the same way
+and answers 404 not_found only with it (Nogat DEV-15.20).
 
 GET  /api/v1/admin/status             — app, version, started_at, uptime_s, data_dir, disk, checks (database, catchment_graph, data_dir) of Nogat DEV-15.13
 GET  /api/v1/admin/stats?from=&to=    — the days of stats.jsonl between two UTC days (default the last 30), the current day as counted, totals but visitors
@@ -2124,10 +2125,10 @@ http {
             add_header X-Content-Type-Options "nosniff" always;
         }
 
-        # HTML pages (/, /guide/ and the SPA fallback reach this via an
-        # internal redirect to *.html) pass through the API, which limits and counts
-        # them (ADR-084): it answers with X-Accel-Redirect to the page's file under
-        # /_site/, with the filled regulamin, or with 429. While the API is down or
+        # HTML pages (/ and /guide/ reach this via `index` of the static files below)
+        # pass through the API, which limits and counts them (ADR-084): it answers with
+        # X-Accel-Redirect to the page's file under /_site/, with the filled regulamin,
+        # or with 429; a page it does not know is 404. While the API is down or
         # starting, nginx sends the page's file itself.
         location ~* \.html$ {
             proxy_pass http://api_backend;
@@ -2172,7 +2173,7 @@ http {
         }
 
         # Admin API
-        location /api/v1/admin/ {
+        location ^~ /api/v1/admin/ {
             client_max_body_size 50m;
 
             proxy_pass http://api_backend/api/v1/admin/;
@@ -2182,12 +2183,22 @@ http {
 
             proxy_read_timeout 30s;
         }
+        # Its bare base is an admin route of the API, which checks the key first (Nogat
+        # DEV-15.20); without this exact location nginx answers it with a 301 to the
+        # folder, as it does for /api and /api/v1, whose folders answer not_found
+        location = /api/v1/admin {
+            proxy_pass http://api_backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
 
-        # Frontend - static files
+        # Frontend - static files. An unknown path is 404, never the start page (Nogat
+        # DEV-15.20): the front end has no routes of its own, only its pages and files.
         location / {
             root /usr/share/nginx/html;
             index index.html;
-            try_files $uri $uri/ /index.html;
+            try_files $uri $uri/ =404;
         }
 
         # Admin SSE stream (longer timeout for bootstrap)
@@ -2200,10 +2211,10 @@ http {
             proxy_buffering off;
         }
 
-        # The API (ADR-091). The routes of /api/ before it are gone: no location
-        # proxies them, so they reach the static files' rules. A long command runs as a
-        # job, which no proxy timeout cuts.
-        location /api/v1/ {
+        # The API (ADR-091). ^~, as every location below /api/, so that no regular
+        # expression of the static files takes a path of the API. A long command runs
+        # as a job, which no proxy timeout cuts.
+        location ^~ /api/v1/ {
             proxy_pass http://api_backend/api/v1/;
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -2215,8 +2226,18 @@ http {
             proxy_read_timeout 120s;
         }
 
+        # Every other path below /api/, the routes before ADR-091 and /api/admin/
+        # included, is the API's: it answers the problem not_found (Nogat DEV-15.20,
+        # AGI-6.3), never a page
+        location ^~ /api/ {
+            proxy_pass http://api_backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
         # Health check endpoint
-        location /health {
+        location = /health {
             proxy_pass http://api_backend/health;
             proxy_set_header Host $host;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -2225,7 +2246,7 @@ http {
 }
 ```
 
-nginx sends `X-Forwarded-For` with its own peer appended (`$proxy_add_x_forwarded_for`) on every proxied location and no `X-Real-IP`: behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which put the client's address before it, and the API takes the right-most address that is no loopback or private hop (§2.2.1b, Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location /api/v1/` (120 s), its admin routes `/api/v1/admin/` (bodies up to 50 MB, 30 s) and `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s); no location proxies `/api/` or `/api/admin/`, so an old route reaches the static files' rules (`try_files`, the map page). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
+nginx sends `X-Forwarded-For` with its own peer appended (`$proxy_add_x_forwarded_for`) on every proxied location and no `X-Real-IP`: behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which put the client's address before it, and the API takes the right-most address that is no loopback or private hop (§2.2.1b, Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location ^~ /api/v1/` (120 s), its admin routes `^~ /api/v1/admin/` (bodies up to 50 MB, 30 s), the bare `= /api/v1/admin` (without nginx's 301 to the folder) and `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s). Every other path below `/api/` (the routes before ADR-091, `/api/admin/`) goes to the API through `^~ /api/`, which answers the problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular expression of the static files takes a path of the API, and an unknown path elsewhere is nginx's 404 (`try_files $uri $uri/ =404`), never the start page (Nogat DEV-15.20; `tests/contract/test_nginx_locations.py` matches paths to both files' locations as nginx does). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
 
 **CSP — allowed external hosts** (`docker/nginx.conf` and `docker/nginx-ssl.conf.template`, identical):
 - `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`: no other origin. The libraries are vendored in `frontend/vendor/` (§4.1) and keep their `integrity`, which the browser checks for same-origin files too and `tests/contract/test_frontend_vendor.py` checks against the files, with no page referencing a remote script, stylesheet or font; MapLibre's module and worker, loaded by `import()`, carry none, and the test checks their SHA-256 instead ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)).
@@ -2236,7 +2257,7 @@ nginx sends `X-Forwarded-For` with its own peer appended (`$proxy_add_x_forwarde
 The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`, [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)), whatever the setting `basemaps` allows: nginx serves the pages and sets their headers, while the settings reach only the API. `tests/contract/test_nginx_csp.py` checks that both nginx files name exactly the catalogue's origins in the page's `img-src` and `connect-src` (each with the MZP's WMS), no scheme source but `data:` and `blob:` in `img-src` and none in `connect-src`, the page's `worker-src 'self'` without `child-src`, and the admin page's `img-src` and `connect-src` with only `'self'` and the first raster entry's origin and its `worker-src 'self'`. A deployment that serves a copy of a base map (`basemap_mirrors`) or an own base map (`basemap_extra`) names its origin in its own copy of the nginx file.
 
 **Front-end asset cache.** Cloudflare (a tunnel) stands in front of nginx; it caches the `.js`/`.css` files at the edge (`cf-cache-status: HIT`) and extends the browsers' `max-age` to 4 h (the Browser Cache TTL of the zone). Therefore:
-- the HTML pages (`/`, `/guide/`, the SPA fallback to `index.html`) are sent with `Cache-Control: no-cache` and an ETag: the browser and Cloudflare ask nginx at every visit (usually 304), and Cloudflare does not cache them (`DYNAMIC`); the admin page `/admin/` and its scripts with `Cache-Control: no-store` (Nogat DEV-15.13);
+- the HTML pages (`/`, `/guide/`) are sent with `Cache-Control: no-cache` and an ETag: the browser and Cloudflare ask nginx at every visit (usually 304), and Cloudflare does not cache them (`DYNAMIC`); the admin page `/admin/` and its scripts with `Cache-Control: no-store` (Nogat DEV-15.13);
 - the pages reference their own JS/CSS by a URL with the version `?v=<10 characters of the SHA-256 of the content>`; a changed file gets a new URL (a new cache key of Cloudflare and of the browser), so a deployment is visible from the first reload without clearing a cache. Unchanged files keep their URL and their cache;
 - the versions are set by `python3 scripts/bump_asset_versions.py` (no build step): run it after a change of JS/CSS; `scripts/gate.sh` and the CI job `frontend-assets` check them with `--check`. The relative imports, static or dynamic, of the own scripts in `js/` and `admin/` (`js/nogat.js` imports the kit of `nogat/`, `admin/processing.js` the kit's `nogat-basemaps.js`) get the same `?v=`, written before the pages, so a new copy of the kit changes the URLs of the kit and of the scripts that import it ([ADR-082](decisions/0082-nogat-kit-menu-and-handoff.md), [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). The vendored libraries get a `?v=` too; their directory names carry the package version.
 

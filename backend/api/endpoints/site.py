@@ -6,10 +6,10 @@ pages count against the request limit and in the day's totals like the API route
 (Nogat DEV-15.9, DEV-15.11; api/traffic.py), the admin page against the limit only
 (DEV-15.13). The API then lets nginx send the page's file itself: the answer names it
 in `X-Accel-Redirect` under nginx's internal location `/_site/`. Two pages are sent from
-memory: the start page `/index.html` (nginx's `index` and the SPA's fallback send `/`
-there), whose marker line becomes the Open Graph tags that name Hydrograf's own address
-of `[nogat] gui` (Nogat DEV-15.18, ECO-102; ADR-094), and the regulamin (DEV-15.7),
-filled by the API (core/terms.py) at `/terms.html`.
+memory: the start page `/index.html` (nginx's `index` sends `/` there; an unknown path
+is nginx's 404, Nogat DEV-15.20), whose marker line becomes the Open Graph tags that
+name Hydrograf's own address of `[nogat] gui` (Nogat DEV-15.18, ECO-102; ADR-094), and
+the regulamin (DEV-15.7), filled by the API (core/terms.py) at `/terms.html`.
 The former addresses of Hydrograf 0.8.0 answer 308 (Nogat DEV-2.6, ADR-093): the
 regulamin's `/regulamin.html` here, the guide's folder `/instrukcja/` in nginx itself.
 """
@@ -63,7 +63,7 @@ def preview_tags(address: str, query: str) -> str:
 
     ``og:url`` is ``address``, Hydrograf's entry of ``[nogat] gui``, with the
     request's ``query``: the start page is the address itself, which nginx's `index`
-    and the SPA's fallback answer with `/index.html`. ``og:image`` is
+    answers with `/index.html`. ``og:image`` is
     ``PREVIEW_IMAGE`` under the address, with its type, size and alt. Every value is
     HTML-escaped. Without the entry the result is empty, so a page never names an
     address the deployment did not give, nor the request's `Host`.

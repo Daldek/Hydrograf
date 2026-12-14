@@ -59,6 +59,8 @@ Option A.
    format of Kartograf's (`source`, `commit`, `files` with `from`, `commit` and `sha256`). nginx
    sends it as `image/png` from `location /`; a wrong path would answer the SPA's
    `index.html` with `200`, so the check of a deployment looks at the content type.
+   *(Erratum of 2026-12-14, [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md)'s erratum, Nogat DEV-15.20: nginx has no
+   fallback to the start page any more, so `/` alone reaches it and a wrong path is `404`.)*
 
 ## Consequences
 

@@ -461,9 +461,11 @@ to it): „Zgłoszenia”, „Statystyki” and „Stan” of the kit, then Hydr
 or of the file `ADMIN_API_KEY_FILE` names (a deployment's
 `~/.config/nogat/keys/hydrograf-admin.key`, see [Deploy](#deploy)), read on
 every request. No key is generated or logged: without one
-every admin route answers 401 with `admin_key_not_configured`. The access paths are
-`/admin`, `/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access protects them
-besides the key. Every admin answer is `Cache-Control: no-store`; the page has CSP
+every admin route answers 401 with `admin_key_not_configured`. Any other address at or
+below `/api/v1/admin` needs the key as well and answers 404 `not_found` only with it, so a
+caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The access
+paths are `/admin`, `/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access
+protects them besides the key. Every admin answer is `Cache-Control: no-store`; the page has CSP
 `'self'` (its `img-src` and `connect-src` admit the area map's base map, GUGiK's
 OpenStreetMap, and `worker-src` MapLibre's worker of `vendor/`) and its requests stay under
 the request limit.
