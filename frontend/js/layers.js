@@ -1,10 +1,9 @@
 /**
  * Hydrograf Layers module.
  *
- * Layers panel: overlay rows (checkbox, name, opacity slider), rows for the
- * results of external analyses (results.js), the base maps of Nogat's kit with
- * the flood hazard map overlay (MZP, WMS of Wody Polskie) above them, and one
- * zoom-to-extent action for all enabled overlays.
+ * Layers panel: overlay rows (checkbox, name, opacity slider), the base maps of
+ * Nogat's kit with the flood hazard map overlay (MZP, WMS of Wody Polskie) above
+ * them, and one zoom-to-extent action for all enabled overlays.
  */
 (function () {
     'use strict';
@@ -12,7 +11,6 @@
     window.Hydrograf = window.Hydrograf || {};
 
     var _overlayRegistry = [];
-    var _groups = {};
     var _rowCount = 0;
 
     // ===== Base maps (Nogat DEV-15.15, ADR-089) =====
@@ -41,18 +39,16 @@
      * Create a panel group (section with a title) and add it to the list.
      * @param {HTMLElement} list - Panel container.
      * @param {string} label - Group title.
-     * @param {?Node} [before] - Insert before this child; appended when omitted.
      * @returns {HTMLElement} The group section; rows are appended to it.
      */
-    function createGroup(list, label, before) {
+    function createGroup(list, label) {
         var section = document.createElement('section');
         section.className = 'group';
         var title = document.createElement('h3');
         title.className = 'group-title';
         title.textContent = label;
         section.appendChild(title);
-        list.insertBefore(section, before || null);
-        _groups[label] = section;
+        list.appendChild(section);
         return section;
     }
 
@@ -333,59 +329,6 @@
             entry.row.classList.toggle('off', !cb.checked);
             extra.classList.toggle('d-none', !cb.checked);
         });
-    }
-
-    /** A scale's denominator to two significant digits, as the hints write it: „34 000”. */
-    function roundScale(scale) {
-        var step = Math.pow(10, Math.max(0, Math.floor(Math.log10(scale)) - 1));
-        return (Math.round(scale / step) * step).toLocaleString('pl-PL');
-    }
-
-    /**
-     * Row of an analysis result (results.js): tile layer with the manifest's
-     * opacity and extent, legend while on (its provider lines go to the view's
-     * strip), description and source in an (i). The map draws a result from its
-     * first tile level (the manifest's `min_zoom`, ADR-092): farther out the row says
-     * „Przybliż mapę” while it is on.
-     * Turning on or off a result with a water level redraws an open terrain
-     * profile with or without its water surface.
-     */
-    function addResultEntry(list, result) {
-        var id = 'result:' + result.id;
-        function refreshProfile() {
-            if (result.waterLevel && window.Hydrograf.profile) Hydrograf.profile.refresh();
-        }
-        var extra = document.createElement('div');
-        extra.className = 'layer-extra d-none';
-        var hint = document.createElement('span');
-        hint.className = 'hint';
-        extra.appendChild(hint);
-        function syncHint() {
-            var far = entry.cb.checked && !Hydrograf.map.withinZoom(id);
-            var scale = far ? Hydrograf.map.firstScale(id) : null;
-            hint.textContent = scale
-                ? 'Przybliż mapę — wynik jest rysowany od skali ok. 1:' + roundScale(scale) + '.' : '';
-            extra.classList.toggle('d-none', !scale);
-        }
-        var entry = addOverlayEntry(
-            list,
-            result.title,
-            {
-                id: id,
-                load: function () { return Hydrograf.results.addLayer(result); },
-                bounds: function () { return result.bounds; },
-            },
-            Math.round((1 - result.opacity) * 100),
-            function () { Hydrograf.results.showLegend(result); refreshProfile(); syncHint(); },
-            function () { Hydrograf.results.hideLegend(result); refreshProfile(); syncHint(); }
-        );
-        list.appendChild(extra);
-        Hydrograf.map.onZoomEnd(syncHint);
-        // Long titles are cut with an ellipsis: the full one on hover
-        entry.name.title = result.title;
-        if (result.infoKey && window.Hydrograf.info && Hydrograf.info.attach(entry.row, result.infoKey, result.title)) {
-            entry.row.classList.add('has-info');
-        }
     }
 
     // ===== Flood hazard map (MZP) of Wody Polskie / ISOK =====
@@ -669,7 +612,7 @@
                 console.warn('Layer availability unknown, sewer layer hidden:', err.message);
             });
 
-        // ===== Analysis results group =====
+        // ===== Analysis results group: the flow lines =====
         // The streams row waits for the thresholds; its slot keeps it first.
         var resultsGroup = createGroup(list, 'Wyniki analiz');
         var streamsSlot = document.createComment('streams');
@@ -692,19 +635,6 @@
             .catch(function () {
                 placeStreamsEntry(FALLBACK_THRESHOLDS);
             });
-
-        // Results of external analyses (manifest read by results.js) join the
-        // group named in the manifest; a group that does not exist yet is
-        // created above the base maps, so without results nothing is shown.
-        var baseMapsSlot = document.createComment('result groups');
-        list.appendChild(baseMapsSlot);
-        if (window.Hydrograf.results) {
-            Hydrograf.results.load().then(function (results) {
-                results.forEach(function (result) {
-                    addResultEntry(_groups[result.group] || createGroup(list, result.group, baseMapsSlot), result);
-                });
-            });
-        }
 
         // ===== Base maps (at the bottom of the panel) =====
         // The flood hazard map row sits above the kit's switcher of the base maps it is

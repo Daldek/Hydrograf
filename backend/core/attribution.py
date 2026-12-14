@@ -28,9 +28,9 @@ carry them and the front end shows and exports what a response carries; the stri
 the view draws the short forms GK and SK from G and SG itself (Nogat's kit). The user
 guide (``frontend/guide/index.html``) and the slides
 (``docs/Hydrograf-prezentacja.html``) quote the PMAXTP lines under their screenshots
-of PMAXTP results. Lines that Hydrograf reads, those of the results manifest and of an
-older ``ATTRIBUTION.txt``, are merged as Nogat's standard writes them today: a CP
-written before ECO-071, with the processing in parentheses, is CP (``merge``).
+of PMAXTP results. Lines that Hydrograf reads, those of an older ``ATTRIBUTION.txt``,
+are merged as Nogat's standard writes them today: a CP written before ECO-071, with
+the processing in parentheses, is CP (``merge``).
 """
 
 import re

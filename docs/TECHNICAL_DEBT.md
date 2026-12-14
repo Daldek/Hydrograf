@@ -28,7 +28,7 @@ The constants `CRS_PL1992` and `CRS_WGS84` exist in `core/constants.py`, but no 
 
 | Value | Location | Status |
 |-------|----------|--------|
-| `"EPSG:2180"` | `core/analysis_results.py` ×2, `core/boundary.py` ×2, `core/cn_calculator.py` ×3, `core/hydrology.py` ×2, `core/raster_io.py`, `core/watershed_service.py` | Still hardcoded — `CRS_PL1992` is not imported |
+| `"EPSG:2180"` | `core/boundary.py` ×2, `core/cn_calculator.py` ×3, `core/hydrology.py` ×2, `core/raster_io.py`, `core/watershed_service.py` | Still hardcoded — `CRS_PL1992` is not imported |
 | `"EPSG:2180"` | `utils/geometry.py`, `utils/kartograf_set.py`, `utils/nmt_coverage.py`, `utils/raster_utils.py`, `utils/sheet_lookup.py`, `models/schemas.py`, `api/endpoints/profile.py` | Still hardcoded |
 
 ### Other

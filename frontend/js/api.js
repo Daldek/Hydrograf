@@ -185,18 +185,15 @@
      *
      * @param {Object} lineGeojson - GeoJSON LineString geometry
      * @param {number} nSamples - Number of sample points
-     * @param {Array<string>} [resultIds] - Analysis results whose water level is sampled too
      * @returns {Promise<Object>} the envelope; its result { distances_m, elevations_m,
-     *     total_length_m, water_levels, attribution, terms_notice }
+     *     dem_gaps, total_length_m, attribution, terms_notice }
      */
-    async function getTerrainProfile(lineGeojson, nSamples, resultIds) {
-        var ids = resultIds || [];
-        var key = _cacheKey('tp', JSON.stringify(lineGeojson), nSamples, ids.join('|'));
+    async function getTerrainProfile(lineGeojson, nSamples) {
+        var key = _cacheKey('tp', JSON.stringify(lineGeojson), nSamples);
         var cached = _cacheGet(key);
         if (cached) return cached;
 
         var payload = { geometry: lineGeojson, n_samples: nSamples || 100 };
-        if (ids.length) payload.result_ids = ids;
         const response = await apiFetch('/api/v1/terrain/profile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -378,20 +375,17 @@
      * @param {number} lat - Latitude (WGS84)
      * @param {number} lng - Longitude (WGS84)
      * @param {number} threshold - Flow accumulation threshold of the flow lines [m2]
-     * @param {Array<string>} resultIds - Analysis results on the map whose water is read
      * @returns {Promise<Object>} the envelope; its result { coordinates, elevation_m,
-     *     slope_percent, water, stream, water_body, land_cover, soil_hsg, depression,
+     *     slope_percent, stream, water_body, land_cover, soil_hsg, depression,
      *     subcatchment, attribution, terms_notice }
      */
-    async function identifyPoint(lat, lng, threshold, resultIds) {
-        var ids = resultIds || [];
-        var key = _cacheKey('ip', lat, lng, threshold, ids.join('|'));
+    async function identifyPoint(lat, lng, threshold) {
+        var key = _cacheKey('ip', lat, lng, threshold);
         var cached = _cacheGet(key);
         if (cached) return cached;
 
         const params = new URLSearchParams({ latitude: lat, longitude: lng });
         if (threshold !== undefined && threshold !== null) params.set('threshold_m2', threshold);
-        ids.forEach(function (id) { params.append('result_ids', id); });
         const response = await apiFetch('/api/v1/point/identify?' + params.toString());
 
         if (!response.ok) await handleError(response);

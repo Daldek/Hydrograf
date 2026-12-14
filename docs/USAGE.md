@@ -16,10 +16,9 @@ document of a running instance (`/api/v1/openapi.json`, with `/docs` as the inte
   probability with a beta, block or Euler II hietogram, or your own rainfall series (typed,
   pasted or imported from CSV); SCS, Snyder or Nash unit hydrograph. Advanced mode lets you
   change the catchment parameters before the calculation.
-- Look at streams, catchments, land cover, depressions, a storm-sewer network, the flood
-  hazard map (MZP) of Wody Polskie and the results of external analyses (for example SFINCS
-  flood depths from Hydraulik) on an interactive map, and cut a terrain profile along a line
-  with the water level of the results you show.
+- Look at streams, catchments, land cover, depressions, a storm-sewer network and the flood
+  hazard map (MZP) of Wody Polskie on an interactive map, and cut a terrain profile along a
+  line.
 - Work in a map interface in the Nogat visual identity: light and dark theme, a phone
   layout, (i) explanations with formulas next to the results, and a welcome dialog. The
   "Instrukcja" button in the top bar opens that dialog and links to the scrolling guide
@@ -156,8 +155,8 @@ its command.
 
 Every variable is listed in [`.env.example`](../.env.example): the database
 (`POSTGRES_*`, `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
-`CORS_ORIGINS`, `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for the
-manifest of the analysis results and `instance.json`), the admin key
+`CORS_ORIGINS`, `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
+`instance.json` and the BDOT10k water bodies), the admin key
 (`ADMIN_API_KEY` for development or the file named by `ADMIN_API_KEY_FILE`, read on every
 request; without either, every admin route refuses with `admin_key_not_configured`; for
 Docker Compose `ADMIN_API_KEY_HOST_FILE` and `HYDROGRAF_SECRETS_GID`), the shared Kartograf
@@ -489,8 +488,8 @@ but `visitors`.
 | The same network composed on the catchment graph in a fraction of a second, before its characteristics: snapped points, ids, areas, outlines, reach lengths | `POST /network/preview` | preprocessed data, saved rasters around the points |
 | Design hydrograph and water balance, with AMC I to III and your own rainfall series | `POST /jobs` with `hydrograph generate`, `GET /hydrograph/scenarios` | PMAXTP (IMGW-PIB) or your own series |
 | The design depth of a catchment: the PMAXTP mean over its boundary for a duration and a probability, the depth the hydrograph uses | `POST /precipitation/depth` | PMAXTP (IMGW-PIB) |
-| Terrain profile along a line, with the water levels of the analysis results | `POST /terrain/profile` | DEM (GUGiK), analysis results (`frontend/data/results/`) |
-| Everything known at one point of the map: coordinates, terrain, stream, land cover with its CN, soil group, sub-catchment, water of the analysis results | `GET /point/identify` | preprocessed data, analysis results |
+| Terrain profile along a line | `POST /terrain/profile` | DEM (GUGiK) |
+| Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
 | Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
@@ -506,9 +505,7 @@ The base maps of the interface are those of Nogat's kit (`frontend/nogat/nogat-b
 [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)): OpenFreeMap in the kit's grey style with Polish names (vector), the grey
 OpenStreetMap of GUGiK and the orthophoto of GUGiK, the browser
 keeping the choice; the flood hazard map (MZP) of Wody
-Polskie is an overlay from their WMS service. The results of external analyses (for
-example SFINCS runs of Hydraulik) are tile layers listed in the manifest
-`frontend/data/results/index.json` (schema `hydrograf-results/1`). The interface is static
+Polskie is an overlay from their WMS service. The interface is static
 vanilla JS with the map on MapLibre GL JS ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)), vendored in `frontend/vendor/` (no page
 loads a script, style or font from another site), in the Nogat visual identity
 (`frontend/css/tokens.css`) with Nogat's GUI kit (`frontend/nogat/`: the menu „Aplikacje”,

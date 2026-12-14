@@ -23,7 +23,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Page, Response, expect
 
 from tests.e2e.browser import Tab, open_map
-from tests.e2e.site import ADMIN_KEY, RESULT_TITLE
+from tests.e2e.site import ADMIN_KEY
 
 # The fetch directive of each of Playwright's resource types; any other kind falls to
 # default-src. "worker" is the tests' own kind, for a worker's script.
@@ -54,7 +54,7 @@ NAMED_ORIGINS = {
 # The flood hazard map (MZP) is drawn from 1:50 000 on
 MZP_MAX_SCALE = 50_000
 # The rows that join the layers panel after an answer of their own
-LATE_ROWS = ("Kanalizacja deszczowa", "Zagłębienia", RESULT_TITLE)
+LATE_ROWS = ("Kanalizacja deszczowa", "Zagłębienia")
 OTHER_BASEMAPS = (
     "OSM GUGiK szary (tylko Polska)",
     "Ortofotomapa GUGiK",
