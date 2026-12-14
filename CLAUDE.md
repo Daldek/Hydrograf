@@ -17,9 +17,9 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   approval in the session never merge, tag, publish or rewrite shared history (DEV-3.3);
   pushing the topic branch is allowed.
 - Run `scripts/gate.sh` before every commit and do not commit while it fails (DEV-7.6).
-- A change of a public interface or across modules starts with a plan in
-  `docs/plans/YYYY-MM-DD-slug.md` (DEV-17.4) that the author approves (`Approved:` line);
-  decisions with alternatives are ADRs in `docs/DECISIONS.md` (DEV-17.2).
+- A change of a public interface or across modules starts with a plan (DEV-17.4), kept with
+  the working documents outside the repository (ECO-116), that the author approves
+  (`Approved:` line); decisions with alternatives are ADRs in `docs/DECISIONS.md` (DEV-17.2).
 - Priorities, in this order: security of data (validate inputs, parameterised SQL, no
   secrets in the repository: DEV-13.1, DEV-13.4); clarity and simplicity (no premature
   abstraction); efficiency only where a measurement shows a problem. If the simpler
@@ -42,7 +42,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   data or temporary files in the repository.
 - Code, identifiers, comments, docstrings, logs, commit messages, ADRs, plans and documents
   are English (DEV-2.1); the user interface is Polish (DEV-2.2). New and edited text is
-  English; what is still Polish is listed in `docs/PROGRESS.md`.
+  English; what is still Polish is listed under Deviations.
 - Errors: raise a `HydrografError` subclass (`core/errors.py`) with a message ID of the
   catalogue `core/messages.py` (English and Polish text) and a `reason`; never an
   `HTTPException`, never a code outside the registry (ERR-1). `core/_errors.py` is generated:
@@ -75,7 +75,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   answered as the envelope of `api/envelope.py`; a command that can outlast a request is
   `long` and runs only as a job. Only the map tiles stay outside it, at `/api/tiles/`.
 - A change that users see ships with its `docs/CHANGELOG.md` entry in the same commit
-  (DOC-7.2); `docs/PROGRESS.md` is updated before the last commit of a session (DEV-17.3).
+  (DOC-7.2); the progress note is updated before the last commit of a session (DEV-17.3).
 
 ## Environment and commands
 
@@ -94,12 +94,10 @@ Python 3.12 or newer. The default run and the gate leave out the markers `live`,
 `benchmark` and `e2e`; `slow` is registered and not used yet (DEV-10.1). Coverage floor:
 `fail_under = 80` in `backend/pyproject.toml` (DEV-7.5).
 
-Running the service: the stack runs on the system Docker daemon (the agent user is in the
-`docker` group; rootless Docker does not start here, so leave `DOCKER_HOST` unset).
-`docker compose up -d` serves the stack on port 8080 with `docker-compose.override.yml`
-(`--reload`, `./backend:/app` mounted, `read_only` off); never add `user:` to the override:
-it clashes with `cap_drop: ALL` and breaks file operations. Production and the other
-deployment steps: README "Deploy" and `docs/USAGE.md`.
+Running the service: `docker compose up -d` serves the stack on port 8080 with
+`docker-compose.override.yml` (`--reload`, `./backend:/app` mounted, `read_only` off);
+never add `user:` to the override: it clashes with `cap_drop: ALL` and breaks file
+operations. Production and the other deployment steps: README "Deploy" and `docs/USAGE.md`.
 
 ## Code map
 
@@ -127,7 +125,6 @@ The full module map is in `docs/ARCHITECTURE.md` (backend §2.1, frontend §4.1)
 
 | For | Read |
 |---|---|
-| Current state, next steps | [docs/PROGRESS.md](docs/PROGRESS.md) |
 | Configuration, admin key, second instance, service logs | [docs/USAGE.md](docs/USAGE.md) |
 | Scope (in and out), product requirements | [docs/SCOPE.md](docs/SCOPE.md), [docs/PRD.md](docs/PRD.md) |
 | Architecture, database schema | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
@@ -140,10 +137,11 @@ The full module map is in `docs/ARCHITECTURE.md` (backend §2.1, frontend §4.1)
 
 ## Session workflow
 
-Start (DEV-17.1): read this file and `docs/PROGRESS.md`, run `git status` and
-`git log --oneline -10`, confirm the branch, list the open GitHub issues labelled
-`request`. End (DEV-17.3): update `docs/PROGRESS.md` (Status, Next, Open questions) before
-the last commit. Change only this repository (DEV-17.5).
+Start (DEV-17.1): read this file and the progress note, run `git status` and
+`git log --oneline -10`, confirm the branch, list the open GitHub issues labelled `request`.
+The progress note and the plans are kept outside the repository (ECO-116); the host's local
+agent configuration says where. Work on a topic branch from `develop` (DEV-3.1). End: update
+the progress note (DEV-17.3) and the CHANGELOG (DOC-7.2). Change only this repository (DEV-17.5).
 
 Large tasks are split into small logical pieces, each worked in a cycle: research the code,
 implement, then run the tests and lint; the next piece starts when the tests pass. A
@@ -159,9 +157,10 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
 
 ## Deviations
 
-- DEV-2.1: the Python docstrings, comments and log messages, the user-facing texts of the
-  API, and the documents under `docs/` that `docs/PROGRESS.md` lists are still Polish until
-  they are translated.
+- DEV-2.1: still Polish until they are translated: the Python docstrings, comments and log
+  messages, the API's user-facing texts, the bodies of ADR-001 to ADR-057, DATA_MODEL and
+  COMPUTATION_PIPELINE (parts), INFO_TEXTS_SOURCES, BENCHMARK_QUERIES, the integrations
+  HYDROLOG and OBSERWATOR (but their pin sections) and the CHANGELOG of 0.4.0 and older.
 - DEV-5.2: `tests/performance` (timing tests that need the database) and `tests/e2e` (the
   browser tests, one Chromium per package) stand beside the standard tree.
 - DEV-6.2: the environment is `backend/.venv`, not `.venv` in the repository root: the
@@ -174,20 +173,18 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
   (`affine`, `fiona`, `geopandas`, `jsonschema`, `pandas`, `psutil`, `pyflwdir`, `rasterio`,
   `scipy`, `shapely`, `yaml`) are per-module `ignore_missing_imports` overrides; Hydrolog,
   Kartograf and Obserwator ship `py.typed` at the pinned heads, so their calls are checked.
-  `tests.*` allows untyped definitions and calls and
-  does not check the bodies of untyped functions (about 2,100 of them); `scripts.*` allows
-  untyped definitions and calls (46 findings) and its annotated code is checked. To lift an
-  override, annotate the module and delete its line in `pyproject.toml`.
-- DEV-7.5: the floor of 80% measures `api`, `core`, `models` and `utils` (the offline
-  suite covers 85%; the SQL over PostGIS that is left runs in the `db` job). `scripts/`
-  (the preprocessing pipeline, run by hand on real data) and `migrations/` are not
-  measured.
+  `tests.*` allows untyped definitions and calls and does not check the bodies of untyped
+  functions (about 2,100 of them); `scripts.*` allows untyped definitions and calls (46
+  findings) and its annotated code is checked. To lift an override, annotate the module
+  and delete its line in `pyproject.toml`.
+- DEV-7.5: the floor of 80% measures `api`, `core`, `models` and `utils` (the offline suite
+  covers 85%; the SQL over PostGIS that is left runs in the `db` job). `scripts/` (the
+  preprocessing pipeline, run by hand on real data) and `migrations/` are not measured.
 - DEV-7.7: CI runs on Linux only: Hydrograf is deployed with Docker on Linux, and an `app`
   MAY skip the platform matrix.
 - DEV-10.1: markers besides `live`, `db` and `slow`: `benchmark` (`tests/performance`) and
   `e2e` (`tests/e2e`); the gate leaves them out, the `db` and `e2e` jobs of CI run theirs.
-- DEV-12.3: about half of the 780 log calls use f-strings; new log calls use
-  `%`-style arguments.
+- DEV-12.3: about half of the 780 log calls use f-strings; new log calls use `%`-style arguments.
 - DEV-14.2, DEV-15.1: the front end, nginx files and shell scripts use 4-space indentation;
   the JavaScript is IIFE modules on `window.Hydrograf`, not ES modules, but `js/nogat.js`
   (imports Nogat's kit, ADR-082), `admin/processing.js` (imports `nogat-basemaps.js`,
@@ -195,7 +192,7 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
   `frontend/nogat/`, which keep Nogat's 2 spaces; `js/map.js` loads MapLibre's module by
   `import()` from its IIFE; about 650 lines of its own JavaScript exceed 100 columns.
 - DEV-15.2: the Polish UI text is inline in the JavaScript and HTML, not in resources.
-- DEV-16.2: `docs/CLA.md` is missing until the author supplies the text.
+- DEV-16.2: `docs/CLA.md` is missing until its text is supplied.
 - DEV-18, DEV-19: profile `tool` only; settings from the environment (`.env.example`) and
   from the `nogat.toml` NOGAT_CONFIG names (`[nogat.operator]`, `[nogat] gui`; `state_dir`,
   `basemaps`, `basemap_mirrors`, `basemap_extra` of `[hydrograf]` or `[nogat]`); data through

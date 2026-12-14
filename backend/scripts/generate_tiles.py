@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 # Tile generation settings. The map (MapLibre, 512-px tiles) asks a vector tile one
 # level lower than a 256-px map did at the same scale, so the first levels are 7 and,
 # for the threshold of 1000 m², 13: each layer appears at the scale it did before
-# (1:2 183 915, 1:34 124; Nogat's plan 2026-11-24-hydrograf-maplibre, M5)
+# (1:2 183 915, 1:34 124; ADR-092)
 MIN_ZOOM = 7
 MAX_ZOOM = 18
 
@@ -89,7 +89,7 @@ def export_geojson(
 
     The rows are read with a server-side cursor and written feature by feature,
     so the memory does not grow with the table (180,431 catchments of 1 ha on the
-    Hydroni area took 6.9 GB as one list of parsed geometries).
+    area h07 took 6.9 GB as one list of parsed geometries).
 
     Returns number of features exported.
     """

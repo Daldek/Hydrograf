@@ -1,18 +1,17 @@
 """Browser tests of the terrain profile (js/profile.js, the drawing of js/map.js).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „the profile: clicks,
-Backspace, Esc, a double click, and at 390 px the three buttons and a tap near the
-last vertex; the chart's readout moves the point on the map”. In the mode „Profil
-terenu” each click or tap on the map adds a vertex: the drawing tools („Rysowanie
-profilu terenu”) count them (``#draw-count``) and the map draws the overlay ``draw``
-of ``Hydrograf.map.describe()``. Backspace and „Cofnij” take the last vertex back, Esc
-and „Anuluj” drop the line; a double click, „Rysuj profil” or a tap within 20 px of
-the last vertex (``FINISH_TAP_PX``) end it: POST /api/v1/terrain/profile (the command
-``terrain profile``) asks for the profile along the vertices (compared with the places
-clicked), the drawer „Profil terenu” shows its chart and the map the overlay
-``profile-line``. A pointer over the chart puts the overlay ``profile-marker`` on the
-line, farther along it the farther right the pointer is, and takes it off when the
-pointer leaves.
+ADR-092: the profile is drawn by clicks, Backspace, Esc, a double click, and at 390 px
+by the three buttons and a tap near the last vertex; the chart's readout moves the point
+on the map. In the mode „Profil terenu” each click or tap on the map adds a vertex: the
+drawing tools („Rysowanie profilu terenu”) count them (``#draw-count``) and the map
+draws the overlay ``draw`` of ``Hydrograf.map.describe()``. Backspace and „Cofnij” take
+the last vertex back, Esc and „Anuluj” drop the line; a double click, „Rysuj profil” or
+a tap within 20 px of the last vertex (``FINISH_TAP_PX``) end it:
+POST /api/v1/terrain/profile (the command ``terrain profile``) asks for the profile
+along the vertices (compared with the places clicked), the drawer „Profil terenu” shows
+its chart and the map the overlay ``profile-line``. A pointer over the chart puts the
+overlay ``profile-marker`` on the line, farther along it the farther right the pointer
+is, and takes it off when the pointer leaves.
 """
 
 import json

@@ -11,13 +11,12 @@
 > `tests/contract/test_frontend_vendor.py`.
 
 **Date:** 2026-11-13
-**Status:** accepted (step 3 of Nogat's plan `docs/plans/2026-11-13-terms-fix.md`, approved
-by the author on 2026-11-13; Nogat ECO-066, ECO-068, kit 0.6.2)
+**Status:** accepted (2026-11-13; Nogat ECO-066, ECO-068, kit 0.6.2)
 
 ## Context
 
-The regulamin 1.0 that Hydrograf published on 2026-11-13 said untrue things (Nogat's plan,
-Goal): § 5 ust. 1 promised the providers' lines on every product, while Hydrograf's
+The regulamin 1.0 that Hydrograf published on 2026-11-13 said untrue things: § 5 ust. 1
+promised the providers' lines on every product, while Hydrograf's
 results from GUGiK's NMT and BDOT10k and from ISRIC's SoilGrids carried none; its § 5 had
 the blocks `copernicus` (CORINE, which the pipeline does not use: [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md),
 `backend/scripts/README.md`) and `esri` (Esri World Imagery, whose basemaps may be used

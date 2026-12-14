@@ -32,8 +32,8 @@ The new GeoPackage ``--out`` gets three layers: ``odcinki`` (the lines, with the
 evidence, the verdict, ``test_ujscia``, ``kategoria``, ``regula`` and ``odwraca``),
 ``wezly`` (the nodes, their kinds as digitized and after the lines with the verdict
 ``odwrocony`` are reversed) and ``cieki`` (the watercourses, drawn downstream). The
-names of the layers, the columns and their values are Polish, as the review map of
-the author reads them.
+names of the layers, the columns and their values are Polish, as the review map reads
+them.
 
 Usage
 -----

@@ -28,8 +28,8 @@
 **Status:** accepted
 
 ADR-063 and ADR-064 are not used: when this ADR was numbered on `feature/visual-identity`,
-the numbers 058 to 064 were reserved in the specifications and plans of the Kartograf work
-(058 to 062 are the ADRs of `feature/producer-heads`).
+the numbers 058 to 064 were reserved for the Kartograf work (058 to 062 are the ADRs of
+`feature/producer-heads`).
 
 ## Context
 

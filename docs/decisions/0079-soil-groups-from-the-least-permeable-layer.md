@@ -1,7 +1,7 @@
 # ADR-079: The soil groups are those of the least permeable SoilGrids layer of 0–100 cm
 
 **Date:** 2026-11-10
-**Status:** accepted (the author's decision of 2026-11-10; the details by delegation)
+**Status:** accepted (decided 2026-11-10)
 **Amends:** [ADR-075](0075-cn-of-soil-cover-complexes.md) (the HSG data of `soil_hsg`: the 0–5 cm layer), [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) (decision 3:
 the segment of the HSG pin of a set)
 
@@ -27,7 +27,7 @@ one-layer call. The raster is a version of the store segment
 and `depth_rule`. After the raster, bootstrap step 5 makes the soil under the wetlands of
 BDOT10k group D ([ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)).
 
-The author decided on 2026-11-10: Hydrograf takes the soil group of the least permeable
+Decided 2026-11-10: Hydrograf takes the soil group of the least permeable
 SoilGrids layer of 0–100 cm, by default on every instance; the wetlands stay group D after it.
 
 ## Options considered
@@ -40,15 +40,14 @@ The soil groups:
   `topsoil`, which gives the groups of before.
 - **The thresholds of NEH 630 table 7-1 applied to the Ksat directly** (A > 10, B 4–10,
   C 0.40–4, D ≤ 0.40 µm/s for a profile deeper than 100 cm): rejected, as in Kartograf's
-  ADR-061 (its option c and its consequences, decided by Kartograf's coordinator on
-  2026-11-09). With the Ksat of Rawls et al. (1982) they put loam, silt loam and silt into C,
+  ADR-061 (its option c and its consequences, decided 2026-11-09). With the Ksat of Rawls
+  et al. (1982) they put loam, silt loam and silt into C,
   while the texture table that classifies one layer puts them into B, so a uniform loam
   profile would get one group from the profile and another from its layer. Hydrograf takes
   Kartograf's rule as it is and does not classify the textures itself ([ADR-057](../DECISIONS.md#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf)).
 - **The continuous Ksat of Saxton and Rawls (2006):** not offered by Kartograf (its ADR-061,
   option b: it needs organic matter, and it moved 2.1 % of h07 to group A).
-- **The least permeable layer of 0–100 cm, `depth_rule="least-permeable"` (chosen, the
-  author's decision).**
+- **The least permeable layer of 0–100 cm, `depth_rule="least-permeable"` (chosen).**
 
 How a run takes the rule:
 
@@ -101,7 +100,7 @@ How a run takes the rule:
   set h07/2026-4 pins (2026-11-10, below), over the 69,719 cells of h07: A 5.33 % → 0,
   B 94.67 % → 98.39 %, C 0 → 1.61 %; every cell of A becomes B and 1.61 % of the cells of B
   become C. The wetlands make their 39.55 km² of h07 group D as before. `soil_hsg` and the CN
-  of the catchments change at the next step 5 of Hydroni, where they are to be measured.
+  of the catchments change at the next step 5 on area h07, where they are to be measured.
   *[Inference, not measured:]* ADR-075 found that the groups of h07 lowered the CN by 0.7 on
   average against all-B, almost all of it by group A, so the CN of h07 should rise by about
   that much, most in the catchments with much A (up to 9.5), and a little more by the 1.6 % of
@@ -118,11 +117,11 @@ How a run takes the rule:
   0–5 cm raster gives production's `soil_hsg` and its CN (67.0, 61.2) exactly. Production
   takes the new groups at its next step 5; not applied yet.
 - Every instance needs step 5 again for the new groups, and the CN follows them at query time
-  ([ADR-075](0075-cn-of-soil-cover-complexes.md)). Hydroni's bootstrap from h07/2026-3, whose only HSG raster is that of 0–5 cm, is
+  ([ADR-075](0075-cn-of-soil-cover-complexes.md)). A bootstrap of area h07 from h07/2026-3, whose only HSG raster is that of 0–5 cm, is
   refused; set h07/2026-4 (closed 2026-11-10, 728 pins) is 2026-3 with the raster of the rule
   of `67000 -71000 960000 914000` instead of the 0–5 cm one, computed by
   `kartograf soil hsg --depth-rule least-permeable --bbox 67000,-71000,960000,914000` into the
-  Hydroni store, so the bootstrap of Hydroni takes `--set 2026-4`. The Archiwista that makes
+  store of the instance on area h07, so its bootstrap takes `--set 2026-4`. The Archiwista that makes
   such a set needs a Kartograf with `depth_rule` (`d0990c8`, Nogat's release set candidate-2).
 - The first step 5 of the private store fetches the 12 SoilGrids rasters of Poland that the
   0–5 cm raster did not need (15 instead of 3; Kartograf's ADR-061); later runs reuse them.

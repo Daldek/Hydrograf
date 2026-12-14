@@ -31,11 +31,9 @@ ECO-095: AGI-6.1 to AGI-6.10) for Hydrograf's `/api/v1` (ADR-091):
 `backend/tests/contract/test_catalog.py` validates Hydrograf's documents against these copies.
 
 And, outside the standard, the envelope of the hand-offs, copied from Nogat's `develop`
-`2bbb507` (the merge of its `fix/handoff-example-beta`; unchanged at `263e83c`): item 6 of
-Nogat's `docs/plans/2026-11-01-nogat-gui-platform.md`, with the optional `node_provenance` of
-step 1 of its `docs/plans/2026-11-10-node-provenance-in-handoff.md`: the origin of each node
-of a network, and the optional `attribution` and `terms_notice` of its
-`docs/plans/2026-11-13-provider-attribution.md`: the lines the providers' terms require, DEV §20,
+`2bbb507` (the merge of its `fix/handoff-example-beta`; unchanged at `263e83c`), with the
+optional `node_provenance`, the origin of each node of a network, and the optional
+`attribution` and `terms_notice`, the lines the providers' terms require, DEV §20,
 ECO-060, with the description and examples of ECO-065: `terms_notice` holds the links to the
 terms only; its first example records the result of Hydrolog 0.9.0 (57.9 m³/s and
 1 046 737.6 m³, the exact Beta storm and Kirpich's 0.0078). SHA-256

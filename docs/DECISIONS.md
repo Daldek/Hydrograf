@@ -20,7 +20,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-007](#adr-007-reverse-trace-zamiast-iteracji-po-head-cells) | Reverse trace instead of iterating over head cells | accepted | 2026-01-20 |
 | [ADR-008](#adr-008-bezposrednia-zaleznosc-imgwtools) | Direct dependency on IMGWTools | amended by [ADR-060](decisions/0060-pin-producer-heads-by-commit.md) | 2026-01-21 |
 | [ADR-009](#adr-009-migracja-blackflake8-na-ruff) | Migration from black and flake8 to Ruff | amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) | 2026-02-07 |
-| [ADR-010](#adr-010-kondensacja-progressmd-z-975-do-75-linii) | Condensing [PROGRESS.md](PROGRESS.md) from 975 to about 75 lines | accepted | 2026-02-07 |
+| [ADR-010](#adr-010-kondensacja-progressmd-z-975-do-75-linii) | Condensing PROGRESS.md from 975 to about 75 lines | accepted | 2026-02-07 |
 | [ADR-011](#adr-011-venv-jako-podstawowe-srodowisko-deweloperskie) | .venv as the primary development environment | amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) | 2026-02-07 |
 | [ADR-012](#adr-012-migracja-z-pysheds-na-pyflwdir-deltares) | Migration from pysheds to pyflwdir (Deltares) | accepted | 2026-02-07 |
 | [ADR-013](#adr-013-wypalanie-ciekow-w-dem-stream-burning) | Stream burning in the DEM | amended by ADR-041 | 2026-02-07 |
@@ -104,9 +104,9 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were
-withdrawn with the dashboard in session 85; their text is in git (`git show
-b7605de:docs/DECISIONS.md`). ADR-063 and ADR-064 are not used: they were reserved in the
-specifications and plans of the Kartograf work when [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) was numbered.
+withdrawn with the dashboard on 2026-08-08; their text is in git (`git show
+b7605de:docs/DECISIONS.md`). ADR-063 and ADR-064 are not used: they were reserved for the
+Kartograf work when [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) was numbered.
 
 ---
 
@@ -273,7 +273,7 @@ specifications and plans of the Kartograf work when [ADR-065](decisions/0065-nog
 **Data:** 2026-02-07
 **Status:** Przyjeta
 
-**Kontekst:** Workspace ma zunifikowane standardy (`shared/standards/DEVELOPMENT_STANDARDS.md`) ktore wymagaja ruff. Hydrograf uzywal black (formatter) + flake8 (linter) — dwa osobne narzedzia.
+**Kontekst:** Workspace ma zunifikowane standardy, ktore wymagaja ruff. Hydrograf uzywal black (formatter) + flake8 (linter) — dwa osobne narzedzia.
 
 **Opcje:**
 - A) Zostawic black + flake8 — dziala, ale niezgodne ze standardem workspace
@@ -290,16 +290,18 @@ specifications and plans of the Kartograf work when [ADR-065](decisions/0065-nog
 **Data:** 2026-02-07
 **Status:** Przyjeta
 
-**Kontekst:** [PROGRESS.md](PROGRESS.md) narastal kumulatywnie przez 17 sesji. Wiekszosc tresci byla nieaktualna. Plik nie pelnil roli "gdzie jestem teraz".
+**Kontekst:** PROGRESS.md narastal kumulatywnie. Wiekszosc tresci byla nieaktualna. Plik nie pelnil roli "gdzie jestem teraz".
 
 **Opcje:**
 - A) Zostawic — pelna historia, ale trudna do nawigacji (975 linii)
 - B) Skondensowac do 4 sekcji (status, checkpointy, ostatnia sesja, backlog)
 - C) Jak B, ale historia sesji zachowana w git
 
-**Decyzja:** Opcja C. [PROGRESS.md](PROGRESS.md) = biezacy stan (~75 linii). Historia 17 sesji pozostaje w git history. [CHANGELOG.md](CHANGELOG.md) pokrywa zmiany per-release.
+**Decyzja:** Opcja C. PROGRESS.md = biezacy stan (~75 linii). Historia pozostaje w git history. [CHANGELOG.md](CHANGELOG.md) pokrywa zmiany per-release.
 
-**Konsekwencje:** Agent AI czyta [PROGRESS.md](PROGRESS.md) i od razu wie co robic. Szczegoly historyczne dostepne przez `git log` i `git show`.
+**Konsekwencje:** Agent AI czyta PROGRESS.md i od razu wie co robic. Szczegoly historyczne dostepne przez `git log` i `git show`.
+
+**Update 2026-12-14 (Nogat ECO-116):** the progress note is kept outside the repository.
 
 ---
 
@@ -1384,7 +1386,7 @@ Dodatkowe zmiany:
 **Data:** 2026-08-02
 **Status:** Przyjeta
 
-**Kontekst:** Feedback mailowy nie zawiera danych pozwalajacych odtworzyc problem (bug „brak danych" hietogram/hydrogram — sesja 81). Potrzeba formularza w aplikacji dla nowych testerow, ktory pozwoli powiazac zgloszenie z faktycznym stanem sesji.
+**Kontekst:** Feedback mailowy nie zawiera danych pozwalajacych odtworzyc problem (bug „brak danych" hietogram/hydrogram). Potrzeba formularza w aplikacji dla nowych testerow, ktory pozwoli powiazac zgloszenie z faktycznym stanem sesji.
 
 **Decyzja:** Bufor 50 ostatnich zdarzen (`map_click`, `mode_change`, `layer_change`, `api_call`, `js_error`) wylacznie w pamieci karty przegladarki — bez trwalego zapisu lokalnego. Wysylka danych diagnostycznych TYLKO po jawnej akcji uzytkownika: checkbox opt-in (domyslnie zaznaczony) z podgladem pelnego payloadu JSON przed wyslaniem. Limit rozmiaru pakietu diagnostycznego 100 KB. Nowa tabela `feedback` (migracja 002) swiadomie BEZ adresu IP zglaszajacego — minimalizacja danych osobowych. Zdarzenia `api_call` niosa `X-Request-ID`, co pozwala powiazac zgloszenie z logami backendu bez przechowywania IP. Rendering zgloszen w panelu admina wylacznie przez `textContent` (ochrona przed stored XSS z tresci zgloszenia). Rate limit nginx 1r/m burst=5 na `POST /api/feedback`.
 
@@ -1402,9 +1404,9 @@ Dodatkowe zmiany:
 **Data:** 2026-08-02
 **Status:** Przyjeta
 
-**Kontekst:** Diagnoza feedbacku testera #11 (`notes/reports/2026-08-02-length-km-diagnosis.md`) wykazala, ze `CatchmentGraph.aggregate_stats()` liczyl `hydraulic_length_km` niepoprawnie dla wiekszosci zlewni. `max_flow_dist_m` (z `pyflwdir.stream_distance()`) przechowuje odleglosc KAZDEJ komorki do ujscia CALEGO basenu, nie do ujscia wybranej podzlewni. Dla zlewni zrodliskowych (jednowezlowych, ~52% wszystkich podzlewni na kazdym progu) warunek `relative_dist > 0` byl zawsze falszywy, co wpychalo kod w fallback zwracajacy wartosc bezwzgledna — zawyzenie mediana 3.79-19.50x w zaleznosci od progu (100k/10k/1000). Dla zlewni wielowezlowych odejmowana byla odleglosc najdalszej komorki podzlewni ujsciowej zamiast odleglosci samego punktu ujscia — zanizenie (mediana 0.80x, najgorszy przypadek 0.03x). Niezaleznie od tego, bledna byla tez etykieta `length_km` w GeoJSON drogi splywu (surowy `max_flow_dist_m`, bez zwiazku z `aggregate_stats()`). Skazone pola: `length_km`, `hydraulic_length_km`, `longest_flow_path_km`, wskazniki ksztaltu (Cw/Cf/Cl), `tc` (Kirpich/NRCS) → caly hydrogram. Granica zlewni i pozostale pola geometryczne (`area_km2`, `perimeter_km`, `channel_slope` z `trace_main_channel()`) byly poprawne — blad dotyczyl wylacznie interpretacji `max_flow_dist_m`.
+**Kontekst:** Diagnoza feedbacku testera #11 wykazala, ze `CatchmentGraph.aggregate_stats()` liczyl `hydraulic_length_km` niepoprawnie dla wiekszosci zlewni. `max_flow_dist_m` (z `pyflwdir.stream_distance()`) przechowuje odleglosc KAZDEJ komorki do ujscia CALEGO basenu, nie do ujscia wybranej podzlewni. Dla zlewni zrodliskowych (jednowezlowych, ~52% wszystkich podzlewni na kazdym progu) warunek `relative_dist > 0` byl zawsze falszywy, co wpychalo kod w fallback zwracajacy wartosc bezwzgledna — zawyzenie mediana 3.79-19.50x w zaleznosci od progu (100k/10k/1000). Dla zlewni wielowezlowych odejmowana byla odleglosc najdalszej komorki podzlewni ujsciowej zamiast odleglosci samego punktu ujscia — zanizenie (mediana 0.80x, najgorszy przypadek 0.03x). Niezaleznie od tego, bledna byla tez etykieta `length_km` w GeoJSON drogi splywu (surowy `max_flow_dist_m`, bez zwiazku z `aggregate_stats()`). Skazone pola: `length_km`, `hydraulic_length_km`, `longest_flow_path_km`, wskazniki ksztaltu (Cw/Cf/Cl), `tc` (Kirpich/NRCS) → caly hydrogram. Granica zlewni i pozostale pola geometryczne (`area_km2`, `perimeter_km`, `channel_slope` z `trace_main_channel()`) byly poprawne — blad dotyczyl wylacznie interpretacji `max_flow_dist_m`.
 
-**Decyzja:** Jedna definicja wielkosci bazowej — rzeczywista odleglosc splywu w PUNKCIE UJSCIA podzlewni — uzywana konsekwentnie we wszystkich miejscach liczacych dlugosc drogi splywu. Zamiast probkowania rastra `stream_distance.tif` w warstwie odczytu (wariant szybszy, ale wymagajacy przekazania wspolrzednych ujscia do czysto-grafowego `aggregate_stats()`), wybrany zostal wariant architektonicznie czystszy: nowa kolumna `stream_catchments.outlet_flow_dist_m` (migracja 003) wypelniana w miejscu, gdzie trasowana jest droga splywu (`_clip_and_build_path` + `db_bulk`) — koniec zapisywanej geometrii to juz punkt ujscia, wiec odleglosc jest dostepna bez dodatkowych obliczen. `aggregate_stats()` liczy `hydraulic_length_km = (max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` — jedno odejmowanie, bez specjalnego przypadku dla zlewni jednowezlowych. Fallback bezwzgledny (`self._hydraulic_length_km`) zostal usuniety; przy braku danych (np. `outlet_flow_dist_m IS NULL` przed backfillem) uzywany jest fallback ZANIZAJACY (`max_flow_dist_m[outlet] / 1000`) z ostrzezeniem w logu — bezpieczniejszy kierunek bledu niz przeszacowanie wplywajace na `tc`. Etykieta `length_km` w `_build_flow_path_geojson()` przeliczona z tej samej bazy co morfometria. Backfill istniejacych 54390 rekordow (`scripts/backfill_outlet_flow_dist.py`) przez probkowanie `stream_distance.tif` w `ST_EndPoint(longest_flow_path_geom)` — bez ponownego uruchamiania pipeline'u; wynik: 0 NULL, 0 zawyzen po weryfikacji. Pipeline (`process_dem.py` + `db_bulk.py`) zapisuje kolumne od tej sesji w przyszlych przebiegach. Tryb precise dziedziczy naprawe automatycznie (ta sama `aggregate_stats()` z `outlet_idx=clicked_idx`) z aproksymacja: baza to odleglosc ujscia WEZLA zawierajacego klik, nie dokladny punkt klikniecia na rastrze.
+**Decyzja:** Jedna definicja wielkosci bazowej — rzeczywista odleglosc splywu w PUNKCIE UJSCIA podzlewni — uzywana konsekwentnie we wszystkich miejscach liczacych dlugosc drogi splywu. Zamiast probkowania rastra `stream_distance.tif` w warstwie odczytu (wariant szybszy, ale wymagajacy przekazania wspolrzednych ujscia do czysto-grafowego `aggregate_stats()`), wybrany zostal wariant architektonicznie czystszy: nowa kolumna `stream_catchments.outlet_flow_dist_m` (migracja 003) wypelniana w miejscu, gdzie trasowana jest droga splywu (`_clip_and_build_path` + `db_bulk`) — koniec zapisywanej geometrii to juz punkt ujscia, wiec odleglosc jest dostepna bez dodatkowych obliczen. `aggregate_stats()` liczy `hydraulic_length_km = (max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` — jedno odejmowanie, bez specjalnego przypadku dla zlewni jednowezlowych. Fallback bezwzgledny (`self._hydraulic_length_km`) zostal usuniety; przy braku danych (np. `outlet_flow_dist_m IS NULL` przed backfillem) uzywany jest fallback ZANIZAJACY (`max_flow_dist_m[outlet] / 1000`) z ostrzezeniem w logu — bezpieczniejszy kierunek bledu niz przeszacowanie wplywajace na `tc`. Etykieta `length_km` w `_build_flow_path_geojson()` przeliczona z tej samej bazy co morfometria. Backfill istniejacych 54390 rekordow (`scripts/backfill_outlet_flow_dist.py`) przez probkowanie `stream_distance.tif` w `ST_EndPoint(longest_flow_path_geom)` — bez ponownego uruchamiania pipeline'u; wynik: 0 NULL, 0 zawyzen po weryfikacji. Pipeline (`process_dem.py` + `db_bulk.py`) zapisuje kolumne w kolejnych przebiegach. Tryb precise dziedziczy naprawe automatycznie (ta sama `aggregate_stats()` z `outlet_idx=clicked_idx`) z aproksymacja: baza to odleglosc ujscia WEZLA zawierajacego klik, nie dokladny punkt klikniecia na rastrze.
 
 **Konsekwencje:**
 - (+) Jedna spojna definicja bazy dla wszystkich miejsc liczacych dlugosc drogi splywu — koniec rozbieznosci etykiety GeoJSON vs morfometria
@@ -1425,12 +1427,12 @@ Dodatkowe zmiany:
 **Data:** 2026-09-28
 **Status:** Przyjeta
 
-**Kontekst:** Przygotowanie pelnego pobrania NMT 5m dla calej Polski (sesja 91) i naprawa nastepujaca po nim ujawnily, ze Hydrograf w kilku miejscach omijal Kartograf i reimplementowal wlasna logike pozyskiwania danych przestrzennych, mimo ze biblioteka ma ja juz wbudowana:
+**Kontekst:** Przygotowanie pelnego pobrania NMT 5m dla calej Polski i naprawa nastepujaca po nim ujawnily, ze Hydrograf w kilku miejscach omijal Kartograf i reimplementowal wlasna logike pozyskiwania danych przestrzennych, mimo ze biblioteka ma ja juz wbudowana:
 1. `utils/sheet_finder.py::get_sheets_for_bbox()` mial blad probkowania (`step_lon=0.04°` wiekszy niz rzeczywisty arkusz 1:10000, 0.03125°), cicho gubiac ~22% kolumn arkuszy (naprawione w `e9bfc55`) — sam fakt istnienia rownoleglej implementacji obok `kartograf.find_sheets_for_bbox()` byl przyczyna.
 2. Sciezka punkt+bufor (`get_sheets_for_point_with_buffer()`, uzywana przez `download_dem.py --lat/--lon` i `prepare_area.py`) dzielila arkusz 1:25000 na 1:10000 siatka 2×4 zamiast zagniezdzonego 2×2 wedlug GUGiK — calkowicie bledne godla. Przyklad: punkt 52.41°N 16.915°E, bufor 2 km — 6 godel ze starej implementacji vs 9 poprawnych z Kartografa, zero czesci wspolnej. Sciezka `--geometry` (bootstrap, pelne pobranie Polski) juz uzywala `kartograf.find_sheets_for_geometry()` i nie byla dotknieta. Naprawa: nowy `utils/sheet_lookup.py::sheets_for_point_buffer()` — cienki wrapper delegujacy do `kartograf.find_sheets_for_bbox()` (WGS84→EPSG:2180 przez `transform_wgs84_to_pl1992`, `kartograf.BBox`). Podmieniony w `download_dem.py` i `prepare_area.py` (`75dc859`). `utils/sheet_finder.py` (~616 linii) i jego testy usuniete (`e9d940d`).
 3. Odwrotny przypadek: `download_landcover.py::_discover_teryts_grid()` (legacy fallback WFS PRG, ADR-045) korzysta z **prywatnej** metody `Bdot10kProvider._get_teryt_for_point()`, bo Kartograf 0.6.1 nie ma publicznego API "TERYT dla punktu bez pobierania danych" (`download_by_bbox`/`download_by_godlo` pobieraja cala paczke powiatu). Zamiast usuwac (brak publicznej alternatywy w 0.6.1), zabezpieczono jawnym guardem (`RuntimeError` przy braku/niewywolywalnosci metody) i testem kontraktowym pinujacym sygnature (`1524992`).
 
-**Decyzja:** Pozyskiwanie danych przestrzennych z zewnetrznych zrodel (GUGiK, BDOT10k, CORINE, SoilGrids) odbywa sie wylacznie przez Kartograf — Hydrograf nie utrzymuje rownoleglych implementacji logiki, ktora biblioteka ma juz wbudowana (konwersja wspolrzedne→godlo, bbox/geometria→arkusze, pobieranie warstw). Gdy Kartograf 0.6.1 nie ma publicznego API dla potrzebnego przypadku, dopuszczalne jest korzystanie z prywatnego API pod warunkiem jawnego guardu (czytelny blad zamiast cichej awarii przy upgradzie biblioteki) i testu kontraktowego pinujacego sygnature. Pozostajemy na Kartograf 0.6.1 (decyzja usera, ta sesja) — bez zmian w repozytorium Kartografa teraz; luki dokumentowane ponizej jako wyjatki, do rozwiazania przy przejsciu na 0.7.0.
+**Decyzja:** Pozyskiwanie danych przestrzennych z zewnetrznych zrodel (GUGiK, BDOT10k, CORINE, SoilGrids) odbywa sie wylacznie przez Kartograf — Hydrograf nie utrzymuje rownoleglych implementacji logiki, ktora biblioteka ma juz wbudowana (konwersja wspolrzedne→godlo, bbox/geometria→arkusze, pobieranie warstw). Gdy Kartograf 0.6.1 nie ma publicznego API dla potrzebnego przypadku, dopuszczalne jest korzystanie z prywatnego API pod warunkiem jawnego guardu (czytelny blad zamiast cichej awarii przy upgradzie biblioteki) i testu kontraktowego pinujacego sygnature. Pozostajemy na Kartograf 0.6.1 — bez zmian w repozytorium Kartografa teraz; luki dokumentowane ponizej jako wyjatki, do rozwiazania przy przejsciu na 0.7.0.
 
 **Udokumentowane wyjatki:**
 - a) **WFS PRG TERYT discovery** (`download_landcover.py`, ADR-045) — glowna sciezka to zapytanie WFS do PRG GUGiK (poza Kartografem, publiczne API panstwowe). Fallback `_discover_teryts_grid()` na awarie WFS korzysta z prywatnego `Bdot10kProvider._get_teryt_for_point()`, zabezpieczony guardem + `TestBdot10kPrivateApiContract` (`1524992`).
@@ -1442,14 +1444,14 @@ Dodatkowe zmiany:
 - `mosaic_and_crop` — zmniejszyloby zakres wyjatku (b) do samego `merge_hydro_gpkgs()`.
 
 **Konsekwencje:**
-- (+) Jedno zrodlo prawdy dla logiki godlo↔wspolrzedne/bbox — koniec rozjazdu miedzy wlasna implementacja a Kartografem (przyczyna dwoch realnych bugow w tej i poprzedniej sesji)
+- (+) Jedno zrodlo prawdy dla logiki godlo↔wspolrzedne/bbox — koniec rozjazdu miedzy wlasna implementacja a Kartografem (przyczyna dwoch realnych bugow opisanych w kontekscie)
 - (+) ~616 linii kodu i towarzyszacych testow usuniete bez utraty funkcjonalnosci (`sheet_finder.py` → `sheet_lookup.py`, cienki wrapper)
 - (+) Wyjatki jawnie udokumentowane i zabezpieczone (guard + test kontraktowy) zamiast cichych zaleznosci od prywatnego API
 - (-) Fallback TERYT nadal zalezy od prywatnego API Kartografa — upgrade biblioteki moze wymagac interwencji (guard zamienia cichy blad w czytelny `RuntimeError`, nie eliminuje ryzyka)
 - (-) Mozaikowanie rastrow/GPKG pozostaje zduplikowana logika wzgledem `mosaic_and_crop` do czasu wydania 0.7.0
 - (-) Pozostanie na 0.6.1 oznacza brak dostepu do nowszych publicznych API (`discover_teryts_for_bbox`, `mosaic_and_crop`) do odwolania
 
-**Aktualizacja 2026-10-08 (etap K, Kartograf 0.7.0):** Hydrograf przeszedl na Kartograf 0.7.0. Decyzja bez zmian. Wyjatki:
+**Aktualizacja 2026-10-08 (Kartograf 0.7.0):** Hydrograf przeszedl na Kartograf 0.7.0. Decyzja bez zmian. Wyjatki:
 - a) zostaje - 0.7.0 nadal nie ma publicznego "TERYT dla bboxa/punktu bez pobierania danych"; `Bdot10kProvider._get_teryt_for_point(self, x, y, timeout=30)` bez zmian sygnatury, import z publicznego `kartograf` (modul przeniesiony do `kartograf.providers.pl.bdot10k`); guard i test kontraktowy zostaja.
 - b) zostaje - `kartograf.download_pl_cutout` (publiczne) i `kartograf.transport.mosaic.mosaic_and_crop` (nieeksportowane, krok wewnetrzny) daja identyczny pikselowo wynik i glosne braki, ale NIE zastepuja VRT Hydrografu: tworza fizyczny GeoTIFF (koszt dysku/czasu przy duzych obszarach), odrzucaja arkusze PL-2000, a przy roznej fazie siatki rzucaja `GridMismatchError`. `merge_hydro_gpkgs()` bez odpowiednika.
 - c) bez zmian.

@@ -1,14 +1,13 @@
 """Browser tests of the cursor's coordinates at the map's bottom left (js/coords.js).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „the coordinates
-control (coords.js:141-190): a mouse move writes the cursor's coordinates in the chosen
-system”. The mouse moves to whole pixels of the map; the readout (titled „Współrzędne
-kursora”) shows the place under the cursor (``map_place``) in WGS84 as the control
-writes it, degrees to five decimals with a decimal comma, within a pixel; once its own
-select („Układ współrzędnych kursora”) chooses PL-1992 or PL-2000, it shows the place's
-X and Y as pyproj projects it (EPSG:2180; EPSG:2178, zone 7, for the catchment at
-about 20.5°E) within a pixel's size on the ground. The module keeps the choice in
-localStorage, so the page opened again writes in the system chosen before.
+ADR-092: a mouse move writes the cursor's coordinates in the chosen system. The mouse
+moves to whole pixels of the map; the readout (titled „Współrzędne kursora”) shows the
+place under the cursor (``map_place``) in WGS84 as the control writes it, degrees to
+five decimals with a decimal comma, within a pixel; once its own select („Układ
+współrzędnych kursora”) chooses PL-1992 or PL-2000, it shows the place's X and Y as
+pyproj projects it (EPSG:2180; EPSG:2178, zone 7, for the catchment at about 20.5°E)
+within a pixel's size on the ground. The module keeps the choice in localStorage, so the
+page opened again writes in the system chosen before.
 """
 
 import math

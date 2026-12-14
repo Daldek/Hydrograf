@@ -57,7 +57,7 @@ docker compose up -d --build   # PostGIS, API and web server
 
 The map is at `http://localhost:8080` (the port is `HYDROGRAF_PORT`), the admin panel at
 `/admin/` (it asks for the admin key; see [Admin panel](#admin-panel)), and the scrolling user
-guide at `/guide/` (on the test server: https://hydrograf-test.debever.pl/guide/),
+guide at `/guide/`,
 linked from the map's top-bar "Instrukcja" button via the welcome dialog. The API is under
 `/api/v1` (see [API](#api)), the map's vector tiles under `/api/tiles/` and the health
 check at `/health`. The web server listens on the loopback interface
@@ -208,7 +208,7 @@ unit file or compose: `~/.config/nogat/keys/hydrograf-admin.key`, the key alone.
 container runs as UID 999, so the file gets mode 0640 and a group the container joins
 (`install -m 0640 -g GROUP /dev/null ~/.config/nogat/keys/hydrograf-admin.key`, then write
 the key into it), and `.env` names the file and the group's numeric id (`stat -c %g FILE`):
-`ADMIN_API_KEY_HOST_FILE=/home/USER/.config/nogat/keys/hydrograf-admin.key` and
+`ADMIN_API_KEY_HOST_FILE=~/.config/nogat/keys/hydrograf-admin.key` and
 `HYDROGRAF_SECRETS_GID=GID`. Compose mounts the file read-only at
 `/run/secrets/admin_api_key`, sets `ADMIN_API_KEY_FILE` to it and adds the group to the
 container's user; the production overlay refuses to start without `ADMIN_API_KEY_HOST_FILE`
@@ -218,12 +218,12 @@ is read on every request, so a new key needs no restart.
 ## `nogat.toml` and the state directory
 
 A public deployment names its `nogat.toml` (Nogat DEV-18.1) in `.env`:
-`NOGAT_CONFIG=/home/USER/.config/nogat/nogat.toml`, which Compose mounts read-only into the
+`NOGAT_CONFIG=~/.config/nogat/nogat.toml`, which Compose mounts read-only into the
 API at `/config/nogat.toml`. With the table `[nogat.operator]` in that file Hydrograf is a
 public service with its regulamin at `/terms.html` (see
 [Public service](#public-service)); without it there is no regulamin and no link
 „Regulamin”. On the Docker host, name the state directory of the logs and of the jobs file
-in `.env` too, `NOGAT_STATE_DIR=/home/USER/.local/state/nogat`, and create the API's
+in `.env` too, `NOGAT_STATE_DIR=~/.local/state/nogat`, and create the API's
 directory in it once, writable by the container's user (UID 999) as `data/` is:
 `install -d -m 0777 ~/.local/state/nogat/hydrograf` (without `NOGAT_STATE_DIR` Compose
 mounts `./state/hydrograf` of the checkout, which needs the same; see
@@ -378,7 +378,7 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local
 
 Other questions, for example the answers by status and kind of client:
 `jq -r 'select(.kind == "access") | "\(.status) \(.agent)"' ~/.local/state/nogat/hydrograf/logs/access-*.jsonl | sort | uniq -c`.
-jq is not installed on the host: `apt install jq` (root, once) or jq's static release
+Without jq on the host: `apt install jq` (root, once) or jq's static release
 binary in `~/.local/bin` (no root). Use is counted only from
 `<data_dir>/hydrograf/stats.jsonl` (DEV-15.11, see
 [Public service](#public-service)), never from the logs.
@@ -390,22 +390,22 @@ it would name the client in an error of a request at every level, and the static
 serves need none. uvicorn runs with `--no-access-log --log-level warning`. Every container
 logs with Docker's `local` driver, at most 3 files of 1 MiB.
 
-During tests give the tester the tunnel address that starts with `https://`. The current
+Behind a Cloudflare Tunnel, give testers the address that starts with `https://`: a
 Cloudflare redirect from HTTP returns 301, so a `POST` sent straight to HTTP can be
 repeated as a `GET`. When a tester reports an error, ask for the approximate time and look
 for the `app` records and the 5xx answers around it.
 
 A change of the logging options needs the containers to be recreated
 (`docker compose up -d --force-recreate api nginx db`); a restart does not update the log
-driver. The logs hold paths and query parameters: do not share them with testers. The
-separate `imgwtools-api` container (the REST server of IMGWTools 2.1, now Obserwator) is not
-part of this Compose project and is not covered by these settings.
+driver. The logs hold paths and query parameters: do not share them with testers. A
+container outside this Compose project (such as Obserwator's REST server, formerly
+IMGWTools) is not covered by these settings.
 
 ## Deploy
 
 Production runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the
 database password from `SECRETS_DIR`, the admin key file required, no reload, one API
-process; the test server is reached through a Cloudflare Tunnel. See
+process; outside access goes through a proxy on the host such as a Cloudflare Tunnel. See
 [Configuration](#configuration), [The admin key](#the-admin-key),
 [`nogat.toml` and the state directory](#nogattoml-and-the-state-directory),
 [Base maps](#base-maps), [A second instance](#a-second-instance) and
@@ -602,8 +602,7 @@ results when you publish them.
   [Kartograf](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/KARTOGRAF.md),
   [Hydrolog](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/HYDROLOG.md),
   [Obserwator](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/OBSERWATOR.md)
-- [Current state and next steps](https://github.com/Daldek/Hydrograf/blob/main/docs/PROGRESS.md)
-  and [backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
+- [Backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
 - For users: the scrolling guide at `/guide/` of a running instance
   (`frontend/guide/`) and the separate
   [slide presentation](https://github.com/Daldek/Hydrograf/blob/main/docs/Hydrograf-prezentacja.html)

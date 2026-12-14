@@ -1,6 +1,5 @@
 """
-Time of concentration of ``hydrograph generate`` (Nogat plan
-2026-11-05-official-tc-inputs, D5), run as a job (ADR-091).
+Time of concentration of ``hydrograph generate``, run as a job (ADR-091).
 
 Hydrolog computes every method from the inputs its source defines: the endpoint's tc
 is ``WatershedParameters.calculate_tc`` of the morphometry, the CN used and FAA's C or

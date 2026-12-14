@@ -22,8 +22,7 @@ import pytest
 FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
 PAGES = ("index.html", "admin/index.html", "guide/index.html")
 # MapLibre GL JS 6.14.0 as npm publishes it (package/dist/, package/LICENSE.txt), the
-# SHA-256 of Obserwator's and Archiwista's vendor.json (Nogat's plan
-# 2026-11-24-hydrograf-maplibre, M1)
+# SHA-256 of Obserwator's and Archiwista's vendor.json (ADR-092, M1)
 MAPLIBRE = {
     "maplibre-gl.mjs": (
         "244d36122c1398da3a8259817cc6d71e04321afe6404f32606b4b6c6cc4f26fb"

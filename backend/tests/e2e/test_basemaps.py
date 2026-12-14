@@ -1,18 +1,17 @@
 """Browser tests of the base maps of Nogat's kit on the map and the admin dialog.
 
-Nogat's plan 2026-11-24-shared-base-maps, step 4 (DEV-15.13, DEV-15.15; ADR-089): the
-layers panel's group „Podkłady kartograficzne” holds the kit's switcher, a radio group
-„Podkład kartograficzny” with the entries of GET /api/v1/basemaps in the catalogue's
-order (``frontend/nogat/nogat-basemaps.json``) and „bez podkładu” last, opening on
-OpenFreeMap, which the map asks for its TileJSON and tiles only (the names in the
-site's own Noto Sans) and credits in the map's corner as the catalogue writes it. A
-choice survives a reload through the browser's ``nogat-basemap`` and sets no cookie; a
-provider that fails is marked in the list and said on the map until the next choice;
-with no entry there is no switcher and no request to a provider; a theme switch
-repaints OpenFreeMap (the mean brightness of the map's middle, light then dark); on a
-phone the credit shows when the map opens, folds behind „i” at the first drag and
-shows again at a tap. The admin dialog's map draws the first raster entry, grey and
-with its credit, and none without a raster entry.
+DEV-15.13, DEV-15.15, ADR-089: the layers panel's group „Podkłady kartograficzne” holds
+the kit's switcher, a radio group „Podkład kartograficzny” with the entries of
+GET /api/v1/basemaps in the catalogue's order (``frontend/nogat/nogat-basemaps.json``)
+and „bez podkładu” last, opening on OpenFreeMap, which the map asks for its TileJSON and
+tiles only (the names in the site's own Noto Sans) and credits in the map's corner as
+the catalogue writes it. A choice survives a reload through the browser's
+``nogat-basemap`` and sets no cookie; a provider that fails is marked in the list and
+said on the map until the next choice; with no entry there is no switcher and no request
+to a provider; a theme switch repaints OpenFreeMap (the mean brightness of the map's
+middle, light then dark); on a phone the credit shows when the map opens, folds behind
+„i” at the first drag and shows again at a tap. The admin dialog's map draws the first
+raster entry, grey and with its credit, and none without a raster entry.
 """
 
 import io

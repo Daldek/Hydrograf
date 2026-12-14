@@ -36,7 +36,7 @@ IMPORTED_SOURCES = {
 }
 
 # The sources of the import that take the TR-55 cover of their category, by the
-# decisions of ADR-075 (the author's of 2026-11-08: arable land is small grain, PTUT
+# decisions of ADR-075 (2026-11-08: arable land is small grain, PTUT
 # is meadow, solar farms on PTNZ are open space). A source that the import adds needs
 # an entry here or in COVER_BY_SOURCE.
 SOURCES_WITH_THE_CATEGORY_COVER = {

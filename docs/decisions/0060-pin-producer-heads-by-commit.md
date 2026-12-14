@@ -45,16 +45,15 @@ hydrograph endpoint and two in `scripts/analyze_watershed.py`.
 - **D. Hydrolog at `chore/nogat-2.1` (`8ae4a6d`) instead of the routing head.** The same
   library without the routing code, which Hydrograf does not call. The routing head was
   chosen because it holds everything that Hydrolog's next release is to carry once its
-  branches are merged in the order of its PROGRESS, so the pin does not have to move for
-  the routing.
+  branches are merged, so the pin does not have to move for the routing.
 
 ## Decision
 
 Option B, on the branch `feature/producer-heads`. `backend/pyproject.toml` pins Hydrolog
 `28be47d640e86cabb1058e1822e5f3abd4a279c0` and IMGWTools
 `08f1a7bb5978a070c70eeea5edf76766b827de95`; Kartograf stays on `v0.7.0`, because its data
-output is not finished and the plain mode that its migration waits for is still moving
-([`docs/PROGRESS.md`](../PROGRESS.md), Next 2, lists what remains). The lock records `rev=<sha>`. The unpushed
+output is not finished and the plain mode that its migration waits for is still moving.
+The lock records `rev=<sha>`. The unpushed
 commits reach the uv git cache with `git fetch` from the local checkout into the database
 of the producer's GitHub URL (the way Retman did for IMGWTools). The mypy override of
 Hydrolog is gone, the one of IMGWTools and Kartograf stays with its reason. The calls into
@@ -74,8 +73,8 @@ flagged were annotated (`api/endpoints/hydrograph.py`) or switched to the float 
   ([CHANGELOG](../CHANGELOG.md)).
 - `nash_estimation: "from_tc"` calls `NashIUH.from_tc`, which Hydrolog has marked deprecated
   since 0.6.2 and announced for removal in 1.0.0; the head still has it and warns. Whether
-  the REST option goes with it is a decision of the author ([PROGRESS](../PROGRESS.md), Open questions).
-  *(Update of 2026-11-05: the author removed the option and the request field `nash_n`;
+  the REST option goes with it is an open question.
+  *(Update of 2026-11-05: the option and the request field `nash_n` are removed;
   [CHANGELOG](../CHANGELOG.md), Removed.)*
 - When a producer is tagged, the release pull request replaces its commit with the tag
   (REL-5.3), the lock is refreshed and the gate run again; the Kartograf pin changes in its

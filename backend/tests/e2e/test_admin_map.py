@@ -1,7 +1,4 @@
-"""The admin dialog's map: a drag draws the box and fills the four fields.
-
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, „Tests”: „the admin dialog, under
-the CSP of docker/nginx.conf:94: a drag draws the box and fills the four fields”.
+"""The admin dialog's map: a drag draws the box and fills the four fields (ADR-092).
 
 The admin page's document carries nginx's admin policy (its location ``^~
 /_site/admin/``); the tab fails at its end on any violation. Signed in with the admin

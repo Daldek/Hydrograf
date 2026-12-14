@@ -434,7 +434,7 @@ def test_every_unit_of_the_catchment_is_in_exactly_one_element(river):
 
 
 def test_a_point_200_m_up_a_tributary_has_a_reach_to_a_node_at_its_mouth(river):
-    # The plan's case 4: the network makes a J where the point's path enters the main
+    # Case 4: the network makes a J where the point's path enters the main
     # river, whose part above it is a headwater
     tree = build(river, river.point("A", "M0", 500), river.point("P1", "T1a", 3200))
 
@@ -529,7 +529,7 @@ def test_a_point_moves_to_the_nearest_node_within_50_m(
     ids=["at a node", "30 m above a node", "30 m below a node", "away from nodes"],
 )
 def test_the_closing_section_alone_is_a_network(river, where, order, branches):
-    # The plan's cases 1, 2 and 7: at a node (or moved to one) each branch is a
+    # Cases 1, 2 and 7: at a node (or moved to one) each branch is a
     # headwater into its J, elsewhere one headwater enters its P
     tree = build(river, river.point("A", *where))
 
@@ -625,7 +625,7 @@ def test_a_gauge_above_every_node_has_a_headwater_of_its_own(river):
 
 
 def test_points_on_a_tributary_and_its_tributary_make_its_own_trunk(river):
-    # The plan's case 8 by cascade: P2 at the mouth of T2 is a node; Q on S joins the
+    # Case 8 by cascade: P2 at the mouth of T2 is a node; Q on S joins the
     # main river of T2 at the fork, a node the network makes, above which T2c is a
     # headwater
     tree = build(
@@ -750,7 +750,7 @@ def test_two_points_moved_to_one_node_are_refused():
 
 @pytest.mark.parametrize("where", [("M3", 3010), ("T1a", 3030), ("M2", 2990)])
 def test_a_point_moved_to_the_node_of_the_closing_section_is_refused(river, where):
-    # The plan's case 9: A at a confluence already divides its catchment
+    # Case 9: A at a confluence already divides its catchment
     with pytest.raises(InvalidRequestError) as raised:
         build(river, river.point("A", "M2", 3000), river.point("P1", *where))
 
@@ -816,7 +816,7 @@ def test_a_point_30_m_above_the_fork_of_its_path_is_the_fork(river):
 
 
 def test_a_tributary_without_a_point_at_its_mouth_has_a_headwater_on_its_main_river():
-    # The Kaczawa of the author's network (2026-11-11): T2 enters A's trunk with no
+    # The Kaczawa of a test network (2026-11-11): T2 enters A's trunk with no
     # point at its mouth; P1 lies on S 10 m above its mouth into T2's main river, whose
     # part above the fork (T2c) is larger than S and carries no point; Q lies 10 m
     # above the mouth of U, lower on T2. Both move to their forks: T2c is the
@@ -982,7 +982,7 @@ def test_a_river_at_the_cell_of_a_gauge_enters_its_node(river):
 
 
 def test_a_tributary_that_joins_a_reach_stays_in_its_przyrzecze(river):
-    # The plan's case 11: T1 and T2 join the main river between G and A
+    # Case 11: T1 and T2 join the main river between G and A
     tree = build(river, river.point("A", "M0", 500), river.point("G", "M5", 5500))
 
     assert [j.id for j in tree.junctions] == ["P1", "P2"]
@@ -1034,7 +1034,7 @@ def test_a_tributary_that_joins_a_reach_stays_in_its_przyrzecze(river):
     ids=["a gauge on a tributary", "branches of a branch", "rivers at nodes"],
 )
 def test_the_same_points_in_another_order_give_the_same_network(extra_units, points):
-    # The plan's case 12
+    # Case 12
     river = River(extra_units=extra_units)
     controls = [river.point(*point) for point in points]
 
@@ -1061,7 +1061,7 @@ def test_the_same_points_in_another_order_give_the_same_network(extra_units, poi
 
 
 def test_the_ids_of_the_request_name_no_node(river):
-    # The plan's case 10: handles that look like the network's ids change nothing
+    # Case 10: handles that look like the network's ids change nothing
     def network(names):
         a, p1, p2, p3 = names
         tree = build(

@@ -28,9 +28,9 @@ provider first, `calculate_hsg` requires `depth`, the find functions require `sh
 and the errors are `KartografError`s with a registry code and a hint ([ADR-060](0060-pin-producer-heads-by-commit.md) pinned the other
 two producers; this one moves Kartograf from `v0.7.0` to the head).
 
-Hydrograf has to choose the target of each of its downloads. I ran the real Kartograf with the
-network replaced by stubs of its provider classes (`tests/kartograf_offline.py`) and compared
-the two modes on the same request: three sheets, one with only a partial flight (a sheet on
+Hydrograf has to choose the target of each of its downloads. The two modes were compared on
+the same request, with the real Kartograf and the network replaced by stubs of its provider
+classes (`tests/kartograf_offline.py`): three sheets, one with only a partial flight (a sheet on
 the border has no full flight), one whose newest flight is partial and an older one is full.
 
 - **Store:** every sheet is written, from the newest flight, partial or not; the standard path
@@ -125,8 +125,8 @@ flushes stray stdout of `kartograf-mcp` to stderr. Hydrograf asks Kartograf for 
 starts no MCP server, so no call moved.
 
 **2026-11-02: the pin moved to `eab8612`.** At the merge into `feature/store-migration`
-([docs/plans/2026-11-02-store-migration.md](../plans/2026-11-02-store-migration.md), step S1) the pin follows the commit that Archiwista
-pins, `eab8612` of Kartograf's `feature/archiwista-projects` (0.8.0.dev0). It selects the sheets
+the pin follows the commit that Archiwista pins, `eab8612` of Kartograf's
+`feature/archiwista-projects` (0.8.0.dev0). It selects the sheets
 of a geometry file by the features, not by their envelopes (`find_sheets_for_geometry`: a polygon
 takes the sheets it overlaps), removes the projects that Archiwista keeps (Hydrograf uses none),
 and raises every validation error with a catalogue message. The signatures of the functions

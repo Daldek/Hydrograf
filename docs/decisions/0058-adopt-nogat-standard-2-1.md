@@ -49,8 +49,7 @@ Option C, on the branch `chore/nogat-2.1` from `develop`, in this order:
    messages, to English (DEV-2.1).
 
 The data output convention (DEV §19) and the move to the producers' standard 2.1
-releases follow the first release set; the call sites are listed in
-[`docs/PROGRESS.md`](../PROGRESS.md), Next 2.
+releases follow the first release set.
 
 ## Consequences
 
@@ -64,11 +63,11 @@ releases follow the first release set; the call sites are listed in
   `db` job of `ci.yml`.
 - Left to the author (DEV-3.3): the history rewrite of phase 1 (until then the commit
   step of the gate needs `GATE_COMMIT_RANGE=develop..HEAD`), the GitHub rulesets and
-  private vulnerability reporting, the text of `docs/CLA.md`, the `Approved:` lines of
-  plans, tags and releases, the replacement of the producers' tag pins, pushing the
-  branch and merging it into `develop`.
-- A reader of the code finds English names and text except where [`docs/PROGRESS.md`](../PROGRESS.md)
-  lists Polish that remains; the interface text stays Polish (DEV-2.2).
+  private vulnerability reporting, the text of `docs/CLA.md`, tags and releases, the
+  replacement of the producers' tag pins, pushing the branch and merging it into
+  `develop`.
+- A reader of the code finds English names and text except for the Polish that remains;
+  the interface text stays Polish (DEV-2.2).
 
 ## Errata
 

@@ -288,9 +288,9 @@
      * catalogue that the deployment allows (GET /api/v1/basemaps: GUGiK's grey
      * OpenStreetMap by default, none without one), drawn by the kit's maplibreBasemap with
      * its credit (Nogat DEV-15.13, DEV-15.15; ADR-089). The map is MapLibre GL JS 6.14.0, as
-     * the page's (Nogat's plan 2026-11-24-hydrograf-maplibre, M10): a mouse drag draws the
-     * box, the map is never mouse-panned; without WebGL 2 the dialog says so in its place
-     * and the four fields are filled by hand (M13).
+     * the page's (ADR-092, M10): a mouse drag draws the box, the map is never mouse-panned;
+     * without WebGL 2 the dialog says so in its place and the four fields are filled by
+     * hand (M13).
      */
     var picker = (function () {
         var LIBRARY = '../vendor/maplibre-gl-6.14.0/maplibre-gl.mjs';

@@ -7,14 +7,13 @@
 > origin, without `data:` (point 8).
 
 **Date:** 2026-11-25
-**Status:** accepted (step 4 of Nogat's plan `docs/plans/2026-11-24-shared-base-maps.md`,
-approved by the author on 2026-11-24; Nogat DEV-15.15, DEV-15.13, DEV-18.1, ECO-089, kit
+**Status:** accepted (2026-11-24; Nogat DEV-15.15, DEV-15.13, DEV-18.1, ECO-089, kit
 1.3.0)
 
 ## Context
 
-The author asked on 2026-11-24 for one set of base maps in every GUI with a map, with
-Hydrograf's set and behaviour as the model. Nogat's kit 1.3.0 (Nogat `40bae70`, `develop`)
+Every GUI with a map is to have one set of base maps, with Hydrograf's set and behaviour as
+the model (decided 2026-11-24). Nogat's kit 1.3.0 (Nogat `40bae70`, `develop`)
 holds it: the catalogue `nogat-basemaps.json` (`openfreemap` „OpenFreeMap szary”, the
 default; `gugik-osm` „OSM GUGiK szary (tylko Polska)”; `gugik-ortho` „Ortofotomapa GUGiK”;
 each with its tile address, origin, zoom range, bounds, credit and the regulamin's blocks
@@ -32,15 +31,15 @@ English names where the tiles have them; GUGiK's OSM greyed by `.basemap-grey`, 
 for OpenFreeMap without MapLibre; GUGiK's orthophoto), its own radio list, the providers'
 English credits, no memory of the choice and nothing said when a provider failed. The admin
 dialog's map drew GUGiK's OSM by hand, and its page's `img-src` refused the empty `data:`
-image Leaflet gives each tile it removes (known defect 4 of the browser tests).
+image Leaflet gives each tile it removes (a defect the browser tests found).
 
 ## Options considered
 
 - **Hydrograf's own list beside the kit's.** Rejected: three GUIs had three sets already,
   and a list kept by hand drifts.
-- **OpenFreeMap's Positron, as before.** Rejected by the author's answer to the plan's open
-  question 2: the kit draws OpenFreeMap in its grey style (Polish names, colours from the
-  tokens in both themes) over the TileJSON, with glyphs of the GUI's own.
+- **OpenFreeMap's Positron, as before.** Rejected (2026-11-24): the kit draws OpenFreeMap
+  in its grey style (Polish names, colours from the tokens in both themes) over the
+  TileJSON, with glyphs of the GUI's own.
 - **A CSP built by the API from the allowed entries.** Rejected: nginx serves the pages and
   sets their headers, so its file is the CSP; nogat.toml reaches the backend alone, and an
   nginx that read the settings would need a template or a second reader of the file.
@@ -56,8 +55,7 @@ image Leaflet gives each tile it removes (known defect 4 of the browser tests).
    `.basemap-grey` and the fallback without MapLibre are gone.
 2. The map stays on Leaflet: the kit's Leaflet adapter draws a raster entry as image tiles
    and OpenFreeMap through MapLibre GL 4.7.1 and `maplibre-gl-leaflet` until Hydrograf's
-   map moves to MapLibre (Nogat plan `2026-11-24-hydrograf-maplibre`), which retires the
-   adapter.
+   map moves to MapLibre, which retires the adapter.
 3. OpenFreeMap is the kit's grey style over `https://tiles.openfreemap.org/planet`, nothing
    else from OpenFreeMap; its glyphs are Noto Sans 2.0 of openmaptiles/fonts, vendored in
    `frontend/vendor/openmaptiles-fonts-2.0/noto-sans-regular/` (the ranges 0-255, 256-511,

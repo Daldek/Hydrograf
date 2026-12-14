@@ -1,9 +1,9 @@
 """The layers panel: each overlay row, its opacity and legend; the view's extent.
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, „Tests”, read through what the
-page shows (the panel's rows, the legends in the map's area), the requests it sends
-and ``Hydrograf.map.describe()`` (the overlays drawn with their opacity, the view in
-degrees and as a scale), never through the library that draws the map:
+ADR-092, read through what the page shows (the panel's rows, the legends in the map's
+area), the requests it sends and ``Hydrograf.map.describe()`` (the overlays drawn with
+their opacity, the view in degrees and as a scale), never through the library that
+draws the map:
 
 * „the page opens on the data's extent”: the first view contains the DEM's extent,
   which spans more than FIT_SHARE of the view across or up (a fit, not a far view);

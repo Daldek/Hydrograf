@@ -19,8 +19,7 @@
 
 ## Context
 
-Nogat's ECO-067 and DEV-15.13 (kit 0.7.0, step 3 of Nogat's plan
-`docs/plans/2026-11-13-admin-panel.md`, approved by the author on 2026-11-13) give every GUI
+Nogat's ECO-067 and DEV-15.13 (kit 0.7.0, 2026-11-13) give every GUI
 one admin panel: the page at `/admin/` (`/admin` answers 308), the API under `/api/admin/`
 and nothing else, the kit's `<nogat-admin>` with „Zgłoszenia”, „Statystyki” and „Stan”,
 the key of `ADMIN_API_KEY` or `ADMIN_API_KEY_FILE` read per request, `401 unauthorized`
@@ -36,11 +35,11 @@ random key when none was set ([ADR-034](../DECISIONS.md#adr-034-panel-administra
   its row counts and the sizes of the data directories into `resources`. B: extra members
   of `status`. B breaks the core API, which is the same in every GUI.
 - **The area map of the bootstrap.** A: keep it, with the page's CSP `'self'` but for the
-  images of GUGiK's OpenStreetMap tiles. B: strict `'self'` without the map. The author
-  chose A (2026-11-14): a basemap from its provider is what DEV-15.7 allows.
+  images of GUGiK's OpenStreetMap tiles. B: strict `'self'` without the map. A was chosen
+  (2026-11-14): a basemap from its provider is what DEV-15.7 allows.
 - **The reports of the old form.** The kit shows `message` and `context`; their old fields
-  stay in the list's member `legacy`, which the kit does not show. The author kept the API
-  as it is (2026-11-14) and decides on those reports separately.
+  stay in the list's member `legacy`, which the kit does not show. The API is kept as it is
+  (2026-11-14); those reports are decided on separately.
 
 ## Decision
 

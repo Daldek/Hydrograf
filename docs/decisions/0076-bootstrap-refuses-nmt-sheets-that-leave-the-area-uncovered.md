@@ -1,13 +1,13 @@
 # ADR-076: The bootstrap refuses NMT sheets that leave the area, or a hole of their mosaic, uncovered
 
 **Date:** 2026-11-09
-**Status:** accepted (by delegation of the author, 2026-11-09)
+**Status:** accepted (2026-11-09)
 
 ## Context
 
 Step 3 of the bootstrap mosaics the NMT sheets it is given. A sheet that is missing is nodata in the
 mosaic: inside the area it cuts the area off, and where the other sheets enclose it the depression
-fill takes its rim for outlets, so the land around it drains into it ([ADR-073](0073-fill-enclosed-nodata.md)). The h07 set `2026`
+fill takes its rim for outlets, so the land around it drains into it ([ADR-073](0073-fill-enclosed-nodata.md)). A set of h07
 pinned the 708 sheets that `find_sheets_for_geometry` gives for the project's area, and the bootstrap
 accepted it: `N-33-120-D-a-3-3` lies in a notch of the area outline (10 m outside it), so it is not a
 sheet of the area, yet its eight neighbours are, and it became a 4.885 km² nodata hole that drained
@@ -47,8 +47,8 @@ download run at the start of step 3, on the sheets step 2 got. An uncovered part
 
 ## Consequences
 
-- The h07 set `2026` is refused before step 1: 9.751 km², `N-33-118-B-a-4-2` and `N-33-120-D-a-3-3`.
-  The set `2026-2` of the published Hydroni data adds `N-33-120-D-a-3-3` and is still refused for
+- That set of h07 is refused before step 1: 9.751 km², `N-33-118-B-a-4-2` and `N-33-120-D-a-3-3`.
+  The later set of the published data of h07 adds `N-33-120-D-a-3-3` and is still refused for
   `N-33-118-B-a-4-2` (4.866 km², 232 m outside the area, seven of its eight neighbours pinned: in the
   raster its nodata reaches the frame through one corner, so [ADR-073](0073-fill-enclosed-nodata.md) does not fill it); a new set with
   that sheet, or `--allow-uncovered`, runs it.

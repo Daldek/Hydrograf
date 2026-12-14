@@ -1,11 +1,10 @@
 """
 A network of subcatchments, reaches and junctions delineated at control points.
 
-ADR-080 and the plans ``docs/plans/2026-11-10-network-delineation.md`` (D2, D6 to
-D11) and ``docs/plans/2026-11-11-network-nodes.md``; the tree of the network is
-``core.network_tree``'s. The closing section and the points of the request snap to the
-nearest stream cell of the request's network within NETWORK_SNAP_M (D2), and the tree
-moves each to a node of the network within 50 m (N3). The tree names the elements,
+ADR-080; the tree of the network is ``core.network_tree``'s. The closing section and
+the points of the request snap to the nearest stream cell of the request's network
+within NETWORK_SNAP_M (D2), and the tree moves each to a node of the network within
+50 m (N3). The tree names the elements,
 made of the units of the catchment graph (``DEFAULT_THRESHOLD_M2``) and of the parts of
 the units that hold a control point away from a node. One window of the saved rasters
 over the closing section's catchment (D7, at most NETWORK_MAX_WINDOW_CELLS cells) gives

@@ -10,18 +10,17 @@
 > Summer house estates and the other complexes keep the PT cover.
 
 **Date:** 2026-11-08
-**Status:** accepted (by delegation of the author, 2026-11-08; the open points decided by
-the author 2026-11-08, below; plan [`docs/plans/2026-11-08-landcover-industry.md`](../plans/2026-11-08-landcover-industry.md))
+**Status:** accepted (2026-11-08; the open points decided 2026-11-08, below)
 
 ## Context
 
 `scripts/import_landcover.py` wrote one category per BDOT10k layer of the category
 "pokrycie terenu" (`OT_PT*_A`). Its CN feeds the panel, the export of catchment parameters
-and the hydrograph, and the author's work on hydrological and soil drought in the 223
-catchments h07 of the Hydroni instance.
+and the hydrograph, and an analysis of hydrological and soil drought in the 223
+catchments h07.
 
 The specification (Dz.U. 2021 poz. 1412, the regulation on BDOT10k) and the 13 county
-packages of the Archiwista set h07/2026-2 (schema 2021) say:
+packages of an Archiwista set of h07 (schema 2021) say:
 
 - The PT layers form a partition: together they cover 100% of the county and do not
   overlap (Zał. 3, rozdz. 5, ust. 1-2). In h07 they sum to 2,940.69 km², the area of the
@@ -50,33 +49,33 @@ packages of the Archiwista set h07/2026-2 (schema 2021) say:
 
 The old mapping therefore put PTZB (all kinds) into `zabudowa_mieszkaniowa`, so nothing
 wrote `zabudowa_przemysłowa`; counted 270 km² of grassland as arable land; put the pits of
-PTWZ into `łąka` as "wetland"; and counted orchards as arable land. The author had ruled
-which complexes are industry: KUPG production, service or repair plants, fuel depots,
+PTWZ into `łąka` as "wetland"; and counted orchards as arable land. A rule decided earlier
+named which complexes are industry: KUPG production, service or repair plants, fuel depots,
 gasworks, combined heat and power plants and waste treatment plants, not solar or wind
 farms or mines; that rule assumed that PTZB had no attribute of its own. Of the 5.69 km²
 of production plants in h07, 3.32 km² is PTZB przemysłowo-składowa, 0.88 grass, 0.45 PTNZ
 teren przemysłowo-składowy, 0.63 squares and 0.19 PTZB pozostała zabudowa.
 
 The import was not idempotent either: the bootstrap imports each county with
-`clear_existing=False`, and hydroni's `land_cover` holds every geometry twice (479,462
-rows, 239,731 distinct geometries).
+`clear_existing=False`, and the `land_cover` of the instance covering h07 holds every geometry
+twice (479,462 rows, 239,731 distinct geometries).
 
 ## Options considered
 
 Industrial land:
 
-- **The KUPG rule alone** (the author's kinds cut out of PT; PTZB stays housing): rejected
+- **The KUPG rule alone** (the kinds of that rule cut out of PT; PTZB stays housing): rejected
   as the whole rule. It leaves 2.4 km² of PTZB przemysłowo-składowa outside any complex
   (warehouses, depots, workshops) as housing, and the specification classifies the built-up
   land by its physiognomy (table 14: "rodzaj zabudowy ze względu na jej cechy
   fizjonomiczne").
 - **The PT attribute alone** (PTZB przemysłowo-składowa and PTNZ teren
-  przemysłowo-składowy): rejected as the whole rule. It drops the author's decision that the
+  przemysłowo-składowy): rejected as the whole rule. It drops the rule that the
   complex as a whole is industrial land, with its yards, lawns and squares, which is how
   TR-55 composes an urban district: the CN of "Industrial" (72% impervious) assumes the
   pervious rest is open space (USDA-SCS 1986, table 2-2a and its footnote 2).
-- **Both: chosen.** The author's KUPG rule is kept and widened by the PT evidence: the PT
-  kinds that are industrial land, and inside the complexes of the author's kinds all PT
+- **Both: chosen.** The KUPG rule is kept and widened by the PT evidence: the PT
+  kinds that are industrial land, and inside the complexes of the rule's kinds all PT
   land but water.
 - **Buildings (OT_BUBD_A, `FUNKCJAOGOLNABUDYNKU`)**: rejected. They are roofs, not land;
   PTZB is the land under the buildings with its surroundings (ust. 5).
@@ -86,7 +85,7 @@ Cover's class 1.2.1 "Industrial or commercial units" groups them; of the TR-55 c
 "Commercial and business" (85% impervious) is the nearest to "Industrial" (72%) and far
 from the residential districts. `bdot_class` keeps it apart, so the CN can use the
 commercial cover. `zabudowa_mieszkaniowa` was the alternative: rejected, a shopping centre
-is not housing in any of the two sources. Decided by the author 2026-11-08: commercial
+is not housing in any of the two sources. Decided 2026-11-08: commercial
 land stays in `zabudowa_przemysłowa`; `bdot_class` (`PTZB:handl.-usług.`) tells it apart.
 
 Other complexes (KUKO airports, car parks and stations; KUSK parks and summer house
@@ -95,7 +94,7 @@ their cover (an airport is mostly grass with paved runways), and TR-55 has no di
 their kind. The other KUPG kinds (farms, solar, wind and water power plants, mines,
 treatment plants, landfills, waterworks, substations) keep the PT cover too; steelworks,
 refineries, metallurgical plants and thermal and nuclear power plants, absent in h07,
-are industry like a combined heat and power plant. Decided by the author 2026-11-08: the
+are industry like a combined heat and power plant. Decided 2026-11-08: the
 solar farms keep their PT cover, `inny` (3.29 of their 3.32 km² in h07 lie on PTNZ teren
 pod urządzeniami technicznymi lub budowlami).
 
@@ -108,8 +107,8 @@ The other PT layers:
 - PTUT to `łąka`, not `grunt_orny`: TR-55 puts orchards and tree farms among the other
   agricultural lands ("Woods-grass combination", table 2-2c, CN 43/65/76/82 in fair
   condition), close to meadow (30/58/71/78) and pasture, not among the cultivated lands
-  of table 2-2b. Allotment gardens are closer to that than to a field. Decided by the
-  author 2026-11-08: PTUT stays `łąka`.
+  of table 2-2b. Allotment gardens are closer to that than to a field. Decided
+  2026-11-08: PTUT stays `łąka`.
 - PTRK stays `łąka`: brush (table 2-2c, 35/56/70/77 fair) is close to meadow.
 - PTWZ to `inny`, with the other bare or disturbed land (PTGN, PTSO).
 - PTPL by its surface: natural ground, gravel and crushed stone to `inny`, the paved
@@ -183,7 +182,7 @@ Identifying the rows that a new import of a package replaces:
 
 ## Consequences
 
-Measured on the 13 packages of h07/2026-2, imported with the code of `develop` and with
+Measured on the 13 packages of h07, imported with the code of `develop` and with
 this decision into a throwaway PostGIS, and intersected with the 223 catchments
 (`Obszar_h07.gpkg`, 2,940.69 km²):
 
@@ -201,7 +200,7 @@ this decision into a throwaway PostGIS, and intersected with the 223 catchments
 - Industrial land in h07 is 11.90 km²: PTZB przemysłowo-składowa 6.62, PTZB
   handlowo-usługowa 1.60, PTNZ teren przemysłowo-składowy 1.29 and the parts of the
   complexes that were other land 2.40 (production plants 1.86, the fuel depot 0.52,
-  gasworks, CHP plant and waste treatment 0.02). The author's KUPG rule alone gives
+  gasworks, CHP plant and waste treatment 0.02). The KUPG rule alone gives
   6.28 km² (the complexes but their water); the PT evidence adds the 5.62 km² of PT
   industrial and commercial land outside them. 166 of the 203 catchments of at least
   1 km² have some; the largest share is 16.4% (Nielba od przecięcia z Wełną do ujścia,
@@ -226,8 +225,8 @@ this decision into a throwaway PostGIS, and intersected with the 223 catchments
 - A second import of a package replaces its rows (3021: 39,257 replaced by 39,257;
   3016: 11,332 by 11,332); the import of 3021 replaces one 2.6 m² row of 3003 that lies
   wholly inside it. The 13 packages take 5 min instead of 1.5 min.
-- The Hydroni land cover is imported again from the 13 packages, which also removes its
-  duplicated rows. Until then the instance keeps the old categories.
+- The land cover of the instance covering h07 is imported again from the 13 packages, which
+  also removes its duplicated rows. Until then the instance keeps the old categories.
 - `bdot_class` is longer than a layer code (up to 19 characters of `VARCHAR(20)`); the
   map tiles and the point identification show it as it is.
 - The other KU complexes and the wetland overlay stay unused (options above); a farm,

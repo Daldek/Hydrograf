@@ -2,7 +2,6 @@
 
 **Data:** 2026-02-16
 **Wersja repozytorium:** develop (commit caeaa4a)
-**Autor:** Claude Code QA
 
 ---
 
@@ -89,7 +88,7 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 1 file would be reformatted (models/schemas.py), 95 files already formatted
 ```
 
-**Uwaga:** `models/schemas.py` ma niezacommitowane zmiany (sesja 27) — formatowanie zostanie naprawione po commicie.
+**Uwaga:** `models/schemas.py` ma niezacommitowane zmiany — formatowanie zostanie naprawione po commicie.
 
 ### 1.4 Pokrycie testami wg modulow
 
@@ -108,7 +107,7 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 | core/stream_extraction.py | 8 unit | ✅ |
 | core/zonal_stats.py | 16 unit | ✅ |
 | core/raster_io.py | 4 unit | ⚠️ Niskie |
-| core/flow_graph.py | 18 unit | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) |
+| core/flow_graph.py | 18 unit | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)) |
 | core/morphometry_raster.py | — | ❌ Brak dedykowanych |
 | core/database.py | — | ❌ Brak dedykowanych |
 | api/endpoints/ (wszystkie) | 110 integ. | ✅ |
@@ -146,7 +145,7 @@ Brak bledow. Projekt uzywa ruff (zamiast flake8/black) skonfigurowanego w `pypro
 | catchment_graph.py | 551 | Graf in-memory, BFS, agregacja | ✅ Aktywny |
 | watershed.py | 447 | build_boundary + legacy CLI | ✅ Aktywny |
 | morphometry_raster.py | 386 | Nachylenie, aspekt, TWI, Strahler | ✅ Aktywny |
-| flow_graph.py | 361 | Graf przeplywu | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) |
+| flow_graph.py | 361 | Graf przeplywu | ❌ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)) |
 | land_cover.py | 346 | Pokrycie terenu, CN | ✅ Aktywny |
 | cn_calculator.py | 334 | HSG-based CN | ✅ Aktywny |
 | precipitation.py | 320 | IDW interpolation | ✅ Aktywny |
@@ -298,7 +297,6 @@ Dockerfile jest funkcjonalny — poprawki to optymalizacja rozmiaru obrazu.
 
 | Dokument | Status | Uwagi |
 |----------|--------|-------|
-| [PROGRESS.md](PROGRESS.md) | ✅ Aktualny | 27 sesji udokumentowanych |
 | [SCOPE.md](SCOPE.md) | ✅ Zatwierdzony | Data 2026-02-13 |
 | [PRD.md](PRD.md) | ✅ | Wymagania produktowe |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | ✅ v1.5 | Zaktualizowana po [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api) |
@@ -335,7 +333,7 @@ Dockerfile jest funkcjonalny — poprawki to optymalizacja rozmiaru obrazu.
 
 | ID | Opis | Priorytet | Status |
 |----|------|-----------|--------|
-| TD-1 | ~~`flow_graph.py` DEPRECATED~~ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33) | LOW | ✅ Zrealizowane |
+| TD-1 | ~~`flow_graph.py` DEPRECATED~~ USUNIETY ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)) | LOW | ✅ Zrealizowane |
 | TD-2 | Hardcoded secrets w defaults | MEDIUM | Do poprawy |
 | TD-3 | Brak .dockerignore | LOW | Do dodania |
 | TD-4 | Niska pokrywalnosc scripts/ (poza process_dem) | MEDIUM | Backlog |
@@ -348,7 +346,7 @@ Dockerfile jest funkcjonalny — poprawki to optymalizacja rozmiaru obrazu.
 ### 6.1 Zielone zlewnie po selekcji cieku (OTWARTY)
 
 **Priorytet: HIGH**
-**Status:** Diagnostyka w toku (sesja 27)
+**Status:** Diagnostyka w toku
 
 Po wybraniu cieku pojawiaja sie dodatkowe zielone zlewnie czastkowe niezwiazane z zaznaczeniem. Wdrozono narzedzia diagnostyczne:
 - `display_threshold_m2` w API response
@@ -389,9 +387,9 @@ Czas odpowiedzi 10-25s dla duzych zlewni. Bottlenecki: ST_UnaryUnion na wielu po
 ### LOW (backlog)
 
 8. **[4.3] Dockerfile** — multi-stage build, .dockerignore
-9. ~~**[5.2/TD-1] Deprecation flow_graph.py**~~ — ZREALIZOWANE ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), sesja 33)
+9. ~~**[5.2/TD-1] Deprecation flow_graph.py**~~ — ZREALIZOWANE ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api))
 10. **[4.4] pyproject.toml version** — 0.3.0 → 0.4.0 (post CP4)
-11. Formatowanie `models/schemas.py` (po commicie zmian z sesji 27)
+11. Formatowanie `models/schemas.py` (po commicie zmian)
 12. Aktualizacja outdated packages
 13. Testy dla `utils/raster_utils.py` i `utils/sheet_finder.py`
 
@@ -427,4 +425,4 @@ Po rozwiazaniu tych problemow projekt bedzie gotowy do release MVP (CP5).
 
 ---
 
-*Raport wygenerowany przez Claude Code QA — 2026-02-16*
+*Raport wygenerowany 2026-02-16*
