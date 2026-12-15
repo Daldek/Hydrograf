@@ -2,7 +2,6 @@
 Integration tests for terrain profile endpoint.
 """
 
-import json
 from unittest.mock import patch
 
 import numpy as np
@@ -13,7 +12,6 @@ from pyproj import Transformer
 from rasterio.transform import from_origin
 
 from api.main import app
-from core.attribution import PMAXTP
 from core.config import Settings
 
 # G of the NMT alone, without an instance.json that dates it
@@ -298,8 +296,8 @@ class TestTerrainProfileDemSamples:
         ]
 
 
-class TestTerrainProfileWaterLevels:
-    """Water levels of analysis results in POST /api/v1/terrain/profile."""
+class TestTerrainProfileCells:
+    """Gaps and lines of POST /api/v1/terrain/profile on a DEM of four cells."""
 
     X0, Y_TOP, CELL, NODATA = 500000.0, 600000.0, 5.0, -9999.0
 
@@ -320,36 +318,14 @@ class TestTerrainProfileWaterLevels:
 
     @pytest.fixture
     def settings(self, tmp_path):
-        """DEM with a gap in the last cell; result 'sfincs' dry in the second."""
+        """DEM with a gap in the last cell."""
         self._raster(tmp_path / "dem.tif", [100.0, 100.0, 100.0, self.NODATA])
-        result_dir = tmp_path / "data" / "results" / "sfincs"
-        result_dir.mkdir(parents=True)
-        self._raster(result_dir / "wse_max.tif", [101.5, self.NODATA, 102.0, 102.0])
-        (tmp_path / "data" / "results" / "index.json").write_text(
-            json.dumps(
-                {
-                    "schema": "hydrograf-results/1",
-                    "results": [
-                        {
-                            "id": "sfincs",
-                            "water_level": {
-                                "path": "/data/results/sfincs/wse_max.tif",
-                                "crs": "EPSG:2180",
-                                "unit": "m n.p.m.",
-                            },
-                            "attribution": list(PMAXTP.attribution),
-                            "terms_notice": list(PMAXTP.terms_notice),
-                        }
-                    ],
-                }
-            )
-        )
         return Settings(
             dem_path=str(tmp_path / "dem.tif"),
             frontend_data_dir=str(tmp_path / "data"),
         )
 
-    def _post(self, client, settings, **extra):
+    def _post(self, client, settings):
         """Line through the centres of the four cells, one sample per cell."""
         to_wgs84 = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
         y = self.Y_TOP - self.CELL / 2
@@ -363,33 +339,10 @@ class TestTerrainProfileWaterLevels:
                 json={
                     "geometry": {"type": "LineString", "coordinates": coords},
                     "n_samples": 4,
-                    **extra,
                 },
             )
 
-    def test_levels_aligned_with_samples(self, client, settings):
-        """Null where the result is dry and where the DEM has no data."""
-        response = self._post(client, settings, result_ids=["sfincs", "unknown"])
-
-        assert response.status_code == 200
-        data = response.json()["result"]
-        assert data["elevations_m"] == [100.0, 100.0, 100.0, 0.0]
-        assert data["water_levels"] == [
-            {"result_id": "sfincs", "levels_m": [101.5, None, 102.0, None]}
-        ]
-
-    def test_lines_of_the_results_whose_water_the_profile_shows(self, client, settings):
-        data = self._post(client, settings, result_ids=["sfincs", "unknown"]).json()[
-            "result"
-        ]
-
-        # The results' lines, then G of the NMT of the elevations, no dates known
-        assert (data["attribution"], data["terms_notice"]) == (
-            [*PMAXTP.attribution, ELEVATION_LINE],
-            list(PMAXTP.terms_notice),
-        )
-
-    def test_without_water_levels_only_the_nmt_line(self, client, settings):
+    def test_the_lines_are_g_of_the_nmt(self, client, settings):
         data = self._post(client, settings).json()["result"]
 
         assert (data["attribution"], data["terms_notice"]) == ([ELEVATION_LINE], [])
@@ -404,12 +357,3 @@ class TestTerrainProfileWaterLevels:
         data = response.json()["result"]
         assert data["dem_gaps"] == [False, False, True, False]
         assert data["elevations_m"] == [0.0, 12.5, 0.0, 12.5]
-
-    def test_too_many_result_ids_returns_400(self, client, settings):
-        response = self._post(client, settings, result_ids=[f"r{i}" for i in range(21)])
-
-        assert response.status_code == 400
-        assert response.headers["content-type"] == "application/problem+json"
-        problem = response.json()
-        assert problem["code"] == "validation_error"
-        assert problem["details"]["fields"] == ["/body/result_ids"]

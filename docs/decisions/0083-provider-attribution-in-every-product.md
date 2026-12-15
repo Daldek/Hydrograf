@@ -6,11 +6,17 @@
 > `GET /api/terms` carry the lines of the data they are made of, and the strip of the map
 > view shows them (GK, SK). The PMAXTP lines are unchanged.
 
+> **Superseded in part by [ADR-096](0096-external-analysis-results-withdrawn.md) (2026-12-15):** the results of external
+> analyses are withdrawn. Decision 4 and option C2 no longer apply: there is no manifest
+> `hydrograf-results/1`, no `core/analysis_results.py`, and `terrain profile` and `point identify`
+> return no water of results nor their lines. The other decisions are unchanged.
+
 **Date:** 2026-11-13
 **Status:** accepted; amended 2026-11-13 (one strip of the lines on screen, the welcome
 window and `GET /api/terms`: Nogat ECO-064; below), 2026-11-13 (the terms linked, not
 restated: Nogat ECO-065; below) and 2026-11-25 (an own series of IMGW-PIB's or ČHMÚ's data
-from Obserwator's series export, by option B3; below)
+from Obserwator's series export, by option B3; below); superseded in part by
+[ADR-096](0096-external-analysis-results-withdrawn.md) (decision 4 and option C2, 2026-12-15)
 
 ## Context
 

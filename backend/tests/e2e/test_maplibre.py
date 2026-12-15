@@ -21,10 +21,6 @@ The tests of the other modules of this directory hold for it unchanged; these ad
   buttons out to the first scale of each tiled vector layer of ``test_vector_tiles.py``
   (whose tests show it first drawn there): the tiles asked there are one level below
   those of 256 px at that scale, which the 256-px map asked.
-* "a result below its minzoom says so" (the row says „Przybliż mapę”):
-  ``test_a_result_farther_out_than_its_first_level_says_zoom_in``: a step farther out
-  than the result's first level the row says so and no tile of it is asked; back at
-  that level it is drawn and the hint is gone.
 """
 
 import math
@@ -42,12 +38,10 @@ from tests.e2e.browser import (
     Tab,
     describe,
     open_map,
-    overlay_ids,
     wait_view,
-    zoom_in,
     zoom_out,
 )
-from tests.e2e.site import ADMIN_KEY, RESULT_ID, RESULT_TITLE, RESULT_ZOOMS
+from tests.e2e.site import ADMIN_KEY
 from tests.e2e.test_vector_tiles import (
     LANDCOVER,
     LANDCOVER_FIRST_SCALE,
@@ -92,14 +86,6 @@ EQUATOR_M = 40_075_016.68557849
 STANDARD_PIXEL_M = 0.00028
 STEP_1_TILE_PX = 256
 SCALE_TOLERANCE = 1e-6
-# The result's first level, of 256-px tiles: 1:34 124, which its row's hint names
-RESULT_FIRST_SCALE = (
-    EQUATOR_M / (STEP_1_TILE_PX * 2 ** RESULT_ZOOMS[0]) / STANDARD_PIXEL_M
-)
-RESULT_HINT = re.compile(
-    r"^Przybliż mapę — wynik jest rysowany od skali ok\. 1:34\s000\.$"
-)
-RESULT_TILES = rf"/data/results/{RESULT_ID}/\d+/\d+/\d+\.png$"
 
 
 def _streams_tiles(threshold: int) -> str:
@@ -265,29 +251,3 @@ def test_vector_tiles_one_level_lower_at_the_first_scale(
         view = _step(tab, zoom_out)
     assert math.isclose(view["scale"], tiled.first_scale, rel_tol=SCALE_TOLERANCE)
     assert _levels(tab, mark, tiled.tiles) == {_step_1_level(tiled.first_scale) - 1}
-
-
-def test_a_result_farther_out_than_its_first_level_says_zoom_in(tab: Tab) -> None:
-    page = tab.page
-    view = open_map(tab)
-    while view["scale"] > RESULT_FIRST_SCALE * (1 + SCALE_TOLERANCE):
-        view = _step(tab, zoom_in)
-    while view["scale"] < RESULT_FIRST_SCALE * (1 - SCALE_TOLERANCE):
-        view = _step(tab, zoom_out)
-    assert math.isclose(view["scale"], RESULT_FIRST_SCALE, rel_tol=SCALE_TOLERANCE)
-    result = f"result:{RESULT_ID}"
-    hint = page.locator("#layers-list").get_by_text(RESULT_HINT)
-    _step(tab, zoom_out)
-    mark = tab.mark()
-    page.get_by_label(RESULT_TITLE, exact=True).check()
-
-    expect(hint).to_be_visible()
-    tab.settle()
-    assert tab.sent_since(mark, RESULT_TILES) == []
-    assert result not in overlay_ids(page)
-
-    _step(tab, zoom_in)
-    expect(hint).to_be_hidden()
-    _wait_listed(tab, result, listed=True)
-    tab.settle()
-    assert tab.sent_since(mark, RESULT_TILES)

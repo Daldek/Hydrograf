@@ -21,9 +21,8 @@ draws the map:
   closer;
 * „the extent button fits the enabled layers”: after zooming away by the map's own
   buttons, „Przybliż do zasięgu warstw” fits the view to the one layer on (the
-  result), to the union of two (the result and the BDOT10k lake, which a fit to the
-  result alone leaves out), and with nothing on to the data's extent (the streams
-  tiles' bounds, else the DEM's).
+  BDOT10k streams), to the union of two (the BDOT10k streams and lake), and with
+  nothing on to the data's extent (the streams tiles' bounds, else the DEM's).
 
 A fit is read from ``describe()``: the view contains the extent and the extent spans
 more than FIT_SHARE of it across or up, in web mercator. A fit at whole zoom levels
@@ -51,7 +50,7 @@ from tests.e2e.browser import (
     zoom_in,
     zoom_out,
 )
-from tests.e2e.site import RESULT_ID, RESULT_TITLE, Site, result_bounds
+from tests.e2e.site import Site
 
 Bounds = tuple[float, float, float, float]
 
@@ -60,6 +59,7 @@ FIT_SHARE = 0.4
 # The flood hazard map (MZP) is drawn from 1:50 000 on; the page opens closer
 MZP_MAX_SCALE = 50_000
 LAKE_ROW = "Zbiorniki wodne (BDOT10k)"
+STREAMS_ROW = "Cieki BDOT10k"
 STILL_TIMEOUT_S = 30.0
 
 
@@ -85,7 +85,7 @@ ROWS = (
         "Wysokość terenu [m n.p.m.]",
     ),
     Row(LAKE_ROW, "bdot-lakes", r"/data/bdot_lakes\.geojson$", None),
-    Row("Cieki BDOT10k", "bdot-streams", r"/data/bdot_streams\.geojson$", None),
+    Row(STREAMS_ROW, "bdot-streams", r"/data/bdot_streams\.geojson$", None),
     Row("Grupy glebowe (HSG)", "hsg", r"/data/soil_hsg\.geojson$", "Grupy glebowe HSG"),
     Row(
         "Pokrycie terenu (BDOT10k)",
@@ -101,12 +101,6 @@ ROWS = (
         # The default threshold's pre-generated tiles, else the dynamic endpoint
         r"/(tiles/streams_100000|api/tiles/streams)/\d+/\d+/\d+\.pbf",
         "Linie spływu — zlewnia [km²]",
-    ),
-    Row(
-        RESULT_TITLE,
-        f"result:{RESULT_ID}",
-        rf"/data/results/{RESULT_ID}/\d+/\d+/\d+\.png$",
-        "Głębokość wody [m]",
     ),
     Row(
         "Mapa zagrożenia powodziowego",
@@ -318,11 +312,11 @@ def test_zoom_extent_without_layers_fits_data_extent(tab: Tab) -> None:
     assert _share(view, extent) > FIT_SHARE, (view, extent)
 
 
-def test_zoom_extent_with_result_on_fits_result(tab: Tab) -> None:
+def test_zoom_extent_with_one_layer_on_fits_it(tab: Tab) -> None:
     page = tab.page
     open_map(tab)
-    _turn_on(page, RESULT_TITLE, f"result:{RESULT_ID}")
-    extent = result_bounds()
+    _turn_on(page, STREAMS_ROW, "bdot-streams")
+    extent = _geojson_bounds(tab.site.data_dir / "bdot_streams.geojson")
     away = _zoom_out(page, steps=2)
     assert _share(_view_bounds(away), extent) < FIT_SHARE / 2
 
@@ -334,13 +328,13 @@ def test_zoom_extent_with_result_on_fits_result(tab: Tab) -> None:
 def test_zoom_extent_with_two_layers_on_fits_their_union(tab: Tab) -> None:
     page = tab.page
     open_map(tab)
-    _turn_on(page, RESULT_TITLE, f"result:{RESULT_ID}")
+    _turn_on(page, STREAMS_ROW, "bdot-streams")
     _turn_on(page, LAKE_ROW, "bdot-lakes")
-    result = result_bounds()
+    streams = _geojson_bounds(tab.site.data_dir / "bdot_streams.geojson")
     lake = _geojson_bounds(tab.site.data_dir / "bdot_lakes.geojson")
     away = _zoom_out(page, steps=2)
 
     view = _view_bounds(_fit_to_layers(page, away))
-    assert _contains(view, result), (view, result)
+    assert _contains(view, streams), (view, streams)
     assert _contains(view, lake), (view, lake)
-    assert _share(view, _union(result, lake)) > FIT_SHARE, (view, result, lake)
+    assert _share(view, _union(streams, lake)) > FIT_SHARE, (view, streams, lake)

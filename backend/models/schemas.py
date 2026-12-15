@@ -1596,27 +1596,6 @@ class TerrainProfileRequest(BaseModel):
 
     geometry: dict[str, Any] = Field(..., description="GeoJSON LineString geometry")
     n_samples: int = Field(100, ge=2, le=1000, description="Number of sample points")
-    result_ids: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
-        default_factory=list,
-        max_length=20,
-        description=(
-            "Ids of analysis results (manifest /data/results/index.json) whose "
-            "maximum water level is sampled along the line"
-        ),
-    )
-
-
-class ProfileWaterLevel(BaseModel):
-    """Maximum water level of one analysis result along the profile."""
-
-    result_id: str = Field(..., description="Analysis result id (results manifest)")
-    levels_m: list[float | None] = Field(
-        ...,
-        description=(
-            "Water level [m a.s.l.] at each sample; null where dry, off the "
-            "result or without DEM data"
-        ),
-    )
 
 
 class TerrainProfileResponse(BaseModel):
@@ -1633,21 +1612,15 @@ class TerrainProfileResponse(BaseModel):
         "a gap of the profile, not an elevation",
     )
     total_length_m: float = Field(..., ge=0, description="Total line length [m]")
-    water_levels: list[ProfileWaterLevel] = Field(
-        default_factory=list,
-        description="Requested results whose water level raster the line crosses",
-    )
     attribution: list[str] = Field(
         ...,
         description=(
-            "The lines of the results of `water_levels`, as their manifest entries "
-            "give them, then G of the NMT the elevations come from (Nogat DEV §20, "
-            "ADR-083), each once"
+            "G of the NMT the elevations come from (Nogat DEV §20, ADR-083), once"
         ),
     )
     terms_notice: list[str] = Field(
         ...,
-        description="The terms-of-use lines of the same results, after `attribution`",
+        description="The terms-of-use lines of the same provider, after `attribution`",
     )
 
 
@@ -1680,14 +1653,6 @@ class IdentifyPointRequest(BaseModel):
         ),
         examples=[100000],
     )
-    result_ids: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(
-        default_factory=list,
-        max_length=20,
-        description=(
-            "Ids of analysis results (manifest /data/results/index.json) whose "
-            "maximum water level is read at the point"
-        ),
-    )
 
 
 class PointPl2000(BaseModel):
@@ -1719,22 +1684,6 @@ class PointCoordinates(BaseModel):
         ..., description="PL-1992 (EPSG:2180) northing [m], X of Polish surveying"
     )
     pl2000: PointPl2000 = Field(..., description="PL-2000 (EPSG:2176 to 2179)")
-
-
-class PointWater(BaseModel):
-    """Maximum water of one analysis result at the point."""
-
-    result_id: str = Field(..., description="Analysis result id (results manifest)")
-    water_level_m: float | None = Field(
-        ..., description="Maximum water level [m a.s.l.]; null where the result is dry"
-    )
-    depth_m: float | None = Field(
-        ...,
-        description=(
-            "Water level minus the terrain elevation [m]; null where the water "
-            "does not lie above the terrain"
-        ),
-    )
 
 
 class PointStream(BaseModel):
@@ -1841,10 +1790,6 @@ class IdentifyPointResponse(BaseModel):
     slope_percent: float | None = Field(
         None, description="Terrain slope of the DEM [%]"
     )
-    water: list[PointWater] = Field(
-        default_factory=list,
-        description="Requested results whose water level raster holds the point",
-    )
     stream: PointStream | None = Field(
         None, description="Nearest BDOT10k stream, at most 5 km away"
     )
@@ -1864,14 +1809,13 @@ class IdentifyPointResponse(BaseModel):
     attribution: list[str] = Field(
         ...,
         description=(
-            "The lines of the results of `water`, as their manifest entries give "
-            "them, then G of the GUGiK products of the members given (NMT, BDOT10k) "
-            "and SG with a soil group (Nogat DEV §20, ADR-083), each once"
+            "G of the GUGiK products of the members given (NMT, BDOT10k) and SG "
+            "with a soil group (Nogat DEV §20, ADR-083), each once"
         ),
     )
     terms_notice: list[str] = Field(
         ...,
-        description="The terms-of-use lines of the same results, after `attribution`",
+        description="The terms-of-use lines of the same providers, after `attribution`",
     )
 
 

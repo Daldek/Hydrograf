@@ -212,7 +212,7 @@ class Settings(BaseSettings):
     stream_distance_path: str = ""
 
     # Frontend data served by nginx under /data/ (mounted in the API container);
-    # holds the analysis results manifest results/index.json
+    # holds instance.json and the BDOT10k water bodies the API reads
     frontend_data_dir: str = "/frontend/data"
 
     # The GUIs of the deployment that the app menu of the top bar lists (ADR-082): the

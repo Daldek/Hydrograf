@@ -3,10 +3,9 @@ The command ``point identify`` (ADR-091).
 
 Everything Hydrograf knows at one point of the map, for the mode „Identyfikuj”
 of the interface: the coordinates in WGS84, PL-1992 and PL-2000, the terrain of
-the DEM, the maximum water of the requested analysis results, the nearest BDOT10k
-stream and the water body, land cover with its CN for the three AMC classes, soil
-group, depression, sub-catchment, main channel and distance to the outlet of the
-network at the point (``core/point_info.py``).
+the DEM, the nearest BDOT10k stream and the water body, land cover with its CN
+for the three AMC classes, soil group, depression, sub-catchment, main channel
+and distance to the outlet of the network at the point (``core/point_info.py``).
 
 A point off the DEM is outside the area of the data: 404 ``no_data``. Inside it
 the answer is partial, each source that has nothing at the point gives null.
@@ -17,14 +16,12 @@ import logging
 from sqlalchemy.orm import Session
 
 from api.envelope import Outcome
-from core.analysis_results import provider_lines, sample_water_levels
 from core.attribution import (
     DRAINAGE,
     ELEVATION,
     SOILS,
     TOPOGRAPHY,
     instance_lines,
-    merge,
 )
 from core.config import get_settings
 from core.constants import DEFAULT_THRESHOLD_M2
@@ -53,7 +50,6 @@ from models.schemas import (
     PointPl2000,
     PointStream,
     PointSubcatchment,
-    PointWater,
     PointWaterBody,
 )
 from utils.geometry import (
@@ -72,17 +68,16 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
     Parameters
     ----------
     request : IdentifyPointRequest
-        Query parameters: the point (WGS84), the threshold of the sub-catchment
-        network and the analysis results whose water is read (``result_ids``
-        repeated, ``?result_ids=a&result_ids=b``)
+        Query parameters: the point (WGS84) and the threshold of the
+        sub-catchment network
     db : Session
         Database session
 
     Returns
     -------
     Outcome
-        ``IdentifyPointResponse``: coordinates, terrain elevation and slope, water
-        of the results, stream, water body, land cover, soil group, depression,
+        ``IdentifyPointResponse``: coordinates, terrain elevation and slope,
+        stream, water body, land cover, soil group, depression,
         sub-catchment with its main channel; null where a source has nothing
 
     Raises
@@ -110,20 +105,6 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
         slope_path = settings.resolve_slope_path()
         slope = sample_raster(slope_path, x, y) if slope_path else None
 
-        water = []
-        for result_id, levels in sample_water_levels(
-            settings.frontend_data_dir, request.result_ids, [(x, y)]
-        ):
-            level = levels[0]
-            depth = None if level is None else round(level - elevation, 2)
-            water.append(
-                PointWater(
-                    result_id=result_id,
-                    water_level_m=None if level is None else round(level, 2),
-                    depth_m=depth if depth is not None and depth > 0 else None,
-                )
-            )
-
         threshold = max(request.threshold_m2 or 0, DEFAULT_THRESHOLD_M2)
         stream = nearest_stream(db, x, y)
         water_body = water_body_at(
@@ -142,8 +123,8 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
         zone, easting_2000, northing_2000 = transform_wgs84_to_pl2000(
             request.latitude, request.longitude
         )
-        # The lines of the results whose water the point card shows (ADR-083), then
-        # those of the GUGiK and SoilGrids data of the members it gives (DEV §20)
+        # The lines of the GUGiK and SoilGrids data of the members the point card
+        # gives (DEV §20)
         uses = set(ELEVATION)
         if stream is not None or water_body is not None or land_cover is not None:
             uses |= TOPOGRAPHY
@@ -151,14 +132,7 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
             uses |= SOILS
         if subcatchment is not None:
             uses |= DRAINAGE
-        lines = merge(
-            [
-                provider_lines(
-                    settings.frontend_data_dir, [w.result_id for w in water]
-                ),
-                instance_lines(uses, settings.frontend_data_dir),
-            ]
-        )
+        lines = instance_lines(uses, settings.frontend_data_dir)
 
         return Outcome(
             IdentifyPointResponse(
@@ -176,7 +150,6 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
                 ),
                 elevation_m=round(elevation, 2),
                 slope_percent=None if slope is None else round(slope, 1),
-                water=water,
                 stream=None if stream is None else PointStream(**stream),
                 water_body=(
                     None if water_body is None else PointWaterBody(**water_body)

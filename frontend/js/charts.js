@@ -13,8 +13,8 @@
  * Shift with a drag or a drag with the middle button pans, a double click, the key 0 and
  * „Cały zakres” show the whole; the bar under the chart holds „−”, „+”, „Cały zakres” and
  * the range shown, a lone „+” before a zoom. The colours are classes in the tokens, of
- * nogat-chart.css and of css/app.css (the land cover, the soil groups, the terrain and the
- * water), so a change of theme needs no redraw.
+ * nogat-chart.css and of css/app.css (the land cover, the soil groups, the terrain), so a
+ * change of theme needs no redraw.
  *
  * „PNG” at a chart saves it as shown (the range shown, without the readout) with the lines
  * of the providers of its data under it (Nogat DEV-20.5), by the kit's toPng, as
@@ -52,8 +52,6 @@
 
     // A class or group without an entry above
     var OTHER = { cls: 'share-other', color: ['--line-2'] };
-
-    var WATER = 'Zwierciad\u0142o wody';
 
     // A share chart: the height of a class's row and of the frame around the rows [px]
     var SHARE_ROW = 30;
@@ -293,95 +291,33 @@
         }, { name: 'hydrograf_hypsometric-curve.png', source: source });
     }
 
-    /** The indexes of the values that stand alone between gaps (nothing to draw a line to). */
-    function isolated(values) {
-        var out = [];
-        values.forEach(function (value, i) {
-            var before = i === 0 || values[i - 1] === null;
-            var after = i === values.length - 1 || values[i + 1] === null;
-            if (value !== null && before && after) out.push(i);
-        });
-        return out;
-    }
-
     /**
-     * Render the terrain profile, with the water surface of analysis results filled
-     * between the terrain and the water level where wet. The readout over a sample puts
-     * the marker on the map at its distance along the line.
+     * Render the terrain profile. The readout over a sample puts the marker on the map at
+     * its distance along the line.
      *
      * @param {string} id - Container element ID
      * @param {Array} distances - Distance values [m]
      * @param {Array} elevations - Elevation values [m], null where the DEM has no data (a gap)
      * @param {Function} [onHover] - Callback(fraction) when the readout moves, fraction 0..1
      * @param {Function} [onHoverEnd] - Callback when the readout hides
-     * @param {Array} [water] - [{ title, levels }]: water level [m] per sample, null where dry
      * @param {Object} [source] - The response whose provider lines go under its PNG
      */
-    function renderProfileChart(id, distances, elevations, onHover, onHoverEnd, water, source) {
-        water = water || [];
+    function renderProfileChart(id, distances, elevations, onHover, onHoverEnd, source) {
         var km = distances.map(function (d) { return d / 1000; });
-        var sample = new Map(km.map(function (x, i) { return [x, i]; }));
         var total = distances[distances.length - 1];
-        var series = [{
-            id: 'terrain',
-            kind: 'area',
-            cls: 'terrain',
-            label: 'Teren',
-            digits: water.length ? 2 : 1,
-            data: km.map(function (x, i) { return [x, elevations[i]]; }),
-        }];
-        water.forEach(function (w, n) {
-            series.push(
-                // Filled down to the terrain where the water lies above it
-                {
-                    id: 'water-' + n,
-                    kind: 'band',
-                    cls: 'water',
-                    readout: false,
-                    legend: false,
-                    data: km.map(function (x, i) {
-                        return [x, w.levels[i] === null ? null : elevations[i], w.levels[i]];
-                    }),
-                },
-                {
-                    id: 'level-' + n,
-                    kind: 'line',
-                    cls: 'water',
-                    label: WATER + ' \u2014 ' + w.title,
-                    digits: 2,
-                    data: km.map(function (x, i) { return [x, w.levels[i]]; }),
-                },
-                // A wet sample between dry ones has no line to draw: a dot
-                {
-                    id: 'wet-' + n,
-                    kind: 'points',
-                    cls: 'water',
-                    readout: false,
-                    legend: false,
-                    data: isolated(w.levels).map(function (i) { return [km[i], w.levels[i]]; }),
-                }
-            );
-        });
-
-        /** The readout's heading: the distance and the water depth there. */
-        function heading(x) {
-            var i = sample.get(x);
-            var depths = [];
-            water.forEach(function (w) {
-                var level = i === undefined ? null : w.levels[i];
-                if (level === null) return;
-                var depth = num(level - elevations[i], 2) + ' m';
-                depths.push(water.length > 1 ? w.title + ' ' + depth : depth);
-            });
-            return num(x, 2) + ' km' + (depths.length ? ' \u00b7 g\u0142\u0119boko\u015b\u0107 ' + depths.join(', ') : '');
-        }
-
         draw(id, {
-            title: water.length ? 'Profil terenu i zwierciad\u0142o wody' : 'Profil terenu',
+            title: 'Profil terenu',
             x: { label: 'Odleg\u0142o\u015b\u0107 [km]', digits: 2 },
             y: { label: 'H [m n.p.m.]', unit: 'm n.p.m.', zero: false },
-            series: series,
-            readout: { series: 'terrain', x: heading },
+            series: [{
+                id: 'terrain',
+                kind: 'area',
+                cls: 'terrain',
+                label: 'Teren',
+                digits: 1,
+                data: km.map(function (x, i) { return [x, elevations[i]]; }),
+            }],
+            readout: { series: 'terrain', x: function (x) { return num(x, 2) + ' km'; } },
             onReadout: function (index) {
                 if (index === null) {
                     if (onHoverEnd) onHoverEnd();
@@ -389,7 +325,7 @@
                     onHover(distances[index] / total);
                 }
             },
-            legend: water.length > 0,
+            legend: false,
             fit: { ratio: 0, minHeight: 170 },
         }, { name: 'hydrograf_terrain-profile.png', source: source });
     }
