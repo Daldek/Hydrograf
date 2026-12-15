@@ -1,10 +1,12 @@
 """
 Health check endpoint.
 
-Provides system health status including database connectivity.
+Provides system health status including database connectivity. Uptime monitors
+check this path only (Nogat DEV-15.21): GET and HEAD, never cached, outside the
+request limit and the daily totals (``api/traffic.py``).
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -23,8 +25,8 @@ class HealthResponse(BaseModel):
     version: str
 
 
-@router.get("/health", response_model=HealthResponse)
-def health_check(db: Session = Depends(get_db)) -> HealthResponse:
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse)
+def health_check(response: Response, db: Session = Depends(get_db)) -> HealthResponse:
     """
     Check system health.
 
@@ -33,6 +35,7 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
     HealthResponse
         System health status including database connectivity
     """
+    response.headers["Cache-Control"] = "no-store"
     # Check database connection
     try:
         db.execute(text("SELECT 1"))
