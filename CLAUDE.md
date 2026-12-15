@@ -52,7 +52,8 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - Front end: colours, fonts, radii and shadows come only from the variables of
   `frontend/css/tokens.css` (ADR-065). That file and `frontend/nogat/` (Nogat's GUI kit and
   marks: the menu „Aplikacje”, the hand-off, the strip of sources, the base maps, the charts,
-  the regulamin template, the admin page's shell; ADR-082, ADR-089, ADR-090) are copies of
+  the regulamin template, the admin page's shell; ADR-082, ADR-089, ADR-090) and
+  `backend/api/nogat/` (the kit's API page at `/api/v1/docs/`, Nogat AGI-6.12) are copies of
   Nogat's, never edited here: change them in Nogat, then copy them again byte for byte (DEV-15.6).
   Third-party scripts, styles and fonts are vendored in `frontend/vendor/<package>-<version>/`
   as published (`-text` in `.gitattributes`), with their licence files and their `integrity`

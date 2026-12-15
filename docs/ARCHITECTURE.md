@@ -152,7 +152,8 @@ backend/
 │   ├── envelope.py                # The result envelope hydrograf-result/1 of every command: Outcome (document, notices, Cache-Control), envelope(), the OpenAPI models of each answer (ADR-091)
 │   ├── errors.py                  # Problem responses application/problem+json (RFC 9457) of every error, with `command` on a command's route and in a job's result; the OpenAPI document at /api/v1/openapi.json, its paths relative to the base and `servers` ../v1, a command's operationId from the catalog (hydrograf_<group>_<verb>), another's the route function's name (ADR-059, ADR-091)
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
-│   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost)
+│   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost); no Swagger UI or ReDoc (docs_url and redoc_url None)
+│   ├── nogat/                     # Nogat's kit 1.6.0 API page, copied byte for byte (DEV-15.6): nogat-api-docs.html, .js and .css, answered by endpoints/api_docs.py (Nogat AGI-6.12)
 │   ├── traffic.py                 # Middleware of the public service (ADR-084): the client address (the right-most X-Forwarded-For address that is no loopback or private hop, ADR-091), the request limit, at most 2 active jobs per client (JobSlots), the 429 page or problem, the daily totals
 │   ├── dependencies/
 │   │   ├── __init__.py
@@ -160,6 +161,7 @@ backend/
 │   └── endpoints/
 │       ├── __init__.py
 │       ├── admin.py               # /api/v1/admin/*: status, stats (Nogat DEV-15.13), resources, cleanup, bootstrap, sewer (ADR-086)
+│       ├── api_docs.py            # The API page at /api/v1/docs/ (Nogat AGI-6.12): the kit's three files from api/nogat/, no-cache with an ETag, CSP 'self'; /api/v1/docs answers 308 to docs/
 │       ├── basemaps.py            # GET /api/v1/basemaps: the base maps the map offers, the kit's catalogue as the deployment's settings allow it (Nogat DEV-15.15, ADR-089)
 │       ├── commands.py            # One route per command of the catalog at /api/v1/<group>/<verb>: GET options from the query, POST from the JSON body, the envelope of the run; a long command's route answers 409 run_as_job (ADR-091)
 │       ├── depressions.py         # The command depressions list
@@ -426,6 +428,18 @@ Errors (application/problem+json):
 ```
 
 `hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client address holds at most 2 active jobs (`JobSlots` of `api/traffic.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
+
+#### 2.2.0d The API Page (Nogat AGI-6.12)
+```
+GET /api/v1/docs/                      — 200, the kit's nogat-api-docs.html, text/html; charset=utf-8
+GET /api/v1/docs/nogat-api-docs.js     — 200, text/javascript; charset=utf-8
+GET /api/v1/docs/nogat-api-docs.css    — 200, text/css; charset=utf-8
+                                         (HEAD too; each Cache-Control: no-cache, a weak ETag, 304 for
+                                         If-None-Match, Content-Security-Policy: default-src 'self'; …)
+GET /api/v1/docs                       — 308, Location: docs/
+```
+
+The kit's API page draws the OpenAPI document of this server, `../openapi.json` of the page (`api/endpoints/api_docs.py`). Its three files are Nogat's `design/kit/` files of kit 1.6.0, copied byte for byte (DEV-15.6) into the backend's package `api/nogat/`, read once with `importlib.resources` and answered from memory; `tests/integration/test_api_docs.py` compares them with the kit's SHA-256 and every answer with them. They belong to the API, not to the front end's copy of the kit `frontend/nogat/` (kit 1.4.2, whose manifest stays Nogat's verbatim): the API serves them, behind nginx or alone. Every address of the page is relative, so it reads right under a prefix. The page needs no key, is no operation of the document and is the only documentation page: FastAPI's `docs_url` and `redoc_url` are `None`. No release served FastAPI's `/docs` or `/redoc` through nginx (the site's `/docs` was always the front end's), so neither answers a 308. nginx passes `/api/v1/docs/` to the API in `location ^~ /api/v1/docs/`, which takes the two files before the regular expression of the static `.js` and `.css` and adds no CSP of its own (the API's alone reaches the browser), and `/api/v1/docs` in an exact location, so that the API's 308 answers it, not nginx's 301.
 
 #### 2.2.1 Health Check
 ```

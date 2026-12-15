@@ -3,9 +3,10 @@ FastAPI application entry point.
 
 The API is ``/api/v1`` (ADR-091): one route per command of the catalog
 (``api.endpoints.commands``), the server document, the jobs of the long commands, the
-OpenAPI document and the GUI's own routes (regulamin, feedback, downloads, the
-deployment's GUIs and base maps) and admin routes. The map tiles stay at
-``/api/tiles/`` (nginx's tile proxy of the GUI), the pages and ``/health`` at the root.
+OpenAPI document and its page (``api.endpoints.api_docs``, Nogat AGI-6.12), the GUI's
+own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and
+admin routes. The map tiles stay at ``/api/tiles/`` (nginx's tile proxy of the GUI),
+the pages and ``/health`` at the root.
 """
 
 import asyncio
@@ -23,6 +24,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from api import API_BASE
 from api.endpoints import (
     admin,
+    api_docs,
     basemaps,
     commands,
     feedback,
@@ -136,6 +138,10 @@ app = FastAPI(
     version=get_version(),
     lifespan=lifespan,
     openapi_url=f"{API_BASE}/openapi.json",
+    # The kit's API page at /api/v1/docs/ is the only documentation page (Nogat
+    # AGI-6.12, api/endpoints/api_docs.py): no Swagger UI, no ReDoc
+    docs_url=None,
+    redoc_url=None,
     generate_unique_id_function=operation_id,
 )
 install_error_handlers(app)
@@ -168,6 +174,7 @@ app.include_router(health.router, include_in_schema=False)
 app.include_router(commands.router)
 app.include_router(server.router, prefix=API_BASE, tags=["server"])
 app.include_router(jobs.router, prefix=API_BASE, tags=["jobs"])
+app.include_router(api_docs.router, prefix=API_BASE)
 app.include_router(tiles.router, prefix="/api", include_in_schema=False)
 app.include_router(feedback.router, prefix=API_BASE, tags=["Feedback"])
 app.include_router(gui.router, prefix=API_BASE, tags=["Ecosystem"])
@@ -198,5 +205,6 @@ async def root() -> dict[str, str]:
         "message": "Hydrograf API",
         "api": API_BASE,
         "openapi": f"{API_BASE}/openapi.json",
+        "docs": f"{API_BASE}/docs/",
         "health": "/health",
     }

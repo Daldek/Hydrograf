@@ -8,8 +8,11 @@ without its slash, else the longest prefix, which ends the search when it is `^~
 the first regular expression in the file's order, else that longest prefix. Every path
 below `/api/` is the API's, which answers the problem `not_found` for a route it does
 not have and checks the admin key first at and below `/api/v1/admin`: no regular
-expression of the static files takes such a path. `location /` sends a file or a
-folder's `index.html` and is 404 otherwise.
+expression of the static files takes such a path. The kit's API page at `/api/v1/docs/`
+(Nogat AGI-6.12) and its two files reach the API, whose CSP alone they carry, and the
+page's address without its slash the API's 308. `location /` sends a file or a
+folder's `index.html` and is 404 otherwise; FastAPI's former `/docs` and `/redoc` were
+never the site's, so they stay the front end's.
 """
 
 import re
@@ -110,6 +113,12 @@ def _match(locations: list[Location], path: str) -> Location:
         ("/api/v1/admin/bootstrap/stream", "= /api/v1/admin/bootstrap/stream"),
         ("/api/tiles/streams/10/560/330.pbf", "^~ /api/tiles/"),
         ("/health", "= /health"),
+        # The API page and its files (Nogat AGI-6.12), not the static .js and .css
+        ("/api/v1/docs", "= /api/v1/docs"),
+        ("/api/v1/docs/", "^~ /api/v1/docs/"),
+        ("/api/v1/docs/nogat-api-docs.js", "^~ /api/v1/docs/"),
+        ("/api/v1/docs/nogat-api-docs.css", "^~ /api/v1/docs/"),
+        ("/api/v1/openapi.json", "^~ /api/v1/"),
         # The pages, the files and the former guide
         ("/", "/"),
         ("/guide/", "/"),
@@ -127,6 +136,8 @@ def _match(locations: list[Location], path: str) -> Location:
         # Any other path: location /, 404 without a file
         ("/no-such-page", "/"),
         ("/healthz", "/"),
+        ("/docs", "/"),
+        ("/redoc", "/"),
     ],
 )
 def test_a_path_reaches_its_location(name, path, expected):
@@ -160,3 +171,17 @@ def test_the_static_files_have_no_fallback_to_the_start_page(name):
     assert [d for d in static.directives if d.startswith("try_files")] == [
         "try_files $uri $uri/ =404;"
     ]
+
+
+@pytest.mark.parametrize("name", CONFIGURATIONS)
+def test_the_api_page_carries_the_apis_policy_alone(name):
+    page = next(
+        location for location in _locations(name) if location.name == "^~ /api/v1/docs/"
+    )
+    headers = {d.split()[1] for d in page.directives if d.startswith("add_header ")}
+
+    # A header of its own keeps the server's off, the map's CSP among them; the API
+    # sends the page's CSP and nosniff, so nginx repeats neither
+    assert headers
+    assert not headers & {"Content-Security-Policy", "X-Content-Type-Options"}
+    assert "proxy_pass http://api_backend;" in page.directives
