@@ -1,5 +1,6 @@
 """Tests for YAML configuration loading (load_config, _deep_merge)."""
 
+import pytest
 import yaml
 
 
@@ -138,7 +139,7 @@ class TestSettingsSecurityWarnings:
     def test_no_warning_when_database_url_gives_the_credentials(
         self, caplog, monkeypatch
     ):
-        """Docker gives the API DATABASE_URL, not POSTGRES_PASSWORD (HG-E2E-03)."""
+        """DATABASE_URL gives the whole URL with its credentials (HG-E2E-03)."""
         import logging
 
         from core.config import Settings
@@ -150,3 +151,47 @@ class TestSettingsSecurityWarnings:
             Settings().warn_if_default_credentials()
 
         assert "POSTGRES_PASSWORD" not in caplog.text
+
+
+class TestDatabasePassword:
+    """The password of the URL built from POSTGRES_* (Nogat DEV-13.1)."""
+
+    def test_url_carries_the_password_of_the_file(self, tmp_path, monkeypatch):
+        """The text of the file without its trailing newlines, as the db reads it."""
+        from sqlalchemy.engine import make_url
+
+        from core.config import Settings
+
+        secret = tmp_path / "db_password"
+        secret.write_text("p@ss/w:rd%41 x \n\n", encoding="utf-8")
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
+        monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(secret))
+        monkeypatch.setenv("POSTGRES_HOST", "db")
+
+        url = make_url(Settings(_env_file=None).database_url)
+
+        assert url.password == "p@ss/w:rd%41 x "
+        assert url.host == "db"
+
+    def test_password_variable_wins_over_the_file(self, tmp_path, monkeypatch):
+        """POSTGRES_PASSWORD, for a person's one-off command, wins over the file."""
+        from core.config import Settings
+
+        secret = tmp_path / "db_password"
+        secret.write_text("from-the-file\n", encoding="utf-8")
+        monkeypatch.setenv("POSTGRES_PASSWORD", "one-off")
+        monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(secret))
+
+        assert Settings(_env_file=None).database_password() == "one-off"
+
+    def test_unreadable_file_stops_the_start(self, tmp_path, monkeypatch):
+        """The check at start reads the file: a missing secret stops it."""
+        from core.config import Settings
+
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
+        monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(tmp_path / "db_password"))
+
+        with pytest.raises(FileNotFoundError):
+            Settings(_env_file=None).warn_if_default_credentials()

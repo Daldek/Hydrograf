@@ -157,7 +157,8 @@ its command.
 ## Configuration
 
 Every variable is listed in [`.env.example`](../.env.example): the database
-(`POSTGRES_*`, `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
+(`POSTGRES_*`, the password from `POSTGRES_PASSWORD` or from the file named by
+`POSTGRES_PASSWORD_FILE`; `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
 `CORS_ORIGINS`, `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
 `instance.json` and the BDOT10k water bodies), the admin key
 (`ADMIN_API_KEY` for development or the file named by `ADMIN_API_KEY_FILE`, read on every
@@ -179,8 +180,9 @@ then `state_dir` of `[hydrograf]` or `[nogat]` in the file of `NOGAT_CONFIG`, by
 Docker Compose
 (`HYDROGRAF_PORT`, `SERVER_NAME`, `SECRETS_DIR`, `ADMIN_API_KEY_HOST_FILE`,
 `HYDROGRAF_SECRETS_GID`, and the names and host paths of an instance:
-`HYDROGRAF_CONTAINER_PREFIX`, `HYDROGRAF_*_PATH`). Secrets come from the environment or from
-files outside the checkout (the admin key), and `.env` is not committed.
+`HYDROGRAF_CONTAINER_PREFIX`, `HYDROGRAF_*_PATH`). A deployment's secrets are files outside
+the checkout (the admin key, the database password of production), and `.env` is not
+committed.
 
 ### Kartograf store paths
 
@@ -319,7 +321,8 @@ its own compose project and env file:
 docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in the README for production
 ```
 
-`NAME.env` holds the instance's settings (`POSTGRES_PASSWORD`, `SECRETS_DIR` and so on) and
+`NAME.env` holds the instance's settings (`SECRETS_DIR` with its own `db_password.txt` in
+production, `POSTGRES_PASSWORD` in development, and so on) and
 its names: `HYDROGRAF_CONTAINER_PREFIX` (containers `<prefix>_db`, `<prefix>_api`,
 `<prefix>_nginx`; default `hydro`), a free `HYDROGRAF_PORT`, and the host directories
 `HYDROGRAF_CACHE_PATH`, `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
@@ -334,8 +337,8 @@ instance's directories at `frontend/data` and `frontend/tiles` inside its read-o
 
 The entrypoint of the image (`backend/entrypoint.sh`) waits for the database and runs
 `alembic upgrade head` before its command only when the container is given a database:
-`DATABASE_URL`, which Docker Compose gives the API and its one-off containers, or
-`POSTGRES_HOST`. `docker compose run --rm api python -m scripts.<name>` therefore migrates
+`POSTGRES_HOST`, which Docker Compose gives the API and its one-off containers, or
+`DATABASE_URL`. `docker compose run --rm api python -m scripts.<name>` therefore migrates
 first, while `docker run --rm <image> python -m scripts.<name>` without either, for a script
 that needs no database (`scripts.write_instance_info`, `--help`), starts at once.
 
@@ -406,13 +409,16 @@ IMGWTools) is not covered by these settings.
 ## Deploy
 
 Production runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the
-database password from `SECRETS_DIR`, the admin key file required, no reload, one API
-process; outside access goes through a proxy on the host such as a Cloudflare Tunnel. See
-[Configuration](#configuration), [The admin key](#the-admin-key),
+database password only from the secret `SECRETS_DIR/db_password.txt` (the password alone,
+mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as the admin key file), which the db and
+the API read as a file (`POSTGRES_PASSWORD_FILE`), so that neither container's environment
+holds it and `.env` needs no `POSTGRES_PASSWORD`; the admin key file required, no reload,
+one API process; outside access goes through a proxy on the host such as a Cloudflare
+Tunnel. See [Configuration](#configuration), [The admin key](#the-admin-key),
 [`nogat.toml` and the state directory](#nogattoml-and-the-state-directory),
 [Base maps](#base-maps), [A second instance](#a-second-instance) and
-[Service logs](#service-logs). Secrets come from the environment or from files outside
-the checkout; `.env` is not committed.
+[Service logs](#service-logs). Secrets come from files outside the checkout; `.env` is not
+committed.
 
 ### Public service
 
