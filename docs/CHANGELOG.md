@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The API page at `/api/v1/docs/`** (Nogat AGI-6.12, standard 1.11; new `backend/api/endpoints/api_docs.py` and `backend/api/nogat/`, `api/main.py`, `docker/nginx.conf`, `docker/nginx-ssl.conf.template`): the server shows its OpenAPI document `/api/v1/openapi.json` to a person in Nogat's API page, the kit's `nogat-api-docs.html`, `.js` and `.css` (kit 1.6.0) copied byte for byte into the backend's package and answered from memory: the operations by tag, each with its parameters, request body, responses and schemas, and a filter. The three files answer `GET` and `HEAD` with `Cache-Control: no-cache`, an `ETag` and a `Content-Security-Policy` that names no other origin, need no key and are no operation of the document; `/api/v1/docs` answers `308` to `docs/`. Every address of the page is relative, so it reads right under a prefix. nginx passes the page and its files to the API (`location ^~ /api/v1/docs/`, before the rule of the static `.js` and `.css` files, without the map's CSP) and the address without the slash to the API's `308`. FastAPI's own Swagger UI and ReDoc are gone from the API's port (`/docs` and `/redoc` answer `404`): no release served them through nginx, so they get no redirect, and the site's `/docs` stays the front end's.
+
 ### Changed
 - The working documents (the progress note, the plans, the runbooks, the QA report and the cross-project analysis) are kept outside the repository and the documentation is neutral (Nogat ECO-116, DOC-1.9). `schemas/nogat/server-1.schema.json` and `job-1.schema.json` are copied again from Nogat `0eb8fef` (standard 1.10), whose descriptions no longer refer to plans; nothing they validate changes.
 

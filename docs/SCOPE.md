@@ -336,7 +336,7 @@ This document defines precisely:
 - 📊 Export of PDF reports (with a map, charts and parameters)
 - 📈 Multi-scenario analysis (comparing Q1%, Q10%, Q50%)
 - ~~🎨 Configurable maps (choice of the base layer)~~ — **DONE** (CP4: OSM, ESRI, OpenTopoMap, GUGiK WMTS; today OpenFreeMap grey, OSM GUGiK grey, „Ortofotomapa GUGiK” and none, 2.1.1)
-- ~~🔗 Public API (REST, OpenAPI documentation)~~ — **PARTLY DONE** (OpenAPI/Swagger documentation is available at `/docs`)
+- ~~🔗 Public API (REST, OpenAPI documentation)~~ — **PARTLY DONE** (the OpenAPI document is at `/api/v1/openapi.json`, its page at `/api/v1/docs/`, Nogat AGI-6.12)
 - ~~🔬 Nash IUH / Snyder UH~~ — **DONE** (CP5: 3 UH models with a selector)
 - ~~🗺️ BDOT stream matching~~ — **DONE** ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu): matching the DEM streams to BDOT10k)
 - ~~📐 Flow paths (longest/divide/centroid)~~ — **DONE** (CP5: flow paths in the parameters)
@@ -872,7 +872,7 @@ PHASE 3: Hydrograph generation
 **Documentation:**
 - ✅ README.md with deployment instructions
 - ✅ User manual (PL) available
-- ✅ API documentation (Swagger/OpenAPI)
+- ✅ API documentation (OpenAPI and its page `/api/v1/docs/`)
 - ✅ Runbook for operations (restart, backup, restore)
 
 ---
