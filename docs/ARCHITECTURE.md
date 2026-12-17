@@ -446,12 +446,20 @@ The kit's API page draws the OpenAPI document of this server, `../openapi.json` 
 GET /health   (HEAD too)
 Response: 200 OK, Cache-Control: no-store
 {
-  "status": "healthy",
-  "database": "connected",
-  "version": "0.6.0"
+  "status": "ok",
+  "app": "hydrograf",
+  "version": "0.8.4"
+}
+
+Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
+{
+  "status": "failed",
+  "app": "hydrograf",
+  "version": "0.8.4",
+  "reason": "database_unavailable"
 }
 ```
-`version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit and the daily totals leave it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
+`/health` asks PostGIS `SELECT 1` and nothing else (Nogat AGI-6.11, ECO-118): the API owns its database and cannot answer without it, so when the query fails it answers `503` `failed` with the reason `database_unavailable`, and the error goes to the application log (§7.1), never into the answer; a producer or a provider that does not answer leaves it `ok`. `version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit and the daily totals leave it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
 
 #### 2.2.1a The Ecosystem's GUIs (ADR-082)
 ```
@@ -2354,32 +2362,28 @@ No metrics are collected: the access log (§7.1) and the daily totals of `stats.
 ```python
 # api/endpoints/health.py
 class HealthResponse(BaseModel):
-    """Health check response model."""
-
-    status: str
-    database: str
+    status: Literal["ok", "failed"]
+    app: str
     version: str
+    reason: str | None = None
 
 
-@router.get("/health", response_model=HealthResponse)
-def health_check(db: Session = Depends(get_db)) -> HealthResponse:
-    # Check database connection
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse,
+                  response_model_exclude_none=True)
+def health_check(response: Response, db: Session = Depends(get_db)) -> HealthResponse:
+    response.headers["Cache-Control"] = "no-store"
     try:
         db.execute(text("SELECT 1"))
-        db_status = "connected"
-    except Exception as e:
-        db_status = f"error: {str(e)}"
-
-    status = "healthy" if db_status == "connected" else "unhealthy"
-
-    return HealthResponse(
-        status=status,
-        database=db_status,
-        version=get_version(),
-    )
+    except Exception as error:
+        cause = (str(error).splitlines() or [type(error).__name__])[0]
+        logger.error("The database does not answer the health check: %s", cause)
+        response.status_code = 503
+        return HealthResponse(status="failed", app=TOOL, version=get_version(),
+                              reason="database_unavailable")
+    return HealthResponse(status="ok", app=TOOL, version=get_version())
 ```
 
-The healthcheck of the `api` container calls it, and in production that of nginx through nginx (`wget -q --spider http://127.0.0.1/health`, `docker-compose.prod.yml`: nginx listens on IPv4 only, and busybox wget takes `localhost` for `::1`); the request limit and the daily totals leave it out (§2.2.1b).
+The healthcheck of the `api` container calls it, and in production that of nginx through nginx (`wget -q --spider http://127.0.0.1/health`, `docker-compose.prod.yml`: nginx listens on IPv4 only, and busybox wget takes `localhost` for `::1`), so both fail while the database does not answer (§2.2.1); the request limit and the daily totals leave it out (§2.2.1b).
 
 ---
 
