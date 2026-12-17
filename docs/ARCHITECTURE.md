@@ -429,15 +429,15 @@ Errors (application/problem+json):
 
 #### 2.2.1 Health Check
 ```
-GET /health
-Response: 200 OK
+GET /health   (HEAD too)
+Response: 200 OK, Cache-Control: no-store
 {
   "status": "healthy",
   "database": "connected",
   "version": "0.6.0"
 }
 ```
-`version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit leaves it out.
+`version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit and the daily totals leave it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
 
 #### 2.2.1a The Ecosystem's GUIs (ADR-082)
 ```

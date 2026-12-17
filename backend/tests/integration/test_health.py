@@ -25,12 +25,16 @@ def mock_db_session():
 
 
 def test_health_endpoint_returns_200(client, mock_db_session):
-    """Test that health endpoint returns 200 status code."""
+    """GET and HEAD answer 200 and are never cached (Nogat DEV-15.21)."""
     app.dependency_overrides[get_db] = lambda: mock_db_session
 
     response = client.get("/health")
+    head = client.head("/health")
 
     assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert head.status_code == 200
+    assert head.headers["cache-control"] == "no-store"
     app.dependency_overrides.clear()
 
 
