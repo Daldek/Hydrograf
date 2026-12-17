@@ -231,7 +231,7 @@ Professional tools for hydrological analysis are currently:
 
 ### NFR-06: Maintainability
 - Code that follows PEP 8 (Python)
-- API documentation (OpenAPI/Swagger)
+- API documentation (OpenAPI)
 - User documentation (Markdown)
 - Unit tests: **> 80% coverage**
 

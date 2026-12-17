@@ -4,7 +4,8 @@ This document covers features, starting the stack, preprocessing and the API as 
 configuration, the admin key, a second instance, the proxy and service logs. For a short
 installation guide see [README.md](../README.md); the REST API is also described by its
 command catalog (`/api/v1/commands/list`, `/api/v1/commands/schema`) and the OpenAPI
-document of a running instance (`/api/v1/openapi.json`, with `/docs` as the interactive page).
+document of a running instance (`/api/v1/openapi.json`, drawn for a person by the page
+`/api/v1/docs/`).
 
 ## When to use
 
@@ -87,7 +88,7 @@ Development without Docker for the API:
 docker compose up -d db
 cd backend
 uv run alembic upgrade head
-uv run uvicorn api.main:app --reload   # API on :8000, OpenAPI at /docs and /api/v1/openapi.json
+uv run uvicorn api.main:app --reload   # API on :8000, OpenAPI at /api/v1/openapi.json, its page /api/v1/docs/
 ```
 
 ### First request
@@ -131,7 +132,9 @@ The list (`hydrograf-command-list/1`) names each command with its route; the sch
 rules, an example call with an excerpt of its answer and the error codes it can answer;
 `/api/v1/server` (`nogat-server/1`) gives the version, the API's base, the GUI's address
 and the regulamin. The OpenAPI document is at `/api/v1/openapi.json`, each command one
-operation with the `operationId` `hydrograf_<group>_<verb>`. A command that reads a point
+operation with the `operationId` `hydrograf_<group>_<verb>`; `/api/v1/docs/` draws it for
+a person in Nogat's API page (AGI-6.12), the only documentation page of the server, with
+no Swagger UI or ReDoc. A command that reads a point
 is a `GET` with query parameters; one that takes a geometry or a series is a `POST` with a
 JSON body. Every answer of a command is the envelope `hydrograf-result/1`:
 `{"status": "ok", "result": {"schema": "hydrograf-<kind>/1", …}, "notices": […]}`.
@@ -522,8 +525,8 @@ Hydrograf is a service with preprocessing scripts, not a command-line tool or an
 server, so it has no `AGENTS.md` and no `llms.txt`. Its API is a command catalog for
 agents (Nogat AGI §2, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): `GET /api/v1/commands/list` names every command with its
 route and `GET /api/v1/commands/schema` gives its options, rules, examples and error
-codes (see [API](#api)); the OpenAPI document is at `/api/v1/openapi.json`, with `/docs`
-as the interactive page.
+codes (see [API](#api)); the OpenAPI document is at `/api/v1/openapi.json`, with `/api/v1/docs/`
+as its page.
 Developing this repository? Read
 [CLAUDE.md](https://github.com/Daldek/Hydrograf/blob/main/CLAUDE.md).
 
