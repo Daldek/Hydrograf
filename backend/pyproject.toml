@@ -59,12 +59,12 @@ dependencies = [
     # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
     # the calculations of Hydrolog. The range is the one the code supports from the
     # producer's release (REL-5.6): Hydrolog 0.9.0 builds Euler II from a depth-duration
-    # curve and gives the equal-area slope, and the ranges of Hydrolog and Kartograf reach
-    # the minors of Nogat's release round v0.8.0, Hydrolog 0.14 and Kartograf 0.12
-    # (REL-5.2); the pin is in `[tool.uv.sources]`.
+    # curve and gives the equal-area slope; Hydrolog's range reaches 0.15, whose release is
+    # pending in Nogat's release set candidate-26 (REL-5.6), and Kartograf's 0.12, the minor
+    # of Nogat's release round v0.8.0 (REL-5.2); the pin is in `[tool.uv.sources]`.
     "obserwator>=3.1.0,<4",
     "kartograf>=0.10.0,<0.13",
-    "hydrolog>=0.11.0,<0.15",
+    "hydrolog>=0.11.0,<0.16",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -101,14 +101,13 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# Nogat's release set v0.9.0 (candidate-24, the release round of 2026-12-13, REL-5.3, REL-6.4):
-# Obserwator by its tag v3.10.0 (O1, the scheduled downloads; the commit efda7db of its
-# develop while the release was pending); Kartograf v0.12.0 and Hydrolog v0.14.2, the tags
-# of release set v0.8.0 at the set's commits, with Hydrolog's git dependencies Szkarpawa,
-# Statystyk and Meteorolog at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.10.0" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.12.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.14.2" }
+# Nogat's release set candidate-26 (REL-5.3, REL-6.4): Obserwator, Kartograf and Hydrolog
+# at their commits in the set while their releases are pending, with Hydrolog's git
+# dependencies Szkarpawa and Statystyk at the set's commits it pins; the release pull
+# request puts the tags back (REL-2.1).
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "05749c207a668532f914db070a54485aaf643939" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "074840d78da4fbce118d9e4404be1b9050dd50dd" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "b1d4760d72745824a1022eb6ab0716ec3cb96b32" }
 
 [tool.ruff]
 target-version = "py312"
