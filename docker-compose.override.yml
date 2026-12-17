@@ -2,7 +2,15 @@
 # Skipped when explicit -f flags are used (e.g., production)
 
 services:
+  db:
+    environment:
+      # The throwaway password of development, from .env; production passes it only as
+      # the secret of docker-compose.prod.yml
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+
   api:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
     read_only: false  # Dev needs write for __pycache__, .pyc (hot-reload)
     volumes:
       - ./backend:/app  # Hot-reload: code changes without rebuild

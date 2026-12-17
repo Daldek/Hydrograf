@@ -1,10 +1,11 @@
 """Alembic environment configuration for Hydrograf."""
 
-import os
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+from core.config import get_settings
 
 # The migrations are written by hand: no model metadata for autogenerate
 target_metadata = None
@@ -12,21 +13,17 @@ target_metadata = None
 # Alembic Config object
 config = context.config
 
-# Setup logging
+# Setup logging; the logger of core.config, imported above, stays on for its warning
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Get database URL from environment
-database_url = os.getenv("DATABASE_URL")
-if not database_url:
-    import logging as _logging
-
-    _logging.getLogger(__name__).warning(
-        "DATABASE_URL not set — using default local connection. "
-        "Set DATABASE_URL env var for production."
-    )
-    database_url = "postgresql://hydro_user:@localhost:5432/hydro_db"
-config.set_main_option("sqlalchemy.url", database_url)
+# The database of the API's settings (core.config): DATABASE_URL, else the POSTGRES_*
+# variables with the password of POSTGRES_PASSWORD or of the file POSTGRES_PASSWORD_FILE
+# names (the secret of docker-compose.prod.yml), else a local database without a
+# password, with a warning. ConfigParser takes `%` for an interpolation, and the
+# escaped password of a URL may hold it.
+database_url = get_settings().database_url
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:

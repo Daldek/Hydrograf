@@ -1786,7 +1786,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
       POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+      # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
+      # in development (docker-compose.override.yml), the secret db_password in
+      # production (docker-compose.prod.yml)
       POSTGIS_GDAL_ENABLED_DRIVERS: ENABLE_ALL
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -1835,7 +1837,11 @@ services:
       dockerfile: Dockerfile
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hydro_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hydro_db}
+      # The database of the db service; its password as the db's, from
+      # docker-compose.override.yml or docker-compose.prod.yml
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DEM_DIR: ${DEM_DIR:-/data/nmt}
       # The admin key (ADR-086). A deployment keeps it in one host file,
@@ -1964,13 +1970,13 @@ volumes:
 - **Stage 2 (runtime):** copies the installed packages from the builder; the production image has no gcc/git
 
 **`entrypoint.sh`:**
-- Only when the container is given a database (`DATABASE_URL`, which Docker Compose sets, or `POSTGRES_HOST`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`); a one-off script with plain `docker run` and no database starts at once
+- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`, with the URL of `core.config`); a one-off script with plain `docker run` and no database starts at once
 - Exec into the main process (uvicorn, or the one-off script)
 
 **Override pattern (dev/prod):**
 - `docker-compose.yml` — base file (db + api + nginx), without `--reload`, without a code bind mount
-- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`
-- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`
+- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database password of `.env` (`POSTGRES_PASSWORD`) for the db and the API
+- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database password only from the secret `db_password` (`SECRETS_DIR/db_password.txt`), which the db and the API read through `POSTGRES_PASSWORD_FILE`, so that no container's environment holds it
 - uvicorn always runs with `--no-access-log --log-level warning` (its access log would name the client); `api.main` writes the logs (§7.1)
 - Every container logs with Docker's `local` driver, at most 3 files of 1 MiB (Nogat DEV-12.7)
 

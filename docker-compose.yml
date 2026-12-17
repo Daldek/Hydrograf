@@ -7,7 +7,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
       POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+      # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
+      # in development (docker-compose.override.yml), the secret db_password in
+      # production (docker-compose.prod.yml)
       POSTGIS_GDAL_ENABLED_DRIVERS: ENABLE_ALL
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -57,7 +59,11 @@ services:
       dockerfile: Dockerfile
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hydro_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hydro_db}
+      # The database of the db service; its password as the db's, from
+      # docker-compose.override.yml or docker-compose.prod.yml
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DEM_DIR: ${DEM_DIR:-/data/nmt}
       # The admin key (ADR-086). A deployment keeps it in one host file,
