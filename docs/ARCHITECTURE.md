@@ -152,7 +152,8 @@ backend/
 │   ├── envelope.py                # The result envelope hydrograf-result/1 of every command: Outcome (document, notices, Cache-Control), envelope(), the OpenAPI models of each answer (ADR-091)
 │   ├── errors.py                  # Problem responses application/problem+json (RFC 9457) of every error, with `command` on a command's route and in a job's result; the OpenAPI document at /api/v1/openapi.json, its paths relative to the base and `servers` ../v1, a command's operationId from the catalog (hydrograf_<group>_<verb>), another's the route function's name (ADR-059, ADR-091)
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
-│   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost)
+│   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost); no Swagger UI or ReDoc (docs_url and redoc_url None)
+│   ├── nogat/                     # Nogat's kit 1.6.0 API page, copied byte for byte (DEV-15.6): nogat-api-docs.html, .js and .css, answered by endpoints/api_docs.py (Nogat AGI-6.12)
 │   ├── traffic.py                 # Middleware of the public service (ADR-084): the client address (the right-most X-Forwarded-For address that is no loopback or private hop, ADR-091), the request limit, at most 2 active jobs per client (JobSlots), the 429 page or problem, the daily totals
 │   ├── dependencies/
 │   │   ├── __init__.py
@@ -160,6 +161,7 @@ backend/
 │   └── endpoints/
 │       ├── __init__.py
 │       ├── admin.py               # /api/v1/admin/*: status, stats (Nogat DEV-15.13), resources, cleanup, bootstrap, sewer (ADR-086)
+│       ├── api_docs.py            # The API page at /api/v1/docs/ (Nogat AGI-6.12): the kit's three files from api/nogat/, no-cache with an ETag, CSP 'self'; /api/v1/docs answers 308 to docs/
 │       ├── basemaps.py            # GET /api/v1/basemaps: the base maps the map offers, the kit's catalogue as the deployment's settings allow it (Nogat DEV-15.15, ADR-089)
 │       ├── commands.py            # One route per command of the catalog at /api/v1/<group>/<verb>: GET options from the query, POST from the JSON body, the envelope of the run; a long command's route answers 409 run_as_job (ADR-091)
 │       ├── depressions.py         # The command depressions list
@@ -427,17 +429,37 @@ Errors (application/problem+json):
 
 `hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client address holds at most 2 active jobs (`JobSlots` of `api/traffic.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
 
+#### 2.2.0d The API Page (Nogat AGI-6.12)
+```
+GET /api/v1/docs/                      — 200, the kit's nogat-api-docs.html, text/html; charset=utf-8
+GET /api/v1/docs/nogat-api-docs.js     — 200, text/javascript; charset=utf-8
+GET /api/v1/docs/nogat-api-docs.css    — 200, text/css; charset=utf-8
+                                         (HEAD too; each Cache-Control: no-cache, a weak ETag, 304 for
+                                         If-None-Match, Content-Security-Policy: default-src 'self'; …)
+GET /api/v1/docs                       — 308, Location: docs/
+```
+
+The kit's API page draws the OpenAPI document of this server, `../openapi.json` of the page (`api/endpoints/api_docs.py`). Its three files are Nogat's `design/kit/` files of kit 1.6.0, copied byte for byte (DEV-15.6) into the backend's package `api/nogat/`, read once with `importlib.resources` and answered from memory; `tests/integration/test_api_docs.py` compares them with the kit's SHA-256 and every answer with them. They belong to the API, not to the front end's copy of the kit `frontend/nogat/` (kit 1.4.2, whose manifest stays Nogat's verbatim): the API serves them, behind nginx or alone. Every address of the page is relative, so it reads right under a prefix. The page needs no key, is no operation of the document and is the only documentation page: FastAPI's `docs_url` and `redoc_url` are `None`. No release served FastAPI's `/docs` or `/redoc` through nginx (the site's `/docs` was always the front end's), so neither answers a 308. nginx passes `/api/v1/docs/` to the API in `location ^~ /api/v1/docs/`, which takes the two files before the regular expression of the static `.js` and `.css` and adds no CSP of its own (the API's alone reaches the browser), and `/api/v1/docs` in an exact location, so that the API's 308 answers it, not nginx's 301.
+
 #### 2.2.1 Health Check
 ```
-GET /health
-Response: 200 OK
+GET /health   (HEAD too)
+Response: 200 OK, Cache-Control: no-store
 {
-  "status": "healthy",
-  "database": "connected",
-  "version": "0.6.0"
+  "status": "ok",
+  "app": "hydrograf",
+  "version": "0.8.4"
+}
+
+Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
+{
+  "status": "failed",
+  "app": "hydrograf",
+  "version": "0.8.4",
+  "reason": "database_unavailable"
 }
 ```
-`version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit leaves it out.
+`/health` asks PostGIS `SELECT 1` and nothing else (Nogat AGI-6.11, ECO-118): the API owns its database and cannot answer without it, so when the query fails it answers `503` `failed` with the reason `database_unavailable`, and the error goes to the application log (§7.1), never into the answer; a producer or a provider that does not answer leaves it `ok`. `version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit and the daily totals leave it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
 
 #### 2.2.1a The Ecosystem's GUIs (ADR-082)
 ```
@@ -1764,7 +1786,9 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
       POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
+      # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
+      # in development (docker-compose.override.yml), the secret db_password in
+      # production (docker-compose.prod.yml)
       POSTGIS_GDAL_ENABLED_DRIVERS: ENABLE_ALL
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -1813,7 +1837,11 @@ services:
       dockerfile: Dockerfile
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hydro_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hydro_db}
+      # The database of the db service; its password as the db's, from
+      # docker-compose.override.yml or docker-compose.prod.yml
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DEM_DIR: ${DEM_DIR:-/data/nmt}
       # The admin key (ADR-086). A deployment keeps it in one host file,
@@ -1942,13 +1970,13 @@ volumes:
 - **Stage 2 (runtime):** copies the installed packages from the builder; the production image has no gcc/git
 
 **`entrypoint.sh`:**
-- Only when the container is given a database (`DATABASE_URL`, which Docker Compose sets, or `POSTGRES_HOST`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`); a one-off script with plain `docker run` and no database starts at once
+- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`, with the URL of `core.config`); a one-off script with plain `docker run` and no database starts at once
 - Exec into the main process (uvicorn, or the one-off script)
 
 **Override pattern (dev/prod):**
 - `docker-compose.yml` — base file (db + api + nginx), without `--reload`, without a code bind mount
-- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`
-- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`
+- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database password of `.env` (`POSTGRES_PASSWORD`) for the db and the API
+- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database password only from the secret `db_password` (`SECRETS_DIR/db_password.txt`), which the db and the API read through `POSTGRES_PASSWORD_FILE`, so that no container's environment holds it
 - uvicorn always runs with `--no-access-log --log-level warning` (its access log would name the client); `api.main` writes the logs (§7.1)
 - Every container logs with Docker's `local` driver, at most 3 files of 1 MiB (Nogat DEV-12.7)
 
@@ -2340,32 +2368,28 @@ No metrics are collected: the access log (§7.1) and the daily totals of `stats.
 ```python
 # api/endpoints/health.py
 class HealthResponse(BaseModel):
-    """Health check response model."""
-
-    status: str
-    database: str
+    status: Literal["ok", "failed"]
+    app: str
     version: str
+    reason: str | None = None
 
 
-@router.get("/health", response_model=HealthResponse)
-def health_check(db: Session = Depends(get_db)) -> HealthResponse:
-    # Check database connection
+@router.api_route("/health", methods=["GET", "HEAD"], response_model=HealthResponse,
+                  response_model_exclude_none=True)
+def health_check(response: Response, db: Session = Depends(get_db)) -> HealthResponse:
+    response.headers["Cache-Control"] = "no-store"
     try:
         db.execute(text("SELECT 1"))
-        db_status = "connected"
-    except Exception as e:
-        db_status = f"error: {str(e)}"
-
-    status = "healthy" if db_status == "connected" else "unhealthy"
-
-    return HealthResponse(
-        status=status,
-        database=db_status,
-        version=get_version(),
-    )
+    except Exception as error:
+        cause = (str(error).splitlines() or [type(error).__name__])[0]
+        logger.error("The database does not answer the health check: %s", cause)
+        response.status_code = 503
+        return HealthResponse(status="failed", app=TOOL, version=get_version(),
+                              reason="database_unavailable")
+    return HealthResponse(status="ok", app=TOOL, version=get_version())
 ```
 
-The healthcheck of the `api` container calls it, and in production that of nginx through nginx (`wget -q --spider http://127.0.0.1/health`, `docker-compose.prod.yml`: nginx listens on IPv4 only, and busybox wget takes `localhost` for `::1`); the request limit and the daily totals leave it out (§2.2.1b).
+The healthcheck of the `api` container calls it, and in production that of nginx through nginx (`wget -q --spider http://127.0.0.1/health`, `docker-compose.prod.yml`: nginx listens on IPv4 only, and busybox wget takes `localhost` for `::1`), so both fail while the database does not answer (§2.2.1); the request limit and the daily totals leave it out (§2.2.1b).
 
 ---
 

@@ -9,8 +9,9 @@ services:
       # mounted below (it replaces the optional mount of docker-compose.yml)
       ADMIN_API_KEY: ""
       ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
-      # TODO: DATABASE_URL still interpolates POSTGRES_PASSWORD from .env
-      # Migrate to secret-file reading in app code to remove password from env
+      # The database password only from the secret db_password, as the db's (Nogat
+      # DEV-13.1); no container's environment holds it
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets:
       - db_password
     volumes:
@@ -22,14 +23,8 @@ services:
 
   db:
     environment:
-      # In production the db reads the password from the Docker secret file.
-      # The base compose still requires POSTGRES_PASSWORD in .env because
-      # the api service interpolates it into DATABASE_URL, and the postgres
-      # entrypoint refuses POSTGRES_PASSWORD and POSTGRES_PASSWORD_FILE together
-      # (a fresh data directory never starts). An empty value counts as unset for
-      # the entrypoint, so the db receives the password from the file alone; the
-      # secret file and POSTGRES_PASSWORD in .env must hold the same password.
-      POSTGRES_PASSWORD: ""
+      # The password only from the secret db_password, which the image's entrypoint
+      # reads; the base compose passes none, and .env needs none
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets:
       - db_password
@@ -57,5 +52,7 @@ services:
   #     - NGINX_ENVSUBST_FILTER=SERVER_NAME
 
 secrets:
+  # The database password alone, mode 0640 with the group HYDROGRAF_SECRETS_GID as the
+  # admin key: the API's user (UID 999) reads it through that group, the db as root
   db_password:
     file: ${SECRETS_DIR:-./secrets}/db_password.txt

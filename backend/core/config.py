@@ -22,6 +22,7 @@ import yaml
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from rasterio.errors import RasterioError
+from sqlalchemy.engine import URL
 
 from core.active_run import active_run_raster
 from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE
@@ -185,11 +186,15 @@ class Settings(BaseSettings):
         Comma-separated list of allowed CORS origins
     """
 
-    # Database - can be set via DATABASE_URL or individual components
+    # Database - can be set via DATABASE_URL or individual components. The password
+    # (Nogat DEV-13.1) is POSTGRES_PASSWORD, else the text of the file that
+    # POSTGRES_PASSWORD_FILE names (the secret of docker-compose.prod.yml), read by
+    # database_password(); never logged
     database_url_override: str | None = None
     postgres_db: str = "hydro_db"
     postgres_user: str = "hydro_user"
     postgres_password: str = ""
+    postgres_password_file: str = ""
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
@@ -333,32 +338,69 @@ class Settings(BaseSettings):
     admin_api_key: str = ""
     admin_api_key_file: str = ""
 
+    def database_password(self) -> str:
+        """Return the password of the database URL built from ``POSTGRES_*``.
+
+        POSTGRES_PASSWORD when it is set (a person's one-off command, Nogat DEV-13.1),
+        else the text of the file POSTGRES_PASSWORD_FILE names without its trailing
+        newlines, as the entrypoint of the db's image reads the same file, else empty.
+
+        Raises
+        ------
+        OSError
+            When the file cannot be read; the error names the file, never its text.
+        ValueError
+            When the file is not UTF-8 text.
+        """
+        path = self.postgres_password_file
+        if self.postgres_password or not path:
+            return self.postgres_password
+        try:
+            text = Path(path).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            raise ValueError(
+                f"POSTGRES_PASSWORD_FILE {path} is not UTF-8 text"
+            ) from None
+        return text.rstrip("\n")
+
     @property
     def database_url(self) -> str:
-        """Build PostgreSQL connection URL."""
-        # Check for DATABASE_URL environment variable first (used in Docker)
+        """Build PostgreSQL connection URL.
+
+        DATABASE_URL, else DATABASE_URL_OVERRIDE, else the URL of the ``POSTGRES_*``
+        settings with the password of ``database_password()``, escaped, so that every
+        character of it reaches the database.
+        """
+        # DATABASE_URL first: the whole URL of a test or a one-off command
         env_url = os.getenv("DATABASE_URL")
         if env_url:
             return env_url
         if self.database_url_override:
             return self.database_url_override
-        return (
-            f"postgresql://{self.postgres_user}:{self.postgres_password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
-        )
+        return URL.create(
+            "postgresql",
+            username=self.postgres_user,
+            password=self.database_password(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        ).render_as_string(hide_password=False)
 
     def warn_if_default_credentials(self) -> None:
         """Log a warning when the database URL is built without a password.
 
-        Only the URL built from ``POSTGRES_*`` uses ``postgres_password``: DATABASE_URL
-        (Docker) and ``database_url_override`` give the whole URL with its credentials.
+        Only the URL built from ``POSTGRES_*`` uses ``database_password()``:
+        DATABASE_URL and ``database_url_override`` give the whole URL with its
+        credentials. Called at start (``get_settings()``), it reads the file of
+        POSTGRES_PASSWORD_FILE, so that a deployment whose secret cannot be read stops
+        there.
         """
         if os.getenv("DATABASE_URL") or self.database_url_override:
             return
-        if not self.postgres_password:
+        if not self.database_password():
             logger.warning(
-                "POSTGRES_PASSWORD is empty. "
-                "Set POSTGRES_PASSWORD env var for production."
+                "The database password is empty. Set POSTGRES_PASSWORD_FILE "
+                "(or POSTGRES_PASSWORD for development)."
             )
 
     model_config = SettingsConfigDict(

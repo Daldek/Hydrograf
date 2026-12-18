@@ -5,10 +5,10 @@ set -eo pipefail
 mkdir -p /tmp/hydrograf
 
 # ---- Wait for the database and migrate it, when the container is given one ----
-# Docker Compose gives the API and its one-off containers DATABASE_URL
-# (docker-compose.yml). A script run with plain `docker run` and no database
-# (scripts.write_instance_info, --help) starts at once instead of waiting for a host
-# named db that is not there.
+# Docker Compose gives the API and its one-off containers POSTGRES_HOST
+# (docker-compose.yml); DATABASE_URL names a database as well. A script run with plain
+# `docker run` and no database (scripts.write_instance_info, --help) starts at once
+# instead of waiting for a host named db that is not there.
 if [[ -n "${DATABASE_URL:-}" || -n "${POSTGRES_HOST:-}" ]]; then
     DB_HOST="${POSTGRES_HOST:-db}"
     DB_PORT="${POSTGRES_PORT:-5432}"
