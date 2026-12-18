@@ -105,9 +105,9 @@ package = false
 # at their commits in the set while their releases are pending, with Hydrolog's git
 # dependencies Szkarpawa and Statystyk at the set's commits it pins; the release pull
 # request puts the tags back (REL-2.1).
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "05749c207a668532f914db070a54485aaf643939" }
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "fca440961a8b74733d2bb25d898a01fb9919041a" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "074840d78da4fbce118d9e4404be1b9050dd50dd" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "b4428d81259de4d33cdb9e6341a5d0f8002339f4" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "fedc89dbc5365a11224c24c86b22a70c8b6663a2" }
 
 [tool.ruff]
 target-version = "py312"
