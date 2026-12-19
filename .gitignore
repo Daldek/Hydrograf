@@ -120,3 +120,4 @@ current_task.md
 # Docker secrets
 secrets/
 docker/certs/
+.obsidian/

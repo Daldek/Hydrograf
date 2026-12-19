@@ -7,13 +7,13 @@
  * opened: the anchor is rewritten to the current id with history.replaceState, which
  * adds no entry to the history, and the part is scrolled into view. An alias is
  * permanent: never written, never linked, never removed; the page's own links and the
- * app's (i) name the current ids (tests/contract/test_guide_anchors.py).
+ * app's (i) name the current ids (tests/contract/test_guide_anchors.py). The anchors of
+ * a withdrawn part open the part that held it: the SFINCS result's open „Warstwy”.
  */
 (function () {
     'use strict';
 
-    // Former anchor -> the id of the page, one alias a line (Nogat's plan
-    // 2026-12-02-english-identifiers, Appendix C)
+    // Former anchor -> the id of the page, one alias a line (ADR-093)
     var ALIASES = {
         'tresc': 'content',
         'spis': 'toc',
@@ -47,8 +47,11 @@
         'przekazanie': 'handoff',
         'siec': 'network',
         'siec-wynik': 'network-result',
-        'krok-sfincs': 'step-sfincs',
-        'hydrogram-sfincs': 'hydrograph-sfincs',
+        'krok-sfincs': 'layers',
+        'hydrogram-sfincs': 'layers',
+        'sfincs': 'layers',
+        'step-sfincs': 'layers',
+        'hydrograph-sfincs': 'layers',
         'profil': 'profile',
         'telefon': 'phone',
         'uwagi': 'feedback',

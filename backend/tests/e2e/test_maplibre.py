@@ -1,7 +1,6 @@
-"""Browser tests of what only the map on MapLibre GL JS has.
+"""Browser tests of what only the map on MapLibre GL JS has (ADR-092).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 2, „Tests”, beside step 1's tests,
-which hold unchanged:
+The tests of the other modules of this directory hold for it unchanged; these add:
 
 * "no request to blob: workers, the worker from vendor/":
   ``test_maplibres_worker_is_its_file_of_vendor_never_a_blob``: every worker the page
@@ -16,16 +15,12 @@ which hold unchanged:
   switches; no promise is rejected unhandled.
 * "and the admin dialog shows them in place of its map with its four fields taking
   input": ``test_without_webgl2_the_admin_dialog_says_so_and_the_fields_take_input``.
-* "vector tiles asked at one level lower than step 1's run, each layer still first
-  drawn at step 1's scale": ``test_vector_tiles_one_level_lower_at_the_first_scale``
-  walks the map's zoom buttons out to the first scale of each tiled vector layer of
-  ``test_vector_tiles.py`` (whose step 1 tests show it first drawn there): the tiles
-  asked there are one level below those of 256 px at that scale, which step 1's map
-  asked.
-* "a result below its minzoom as open question 4 decides" (accepted, the row says
-  „Przybliż mapę”): ``test_a_result_farther_out_than_its_first_level_says_zoom_in``:
-  a step farther out than the result's first level the row says so and no tile of it
-  is asked; back at that level it is drawn and the hint is gone.
+* "vector tiles asked one level lower than the 256-px map asked them, each layer still
+  first drawn at the scale it was before":
+  ``test_vector_tiles_one_level_lower_at_the_first_scale`` walks the map's zoom
+  buttons out to the first scale of each tiled vector layer of ``test_vector_tiles.py``
+  (whose tests show it first drawn there): the tiles asked there are one level below
+  those of 256 px at that scale, which the 256-px map asked.
 """
 
 import math
@@ -43,12 +38,10 @@ from tests.e2e.browser import (
     Tab,
     describe,
     open_map,
-    overlay_ids,
     wait_view,
-    zoom_in,
     zoom_out,
 )
-from tests.e2e.site import ADMIN_KEY, RESULT_ID, RESULT_TITLE, RESULT_ZOOMS
+from tests.e2e.site import ADMIN_KEY
 from tests.e2e.test_vector_tiles import (
     LANDCOVER,
     LANDCOVER_FIRST_SCALE,
@@ -87,19 +80,12 @@ ADMIN_NO_WEBGL2 = (
 # A box of the four fields typed by hand (degrees)
 TYPED = {"west": "20.4", "south": "52.3", "east": "20.6", "north": "52.4"}
 # The scale as describe() gives it: the equator over the world's pixels at a level,
-# over OGC's standard rendering pixel of 0.28 mm; step 1's map drew 256-px tiles
+# over OGC's standard rendering pixel of 0.28 mm; the map before MapLibre drew 256-px
+# tiles
 EQUATOR_M = 40_075_016.68557849
 STANDARD_PIXEL_M = 0.00028
 STEP_1_TILE_PX = 256
 SCALE_TOLERANCE = 1e-6
-# The result's first level, of 256-px tiles: 1:34 124, which its row's hint names
-RESULT_FIRST_SCALE = (
-    EQUATOR_M / (STEP_1_TILE_PX * 2 ** RESULT_ZOOMS[0]) / STANDARD_PIXEL_M
-)
-RESULT_HINT = re.compile(
-    r"^Przybliż mapę — wynik jest rysowany od skali ok\. 1:34\s000\.$"
-)
-RESULT_TILES = rf"/data/results/{RESULT_ID}/\d+/\d+/\d+\.png$"
 
 
 def _streams_tiles(threshold: int) -> str:
@@ -118,7 +104,7 @@ class Tiled:
     label: str
     overlay: str
     tiles: str
-    # Step 1's first scale of the layer (test_vector_tiles.py)
+    # The layer's first scale on the map before MapLibre (test_vector_tiles.py)
     first_scale: float
     # The streams' threshold [m²] chosen, None for the default
     threshold: int | None = None
@@ -138,7 +124,7 @@ TILED = (
 
 
 def _step_1_level(scale: float) -> int:
-    """The level of 256-px tiles at a scale, which step 1's map asked there."""
+    """The level of 256-px tiles at a scale, which the map before MapLibre asked."""
     return round(math.log2(EQUATOR_M / (STEP_1_TILE_PX * scale * STANDARD_PIXEL_M)))
 
 
@@ -265,29 +251,3 @@ def test_vector_tiles_one_level_lower_at_the_first_scale(
         view = _step(tab, zoom_out)
     assert math.isclose(view["scale"], tiled.first_scale, rel_tol=SCALE_TOLERANCE)
     assert _levels(tab, mark, tiled.tiles) == {_step_1_level(tiled.first_scale) - 1}
-
-
-def test_a_result_farther_out_than_its_first_level_says_zoom_in(tab: Tab) -> None:
-    page = tab.page
-    view = open_map(tab)
-    while view["scale"] > RESULT_FIRST_SCALE * (1 + SCALE_TOLERANCE):
-        view = _step(tab, zoom_in)
-    while view["scale"] < RESULT_FIRST_SCALE * (1 - SCALE_TOLERANCE):
-        view = _step(tab, zoom_out)
-    assert math.isclose(view["scale"], RESULT_FIRST_SCALE, rel_tol=SCALE_TOLERANCE)
-    result = f"result:{RESULT_ID}"
-    hint = page.locator("#layers-list").get_by_text(RESULT_HINT)
-    _step(tab, zoom_out)
-    mark = tab.mark()
-    page.get_by_label(RESULT_TITLE, exact=True).check()
-
-    expect(hint).to_be_visible()
-    tab.settle()
-    assert tab.sent_since(mark, RESULT_TILES) == []
-    assert result not in overlay_ids(page)
-
-    _step(tab, zoom_in)
-    expect(hint).to_be_hidden()
-    _wait_listed(tab, result, listed=True)
-    tab.settle()
-    assert tab.sent_since(mark, RESULT_TILES)

@@ -1,6 +1,6 @@
 # ADR-075: The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table
 
-> **Amended by ADR-078 (2026-11-10):** `soil_hsg` has group D under the wetlands of
+> **Amended by [ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) (2026-11-10):** `soil_hsg` has group D under the wetlands of
 > BDOT10k (`OT_OIMK_A`), the water-table criterion that the consequences below ask for,
 > for the wet land that BDOT10k maps; and the lawns of the sports and recreation
 > complexes and airports (`inny` with `KUSK:<kind>` or `KUKO:lotnisko`) take TR-55 open
@@ -8,16 +8,15 @@
 > (median catchment +0.18, at most +2.96 in a catchment of at least 1 km²), nearly all
 > of it by the wetlands.
 
-> **Amended by ADR-079 (2026-11-10):** the soil groups of `soil_hsg` are those of the least
+> **Amended by [ADR-079](0079-soil-groups-from-the-least-permeable-layer.md) (2026-11-10):** the soil groups of `soil_hsg` are those of the least
 > permeable SoilGrids layer of 0–100 cm (Kartograf's `calculate_hsg(depth_rule=
 > "least-permeable")`), not of the 0–5 cm layer of "The HSG data" below, the improvement
 > that the consequences name first; `soil.hsg_depth_rule: topsoil` keeps 0–5 cm. On h07 the
 > groups of the raster go from B 95.1 %, A 4.8 % to B 98.5 %, C 1.5 %; the wetlands stay D
-> after them (ADR-078).
+> after them ([ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)).
 
 **Date:** 2026-11-08
-**Status:** accepted (by delegation of the author, 2026-11-08; the open points decided by
-the author 2026-11-08, below; plan `docs/plans/2026-11-08-cn-by-soil-group.md`); amended
+**Status:** accepted (2026-11-08; the open points decided 2026-11-08, below); amended
 2026-11-09: `woda` takes Hydrolog's water row and PTKM the paved road with open ditches,
 and control columns of the weighted runoff in the export (Amendments below)
 
@@ -28,16 +27,16 @@ cover category whatever the soil (grunt orny 78, las 60, łąka 70, zabudowa 85,
 woda 100, inny 75). The hydrologic soil group (HSG) entered only the Kartograf path of
 `analyze_watershed`, as one dominant group. In SCS-CN the CN belongs to a hydrologic
 soil-cover complex, a cover on a soil group (USDA-NRCS 2004, NEH 630 ch. 9, p. 9-1;
-USDA-SCS 1986, TR-55, tables 2-2a to 2-2c). The h07 catchments of Hydroni (223, 2,941 km²)
-feed the author's work on hydrological and soil drought.
+USDA-SCS 1986, TR-55, tables 2-2a to 2-2c). The h07 catchments (223, 2,941 km²) feed an
+analysis of hydrological and soil drought.
 
 **The HSG data (`soil_hsg`, bootstrap step 5).** The raster is Kartograf's
 `calculate_hsg(depth="0-5cm")`: SoilGrids 2.0 clay, sand and silt 0–5 cm (EPSG:4326,
 ~150 × 265 m cells), USDA texture by Hydrolog's classifier, Kartograf ADR-025 table
 (sand, loamy sand → A; sandy loam, loam, silt loam → B; …). Step 5 warps it by nearest
 neighbour to 250 m cells of EPSG:2180, fills gaps by the nearest cell and polygonizes it
-(no simplification; fragments < 50 m² dropped). Hydroni's 479 polygons (A 430, B 46, C 3)
-are a count of islands: by area A 280 km² (4.8%), B 5,542 km² (95.1%), C 7 km². Inside h07
+(no simplification; fragments < 50 m² dropped). The 479 polygons of the instance covering h07
+(A 430, B 46, C 3) are a count of islands: by area A 280 km² (4.8%), B 5,542 km² (95.1%), C 7 km². Inside h07
 the 0–5 cm texture is sandy loam on 94.7% of the area and loamy sand on 5.3% (clay p5–p95
 6–10%, sand 70–77%, silt 16–21%): SoilGrids smooths the soil mosaic of the Wielkopolska
 lowland into one band. Deeper layers (fetched for this check, not kept): 5–15 cm loamy
@@ -77,28 +76,28 @@ here). It is nearly uniform, so the land cover drives the spatial pattern of the
    - `las` → woods, good: Polish forests are not grazed and keep litter and brush (TR-55
      table 2-2c, note 6);
    - `łąka` → meadow, continuous grass mowed for hay (2-2c); brush (PTRK) and orchards
-     (PTUT, woods–grass good) differ by ≤ 2 at B. Decided by the author 2026-11-08: PTUT
-     stays `łąka` (ADR-074);
+     (PTUT, woods–grass good) differ by ≤ 2 at B. Decided 2026-11-08: PTUT
+     stays `łąka` ([ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md));
    - `grunt_orny` → small grain, straight row, good (2-2b): cereals are most of the
      sown area; the condition moves the CN by 1 at B (row crops good would be 78).
-     Decided by the author 2026-11-08: small grain, straight row, good (CN 75 on B);
+     Decided 2026-11-08: small grain, straight row, good (CN 75 on B);
    - `zabudowa_mieszkaniowa` → residential 1/3 acre, 30% impervious (2-2a);
      `PTZB:wielorodzinna` → 1/8 acre, 65%. Measured on h07 BDOT10k: roofs (BUBD) cover
      15.7% of PTZB jednorodzinna, 19.4% of pozostała and 20.6% of wielorodzinna; roofs are
      ~30–37% of the impervious cover of residential sites (Schueler 1994), and the minor
      streets lie inside PTZB;
    - `zabudowa_przemysłowa` → industrial, 72% (2-2a); `PTZB:handl.-usług.` → commercial
-     and business, 85% (roofs 31.5% and 25.3% of those kinds). Decided by the author
+     and business, 85% (roofs 31.5% and 25.3% of those kinds). Decided
      2026-11-08: commercial land stays in `zabudowa_przemysłowa`, told apart by its
-     `bdot_class` (ADR-074);
+     `bdot_class` ([ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md));
    - `droga` → paved (2-2a); `woda` → CN 98, "impervious and water surfaces … are always
      assigned a CN of 98" (NEH 630 ch. 9, p. 9-1; Hydrolog's own WATER row is 100, so the
      paved row of Hydrolog, 98, is used). Amended 2026-11-09: `woda` takes Hydrolog's
      water row (now 98) and PTKM the paved road with open ditches (Amendment below);
    - `inny` → open space, fair (2-2a); `PTPL:nieutwardzony` → dirt road incl. right-of-way;
-     `PTWZ` (pits, heaps) → newly graded area, no vegetation. Decided by the author
+     `PTWZ` (pits, heaps) → newly graded area, no vegetation. Decided
      2026-11-08: the solar farms stay `inny` (their PTNZ teren pod urządzeniami,
-     `PTNZ:urządzenia`), open space (ADR-074).
+     `PTNZ:urządzenia`), open space ([ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)).
    A `bdot_class` override applies only within its category; a plain layer code (a land
    cover imported before ADR-074, or a polygon without the attribute of its kind) takes
    the category's cover. Every `bdot_class` that the import writes has a cover of its own
@@ -115,7 +114,7 @@ here). It is nearly uniform, so the land cover drives the spatial pattern of the
    approximating NEH 630 ch. 10 table 10-1) of the watershed CN, exactly as the hydrograph
    converts it, so the export equals the "CN użyty" of a hydrograph with that AMC. NEH 630
    ch. 10 (p. 10-6) treats ARC I and III as the dry and wet envelopes of the CN of a
-   watershed; the dry one is the value a drought study needs. Decided by the author
+   watershed; the dry one is the value a drought study needs. Decided
    2026-11-08: the export names the CN of all three conditions, `cn_amc_i` (dry),
    `cn_amc_ii` (average, equal to `cn`, which stays for the panel) and `cn_amc_iii` (wet),
    each explained in the table `<layer>_units`; the method stays the area-weighted
@@ -131,8 +130,8 @@ here). It is nearly uniform, so the land cover drives the spatial pattern of the
 
 ## Consequences
 
-Measured on h07 (throwaway PostGIS with Hydroni's `land_cover` and `soil_hsg`, the export
-of the 223 catchments before and after, today's land cover):
+Measured on h07 (throwaway PostGIS with the `land_cover` and `soil_hsg` of the instance covering
+h07, the export of the 223 catchments before and after, today's land cover):
 
 | | before | after |
 |---|---|---|
@@ -152,11 +151,11 @@ of the 223 catchments before and after, today's land cover):
   (0.40 vs 1.35 mm), 1.7 mm at 50 mm (+21% median) and 1.6 mm at 100 mm (+4%): small for
   design storms, large in relative terms for small events.
 - The land cover query of the panel takes 0.55 s instead of 0.08 s per h07 catchment
-  (max 1.6 s for 63 km²); Hydroni's `land_cover` holds every row twice (a re-import of
+  (max 1.6 s for 63 km²); the `land_cover` of that instance holds every row twice (a re-import of
   step 4), which doubles the work.
 
-Combined with ADR-074 (the land cover of the 13 packages of h07/2026-2, migration 006,
-the export of the 223 catchments on the rasters and streams of the Hydroni run,
+Combined with [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) (the land cover of the 13 packages of h07, migration 006,
+the export of the 223 catchments on the rasters and streams of the run on h07,
 2026-11-08): CN mean 75.8 → 69.5 (sd 4.9), min / median / max 51.8 / 70.8 / 81.4,
 area-weighted 75.2 → 69.1; every catchment lower, by 3.3 to 20.0 (median 5.6; at most
 15.9 in the 203 catchments of at least 1 km²). AMC I 32–66 (median 52), AMC III 72–91
@@ -188,14 +187,14 @@ mappings:
   database needs no new import: the cover is chosen from the `bdot_class` of each row.
   The Kartograf path (decision 6) has no `bdot_class` and keeps paved for all `droga`.
 
-PTUT stays `łąka` (meadow) by the author's decision of 2026-11-08 (decision 2): the
+PTUT stays `łąka` (meadow) by the decision of 2026-11-08 (decision 2): the
 woods–grass row does not reopen it. Residential 1/4 acre is not used: the residential
 mappings stay as decided.
 
 ## Amendment (2026-11-09): control columns of the weighted runoff
 
-The author keeps the composite area-weighted CN (option 3) in the panel, the hydrograph
-and the export, and asked for control columns instead of a switch of the method
+The composite area-weighted CN (option 3) stays in the panel, the hydrograph and the
+export, with control columns instead of a switch of the method
 (option 4). The export (`scripts/export_catchment_parameters.py`) adds, for P = 25 mm and
 50 mm and AMC II, `q_cn_mm_p25`, `q_cn_mm_p50` (the SCS-CN runoff depth of the composite
 CN) and `q_weighted_mm_p25`, `q_weighted_mm_p50` (the area-weighted mean of the runoff

@@ -12,9 +12,8 @@ dug for the depressions) through the pipeline into a private migrated database
   ``tests/integration/test_sewer_pipeline.py`` (its Y of two inlets, a junction and an
   outlet, placed on this grid);
 * ``/data/`` (FRONTEND_DATA_DIR): the DEM's image and, where GDAL's ``gdal2tiles.py``
-  is present, its tiles with their metadata; the depressions' image; the BDOT10k lakes
-  and streams and the soil groups as GeoJSON; and the results manifest with one result,
-  a PNG pyramid of two levels (``RESULT_ZOOMS``);
+  is present, its tiles with their metadata; the depressions' image; and the BDOT10k
+  lakes and streams and the soil groups as GeoJSON;
 * ``/tiles/``: the streams' tiles and ``tiles_metadata.json`` of ``generate_tiles.py``
   where tippecanoe is present; without it the map asks the dynamic endpoint.
 
@@ -28,7 +27,6 @@ API with the client's address appended to ``X-Forwarded-For``.
 
 import http.client
 import json
-import math
 import os
 import re
 import shutil
@@ -50,7 +48,6 @@ from urllib.parse import urlsplit
 import geopandas as gpd
 import numpy as np
 import rasterio
-from PIL import Image
 from pyproj import Transformer
 from rasterio.transform import from_origin
 from shapely.geometry import LineString, Point
@@ -99,13 +96,6 @@ MAIN_RIVER_COL = 85
 BDOT_RIVER_ROWS = ((110, 170), (172, 230))
 # A ditch (OT_SWRM_L) along row 190, east of the main river
 BDOT_DITCH = ((190, 100), (190, 160))
-# The result of an external analysis: its tile levels and its cells, (first row,
-# end row) and (first column, end column), along the main river's lower course
-RESULT_ID = "e2e-glebokosc"
-RESULT_TITLE = "Głębokość wody (test)"
-RESULT_ZOOMS = (14, 15)
-RESULT_ROWS, RESULT_COLS = (120, 215), (70, 100)
-RESULT_COLOR = (49, 130, 189, 255)
 ADMIN_KEY = "klucz-e2e-hydrografu"
 _TO_WGS84 = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
 _READY_TIMEOUT_S = 180.0
@@ -346,87 +336,6 @@ def _insert_sewer() -> None:
         db.commit()
 
 
-def _tile_bounds(z: int, x: int, y: int) -> tuple[float, float, float, float]:
-    """West, south, east, north of a web-mercator tile in degrees."""
-    n = 2**z
-
-    def lat(row: int) -> float:
-        return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * row / n))))
-
-    return x / n * 360 - 180, lat(y + 1), (x + 1) / n * 360 - 180, lat(y)
-
-
-def _tile_of(z: int, lng: float, lat: float) -> tuple[int, int]:
-    n = 2**z
-    x = int((lng + 180) / 360 * n)
-    y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
-    return x, y
-
-
-def result_bounds() -> tuple[float, float, float, float]:
-    """The result's extent in degrees: west, south, east, north."""
-    corners = [
-        cell_lnglat(r, c)
-        for r in (RESULT_ROWS[0] - 0.5, RESULT_ROWS[1] - 0.5)
-        for c in (RESULT_COLS[0] - 0.5, RESULT_COLS[1] - 0.5)
-    ]
-    return (
-        min(c[0] for c in corners),
-        min(c[1] for c in corners),
-        max(c[0] for c in corners),
-        max(c[1] for c in corners),
-    )
-
-
-def _result_pyramid(data_dir: Path) -> None:
-    """The results manifest and its result: RESULT_COLOR over its extent, two levels."""
-    west, south, east, north = result_bounds()
-    folder = data_dir / "results" / RESULT_ID
-    for z in RESULT_ZOOMS:
-        x0, y0 = _tile_of(z, west, north)
-        x1, y1 = _tile_of(z, east, south)
-        for x in range(x0, x1 + 1):
-            for y in range(y0, y1 + 1):
-                tile_w, _, tile_e, _ = _tile_bounds(z, x, y)
-                lngs = tile_w + (np.arange(256) + 0.5) / 256 * (tile_e - tile_w)
-                rows = np.arange(256) + 0.5
-                merc = math.pi * (1 - 2 * (y + rows / 256) / 2**z)
-                lats = np.degrees(np.arctan(np.sinh(merc)))
-                inside = ((lngs >= west) & (lngs <= east))[None, :] & (
-                    (lats >= south) & (lats <= north)
-                )[:, None]
-                rgba = np.zeros((256, 256, 4), dtype=np.uint8)
-                rgba[inside] = RESULT_COLOR
-                path = folder / str(z) / str(x) / f"{y}.png"
-                path.parent.mkdir(parents=True, exist_ok=True)
-                Image.fromarray(rgba, mode="RGBA").save(path)
-    manifest = {
-        "schema": "hydrograf-results/1",
-        "results": [
-            {
-                "id": RESULT_ID,
-                "kind": "raster_tiles",
-                "title": RESULT_TITLE,
-                "tiles": f"/data/results/{RESULT_ID}/{{z}}/{{x}}/{{y}}.png",
-                "bounds": [west, south, east, north],
-                "min_zoom": RESULT_ZOOMS[0],
-                "max_zoom": RESULT_ZOOMS[-1],
-                "opacity": 0.8,
-                "legend": {
-                    "title": "Głębokość wody",
-                    "unit": "m",
-                    "classes": [{"label": "> 0", "color": "#3182bd"}],
-                },
-                "description": "Wynik testowy: jedna barwa nad dolnym biegiem cieku.",
-                "source": "Testy przeglądarkowe Hydrografu",
-            }
-        ],
-    }
-    (data_dir / "results" / "index.json").write_text(
-        json.dumps(manifest, ensure_ascii=False), encoding="utf-8"
-    )
-
-
 @contextmanager
 def _bound_database(url: str) -> Iterator[Engine]:
     """Bind ``core.database`` to the database ``url`` for the pipeline here."""
@@ -512,7 +421,6 @@ def build_data(url: str, root: Path) -> dict[str, Any] | None:
             work_dir=str(nmt_dir),
         )
     _bdot_geojson(data_dir, nmt_dir)
-    _result_pyramid(data_dir)
 
     if not shutil.which("tippecanoe"):
         return None
@@ -714,7 +622,7 @@ class _PagesHandler(BaseHTTPRequestHandler):
 
     def _route(self) -> None:
         path = urlsplit(self.path).path
-        if path.startswith(("/api/v1/", "/api/tiles/")) or path == "/health":
+        if path.startswith("/api/") or path == "/health":
             status, headers, body = self._proxy(self.path)
             self._send(status, headers + self._server_headers(), body)
         elif path == "/admin":
@@ -745,14 +653,14 @@ class _PagesHandler(BaseHTTPRequestHandler):
         elif re.search(r"\.(pbf|geojson|mbtiles|pmtiles)$", path, re.IGNORECASE):
             self._file(FRONTEND / path[1:], [_NO_STORE, _SERVER_HEADERS[0]])
         else:
-            # location /: try_files $uri $uri/ /index.html
+            # location /: try_files $uri $uri/ =404
             target = FRONTEND / path[1:]
             if path != "/" and target.is_file():
                 self._file(target, self._server_headers())
             elif (target / "index.html").is_file():
                 self._page(path.rstrip("/") + "/index.html")
             else:
-                self._page("/index.html")
+                self._send(404, [("Content-Type", "text/plain")], b"404 Not Found")
 
     def _page(self, path: str) -> None:
         """An HTML page: through the API, which names its file (X-Accel-Redirect)."""

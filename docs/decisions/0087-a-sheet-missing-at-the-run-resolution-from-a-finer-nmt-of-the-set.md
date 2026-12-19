@@ -2,31 +2,31 @@
 
 **Date:** 2026-11-15
 **Status:** accepted
-**Amends:** ADR-067 (decision 4)
+**Amends:** [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) (decision 4)
 
 ## Context
 
-ADR-067 requires every sheet of the project's area among the NMT pins of the segment of the run's
+[ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) requires every sheet of the project's area among the NMT pins of the segment of the run's
 resolution, `nmt/pl_1992_<resolution>_evrf2007`. GUGiK does not publish every sheet at every
 resolution: in the scenario test of 2026-11-15 the area of the Bóbr's first part (412 sheets) had
 21 sheets in the Karkonosze and the Izera Mountains (69.4 km², 4.1 % of the area) without NMT 5 m
 EVRF2007. GUGiK's sheet index has them only as NMT 1 m (EVRF2007 and KRON86); Kartograf skips
 them at 5 m (`no_coverage_some`, with the hint `--resolution 1m`). A set built from everything the
 source publishes at 5 m could therefore never be bootstrapped (`set_sheets_missing`, exit 14), and
-`--allow-uncovered` does not apply to it: it is the switch of the ADR-076 check that follows.
+`--allow-uncovered` does not apply to it: it is the switch of the [ADR-076](0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md) check that follows.
 
 The pipeline already averages finer sheets onto the 5 m grid: GUGiK delivers some 5 m sheets of
 2021 as 1 m grids, and step 3 averages each such sheet onto the lattice of the 5 m sheets
-(`utils.raster_utils.align_to_cellsize`, `gdalwarp -r average`) before the mosaic (Hydroni: 20 of
+(`utils.raster_utils.align_to_cellsize`, `gdalwarp -r average`) before the mosaic (area h07: 20 of
 its sheets).
 
 ## Options considered
 
 - **A. A missing sheet from a finer NMT segment pinned in the set.** The set stays the whole input
-  (ADR-067); the sheet has data of the same provider and vertical datum, averaged as the 1 m
+  ([ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md)); the sheet has data of the same provider and vertical datum, averaged as the 1 m
   deliveries are.
 - **B. `--allow-uncovered` also accepts missing set sheets.** The mosaic gets a nodata gap, which
-  ADR-076 reports and ADR-073 may interpolate; the headwaters of the gap would be lost.
+  [ADR-076](0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md) reports and [ADR-073](0073-fill-enclosed-nodata.md) may interpolate; the headwaters of the gap would be lost.
 - **C. A smaller area.** It cuts the headwaters off the basin.
 
 ## Decision
@@ -41,7 +41,7 @@ Option A.
    (`set_unit_ambiguous`).
 3. The sheets of the mosaic are the sheets of the run's segment and these; the frames of all of
    them make the mosaic's box (the counties of decision 5, the HSG coverage of decision 6) and the
-   ADR-076 coverage. Step 3 averages the finer sheets onto the cells of the run as before.
+   [ADR-076](0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md) coverage. Step 3 averages the finer sheets onto the cells of the run as before.
 4. The run says which sheets came from where: a warning in the log, the dry-run's line „NMT
    `<finer segment>` zamiast `<segment>` (N ark.): codes” and „w tym N ark. z `<finer segment>`
    (uśrednione do 5m)” in step 2, and `inputs.nmt.finer_sheets` (finer segment → sheet codes) in the

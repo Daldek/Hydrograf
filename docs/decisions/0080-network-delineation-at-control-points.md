@@ -1,34 +1,34 @@
 # ADR-080: A network of subcatchments, reaches and junctions delineated at control points
 
-> **Amended by ADR-091 (2026-11-25):** the delineation is the long command `network
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the delineation is the long command `network
 > delineate`, run only as a job (`POST /api/v1/jobs`); its answer is the envelope
 > `hydrograf-result/1`, the network's `notices` kept inside `result`. The lock of one network
 > at a time waits 600 s instead of 15 s.
 
 **Date:** 2026-11-10
-**Status:** accepted (the author's decisions B1 to B7 of 2026-11-10; the details by delegation);
-amended 2026-11-11 (the mouth rule at every junction; the preview of ADR-081; short and flat
+**Status:** accepted (the decisions B1 to B7 of 2026-11-10);
+amended 2026-11-11 (the mouth rule at every junction; the preview of [ADR-081](0081-network-preview-on-the-catchment-graph.md); short and flat
 reaches, D10a; two kinds of subcatchment for the person; the trunk of a branch; a node at a
 confluence; every control point a node, named by where it lies); noted 2026-11-11 (the network
 an option of „Wybierz zlewnię”)
 
-> **Amended 2026-11-11 (the coordinator, after the smoke S5):** the mouth rule of decision 2
+> **Amended 2026-11-11 (after a smoke test):** the mouth rule of decision 2
 > applies wherever the paths of two control points merge, at every junction, not only where a
 > point enters its parent's trunk. A point at most 50 m above such a junction (its tributary's
 > mouth, the merge of its path with another point's, the confluence below a gauge on the trunk)
 > moves to the outlet cell of the last unit above the junction on its own branch and enters it
-> directly; two points moved to one cell are refused. S5's network 2 had a reach of 34 m and a
-> przyrzecze of 0.0004 km² where a point near its tributary's mouth met a gauge's path off A's
-> trunk. The plan's D3 records the rule.
+> directly; two points moved to one cell are refused. The smoke test's network 2 had a reach of
+> 34 m and a przyrzecze of 0.0004 km² where a point near its tributary's mouth met a gauge's path
+> off A's trunk.
 
-> **Amended 2026-11-11 (the author, ADR-081):** the map mode composes the network in a preview
+> **Amended 2026-11-11 ([ADR-081](0081-network-preview-on-the-catchment-graph.md)):** the map mode composes the network in a preview
 > on the catchment graph (`POST /api/delineate-network/preview`: the snapping, the tree and the
 > ids of this ADR, the areas and reach lengths of the units, outlines of their polygons) after
 > every change of the points, and runs this delineation on „Oblicz charakterystyki” (formerly
 > „Wyznacz sieć”); only its result gives the parameters and the hand-off (decision 8), and a
 > change of the points makes it stale.
 
-> **Amended 2026-11-11 (the coordinator, after the author's report on kaczawa2; D10a):** a point
+> **Amended 2026-11-11 (after a reach of 50 m on a test network; D10a):** a point
 > 50.4 m above the confluence where another point's tributary joins made a reach of 50 m at the
 > minimum slope (the NMT rose 400.11 → 400.58 m) and a przyrzecze of 0.0012 km², which Hydrolog's
 > Muskingum-Cunge refuses at any time step (`unstable_timestep`: no division of the reach keeps its
@@ -43,7 +43,7 @@ an option of „Wybierz zlewnię”)
 > length and slope in `node_provenance` with `method: "lag"` and `method_reason: "flat"`, since
 > Muskingum-Cunge cannot route a flat reach. The notice `reach_slope_minimum` is replaced.
 
-> **Amended 2026-11-11 (the author, after reviewing kaczawa2):** the headwater and the uppermost
+> **Amended 2026-11-11 (after a review of a test network):** the headwater and the uppermost
 > tributary meet in one junction, and which of them is the headwater follows the larger upstream
 > area, often not the river the person expects; it changes nothing in the computation. The map,
 > its legend, the tree, the (i) texts and the hand-off's Polish names therefore know two kinds,
@@ -52,15 +52,15 @@ an option of „Wybierz zlewnię”)
 > marked only as a whole, its outline „Zlewnia A (całość)” and the area in the tree's row of its
 > closing section. The kind `headwater` of the API and of `node_provenance` stays.
 
-> **Amended 2026-11-11 (the coordinator, after the author's report on kaczawa2, „Z12 zostało
-> oznaczone jako przyrzecze”):** the points whose paths enter a trunk through one unit form a
+> **Amended 2026-11-11 (after a test network put the main river of a branch into a
+> przyrzecze):** the points whose paths enter a trunk through one unit form a
 > branch, and the branch has a trunk of its own: its main river from that unit up, by the rule of
-> every trunk (`trace_main_channel`, the larger upstream area at every confluence, ADR-046). Each
+> every trunk (`trace_main_channel`, the larger upstream area at every confluence, [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)). Each
 > point of the branch joins that trunk as a point joins its parent's trunk, at itself or at the
 > confluence where its path enters it, and the points whose paths enter it through one unit form a
-> branch of the branch. Before, such points met only where their paths merged (the plan's S2,
-> decision 1: option A of decision 1 inside a branch), so the main river of a branch without a
-> point at its mouth fell into the przyrzecze of its first reach, against B2. On the author's
+> branch of the branch. Before, such points met only where their paths merged (option A of
+> decision 1 inside a branch), so the main river of a branch without a
+> point at its mouth fell into the przyrzecze of its first reach, against B2. On that test
 > network (A at the confluence of the Nysa Szalona and the Kaczawa, nine points; the Kaczawa,
 > 316.5 km² there, is the smaller branch, so it enters A's junction with no point at its mouth),
 > P8 lay 5 m above the mouth of the Bukowica (19.58 km²) into the Kaczawa (50.94 km² above it),
@@ -73,11 +73,12 @@ an option of „Wybierz zlewnię”)
 > rule of the trunks is unchanged (it already took the larger upstream area), and the tree did
 > not depend on the order of the points, before or after. A point with no point above it at the
 > top of a branch's trunk is a tributary (it lies off its parent's trunk), and a confluence of the
-> hand-off names it as it names the point of a headwater. The plan's D4 records the rule.
+> hand-off names it as it names the point of a headwater.
 
-> **Amended 2026-11-11 (the coordinator, after the author's report on kaczawa2: a reach of 7 m from
-> P1 to A at a confluence):** a point at most 50 m above a node whose cell is a confluence of the
-> network (A, a control point with points above it, any junction) moves to the outlet cell of the
+> **Amended 2026-11-11 (after a network at the confluence of the Nysa Szalona and the Kaczawa
+> showed a reach of 7 m from P1 to A):** a point at most 50 m above a node whose cell is a
+> confluence of the network (A, a control point with points above it, any junction) moves to the
+> outlet cell of the
 > last unit above that confluence on its own branch and enters the node directly, as a tributary
 > does, also when no other point's path enters there: no reach is made. A control point's cell is
 > such a confluence when a branch of points or a river joins its trunk there; a river is a stream of
@@ -89,18 +90,18 @@ an option of „Wybierz zlewnię”)
 > ends at the point's cell, so its own cells (the cell, those draining into it from the side and the
 > smaller streams joining there) go to the largest branch beside the trunk that ends in a river or
 > in the przyrzecze of an edge, which then ends at that cell; without one they are an element of
-> their own. On the author's network (A at the confluence of the Nysa Szalona and the Kaczawa, P1
+> their own. On that network (A at the confluence of the Nysa Szalona and the Kaczawa, P1
 > 7.1 m above A on the Nysa Szalona, A's trunk, no point on the Kaczawa; threshold 10 ha) the tree
 > was Z1 „Dopływ do punktu P1” (430.72 km²), the reach R1 of 7.1 m from P1 to A and its przyrzecze
 > Z2 of 316.55 km², the whole Kaczawa with A's own cells; it is now Z1 „Dopływ do ujścia przy P1”
 > (430.72 km²) and Z2 „Dopływ do przekroju A” (316.55 km², the Kaczawa with A's own 14 cells), both
 > entering J1 = A, no reach. The tree tests check on every network they build that each such river
-> enters its junction alone. The plan's D3 and D5 record the rule.
+> enters its junction alone.
 
-> **Amended 2026-11-11 (the author, after the kaczawa2 network of A at the confluence of the Nysa
-> Szalona and the Kaczawa with P1 7 m above A; plan `docs/plans/2026-11-11-network-nodes.md`, N1 to
-> N8):** every control point is a node of the network, the closing section included, and a node's
-> id says where it lies, not who placed it. A node of the network is a stream cell of the request's
+> **Amended 2026-11-11 (after the test network of A at the confluence of the Nysa Szalona and
+> the Kaczawa with P1 7 m above A; N1 to N8):** every control point is a node of the network,
+> the closing section included, and a node's id says where it lies, not who placed it. A node
+> of the network is a stream cell of the request's
 > `threshold_m2` into which two or more such streams drain. After its snapping every control point
 > moves to the nearest node along the stream within 50 m of flow distance, below it or above it
 > (the head cell of its own unit), the nearer on both and the lower on a tie (`at_node`, which
@@ -121,22 +122,21 @@ an option of „Wybierz zlewnię”)
 > `intermediate` („Przyrzecze”). The ids are the network's, numbered by a walk from the closing
 > section upward (`J1` or `P1`), each kind on its own; the request's ids are the client's handles,
 > `NetworkOutlet.id` has no default `A` and is required, and no handle reaches the hand-off, whose
-> outlet is `O` (was `OUT`). On the author's network P1 is refused beside A; without it the closing
-> section is `J1`, which the Nysa Szalona and the Kaczawa enter. The plan records the rules and
-> amends D3, D4, D5, D11, D12, D14 and D15 of the plan `2026-11-10-network-delineation.md`.
+> outlet is `O` (was `OUT`). On that network P1 is refused beside A; without it the closing
+> section is `J1`, which the Nysa Szalona and the Kaczawa enter.
 
-> **Noted 2026-11-11 (the author):** „Sieć zlewni” is no longer a mode of its own on the mode bar
+> **Noted 2026-11-11:** „Sieć zlewni” is no longer a mode of its own on the mode bar
 > but an option of the mode „Wybierz zlewnię”: while that mode is on, the radio group „Co
 > wyznaczyć” over the map chooses „Jedna zlewnia” (the default) or „Sieć zlewni”, and the mode
-> returns to the option chosen last in the page. The delineation, the preview of ADR-081, the
+> returns to the option chosen last in the page. The delineation, the preview of [ADR-081](0081-network-preview-on-the-catchment-graph.md), the
 > panel and the hand-off do not change; where this ADR and ADR-081 say „the mode „Sieć zlewni””
 > or „the map mode”, read this option.
 
 ## Context
 
-On 2026-11-10 the author decided that Hydrograf delineates a network for Hydrolog's „Sieć i
-trasowanie” (plan `docs/plans/2026-11-10-network-delineation.md`, which records B1 to B7). The
-person clicks the closing section A and points on tributaries and on the rivers (gauges); the
+On 2026-11-10 it was decided that Hydrograf delineates a network for Hydrolog's „Sieć i
+trasowanie” (decisions B1 to B7). The person clicks the closing section A and points on
+tributaries and on the rivers (gauges); the
 flow paths from the points to A form a tree joined at confluences (B1). The elements are those
 of HEC-HMS: a tributary's catchment to its mouth, the main river above the first junction as a
 headwater subcatchment, a reach between junctions and, for each reach, its intermediate
@@ -147,20 +147,19 @@ przyrzecze gets the parameters of a delineation; a reach gets the difference of 
 distances of its ends as its length, the NMT elevations of its ends for its slope and the length
 of the vector line as a check, and its section stays Hydrolog's (B4). The areas sum to A's (B5).
 `POST /api/delineate-network`, a map mode and one hand-off of the whole network (B6) carry the
-origin of every node, which Nogat adds to `nogat-handoff/1` first (B7; Nogat plan
-`docs/plans/2026-11-10-node-provenance-in-handoff.md`, `e133635`).
+origin of every node, which Nogat adds to `nogat-handoff/1` first (B7; Nogat `e133635`).
 
 What the construction can build on:
 
-- The catchment graph (ADR-021) holds, per threshold, one sub-catchment per stream segment,
+- The catchment graph ([ADR-021](../DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) holds, per threshold, one sub-catchment per stream segment,
   each draining into one below. Segments end at every confluence and at every change of
   Strahler order (`core/stream_extraction.py::vectorize_streams`), so a sub-catchment drains
   into the head cell of the one below, and every confluence of a threshold's network is a
   boundary of its sub-catchments. The units below are the sub-catchments of 1 ha
   (`DEFAULT_THRESHOLD_M2`); a confluence of any coarser network is one of theirs.
 - A delineation merges whole sub-catchments (precomputed) or takes the cells draining to the
-  clicked cell in a window of the saved rasters (precise, ADR-050), with its statistics from the
-  graph for the whole sub-catchment of the click (ADR-054, Consequences): the unit of a point
+  clicked cell in a window of the saved rasters (precise, [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)), with its statistics from the
+  graph for the whole sub-catchment of the click ([ADR-054](../DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m), Consequences): the unit of a point
   would be counted in two elements.
 - `scripts/export_catchment_parameters.py` measures the panel's parameters from the cells of a
   polygon on the saved rasters, and its test finds them equal to the panel's for every
@@ -186,7 +185,7 @@ What the construction can build on:
    - **B. Every confluence of the stream network a junction** (HEC-GeoHMS's split at a
      threshold): hundreds of elements at 1 ha, most of them not clicked; B2 lists the clicked
      tributaries only.
-   - **C. The main river of each control point (the rule of ADR-046) takes a junction where the
+   - **C. The main river of each control point (the rule of [ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)) takes a junction where the
      path of each point above it joins it.** HEC-HMS's layout for points at tributary mouths, the
      same layout nested for points above points, and no river names needed.
 2. **Where a clicked point lies.** As clicked (the precise mode): a click beside the channel
@@ -209,13 +208,13 @@ What the construction can build on:
    gaps and overlaps along the shared edges. **The vectorized elements noded into one coverage
    and simplified as a coverage at 5 m.**
 5. **The slope of a reach.** The filled DEM carries the 2 m of the burning and the strict descent
-   of ADR-072 and ADR-077 on burned lines only, so a reach with one burned end gets 2 m too much
+   of [ADR-072](0072-stream-smoothing-follows-the-digitized-direction.md) and [ADR-077](0077-burned-lines-flow-the-way-of-their-watercourse.md) on burned lines only, so a reach with one burned end gets 2 m too much
    or too little. A regression along the reach is not B4. **The NMT at the two ends**, with a
    floor of 0.1 ‰ where it does not fall, since Hydrolog refuses a slope that is not positive.
 6. **The check length.** A merged BDOT10k line rarely spans a reach (the lines split at every
    tributary); the lines inside a corridor count the tributaries that cross it. **Samples every
    10 m along the reach, each on its nearest BDOT10k line within 25 m.**
-7. **Where the API puts it.** A third mode of `POST /api/delineate-watershed` (ADR-050): its
+7. **Where the API puts it.** A third mode of `POST /api/delineate-watershed` ([ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)): its
    request and response are one watershed's. **A route of its own,
    `POST /api/delineate-network`** (B6).
 
@@ -227,7 +226,7 @@ Option C of 1 and 3 and the options in bold of 2 and 4 to 7:
    to the nearest cell within 100 m whose accumulation reaches the request's `threshold_m2` (the
    network drawn on the map, at least 10,000 m²).
 2. **The tree.** A point's parent is the first control point on its flow path downstream (A at
-   the latest). The trunk of a control point is its main river (ADR-046). A point joins its
+   the latest). The trunk of a control point is its main river ([ADR-046](../DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel)). A point joins its
    parent's trunk at itself when it lies on it, else at the confluence where its path enters it,
    a unit boundary (*amended 2026-11-11:* the points whose paths enter it through one unit form a
    branch, which has a trunk of its own that they join in the same way, above). The nodes of a
@@ -275,10 +274,10 @@ Option C of 1 and 3 and the options in bold of 2 and 4 to 7:
 ## Consequences
 
 - The API reads the saved rasters of A's whole catchment for a network, as the precise mode does
-  for one watershed (ADR-050), and runs pyflwdir only on the units of the points: about 2 GB at
+  for one watershed ([ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)), and runs pyflwdir only on the units of the points: about 2 GB at
   the cap of 60 M cells, at most two networks at once with two workers. A network whose window
   exceeds 60 M cells is refused (422): production's whole Kaczawa (58.6 M) fits, the largest
-  rivers of Hydroni's h07 do not.
+  rivers of area h07 do not.
 - An element has the parameters of the precise mode at 1 ha, not those of the precomputed mode
   at the threshold of its cascade, so an element and the same watershed delineated in the
   precomputed mode may differ as the two modes differ today. The export and the network share
@@ -288,7 +287,7 @@ Option C of 1 and 3 and the options in bold of 2 and 4 to 7:
 - The 250 km² of SCS-CN apply to each subcatchment: an element above it is flagged, the network
   is not refused.
 - Hydrolog opens the reaches incomplete until the person gives their sections, and the network
-  without rainfall until the person sets it (Hydrolog plan `2026-11-10-network-wizard`, A2).
+  without rainfall until the person sets it.
 - The hand-off needs Nogat's `node_provenance` (a new copy of the envelope) and a Hydrolog pin
   whose schema has `description` (Hydrolog `46c743f` or later).
 - Points snap to the network drawn on the map, so a point at a confluence can land on the other

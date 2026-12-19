@@ -45,16 +45,15 @@ hydrograph endpoint and two in `scripts/analyze_watershed.py`.
 - **D. Hydrolog at `chore/nogat-2.1` (`8ae4a6d`) instead of the routing head.** The same
   library without the routing code, which Hydrograf does not call. The routing head was
   chosen because it holds everything that Hydrolog's next release is to carry once its
-  branches are merged in the order of its PROGRESS, so the pin does not have to move for
-  the routing.
+  branches are merged, so the pin does not have to move for the routing.
 
 ## Decision
 
 Option B, on the branch `feature/producer-heads`. `backend/pyproject.toml` pins Hydrolog
 `28be47d640e86cabb1058e1822e5f3abd4a279c0` and IMGWTools
 `08f1a7bb5978a070c70eeea5edf76766b827de95`; Kartograf stays on `v0.7.0`, because its data
-output is not finished and the plain mode that its migration waits for is still moving
-(`docs/PROGRESS.md`, Next 2, lists what remains). The lock records `rev=<sha>`. The unpushed
+output is not finished and the plain mode that its migration waits for is still moving.
+The lock records `rev=<sha>`. The unpushed
 commits reach the uv git cache with `git fetch` from the local checkout into the database
 of the producer's GitHub URL (the way Retman did for IMGWTools). The mypy override of
 Hydrolog is gone, the one of IMGWTools and Kartograf stays with its reason. The calls into
@@ -71,12 +70,12 @@ flagged were annotated (`api/endpoints/hydrograph.py`) or switched to the float 
 - `platformdirs`, a dependency of both producers, is a new package of the lock; no other
   third-party version changed.
 - **Breaking** for clients of the API that use `uh_model: "snyder"`: the hydrograph differs
-  (CHANGELOG).
+  ([CHANGELOG](../CHANGELOG.md)).
 - `nash_estimation: "from_tc"` calls `NashIUH.from_tc`, which Hydrolog has marked deprecated
   since 0.6.2 and announced for removal in 1.0.0; the head still has it and warns. Whether
-  the REST option goes with it is a decision of the author (PROGRESS, Open questions).
-  *(Update of 2026-11-05: the author removed the option and the request field `nash_n`;
-  CHANGELOG, Removed.)*
+  the REST option goes with it is an open question.
+  *(Update of 2026-11-05: the option and the request field `nash_n` are removed;
+  [CHANGELOG](../CHANGELOG.md), Removed.)*
 - When a producer is tagged, the release pull request replaces its commit with the tag
   (REL-5.3), the lock is refreshed and the gate run again; the Kartograf pin changes in its
   own migration.
@@ -90,7 +89,7 @@ IMGWTools `b0ef83c`, then `4faf884` (3.0.0: float PMAXTP percentages, so the `ty
 `scripts/preprocess_precipitation.py` is gone; it ships `py.typed`), then `71bae77` (a flush of
 the MCP server's stdout, which Hydrograf does not start); Hydrolog `5ae6d49`
 (`feature/routing-objects`), then `2a5ba1a` (`feature/routing-schematic`), then (2026-11-02) `1708a09` (`fix/snyder-recession`: the Snyder unit hydrograph runs to the end of its recession); Kartograf `e3c0ab3`
-by ADR-061, then `c655639`, then `d11f621`, then (2026-11-02) `eab8612`, the commit Archiwista
+by [ADR-061](0061-kartograf-data-output.md), then `c655639`, then `d11f621`, then (2026-11-02) `eab8612`, the commit Archiwista
 pins (ADR-061, erratum). `uv lock`, `uv sync --locked` and the image build resolve all three
 anywhere, so the Consequences about unpushed commits and the uv git cache no longer apply, and
 the mypy override of IMGWTools is gone with the one of Kartograf (ADR-061). The decision

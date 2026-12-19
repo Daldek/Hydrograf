@@ -1,10 +1,20 @@
 # ADR-091: The API at /api/v1: a command catalog, result envelopes and jobs
 
 **Date:** 2026-11-25
-**Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-11-24-latarnik.md`, approved
-by the author on 2026-11-24 with the answers to its questions 1 to 6; Nogat ECO-095 and AGI
-§6 of the standard in preparation, Nogat `develop` f5f6e67). Amends ADR-050, ADR-059,
-ADR-080, ADR-081, ADR-084 and ADR-086.
+**Status:** accepted (2026-11-24; Nogat ECO-095 and AGI §6 of the standard in preparation,
+Nogat `develop` f5f6e67). Amends [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-059](0059-rest-errors-as-problem-json.md),
+[ADR-080](0080-network-delineation-at-control-points.md), [ADR-081](0081-network-preview-on-the-catchment-graph.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md).
+
+> **Erratum 2026-12-14 (Nogat DEV-15.20, DEV-15.13 amended, standard 1.11):** decision 6
+> let a path below `/api/` that no location proxies fall to the static files' rules, and
+> `try_files` answered every unknown path with the start page and `200`. An unknown path
+> answers `404`, never a page: every other path below `/api/` (the routes before this
+> decision, `/api/admin/` included) goes to the API through `location ^~ /api/` and is the
+> problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular
+> expression of the static files takes such a path; `location /` is
+> `try_files $uri $uri/ =404`. Every other address at or below `/api/v1/admin` is an admin
+> route (`unknown_router` of `api/endpoints/admin.py`, included after the admin routes,
+> and nginx's `= /api/v1/admin`): `401` without the right key, `404 not_found` with it.
 
 ## Context
 
@@ -17,21 +27,20 @@ request, under nginx's 120 s; and the client's address came from Cloudflare's
 `CF-Connecting-IP`, believed only when nginx's `X-Real-IP` was a private hop. `CLAUDE.md`
 listed these as deviations from AGI-4.1, AGI-4.2, AGI-6.1 and AGI-6.2.
 
-Nogat's plan for Latarnik (the ecosystem's access point) makes every tool's server speak
+For Latarnik (the ecosystem's access point), Nogat's ECO-095 and AGI §6 make every tool's server speak
 one API: a catalog of `<group> <verb>` commands served at `/api/v1/<group>/<verb>` (AGI-6.1),
 OpenAPI at `/api/v1/openapi.json` (AGI-6.2), `nogat-server/1` at `GET /api/v1/server`
 (AGI-6.7), the client's address from the right-most `X-Forwarded-For` entry that is no
-trusted proxy (AGI-6.9), and the long commands as jobs, `nogat-job/1` (AGI-6.10). Its flow F1
-also needs a catchment's design depth from Hydrograf as a command of its own (the plan's
-question 4), so that one point gives one design depth in the ecosystem. Step HG1 is
-Hydrograf's: its catalog and `/api/v1`, the envelope, jobs, the design depth, `X-Forwarded-For`
+trusted proxy (AGI-6.9), and the long commands as jobs, `nogat-job/1` (AGI-6.10). One of its
+flows also needs a catchment's design depth from Hydrograf as a command of its own, so that
+one point gives one design depth in the ecosystem. Hydrograf's part is its catalog and
+`/api/v1`, the envelope, jobs, the design depth, `X-Forwarded-For`
 through its nginx, the frontend on `/api/v1` and `/api` removed, in one minor after `0.6.0`.
 
 ## Options considered
 
-- **A: `/api/v1` from a catalog, `/api` removed in the same release** (chosen, as the plan
-  says): one API, the frontend moved with it, the routes of `ecosystem.yaml` changed with
-  it by Nogat's N2.
+- **A: `/api/v1` from a catalog, `/api` removed in the same release** (chosen): one API,
+  the frontend moved with it, the routes of `ecosystem.yaml` changed with it by Nogat.
 - **B: `/api/v1` beside the old `/api` for a release.** Rejected: Hydrograf is `0.x`
   (a minor may break, REL-1.1); its one known client is its own frontend, which moves in
   the same commit; two route sets would double the limit's paths, the tests and the
@@ -44,7 +53,7 @@ For the client's address:
 - **`X-Forwarded-For` with `$proxy_add_x_forwarded_for`, right-most non-private hop**
   (chosen, AGI-6.9): the same rule behind the Cloudflare Tunnel, behind Latarnik and alone.
 - **Keep `CF-Connecting-IP`.** Rejected: only Cloudflare sends it; behind Latarnik every
-  client would be one address at the limit (the plan's risk table).
+  client would be one address at the limit.
 
 For the catalog's `function` and `examples[].call` of an `app` without a command line:
 
@@ -116,7 +125,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
    probability, `interpolation` (`thiessen`), `area_km2`, `pmaxtp_points` and the lines of PMAXTP
    (`attribution`, `terms_notice`). It is the depth `hydrograph generate` takes for the
    same watershed and scenario (`core.precipitation`'s `thiessen_cells` and
-   `areal_depth`, ADR-069), so a hydrograph made from it by Hydrolog
+   `areal_depth`, [ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)), so a hydrograph made from it by Hydrolog
    equals Hydrograf's own. `422 unsupported`, `boundary_too_large`, above 10 000 km²;
    `404 no_data`, `no_design_depth_data`, without PMAXTP points.
 5. **OpenAPI** at `/api/v1/openapi.json`: paths relative to the base, `servers`
@@ -132,6 +141,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
    `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), `/api/tiles/`,
    the pages and `/health`. `/api/` and `/api/admin/` are gone: no location proxies them,
    so an old route reaches the static files' rules (`try_files`, the map page).
+   *(Erratum of 2026-12-14, above: they reach the API's `not_found`.)*
 7. **The tiles stay at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`**, the one path below `/api/`
    outside `/api/v1`: they are no command (binary MVT of the map, no envelope, no options
    an agent would choose), the map's style and cache key their URLs, and they keep their
@@ -147,7 +157,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
 - Hydrograf meets AGI-4.1, AGI-4.2, AGI-6.1, AGI-6.2, AGI-6.7, AGI-6.9 and AGI-6.10; the
   deviations of `CLAUDE.md` for them are gone. Only the gateway errors of nginx (502, 504)
   stay outside the problem documents (AGI-6.3).
-- Breaking for every client of `/api/*` but the tiles: a `0.x` minor (REL-1.1). Nogat's N2
+- Breaking for every client of `/api/*` but the tiles: a `0.x` minor (REL-1.1). Nogat
   changes Hydrograf's routes in `ecosystem.yaml`.
 - A deployment behind Cloudflare Access protects `/api/v1/admin/*` instead of
   `/api/admin/*`, and a deployment's own nginx file needs the new locations and
@@ -159,7 +169,7 @@ For the catalog's `function` and `examples[].call` of an `app` without a command
 - The catalog, its list, the envelopes, the server and job documents and OpenAPI are
   checked against Nogat's schemas by `backend/tests/contract/test_catalog.py` and
   `test_openapi.py`.
-- ADR-050, ADR-080 and ADR-081 keep their computations; their routes are the commands
-  above. ADR-059's `operationId` is the catalog's and its 429 also has `job_limit`.
-  ADR-084's client address is `X-Forwarded-For`'s. ADR-086's admin paths are `/admin`,
+- [ADR-050](../DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), [ADR-080](0080-network-delineation-at-control-points.md) and [ADR-081](0081-network-preview-on-the-catchment-graph.md) keep their computations; their routes are the commands
+  above. [ADR-059](0059-rest-errors-as-problem-json.md)'s `operationId` is the catalog's and its 429 also has `job_limit`.
+  [ADR-084](0084-public-service-terms-limit-and-statistics.md)'s client address is `X-Forwarded-For`'s. [ADR-086](0086-admin-panel-on-the-nogat-kit.md)'s admin paths are `/admin`,
   `/admin/` and `/api/v1/admin/*`.

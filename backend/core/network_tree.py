@@ -1,10 +1,9 @@
 """
 The tree of a network delineated at control points, built on the catchment graph.
 
-ADR-080 and the plans ``docs/plans/2026-11-10-network-delineation.md`` (D4, D5, D15)
-and ``docs/plans/2026-11-11-network-nodes.md`` (N1 to N8). The control points, the
-closing section and the points of the request, each snapped to a stream cell
-(``core.network_delineation``), form a tree along their flow paths:
+ADR-080. The control points, the closing section and the points of the request, each
+snapped to a stream cell (``core.network_delineation``), form a tree along their flow
+paths:
 
 - a node of the network is a confluence of its rivers: the head cell of a unit at
   which two or more units end whose upstream area reaches ``threshold_m2``, the

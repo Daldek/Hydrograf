@@ -3,16 +3,14 @@
  *
  * Mode "Identyfikuj": a click on the map puts a marker there and asks the API
  * (`point identify`, GET /api/v1/point/identify) what Hydrograf knows at the point:
- * coordinates in WGS84, PL-1992 and PL-2000, terrain elevation and slope, the water
- * of the analysis results shown on the map (as the terrain profile does), the nearest
- * BDOT10k stream (up to 5 km, with its distance) and the water body, land cover
- * with its CN for AMC I, II and III, soil group, terrain depression and the
+ * coordinates in WGS84, PL-1992 and PL-2000, terrain elevation and slope, the
+ * nearest BDOT10k stream (up to 5 km, with its distance) and the water body, land
+ * cover with its CN for AMC I, II and III, soil group, terrain depression and the
  * sub-catchment of the flow lines with the main channel at its end and the
  * distance to the outlet of the network. The answer fills the card
  * #identify-card over the map (a sheet at the bottom of the map on phones);
- * the provider lines of the results whose water it reads go to the view's strip
- * while the card shows them (attribution.js). Turning a result or the flow
- * lines threshold on or off reads the open point again.
+ * the provider lines of its data go to the view's strip while the card shows
+ * them (attribution.js). Another flow lines threshold reads the open point again.
  */
 (function () {
     'use strict';
@@ -47,7 +45,7 @@
     var els = {};
     var _request = 0;      // number of the latest request; older answers are dropped
     var _point = null;     // { lat, lng } of the open card
-    var _inputs = '';      // threshold and shown results the open card was read with
+    var _threshold = null; // threshold of the flow lines the open card was read with
     var _marker = false;   // the marker is on the map (overlay `identify-marker`)
 
     // ===== Formatting =====
@@ -189,26 +187,9 @@
         return rows;
     }
 
-    /** Depth and level of every shown result, the stream and the water body. */
-    function waterContent(data, shown) {
+    /** The nearest stream and the water body. */
+    function waterRows(data) {
         var rows = [];
-        shown.forEach(function (result) {
-            var water = data.water.filter(function (w) { return w.result_id === result.id; })[0];
-            rows.push([result.title]);
-            if (!water) {
-                rows.push(['Głębokość wody', 'poza zasięgiem wyniku']);
-                return;
-            }
-            if (water.depth_m !== null) {
-                rows.push(['Głębokość wody', num(water.depth_m, 2), 'm']);
-            } else {
-                rows.push(['Głębokość wody', 'brak wody w tym miejscu']);
-            }
-            if (water.water_level_m !== null) {
-                rows.push(['Zwierciadło wody', num(water.water_level_m, 2), 'm n.p.m.']);
-            }
-        });
-        if (shown.length) rows.push(['Cieki i wody powierzchniowe']);
         var s = data.stream;
         if (s) {
             // The distance goes with the name: the nearest stream may be far from the point
@@ -219,13 +200,7 @@
         }
         var b = data.water_body;
         rows.push(['Wody powierzchniowe', b ? named(b.name, b.kind) : 'brak']);
-
-        var content = [table(rows)];
-        if (!shown.length && Hydrograf.results && Hydrograf.results.hasWaterLevels()) {
-            content.push(el('p', 'identify-note',
-                'Włącz wynik analizy w panelu „Warstwy”, aby odczytać głębokość wody.'));
-        }
-        return content;
+        return rows;
     }
 
     function landRows(data) {
@@ -280,17 +255,15 @@
         return end.length ? rows.concat([['Na końcu odcinka']], end) : rows;
     }
 
-    function render(data, shown) {
+    function render(data) {
         els.body.innerHTML = '';
         els.body.appendChild(section('Położenie', [coordinates(data.coordinates), table(terrainRows(data))],
             'NMT (GUGiK), spadek z NMT — Hydrograf'));
-        var water = section('Woda', waterContent(data, shown),
-            (shown.length ? 'wyniki analiz włączone w panelu „Warstwy”; ' : '') +
-            'cieki i wody powierzchniowe — BDOT10k (GUGiK)');
-        // The lines of the data's providers: those the water of the results carries,
-        // G and SG of the members the point has (backend core/attribution.py)
+        // The lines of the data's providers: G and SG of the members the point has
+        // (backend core/attribution.py)
         Hydrograf.attribution.show('identify', data);
-        els.body.appendChild(water);
+        els.body.appendChild(section('Woda', [table(waterRows(data))],
+            'cieki i wody powierzchniowe — BDOT10k (GUGiK)'));
         els.body.appendChild(section('Teren i gleba', [table(landRows(data))],
             'pokrycie terenu — BDOT10k (GUGiK), CN — tablice TR-55 (Hydrolog) dla klasy pokrycia i grupy glebowej punktu (B, gdy jej brak), przeliczenie AMC — Hydrolog; grupy glebowe — ISRIC SoilGrids; zagłębienia — analiza NMT'));
         els.body.appendChild(section('Sieć spływu', [table(networkRows(data.subcatchment))],
@@ -361,14 +334,6 @@
         return Hydrograf.map.getStreamsThreshold() || DEFAULT_THRESHOLD_M2;
     }
 
-    function shownResults() {
-        return Hydrograf.results ? Hydrograf.results.shownWaterLevels() : [];
-    }
-
-    function inputsKey(t, shown) {
-        return t + '|' + shown.map(function (r) { return r.id; }).join(',');
-    }
-
     /**
      * Identify a point: marker, card with a spinner, then the answer or the error.
      * @param {number} lat - latitude (WGS84)
@@ -377,17 +342,15 @@
     function identifyAt(lat, lng) {
         var request = ++_request;
         var t = threshold();
-        var shown = shownResults();
         _point = { lat: lat, lng: lng };
-        _inputs = inputsKey(t, shown);
+        _threshold = t;
         placeMarker(lat, lng);
         els.card.hidden = false;
         showLoading();
         keepMarkerVisible();
-        var ids = shown.map(function (r) { return r.id; });
-        Hydrograf.api.identifyPoint(lat, lng, t, ids).then(function (answer) {
+        Hydrograf.api.identifyPoint(lat, lng, t).then(function (answer) {
             if (request !== _request) return;
-            render(answer.result, shown);
+            render(answer.result);
             keepMarkerVisible();
         }).catch(function (err) {
             if (request !== _request) return;
@@ -395,17 +358,17 @@
         });
     }
 
-    /** Read the open point again when the threshold or the shown results changed. */
-    function refreshIfInputsChanged() {
+    /** Read the open point again when the threshold changed. */
+    function refreshIfThresholdChanged() {
         if (!_point) return;
-        if (inputsKey(threshold(), shownResults()) !== _inputs) identifyAt(_point.lat, _point.lng);
+        if (threshold() !== _threshold) identifyAt(_point.lat, _point.lng);
     }
 
     /** Close the card and remove the marker. */
     function close() {
         _request++;
         _point = null;
-        _inputs = '';
+        _threshold = null;
         Hydrograf.attribution.show('identify', null);
         if (els.card) {
             els.card.hidden = true;
@@ -428,9 +391,8 @@
             body: document.getElementById('identify-body'),
         };
         document.getElementById('identify-close').addEventListener('click', close);
-        // Another threshold of the flow lines, a result turned on or off
-        window.addEventListener('hydrograf:streams', refreshIfInputsChanged);
-        window.addEventListener('hydrograf:results', refreshIfInputsChanged);
+        // Another threshold of the flow lines
+        window.addEventListener('hydrograf:streams', refreshIfThresholdChanged);
     }
 
     window.Hydrograf.identify = {

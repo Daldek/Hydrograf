@@ -1,26 +1,26 @@
 # ADR-065: Nogat visual identity and Archiwista's shell instead of glassmorphism panels
 
-> **Amended by ADR-085 (2026-11-13):** the orthophoto is GUGiK's („Ortofotomapa GUGiK”,
+> **Amended by [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (2026-11-13):** the orthophoto is GUGiK's („Ortofotomapa GUGiK”,
 > WMTS), not Esri's, and the libraries are served from `frontend/vendor/` under a CSP of
 > `'self'`, not from a CDN.
 
-> **Amended by ADR-086 (2026-11-14):** the admin panel is the page `/admin/` on Nogat's kit
+> **Amended by [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (2026-11-14):** the admin panel is the page `/admin/` on Nogat's kit
 > (`nogat-admin.css`), without Bootstrap and without the shell `css/chrome.css`.
 
-> **Amended by ADR-089 (2026-11-25):** the base maps are the entries of Nogat's kit
+> **Amended by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (2026-11-25):** the base maps are the entries of Nogat's kit
 > (`nogat-basemaps.json`, `<nogat-basemaps>`, `GET /api/basemaps`); OpenFreeMap is the kit's
 > grey style over its TileJSON with vendored glyphs, not the provider's Positron, and the
 > default no longer falls back to OSM GUGiK without MapLibre, which is vendored.
 
-> **Amended by ADR-090 (2026-11-25):** the charts are drawn by Nogat's kit
+> **Amended by [ADR-090](0090-charts-on-the-nogat-kit.md) (2026-11-25):** the charts are drawn by Nogat's kit
 > (`nogat-chart.js`, `nogat-chart.css`), coloured by classes in the tokens, not by
 > Chart.js repainted at a change of theme; Chart.js is no longer vendored.
 
-> **Amended by ADR-092 (2026-11-25):** the map is MapLibre GL JS 6.14.0's, vendored, without
+> **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map is MapLibre GL JS 6.14.0's, vendored, without
 > Leaflet and `@maplibre/maplibre-gl-leaflet`; MapLibre's worker is a file of `vendor/`
 > under `worker-src 'self'`, and the CSP has no `blob:` worker or `child-src`.
 
-> **Amended by ADR-093 (2026-12-02):** the guide is served at `/guide/` (`frontend/guide/`,
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the guide is served at `/guide/` (`frontend/guide/`,
 > `guide.css`, English picture names and anchors); `/instrukcja` and every path under it answer
 > `308` to the same path under `/guide/`, and `js/guide.js` rewrites an old anchor to its new one.
 
@@ -28,8 +28,8 @@
 **Status:** accepted
 
 ADR-063 and ADR-064 are not used: when this ADR was numbered on `feature/visual-identity`,
-the numbers 058 to 064 were reserved in the specifications and plans of the Kartograf work
-(058 to 062 are the ADRs of `feature/producer-heads`).
+the numbers 058 to 064 were reserved for the Kartograf work (058 to 062 are the ADRs of
+`feature/producer-heads`).
 
 ## Context
 

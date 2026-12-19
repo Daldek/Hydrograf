@@ -8,7 +8,7 @@ points at the run whose network the database holds::
 
 ``run_dir`` is relative to the directory of the pointer, so a container that mounts
 that directory elsewhere (the API sees it as ``DEM_DIR``) resolves it the same way. The
-pointer is a plain file, not a symbolic link, because the CIFS share of the data refuses
+pointer is a plain file, not a symbolic link, because a CIFS share of the data refuses
 links; it is replaced in one atomic rename. A run of the whole raster removes it.
 
 The module has no heavy imports: ``core.config`` imports it.

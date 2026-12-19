@@ -1,13 +1,12 @@
 """Browser test of the guide's former anchors (js/guide.js; Nogat DEV-2.6, ADR-093).
 
-Nogat's plan 2026-12-02-english-identifiers, test 4: each former anchor of its
-Appendix C opens its part and the address shows the current one. A published link
-names the guide's former folder, so each is opened as ``/instrukcja/#<former>``:
-nginx answers 308 to ``/guide/`` (``tests/e2e/site.py`` routes it as
-``docker/nginx.conf`` does), the browser keeps the fragment, and the page rewrites it
-to the current id, without a new entry in the history, and shows that part below its
-top bar. A former anchor written into the address of the open guide is rewritten the
-same way.
+Each former anchor of the guide opens its part and the address shows the current one. A
+published link names the guide's former folder, so each is opened as
+``/instrukcja/#<former>``: nginx answers 308 to ``/guide/`` (``tests/e2e/site.py``
+routes it as ``docker/nginx.conf`` does), the browser keeps the fragment, and the page
+rewrites it to the current id, without a new entry in the history, and shows that part
+below its top bar. A former anchor written into the address of the open guide is
+rewritten the same way.
 """
 
 from playwright.sync_api import Page

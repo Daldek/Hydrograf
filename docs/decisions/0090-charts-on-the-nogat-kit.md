@@ -1,16 +1,14 @@
 # ADR-090: The charts on Nogat's kit: nogat-chart.js instead of Chart.js
 
 **Date:** 2026-11-25
-**Status:** accepted (step 5 of Nogat's plan `docs/plans/2026-11-24-unified-charts.md`,
-approved by the author on 2026-11-24 with option A of its open question 3; Nogat
-DEV-15.16, ECO-090, kit 1.3.0)
+**Status:** accepted (2026-11-24, option A; Nogat DEV-15.16, ECO-090, kit 1.3.0)
 
 ## Context
 
 Obserwator's feedback #9 (2026-11-23) asked for zoom, pan and a reset of the view in the
-charts of every GUI, and the author answered on 2026-11-24: one behaviour and one
+charts of every GUI; decided 2026-11-24: one behaviour and one
 implementation of charts across the GUIs. Nogat's kit 1.3.0 (already copied into
-`frontend/nogat/` by ADR-089) holds that implementation, `nogat-chart.js` and
+`frontend/nogat/` by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md)) holds that implementation, `nogat-chart.js` and
 `nogat-chart.css`: `drawChart(container, spec)` draws an SVG with its axes, series,
 marks, legend, a readout by pointer, finger and keys, and on a chart of a time or a value
 the zoom (a drag selects a range, Ctrl with the wheel or two fingers zoom around the
@@ -29,8 +27,8 @@ of theme. None zoomed; none was exported as a picture.
 
 ## Options considered
 
-- **A: the kit's module** (chosen by the author's answer to the plan's question 3): the
-  same code, gestures, words and look as Obserwator, Hydrolog and Archiwista.
+- **A: the kit's module** (chosen): the same code, gestures, words and look as Obserwator,
+  Hydrolog and Archiwista.
 - **B: Chart.js with `chartjs-plugin-zoom` 3.0.2 until A.** Rejected: a second
   implementation of the same gestures that DEV-15.16 forbids, its middle button, keys, bar,
   double click and live region Hydrograf's own code, on a plugin line three days old, and a
@@ -62,7 +60,7 @@ of theme. None zoomed; none was exported as a picture.
    - the land cover and the soil groups: one horizontal bar per class with its share (the
      kit's band axis), its name and its figure (the CN of the class, the area of the
      group) left of it, the share right of it: a change of their look from one stacked bar
-     and a class list (the plan's C14).
+     and a class list.
 3. Colours are classes in the tokens: the kit's (`s1`, `s3`, `bar-p`, `bar-pe`) and
    Hydrograf's in `css/app.css` (the land cover classes `lc-*`, the soil groups `hsg-*`,
    `share-other`, the profile's `terrain` and `water`); no styler, so a change of theme
@@ -73,15 +71,15 @@ of theme. None zoomed; none was exported as a picture.
 4. Numbers in the kit's Polish (a decimal comma, the minus sign U+2212), times as h:mm; a
    time axis is labelled in minutes up to a step of an hour, else in hours (the kit's
    `time` scale), where Chart.js wrote minutes always. The charts are not animated.
-5. Which charts zoom, by the plan's C9: the hypsometric curve, the profile, the hietogram
+5. Which charts zoom: the hypsometric curve, the profile, the hietogram
    and the hydrograph (x a share, a distance or a time); the share charts (a band axis)
    do not. A chart keeps its range while its data are the same and shows the whole when
-   they change (C13); the hietogram and the hydrograph zoom apart, as their time ranges
+   they change; the hietogram and the hydrograph zoom apart, as their time ranges
    differ.
 6. „PNG” beside each chart's title (in the profile drawer's head, its icon alone on a
    phone) saves the chart as shown (the range shown, its y fitted, without the readout)
    by the kit's `toPng`, with the lines of the response the chart is drawn from
-   (`attribution`, then `terms_notice`) under it (Nogat DEV-20.5, ADR-083), named by
+   (`attribution`, then `terms_notice`) under it (Nogat DEV-20.5, [ADR-083](0083-provider-attribution-in-every-product.md)), named by
    Nogat's DEV-19.21: `hydrograf_hyetograph_<stem>.png` and
    `hydrograf_hydrograph_<stem>.png` with the stem of the hietogram's CSV (`24h_p1`,
    `custom`), `hydrograf_terrain-profile.png`, `hydrograf_hypsometric-curve.png`,
@@ -92,11 +90,11 @@ of theme. None zoomed; none was exported as a picture.
 ## Consequences
 
 - Hydrograf meets DEV-15.16: its charts behave as Obserwator's, Hydrolog's and
-  Archiwista's (each from its own step of the plan), read out by keys and fingers, and are
+  Archiwista's, read out by keys and fingers, and are
   named for screen readers with the keys and gestures in their `aria-description`. One
   vendored package less.
 - A chart is a copy of the kit's code: its behaviour changes with a new kit copied byte
   for byte (DEV-15.6); a feature of a chart is a request to Nogat (DEV-17.5).
 - The browser tests `backend/tests/e2e/test_charts.py` check the zoom, the pan, the
   reset, the readout, the phone, the PNG and the theme on Hydrograf's views.
-- ADR-065 is amended: its Chart.js charts repainted by stylers are the kit's charts.
+- [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended: its Chart.js charts repainted by stylers are the kit's charts.

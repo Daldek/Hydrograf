@@ -1,10 +1,10 @@
 # ADR-059: REST errors as problem+json with registry codes
 
-> **Amended by ADR-084 (2026-11-13):** the 429 is now the app's problem `rate_limited`
+> **Amended by [ADR-084](0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** the 429 is now the app's problem `rate_limited`
 > (with `Retry-After`) for every `/api/` operation; only the gateway errors of nginx stay
 > plain responses.
 
-> **Amended by ADR-091 (2026-11-25):** the operations are the commands of Hydrograf's catalog,
+> **Amended by [ADR-091](0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the operations are the commands of Hydrograf's catalog,
 > each `operationId` `hydrograf_<group>_<verb>` with the error responses of its codes; the
 > OpenAPI document is at `/api/v1/openapi.json` with relative paths; a problem of a command
 > or of a job's result carries `command`; the 429 has the reason `job_limit` too.
@@ -55,7 +55,7 @@ documents the problems of each route.
   its fields, that both languages use the same fields, and that every catalogued message is
   used; others check the problem documents and the OpenAPI document.
 - The 429 of nginx and its gateway errors stay plain responses.
-- **Breaking** for every client of the API that reads statuses or texts; the CHANGELOG lists
+- **Breaking** for every client of the API that reads statuses or texts; the [CHANGELOG](../CHANGELOG.md) lists
   them.
 
 ## Errata

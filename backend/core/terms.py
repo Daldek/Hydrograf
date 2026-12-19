@@ -11,7 +11,7 @@ link: a local run is no service offered to others.
 
 Filling follows Nogat's ``design/README.md`` (its reference is ``fill`` of
 ``scripts/terms.py``): first the blocks, then the fields. The blocks kept are
-Hydrograf's own data sources (README, "Data and licensing") and those the base maps
+Hydrograf's own data sources (USAGE.md, "Data and licensing") and those the base maps
 the deployment offers name (``core.basemaps``, ADR-089). Every value is HTML-escaped.
 """
 

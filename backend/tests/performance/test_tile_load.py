@@ -1,16 +1,15 @@
 """Timing of the dynamic vector tile endpoints at the levels the map asks (Tile load).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 2, Risks „Tile load”: at one scale
-MapLibre asks a vector tile one level lower than the Leaflet map did, each tile four
-times the area, and the endpoints of ``api/endpoints/tiles.py`` answer them with
-``ST_AsMVT`` and no simplification at query time. For each tiled vector layer the test
-times its endpoint over the data of the database of ``DATABASE_URL`` (a deployment's;
-the test loads no data of its own) at the layer's first level and at 1:10 000, against
-the level one higher over the same ground, which the Leaflet map asked at the same
-scale: the p95 of the map's level stays within four times the other's and under the 15 s
-after which nginx cuts the tile proxy (``docker/nginx.conf``). A layer without data in
-the database is skipped. The ``benchmark`` marker is no check of CI: the numbers, which
-``-s`` prints, go to the step's Results.
+ADR-092: at one scale MapLibre asks a vector tile one level lower than the Leaflet map
+did, each tile four times the area, and the endpoints of ``api/endpoints/tiles.py``
+answer them with ``ST_AsMVT`` and no simplification at query time. For each tiled
+vector layer the test times its endpoint over the data of the database of
+``DATABASE_URL`` (a deployment's; the test loads no data of its own) at the layer's
+first level and at 1:10 000, against the level one higher over the same ground, which
+the Leaflet map asked at the same scale: the p95 of the map's level stays within four
+times the other's and under the 15 s after which nginx cuts the tile proxy
+(``docker/nginx.conf``). A layer without data in the database is skipped. The
+``benchmark`` marker is no check of CI: ``-s`` prints the numbers.
 
 Run: cd backend && uv run pytest tests/performance/test_tile_load.py -m benchmark -s
 """

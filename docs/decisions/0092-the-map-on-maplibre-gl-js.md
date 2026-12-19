@@ -1,22 +1,20 @@
 # ADR-092: The map on MapLibre GL JS 6.14.0 instead of Leaflet
 
 **Date:** 2026-11-25
-**Status:** accepted (step 2 of Nogat's plan `docs/plans/2026-11-24-hydrograf-maplibre.md`,
-approved by the author on 2026-11-24, its design M1 to M14 and the answers to its open
-questions 1 to 8; Nogat DEV-15.7, DEV-15.13, DEV-15.15). Supersedes ADR-003; amends ADR-065,
-ADR-085, ADR-086 and ADR-089.
+**Status:** accepted (2026-11-24; Nogat DEV-15.7, DEV-15.13, DEV-15.15). Supersedes [ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps); amends [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md),
+[ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) and [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md).
 
 ## Context
 
-ADR-003 (2026-01-14) chose Leaflet for the map. Since then the map grew around it: the vector
+[ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps) (2026-01-14) chose Leaflet for the map. Since then the map grew around it: the vector
 base map OpenFreeMap drawn by MapLibre GL 4.7.1 through the bridge `maplibre-gl-leaflet`
-0.0.22 (ADR-065, since ADR-089 the kit's Leaflet adapter `leafletBasemap`), the streams, land
+0.0.22 ([ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), since [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) the kit's Leaflet adapter `leafletBasemap`), the streams, land
 cover and storm sewer as vector tiles through Leaflet.VectorGrid 1.3.0 (its last release
 2017-08-28), and seven panes for the order of the layers. Obserwator and Archiwista draw their
 maps with MapLibre GL JS 6.14.0, vendored with the same four files, and Kartograf's planned map
-is on it; Leaflet 2.0, in beta, would force a migration of Leaflet and its plugins. The author
-asked on 2026-11-24 that Hydrograf's map move to MapLibre by a plan of its own, in a minor of
-its own. Step 1 of that plan (`backend/tests/e2e/`, merged before this) tests the map by what
+is on it; Leaflet 2.0, in beta, would force a migration of Leaflet and its plugins. On
+2026-11-24 it was decided that Hydrograf's map moves to MapLibre, in a minor of its own.
+The browser tests (`backend/tests/e2e/`, merged before this) test the map by what
 a person sees and the requests the page sends, read through `Hydrograf.map.describe()` as a
 scale, never as a zoom number, so that the same tests hold on either library.
 
@@ -28,7 +26,7 @@ scale, never as a zoom number, so that the same tests hold on either library.
   requirement and the results below their first level change.
 - **B. Leaflet kept, its vector base map on MapLibre 6.14.0** (`maplibre-gl-leaflet` 0.1.4).
   Small, but Leaflet, VectorGrid and a bridge stay beside MapLibre, and Leaflet 2.0 is still
-  ahead. Rejected by the author, who chose A on 2026-11-24.
+  ahead. Rejected on 2026-11-24 in favour of A.
 
 ## Decision
 
@@ -53,7 +51,7 @@ A:
    Polish. MapLibre's world is 512 px wide, so **every zoom number is one less than Leaflet's
    for the same scale**. The wheel and a pinch zoom by fractions of a level with MapLibre's
    own handler; Hydrograf's `wheelZoomHandler` is gone.
-4. **The order of the layers** (M4). Empty layers name the slots, from the bottom up: base map,
+4. **The order of the layers.** Empty layers name the slots, from the bottom up: base map,
    DEM, flood hazard map, land cover, results, streams, delineation preview, the overlays of
    „Warstwy” (BDOT10k lakes, soil groups, BDOT10k streams, depressions, sewer), watershed
    (boundary, main channel, longest and divide flow paths, outlet), network, drawing (the
@@ -75,7 +73,7 @@ A:
    added (the style's image source takes no `attribution`, and a source that names one is
    refused, so the layer was never drawn). A result of an analysis is a `raster` source with
    its manifest's levels, drawn from its first level: farther out its row says „Przybliż
-   mapę — wynik jest rysowany od skali ok. 1:N.” (the plan's open question 4); the manifest
+   mapę — wynik jest rysowany od skali ok. 1:N.”; the manifest
    is unchanged. A tile that does not load leaves the map as it is.
 7. **The flood hazard map** is a `raster` source of 512 px whose tiles are the service's GetMap
    with `{bbox-epsg-3857}`, its layer from zoom 13 (1:34 124, inside the services' 1:50 000);
@@ -84,7 +82,7 @@ A:
    the map ends at. A probability switch changes the source's tiles.
 8. **Pointer and drawing.** A click on a marker stays the marker's; hover tooltips are one
    MapLibre `Popup` without a close button; the network's points are draggable `Marker`s that
-   pan the map while dragged within 20 px of its edge (open question 5). The profile is drawn
+   pan the map while dragged within 20 px of its edge. The profile is drawn
    with today's gestures over a GeoJSON source; the admin box is drawn with the mouse while
    the dialog's map never pans.
 9. **The credit** of the map's sources is MapLibre's credit control. Once no credited source
@@ -116,19 +114,19 @@ A:
   `tests/performance/test_tile_load.py` times them at each layer's first level and at
   1:10 000 against the level above; on the synthetic data of the browser tests each ratio
   was between 0.90 and 1.68. On the deployment's database (`hydro_db` of the Kaczawa, read
-  only, 2026-11-25; Nogat's plan, Results) the streams at their first level took 0.94 to
+  only, 2026-11-25) the streams at their first level took 0.94 to
   1.01 times the p95 of the level above (at most 2,155 ms, at 10 000 m²) and 1.43 to 2.45
   times at 1:10 000 (at most 23.6 ms), the land cover 0.88 and 1.59 times (p95 378 ms at its
-  first level); the sewer has no data there. Every ratio is within the plan's budget of four
+  first level); the sewer has no data there. Every ratio is within the budget of four
   times and every p95 far under nginx's 15 s, so the land cover stays a dynamic layer.
 - MapLibre draws a remote image only with CORS: the flood hazard map's WMS, GUGiK's
   orthophoto and OSM tiles and OpenFreeMap all answered `Access-Control-Allow-Origin: *` on
   2026-11-24; a provider that drops it loses its layer.
 - WebGL lines, dash patterns in line widths and fractional zoom change the look of the map,
   and so its pictures in the guide.
-- The kit's `leafletBasemap` has no user in Hydrograf; Nogat's plan removes it in its step 3,
-  after this is released.
-- ADR-003 is superseded. ADR-065 is amended (MapLibre GL 4.7.1 and `maplibre-gl-leaflet`,
-  the CSP's `blob:` workers), ADR-085 (the libraries vendored: MapLibre GL JS 6.14.0 alone
-  for the map), ADR-086 (the area map and its page's CSP) and ADR-089 (the base maps drawn by
+- The kit's `leafletBasemap` has no user in Hydrograf; Nogat is to remove it after this is
+  released.
+- [ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps) is superseded. [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended (MapLibre GL 4.7.1 and `maplibre-gl-leaflet`,
+  the CSP's `blob:` workers), [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (the libraries vendored: MapLibre GL JS 6.14.0 alone
+  for the map), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the area map and its page's CSP) and [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (the base maps drawn by
   the kit's `maplibreBasemap`, their credit in MapLibre's control, the admin page's CSP).

@@ -2,8 +2,7 @@
 The command ``terrain profile`` (ADR-091).
 
 Extracts elevation profile along a GeoJSON LineString
-by sampling the DEM raster file via rasterio, and on request the maximum
-water level of analysis results along the same samples.
+by sampling the DEM raster file via rasterio.
 """
 
 import logging
@@ -15,8 +14,7 @@ from shapely.geometry import LineString
 from sqlalchemy.orm import Session
 
 from api.envelope import Outcome
-from core.analysis_results import provider_lines, sample_water_levels
-from core.attribution import ELEVATION, instance_lines, merge
+from core.attribution import ELEVATION, instance_lines
 from core.config import get_settings
 from core.errors import (
     HydrografError,
@@ -26,7 +24,6 @@ from core.errors import (
     StoreUnavailableError,
 )
 from models.schemas import (
-    ProfileWaterLevel,
     TerrainProfileRequest,
     TerrainProfileResponse,
 )
@@ -46,14 +43,12 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
     Samples N equally spaced points along the input LineString and
     reads elevation values directly from the DEM raster file. A sample where
     the DEM has no data is a gap: ``dem_gaps`` marks it and ``elevations_m``
-    holds 0.0 there. For each requested analysis result with a water level
-    raster crossed by the line, the water level at the same samples (null
-    where dry or in a gap).
+    holds 0.0 there.
 
     Parameters
     ----------
     request : TerrainProfileRequest
-        GeoJSON LineString geometry, number of samples, analysis result ids
+        GeoJSON LineString geometry and number of samples
     db : Session
         Database session (unused: the profile reads the rasters).
 
@@ -61,7 +56,7 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
     -------
     Outcome
         ``TerrainProfileResponse``: distances, elevations and gaps along the
-        profile, water levels; ``Cache-Control: public, max-age=3600``.
+        profile; ``Cache-Control: public, max-age=3600``.
 
     Raises
     ------
@@ -131,30 +126,8 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
         if not elevations or all(dem_gaps):
             raise NoDataError("no_elevation_data", reason="no_elevation_data")
 
-        # Water levels only where the terrain is known (a gap reads as 0 m)
-        water_levels = [
-            ProfileWaterLevel(
-                result_id=result_id,
-                levels_m=[
-                    None if gap else level
-                    for level, gap in zip(levels, dem_gaps, strict=True)
-                ],
-            )
-            for result_id, levels in sample_water_levels(
-                settings.frontend_data_dir, request.result_ids, sample_points
-            )
-        ]
-
-        # The lines of the results whose water the profile shows (ADR-083), then G of
-        # the NMT of the elevations (DEV §20)
-        lines = merge(
-            [
-                provider_lines(
-                    settings.frontend_data_dir, [w.result_id for w in water_levels]
-                ),
-                instance_lines(ELEVATION, settings.frontend_data_dir),
-            ]
-        )
+        # G of the NMT of the elevations (DEV §20)
+        lines = instance_lines(ELEVATION, settings.frontend_data_dir)
 
         return Outcome(
             TerrainProfileResponse(
@@ -162,7 +135,6 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
                 elevations_m=elevations,
                 dem_gaps=dem_gaps,
                 total_length_m=total_length_m,
-                water_levels=water_levels,
                 attribution=list(lines.attribution),
                 terms_notice=list(lines.terms_notice),
             ),

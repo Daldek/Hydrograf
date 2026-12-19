@@ -2,8 +2,7 @@
 
 **Date:** 2026-11-21
 **Status:** proposed (implemented in Hydrograf 0.6.0 by commit `86fb9d6` of the branch
-`feat/hydrolog-0.9.0`, step 2 of Nogat's plan `2026-11-19-hydrolog-0.9.0-consumers`; the
-author has not accepted it yet)
+`feat/hydrolog-0.9.0`)
 
 ## Context
 
@@ -20,16 +19,16 @@ Hydrolog 0.9.0 changes two inputs that Hydrograf gives it.
    distance is the baseline of `hydraulic_length_km`, upstream; x the flow distance minus the
    end cell's, z the filled DEM.
 
-   Hydrograf measured the path and its ends (ADR-070: per sub-catchment, in the preprocessing,
+   Hydrograf measured the path and its ends ([ADR-070](0070-flow-path-heads-measured-in-preprocessing.md): per sub-catchment, in the preprocessing,
    the elevation of the head and the overland segment), not the area under its profile. The
    longest flow path of a delineated watershed is traced at request time already:
    `core/divide_flow_path.py` reads one window of the saved label, flow distance and flow
    direction rasters around the watershed and follows D8 from its farthest cell to the outlet,
-   for the line on the map and for `flow_path_length_km` (ADR-048; since 2026-11-05 instead of
+   for the line on the map and for `flow_path_length_km` ([ADR-048](../DECISIONS.md#adr-048-droga-spływu-z-działu-wód-jako-osobna-geometria); since 2026-11-05 instead of
    the stored path of the head sub-catchment, which was 2.21 km of the 16.05 km of the
    Kamiennik). The elements of a network and the parameters export measure each element from
    its cells on the saved rasters, the filled DEM among them (`core/cell_parameters.py`,
-   ADR-080).
+   [ADR-080](0080-network-delineation-at-control-points.md)).
 
 2. **Euler II from the depth–duration curve** (Hydrolog ADR-0042). The storm is built from the
    depths of every duration at one probability; its total is h(D), and Hydrolog refuses a total
@@ -37,7 +36,7 @@ Hydrolog 0.9.0 changes two inputs that Hydrograf gives it.
    library: "the storm of one probability holds h(D); another total is another probability, so
    the curve is to be scaled by whoever chose that total". Hydrograf's design depth is the mean
    of the PMAXTP grid over the watershed by Thiessen polygons (IDW at the point without a
-   boundary), times the user's own areal reduction factor, none by default (ADR-069).
+   boundary), times the user's own areal reduction factor, none by default ([ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)).
 
 ## Options considered
 
@@ -54,7 +53,7 @@ Where Jg is measured:
   watershed is not a chain of the sub-catchments' own longest paths: it enters a sub-catchment
   where the one above drains into it, not at its head, so the stored pieces would be pieces of
   other paths unless they were stored per entry cell. It needs a migration, a change of
-  `process_dem`, a backfill of the existing data from the same saved rasters (as ADR-070's), and
+  `process_dem`, a backfill of the existing data from the same saved rasters (as [ADR-070](0070-flow-path-heads-measured-in-preprocessing.md)'s), and
   the network and the export would still read the rasters.
 - **C. The end-point slope.** Refused by Hydrolog (above).
 
@@ -66,7 +65,7 @@ The Euler II curve with a reduction factor:
 - **B. The unreduced curve.** Hydrolog refuses the reduced total (`total_mismatch`); dropping
   the factor for Euler II alone would make it the one shape that ignores the user's value.
 - **C. A factor per duration** (the reduction grows as the duration shortens, DVWK's curves).
-  Hydrograf computes no factor (ADR-069); the user gives one value for the storm.
+  Hydrograf computes no factor ([ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); the user gives one value for the storm.
 - **D. Refuse the factor with Euler II.** It takes a valid use away.
 
 ## Decision
@@ -108,14 +107,14 @@ The Euler II curve with a reduction factor:
   najdłuższej drogi spływu”, or `morphometry` of the request. The other methods do not read it.
 - The instances checked on 2026-11-21 (read only) have it: the DEM directory of the production
   instance holds `dem_mosaic_02_filled.tif` of its run of 2026-11-17 on the grid of its label
-  rasters (8142 × 7196 cells of 5 m), and Hydroni's active unit run `dem_mosaic_02_filled.vrt`
-  (its 27 unit sources present) on the grid of its labels (16302 × 14302 cells). After the
-  deployment of this change both compute Lutz's estimation.
+  rasters (8142 × 7196 cells of 5 m), and the active unit run of the instance on area h07
+  `dem_mosaic_02_filled.vrt` (its 27 unit sources present) on the grid of its labels
+  (16302 × 14302 cells). After the deployment of this change both compute Lutz's estimation.
 - Lutz's results change wherever the profile is not straight; a concave profile has a lower Jg,
   so a later and lower peak (Hydrolog ADR-0053: the Kamiennik's K 92.1 → 104.3 min, peak
   35.0 → 32.2 m³/s).
 - Every Euler II storm changes (Hydrolog ADR-0042: the peak block 1.3 to 2.9 times the old one);
   with a factor the curve and the storm are reduced alike. An Euler II request reads the depths
   of 16 durations instead of one.
-- The API reads one more raster that the preprocessing saved, beside those of ADR-048's lines;
-  it computes nothing on the DEM but the profile of one path (CLAUDE.md, ADR-001).
+- The API reads one more raster that the preprocessing saved, beside those of [ADR-048](../DECISIONS.md#adr-048-droga-spływu-z-działu-wód-jako-osobna-geometria)'s lines;
+  it computes nothing on the DEM but the profile of one path (CLAUDE.md, [ADR-001](../DECISIONS.md#adr-001-graf-w-bazie-zamiast-rastrow-runtime)).

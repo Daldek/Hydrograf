@@ -1,12 +1,12 @@
 """Browser tests of the charts (js/charts.js on the chart module of Nogat's kit).
 
-Nogat's plan 2026-11-24-unified-charts, step 5 (ADR-090): every chart of Hydrograf is
-the kit's SVG chart (``nogat/nogat-chart.js``). A delineated watershed (CLICK_CELL of
-``test_watershed``) draws the hypsometric curve and one bar per class of its land cover
-and soil groups; an own rainfall series of twelve 5-minute steps (``RAIN_MM``, a CSV
-given to „Importuj CSV” of „Własna seria”) draws the hietogram and the hydrograph of
-the command ``hydrograph generate``, a job of the API (POST /api/v1/jobs, its result at
-GET /api/v1/jobs/<id>/result); a line of ``test_profile`` draws the terrain profile.
+ADR-090: every chart of Hydrograf is the kit's SVG chart (``nogat/nogat-chart.js``). A
+delineated watershed (CLICK_CELL of ``test_watershed``) draws the hypsometric curve and
+one bar per class of its land cover and soil groups; an own rainfall series of twelve
+5-minute steps (``RAIN_MM``, a CSV given to „Importuj CSV” of „Własna seria”) draws the
+hietogram and the hydrograph of the command ``hydrograph generate``, a job of the API
+(POST /api/v1/jobs, its result at GET /api/v1/jobs/<id>/result); a line of
+``test_profile`` draws the terrain profile.
 
 The tests read what a person sees: the axes' tick labels (a time axis in minutes or
 hours, by its label), the bar under a zoomable chart (a lone „Przybliż” before a zoom;

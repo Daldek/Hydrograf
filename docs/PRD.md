@@ -11,7 +11,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Product Goal
-Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since ADR-084 it runs as a public, non-commercial service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK, ISRIC and IMGW-PIB. Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
+Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public, non-commercial service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK, ISRIC and IMGW-PIB. Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
 
 ### 1.2 Business Problem
 Professional tools for hydrological analysis are currently:
@@ -82,7 +82,7 @@ Professional tools for hydrological analysis are currently:
 - DEM (digital elevation model, Polish NMT)
 - Land cover: BDOT10k from GUGiK (CORINE Land Cover is not used)
 - Soil groups: ISRIC SoilGrids (through Kartograf)
-- Streams: generated from the DEM and matched to the BDOT10k watercourses (ADR-044)
+- Streams: generated from the DEM and matched to the BDOT10k watercourses ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu))
 
 **Precipitation data:**
 - IMGW-PIB PMAXTP (through Obserwator)
@@ -218,10 +218,10 @@ Professional tools for hydrological analysis are currently:
 - Database backups: daily
 
 ### NFR-04: Security
-- Access to the system: **public over the internet** under the regulamin of the service, with a request limit per client address (ADR-084); the MVP assumed an internal network only
+- Access to the system: **public over the internet** under the regulamin of the service, with a request limit per client address ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)); the MVP assumed an internal network only
 - HTTPS for all connections
 - Validation of all input data
-- No storage of users' personal data: the logs keep no client address and are deleted after 14 days, and „Zgłoś uwagę” sends only the text and the view's context (ADR-084, ADR-085)
+- No storage of users' personal data: the logs keep no client address and are deleted after 14 days, and „Zgłoś uwagę” sends only the text and the view's context ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 
 ### NFR-05: Usability
 - An intuitive interface, **no training required** for the basic functions
@@ -231,7 +231,7 @@ Professional tools for hydrological analysis are currently:
 
 ### NFR-06: Maintainability
 - Code that follows PEP 8 (Python)
-- API documentation (OpenAPI/Swagger)
+- API documentation (OpenAPI)
 - User documentation (Markdown)
 - Unit tests: **> 80% coverage**
 
@@ -442,22 +442,22 @@ Launch:                                                            🚀
 #### **Phase 0: Preprocessing (2 weeks)**
 **Milestones:**
 - ☑ Data downloaded from IMGW
-- ☑ The `flow_network` table generated (REMOVED in ADR-028, migration 015 — replaced by stream_network + the in-memory CatchmentGraph)
+- ☑ The `flow_network` table generated (REMOVED in [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17), migration 015 — replaced by stream_network + the in-memory CatchmentGraph)
 - ☑ Land cover and streams imported
 - ☑ Data validation: 100% coverage of the municipality area
 
 #### **Phase 1: Backend MVP (3 weeks)**
 **Milestones:**
 - ☑ FastAPI + PostgreSQL setup
-- ☑ Endpoint: POST `/api/delineate-watershed` (today `GET /api/v1/watershed/delineate`, ADR-091)
-- ☑ Endpoint: POST `/api/select-stream` — stream segment selection + upstream traversal (MERGED into POST `/api/delineate-watershed` with `threshold_m2` in ADR-050)
-- ☑ Endpoint: POST `/api/terrain-profile` — terrain profile along a polyline (today `POST /api/v1/terrain/profile`, ADR-091)
-- ☑ Endpoint: GET `/api/depressions` — terrain depressions with filters (today `GET /api/v1/depressions/list`, ADR-091)
+- ☑ Endpoint: POST `/api/delineate-watershed` (today `GET /api/v1/watershed/delineate`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
+- ☑ Endpoint: POST `/api/select-stream` — stream segment selection + upstream traversal (MERGED into POST `/api/delineate-watershed` with `threshold_m2` in [ADR-050](DECISIONS.md#adr-050-unified-delineate-watershed-endpoint))
+- ☑ Endpoint: POST `/api/terrain-profile` — terrain profile along a polyline (today `POST /api/v1/terrain/profile`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
+- ☑ Endpoint: GET `/api/depressions` — terrain depressions with filters (today `GET /api/v1/depressions/list`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Endpoint: GET `/api/tiles/streams/{z}/{x}/{y}.pbf` — MVT tiles of streams
 - ☑ Endpoint: GET `/api/tiles/catchments/{z}/{x}/{y}.pbf` — MVT tiles of sub-catchments
 - ☑ Endpoint: GET `/api/tiles/landcover/{z}/{x}/{y}.pbf` — MVT tiles of BDOT10k land cover
-- ☑ Endpoint: GET `/api/tiles/thresholds` — available flow accumulation thresholds (today `GET /api/v1/layers/thresholds`, ADR-091)
-- ☑ Endpoint: GET `/api/scenarios` — list of the available rainfall scenarios (today `GET /api/v1/hydrograph/scenarios`, ADR-091)
+- ☑ Endpoint: GET `/api/tiles/thresholds` — available flow accumulation thresholds (today `GET /api/v1/layers/thresholds`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
+- ☑ Endpoint: GET `/api/scenarios` — list of the available rainfall scenarios (today `GET /api/v1/hydrograph/scenarios`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Endpoint: GET `/health` — health check
 - ☑ Watershed delineation algorithm over the graph (in-memory CatchmentGraph + BFS)
 - ☑ Calculation of the physiographic parameters
@@ -469,24 +469,24 @@ Launch:                                                            🚀
 - ☑ SCS Curve Number model
 - ☑ SCS unit hydrograph
 - ☑ Numerical convolution
-- ☑ Endpoint: POST `/api/generate-hydrograph` (today the job `hydrograph generate` of `POST /api/v1/jobs`, ADR-091)
+- ☑ Endpoint: POST `/api/generate-hydrograph` (today the job `hydrograph generate` of `POST /api/v1/jobs`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Validation on 3 sample watersheds
 
 #### **Phase 3: Frontend (2 weeks)**
 **Milestones:**
-- ☑ Leaflet map with point selection (polygon drawing mode, object selection mode) (REPLACED by the map on MapLibre GL JS 6.14.0, ADR-092)
+- ☑ Leaflet map with point selection (polygon drawing mode, object selection mode) (REPLACED by the map on MapLibre GL JS 6.14.0, [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md))
 - ☑ Rainfall scenario form
 - ☑ API calls with error handling
-- ☑ Chart.js charts (hydrograph, histogram) (REPLACED by the charts of Nogat's kit, with their zoom and PNG, ADR-090)
+- ☑ Chart.js charts (hydrograph, histogram) (REPLACED by the charts of Nogat's kit, with their zoom and PNG, [ADR-090](decisions/0090-charts-on-the-nogat-kit.md))
 - ☑ CSV/GeoJSON export (today, with the file names of Nogat DEV-19.21: the hyetograph as CSV and JSON, `hydrograf_hyetograph_<duration>_p<probability>[_arf<factor>]` or `hydrograf_hyetograph_custom`, its PMAXTP points as GeoJSON, `hydrograf_pmaxtp-points_<…>.geojson`, and the hand-off file to Hydrolog, `hydrograf_handoff_<subject>.json`)
-- ☑ Glassmorphism UI with a draggable side panel (REPLACED by the Nogat visual identity and the Archiwista shell, ADR-065)
-- ☑ Base layers: OSM, ESRI Satellite, OpenTopoMap, GUGiK WMTS (orthophoto + topographic) (REPLACED: today OpenFreeMap grey, OSM GUGiK grey, „Ortofotomapa GUGiK” and none; ADR-065, ADR-085)
+- ☑ Glassmorphism UI with a draggable side panel (REPLACED by the Nogat visual identity and the Archiwista shell, [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md))
+- ☑ Base layers: OSM, ESRI Satellite, OpenTopoMap, GUGiK WMTS (orthophoto + topographic) (REPLACED: today OpenFreeMap grey, OSM GUGiK grey, „Ortofotomapa GUGiK” and none; [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 - ☑ Thematic layers: MVT streams, MVT watersheds, MVT land cover, DEM hillshade, depressions
 - ☑ Terrain profile — longitudinal profile of a stream
-- ☑ 10 JS modules (IIFE on `window.Hydrograf`): api, map, draggable, charts, layers, profile, hydrograph, depressions, app (today 26 modules of `js/` without `draggable`, SCOPE 5.1)
+- ☑ 10 JS modules (IIFE on `window.Hydrograf`): api, map, draggable, charts, layers, profile, hydrograph, depressions, app (today 26 modules of `js/` without `draggable`, [SCOPE 5.1](SCOPE.md#51--technologies-and-tools))
 
 #### **Phase 3b: Admin panel (ADR-034)**
-**Milestones** (the panel of this phase was REPLACED on 2026-11-14 by one panel on Nogat's GUI kit at `/admin/`, 1.0.0 then and 1.1.0 today, ADR-086: „Zgłoszenia”, „Statystyki”, „Stan”, „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”; `/admin` answers 308):
+**Milestones** (the panel of this phase was REPLACED on 2026-11-14 by one panel on Nogat's GUI kit at `/admin/`, 1.0.0 then and 1.1.0 today, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): „Zgłoszenia”, „Statystyki”, „Stan”, „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”; `/admin` answers 308):
 - ☑ Frontend `/admin` — glassmorphism, 4 sections (Dashboard, Bootstrap, Resources, Cleanup)
 - ☑ 8 `/api/admin/*` API endpoints (dashboard, resources, cleanup estimate/execute, bootstrap start/cancel/status/stream); `GET /api/admin/dashboard` is gone, replaced by `GET /api/v1/admin/status`, with `GET /api/v1/admin/stats` and the reports `GET /api/v1/admin/feedback` beside it
 - ☑ API key authentication (header X-Admin-Key, env ADMIN_API_KEY; today also ADMIN_API_KEY_FILE, and without either every admin route answers 401 `admin_key_not_configured`)
@@ -557,9 +557,9 @@ Launch:                                                            🚀
 **Status:** Approved — the project is in active development (CP4 finished, CP5 MVP in preparation)
 
 **Change history:**
-- 1.5 (2026-11-25): the charts of Nogat's kit instead of Chart.js in Phase 3 (ADR-090)
+- 1.5 (2026-11-25): the charts of Nogat's kit instead of Chart.js in Phase 3 ([ADR-090](decisions/0090-charts-on-the-nogat-kit.md))
 - 1.4 (2026-11-22): the release state of Hydrograf 0.6.0: the export file names of Nogat DEV-19.21 in Phase 3 and Nogat's GUI kit 1.1.0 of the admin panel in Phase 3b
-- 1.3 (2026-11-14): audit against the code of 2026-11-14: a public service (1.1, NFR-04) and no personal data stored; the data sources (BDOT10k without CORINE, SoilGrids, streams from the DEM; PMAXTP with 16 durations and 27 probabilities, also in US-03); the default base layer; notes on the milestones replaced since: `/api/select-stream`, the export, the shell, the base layers, the modules and the admin panel of ADR-086
+- 1.3 (2026-11-14): audit against the code of 2026-11-14: a public service (1.1, NFR-04) and no personal data stored; the data sources (BDOT10k without CORINE, SoilGrids, streams from the DEM; PMAXTP with 16 durations and 27 probabilities, also in US-03); the default base layer; notes on the milestones replaced since: `/api/select-stream`, the export, the shell, the base layers, the modules and the admin panel of [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)
 - 1.2 (2026-10-25): translated to English (DEV-2.1); the content is unchanged
 - 1.1 (2026-03-01): last content update
 

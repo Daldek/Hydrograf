@@ -27,7 +27,7 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 **Moduły core:** `raster_io`, `hydrology`, `morphometry_raster`, `stream_extraction`, `db_bulk`, `zonal_stats`
 **Uruchamianie:** jednorazowo per arkusz NMT, ~3-8 min
 
-> **Note:** `process_dem.py` delegates the computation to the modules of `backend/core/` (ADR-017) named at each function below, and no longer re-exports their functions.
+> **Note:** `process_dem.py` delegates the computation to the modules of `backend/core/` ([ADR-017](DECISIONS.md#adr-017-podzial-process_dempy-na-moduly-core-i-optymalizacja-pipeline)) named at each function below, and no longer re-exports their functions.
 
 ### 1.1 Wczytanie NMT
 
@@ -42,19 +42,19 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 - Warunek: komórka nodata z ≥5 prawidłowymi sąsiadami
 - Wzór: `new_value = mean(valid_neighbors)`
 - Maksymalnie 3 iteracje
-- Enclosed nodata (ADR-073, opt-in: `dem.fill_enclosed_nodata` of `config.yaml`, default `false`): with `true` every nodata area that does not reach the frame of the raster (a sheet missing from the mosaic) is first interpolated from the data around it (GDAL's inverse distance weighting, `interpolate_enclosed_nodata()`), so the depression fill fills it like ground and every cell drains to the outer edge of the data; with `false` such an area stays nodata and is an outlet of the fill (Krok 4)
+- Enclosed nodata ([ADR-073](decisions/0073-fill-enclosed-nodata.md), opt-in: `dem.fill_enclosed_nodata` of `config.yaml`, default `false`): with `true` every nodata area that does not reach the frame of the raster (a sheet missing from the mosaic) is first interpolated from the data around it (GDAL's inverse distance weighting, `interpolate_enclosed_nodata()`), so the depression fill fills it like ground and every cell drains to the outer edge of the data; with `false` such an area stays nodata and is an outlet of the fill (Krok 4)
 
 ### 1.2a Burning and smoothing the streams, endorheic lakes
 
 **Functions:** `burn_streams_into_dem()`, `smooth_streams_monotonic()`, `classify_endorheic_lakes()` (`core/hydrology.py`; with `--burn-streams`)
 - Burning: the BDOT10k lines of `dem.stream_burning` (`all`: OT_SWRS_L, OT_SWKN_L, OT_SWRM_L; `main`: the main watercourses) and the water bodies (OT_PTWP_A) are lowered by `burn_depth_m` (2 m).
-- Direction of a burned line (ADR-077, `_line_directions`), on the burned DEM; the first rule that decides it:
+- Direction of a burned line ([ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md), `_line_directions`), on the burned DEM; the first rule that decides it:
   1. the mouth: along the lines of its MPHP watercourse K, towards the nearest node where a line whose MPHP identifier is a proper prefix of K (its receiver) begins or ends;
   2. the DEM of the whole watercourse (the lines of one MPHP identifier, else of one name, joined where exactly two of them meet), for a watercourse digitized both ways: when the DEM along it, without its artificial connectors, rises or falls by more than 0.5 m between the lowest values of its first and last quarter, its lower end is downstream and every block (run of lines digitized the same way) digitized the other way is reversed, unless the DEM along the block falls more than 2 m the way it is digitized (the guard);
-  3. the DEM of the line (ADR-072): reversed when the DEM rises along it by more than 2 m over at least 200 m;
+  3. the DEM of the line ([ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md)): reversed when the DEM rises along it by more than 2 m over at least 200 m;
   4. the digitized direction.
   An artificial connector through a lake (`CECHAGEOMETRII = 'sztuczny łącznik'`) never takes its direction from the DEM along it.
-- Smoothing (ADR-072): the lines in the order of the flow, each beginning below the lowest value reached at its first node and descending strictly (a higher cell is cut, an equal one lowered by one float32 step); gaps up to 50 m between two features of a watercourse are bridged. The diagnostics count the reversed lines by rule (`segments_reversed_by_mouth`, `_by_watercourse`, `_by_rise`) and the blocks kept by the guard.
+- Smoothing ([ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md)): the lines in the order of the flow, each beginning below the lowest value reached at its first node and descending strictly (a higher cell is cut, an equal one lowered by one float32 step); gaps up to 50 m between two features of a watercourse are bridged. The diagnostics count the reversed lines by rule (`segments_reversed_by_mouth`, `_by_watercourse`, `_by_rise`) and the blocks kept by the guard.
 - Endorheic lakes (`--waterbody-mode auto`): a water body that any watercourse line of the three layers leaves is exorheic, else endorheic and gets a drain point. A burned line flows the way the smoothing takes it (`flow_lines`, the one source of the directions); any other line the way it is digitized unless the DEM along it rises by more than 2 m on at least 200 m.
 
 ### 1.3 Przetwarzanie hydrologiczne
@@ -124,7 +124,7 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 ### 1.7 Delimitacja zlewni cząstkowych
 
 **Function:** `delineate_subcatchments()` (`core/stream_extraction.py`)
-- Algorytm: `pyflwdir.FlwdirRaster.basins(idxs=stream_idxs, ids=segment_ids)` — propagacja etykiet upstream po grafie D8 w C/Numba (ADR-016)
+- Algorytm: `pyflwdir.FlwdirRaster.basins(idxs=stream_idxs, ids=segment_ids)` — propagacja etykiet upstream po grafie D8 w C/Numba ([ADR-016](DECISIONS.md#adr-016-przepisanie-delineate_subcatchments-na-pyflwdirbasins))
 - Złożoność: O(n), jedno przejście downstream→upstream po posortowanej sekwencji
 - Seed: komórki ciekowe z `label_raster` (1-based segment_id z `vectorize_streams()`)
 - Wzór: `label[cell] = label[downstream_stream_cell]`
@@ -165,7 +165,7 @@ Wszystkie inserty używają tego samego wzorca **COPY przez tabelę tymczasową*
 
 ## Faza 1b: Graf zlewni cząstkowych (startup API)
 
-**Moduł:** `backend/core/catchment_graph.py` (ADR-021)
+**Moduł:** `backend/core/catchment_graph.py` ([ADR-021](DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime))
 **Loading:** in a thread of its own, started at the start of the API and again by the first request after the network in the database changed (`loaded_catchment_graph()` compares `network_version()`, the write counters of `stream_catchments` and `stream_network`; a run published from the command line needs no restart of the API); until the graph of the current network is loaded, the requests that need it answer 503 `catchment_graph_unavailable` at once (E5b-01)
 
 ### Kontekst
@@ -181,7 +181,7 @@ Dane z preprocessingu (Faza 1) — tabela `stream_catchments` (~44k wierszy) —
 | **Węzły** | ~44k | Jeden węzeł = jedna zlewnia cząstkowa (per segment cieku per próg FA) |
 | **Krawędzie** | upstream adjacency | `adj[i, j] = 1` oznacza, że węzeł j spływa do węzła i |
 | **Macierz sąsiedztwa** | `scipy.sparse.csr_matrix` | Rzadka macierz CSR — wydajny BFS |
-| **Atrybuty węzłów** | `numpy arrays` (float32/int32) | `area_km2`, `elev_min/max/mean`, `slope_mean`, `stream_length_km`, `strahler`, `max_flow_dist_m`, `outlet_flow_dist_m`, the flow path heads and overland segments (ADR-070) |
+| **Atrybuty węzłów** | `numpy arrays` (float32/int32) | `area_km2`, `elev_min/max/mean`, `slope_mean`, `stream_length_km`, `strahler`, `max_flow_dist_m`, `outlet_flow_dist_m`, the flow path heads and overland segments ([ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md)) |
 | **Lookup** | `dict[(threshold_m2, segment_idx) → idx]` | Szybkie mapowanie klucza biznesowego na indeks wewnętrzny |
 | **Histogramy wysokości** | `list[dict]` (JSONB z bazy) | Histogram ze stałym interwałem 1m — mergowalny przy agregacji |
 
@@ -221,10 +221,10 @@ Dane z preprocessingu (Faza 1) — tabela `stream_catchments` (~44k wierszy) —
 
 ## Faza 2: Wyznaczanie zlewni (runtime)
 
-**Moduł:** `backend/core/watershed_service.py` (ADR-022)
+**Moduł:** `backend/core/watershed_service.py` ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api))
 **Endpoint:** `GET /api/v1/watershed/delineate`
 
-> **Uwaga (ADR-022, ADR-028):** Since 2026-02-14 the endpoints of the API (`watershed.py`, which took over `select_stream.py` in ADR-050, and `hydrograph.py`) use the CatchmentGraph (~44k nodes, ~0.5 MB) instead of the FlowGraph (~19.7M cells, ~1 GB). Tabela `flow_network` została usunięta, a funkcje działające na komórkach (`FlowCell`, `build_boundary`, `build_boundary_polygonize`, `calculate_watershed_area_km2` i funkcje komórkowe `core/morphometry.py`) usunięto razem z `core/watershed.py`. Skrypt `scripts/analyze_watershed.py` wywołuje tę samą funkcję trasy co endpoint.
+> **Uwaga ([ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api), [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)):** Since 2026-02-14 the endpoints of the API (`watershed.py`, which took over `select_stream.py` in [ADR-050](DECISIONS.md#adr-050-unified-delineate-watershed-endpoint), and `hydrograph.py`) use the CatchmentGraph (~44k nodes, ~0.5 MB) instead of the FlowGraph (~19.7M cells, ~1 GB). Tabela `flow_network` została usunięta, a funkcje działające na komórkach (`FlowCell`, `build_boundary`, `build_boundary_polygonize`, `calculate_watershed_area_km2` i funkcje komórkowe `core/morphometry.py`) usunięto razem z `core/watershed.py`. Skrypt `scripts/analyze_watershed.py` wywołuje tę samą funkcję trasy co endpoint.
 
 ### 2.1 Znalezienie zlewni cząstkowej punktu
 
@@ -236,7 +236,7 @@ Dane z preprocessingu (Faza 1) — tabela `stream_catchments` (~44k wierszy) —
 
 ### 2.3 Granica zlewni
 
-**Funkcja:** `watershed_service.merge_catchment_boundaries()` — łączenie granic zlewni cząstkowych (`ST_UnaryUnion`: bezpośrednio, partiami lub z grubszym progiem), potem `ST_SimplifyPreserveTopology(5.0)` + `ST_ChaikinSmoothing(3)` (ADR-032). Above 300 sub-catchments `cascade_escalate()` merges at the first coarser threshold of the graph whose BFS selects at most 300 (10000 → 100000 → 1000000 → 10000000 m²), else at the coarsest.
+**Funkcja:** `watershed_service.merge_catchment_boundaries()` — łączenie granic zlewni cząstkowych (`ST_UnaryUnion`: bezpośrednio, partiami lub z grubszym progiem), potem `ST_SimplifyPreserveTopology(5.0)` + `ST_ChaikinSmoothing(3)` ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing)). Above 300 sub-catchments `cascade_escalate()` merges at the first coarser threshold of the graph whose BFS selects at most 300 (10000 → 100000 → 1000000 → 10000000 m²), else at the coarsest.
 
 ### 2.4 Powierzchnia
 
@@ -262,7 +262,7 @@ Parametry liczy `build_morph_dict_from_graph()` z wartości wstępnie policzonyc
 
 ### 3.2 Ciek główny (trace wg Strahlera)
 
-**Metoda:** `CatchmentGraph.trace_main_channel()` (ADR-029) w `core/catchment_graph.py`, wywoływana z `watershed_service.build_morph_dict_from_graph()`; geometrię składa `watershed_service.get_main_channel_feature_collection()`.
+**Metoda:** `CatchmentGraph.trace_main_channel()` ([ADR-029](DECISIONS.md#adr-029-wyznaczanie-glownego-cieku-w-catchmentgraph-trace_main_channel)) w `core/catchment_graph.py`, wywoływana z `watershed_service.build_morph_dict_from_graph()`; geometrię składa `watershed_service.get_main_channel_feature_collection()`.
 
 **Algorytm:**
 1. Start od outlet node (wewnętrzny indeks)
@@ -278,7 +278,7 @@ Parametry liczy `build_morph_dict_from_graph()` z wartości wstępnie policzonyc
 
 **Functions:** `get_flow_paths()` (`core/watershed_service.py`) → `compute_flow_paths()`, `watershed_flow_paths()` and `profile_equal_area_slope()` (`core/divide_flow_path.py`)
 
-`flow_path_length_km` is the longest flow path from the hydraulically most distant point of the watershed to the outlet (`hydraulic_length_km` of the graph, ADR-070) and `flow_path_slope_m_per_m` (the elevation of its head − the outlet elevation) / its length. `flow_path_equal_area_slope_m_per_m` is the equal-area slope of the longitudinal profile of the same D8 path (Hydrolog ADR-0053), the slope Jg of Lutz's estimation (§6.5a):
+`flow_path_length_km` is the longest flow path from the hydraulically most distant point of the watershed to the outlet (`hydraulic_length_km` of the graph, [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md)) and `flow_path_slope_m_per_m` (the elevation of its head − the outlet elevation) / its length. `flow_path_equal_area_slope_m_per_m` is the equal-area slope of the longitudinal profile of the same D8 path (Hydrolog ADR-0053), the slope Jg of Lutz's estimation (§6.5a):
 
 1. `compute_flow_paths()` reads, at request time, the window of the watershed of the labels, the flow distances (`stream_distance`), the D8 directions and the filled DEM `dem_mosaic_02_filled` that the pipeline saved (`settings.resolve_pipeline_raster("02_filled")`); `trace_flow_path()` follows the D8 directions from the head of the longest path to the outlet.
 2. `profile_equal_area_slope()` puts each cell of the path, from its end cell (the cell below the outlet, outside the watershed; the cell above it when that one has no elevation or flow distance) up to its head, at its flow distance from the end and its elevation on the filled DEM.
@@ -320,7 +320,7 @@ Gdzie: A = area_km2, P = perimeter_km, L = length_km
 
 ### 3.6 Wskaźniki drenażu
 
-**Funkcja:** `CatchmentGraph.aggregate_stats()` (tylko cieki rzeczywiste, dopasowane do BDOT10k — ADR-044)
+**Funkcja:** `CatchmentGraph.aggregate_stats()` (tylko cieki rzeczywiste, dopasowane do BDOT10k — [ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu))
 
 | Wskaźnik | Wzór |
 |----------|-------|
@@ -398,7 +398,7 @@ the points with depth, weight and area or distance (`precipitation.pmaxtp_points
 Point depths are not reduced to areal ones unless the request gives the user's own
 `areal_reduction_factor` (0 < ARF ≤ 1, none by default); the depth used is then the
 PMAXTP depth × ARF, and the response reports `pmaxtp_depth_mm`, `areal_reduction_factor`
-and `total_mm` (ADR-069).
+and `total_mm` ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)).
 
 ---
 
@@ -410,16 +410,16 @@ and `total_mm` (ADR-069).
 **Tables:** `land_cover`, `soil_hsg`
 
 The CN is that of the hydrologic soil-cover complexes (USDA-NRCS 2004, NEH 630 chapter 9;
-ADR-075): a complex is a land cover on a hydrologic soil group (HSG), and its CN for
+[ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)): a complex is a land cover on a hydrologic soil group (HSG), and its CN for
 AMC II is the TR-55 value of the cover it stands for on that group (USDA-SCS 1986,
 tables 2-2a to 2-2c), read from Hydrolog (`hydrolog.runoff.get_cn`). The soil groups of
 `soil_hsg` (bootstrap step 5) are those of the SoilGrids texture of the least permeable
 layer of 0–100 cm: Kartograf's `calculate_hsg(depth_rule="least-permeable")` classifies the
 clay, sand and silt of the layers 0–5, 5–15, 15–30, 30–60 and 60–100 cm and takes in every
 cell the layer with the lowest Ksat (Rawls et al. 1982), the layer that limits infiltration
-in NEH 630 chapter 7 (ADR-079; `soil.hsg_depth_rule: topsoil` takes the 0–5 cm layer). Under
+in NEH 630 chapter 7 ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0–5 cm layer). Under
 the wetlands of BDOT10k (`OT_OIMK_A`) the soil is group D after that: an undrained wet soil
-is group D (NEH 630 chapter 7; ADR-078).
+is group D (NEH 630 chapter 7; [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)).
 
 ### 5.1 Hierarchy of the sources of the CN
 
@@ -464,7 +464,7 @@ CN_i = get_cn(group, TR-55 cover of (category, source))     # Hydrolog, §5.3
   `lc_<class>_cn`) is the area-weighted CN of its complexes, to 0.1. The weighted means
   are Hydrolog's `calculate_weighted_cn`.
 - The weighted CN, not the weighted runoff, is the method (NEH 630 ch. 10, p. 10-10:
-  WinTR-55 and WinTR-20 use it); the difference is in ADR-075.
+  WinTR-55 and WinTR-20 use it); the difference is in [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md).
 
 ### 5.3 TR-55 covers of the land cover categories
 
@@ -482,12 +482,12 @@ CN_i = get_cn(group, TR-55 cover of (category, source))     # Hydrolog, §5.3
 | `zabudowa_przemysłowa` | any | industrial, 72% impervious (2-2a) | 81 | 88 | 91 | 93 |
 | `zabudowa_przemysłowa` | `PTZB:handl.-usług.` | commercial and business, 85% impervious (2-2a) | 89 | 92 | 94 | 95 |
 | `droga` | any | paved (2-2a) | 98 | 98 | 98 | 98 |
-| `droga` | `PTKM` | paved road; open ditches, including right-of-way (2-2a; ADR-075, amendment of 2026-11-09) | 83 | 89 | 92 | 93 |
+| `droga` | `PTKM` | paved road; open ditches, including right-of-way (2-2a; [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md), amendment of 2026-11-09) | 83 | 89 | 92 | 93 |
 | `woda` | any | water surfaces (Hydrolog's water row; NEH 630 ch. 9, p. 9-1) | 98 | 98 | 98 | 98 |
 | `inny` | any | open space, fair (2-2a) | 49 | 69 | 79 | 84 |
 | `inny` | `PTPL:nieutwardzony` | dirt road, including right-of-way (2-2a) | 72 | 82 | 87 | 89 |
 | `inny` | `PTWZ` | newly graded area, no vegetation (2-2a) | 77 | 86 | 91 | 94 |
-| `inny` | `KUSK:<kind>`, `KUKO:lotnisko` | open space, good: the lawns of parks, sports grounds and airports (2-2a; ADR-078) | 39 | 61 | 74 | 80 |
+| `inny` | `KUSK:<kind>`, `KUKO:lotnisko` | open space, good: the lawns of parks, sports grounds and airports (2-2a; [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)) | 39 | 61 | 74 | 80 |
 
 ### 5.4 CN for AMC I, II and III
 
@@ -496,7 +496,7 @@ watershed to the requested AMC with Hydrolog (`SCSCN.adjust_cn_for_amc`, Hawkins
 1985, approximating NEH 630 ch. 10 table 10-1; integer). The export names the CN of the
 three conditions: `cn_amc_i` (dry) and `cn_amc_iii` (wet), the same conversion of its `cn`
 (`core/cn_tables.cn_for_amc`), and `cn_amc_ii` (average), equal to `cn`. The conversion is
-of the area-weighted composite CN of the watershed, as in the hydrograph (ADR-075).
+of the area-weighted composite CN of the watershed, as in the hydrograph ([ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)).
 Hydrolog warns for a CN outside 55–95. As a control of the composite CN the export adds
 the SCS-CN runoff depth of `cn` (`q_cn_mm_p25`, `q_cn_mm_p50`) and the area-weighted runoff
 depth of the complexes, each from its own CN (`q_weighted_mm_p25`, `q_weighted_mm_p50`;
@@ -508,11 +508,11 @@ NEH 630 ch. 10, p. 10-10), for P = 25 and 50 mm, AMC II, Ia = 0.2 S
 **Function:** `calculate_cn_from_kartograf(boundary_wgs84, cache_dir, use_default_land_cover=True, teryt=None)` (`core/cn_calculator.py`); only `scripts/analyze_watershed.py` calls it, through `determine_cn()`.
 
 1. The boundary of the watershed is converted to a `BBox` in EPSG:2180 with a buffer of 100 m (`convert_boundary_to_bbox`).
-2. The HSG of the area (`get_hsg_from_soilgrids`): `kartograf.calculate_hsg(output_dir=<temporary directory>, bbox=, depth_rule="least-permeable", cache=False)` (the default rule of ADR-079; this path reads no `config.yaml`) downloads the SoilGrids clay, sand and silt rasters of the five layers of 0–100 cm, classifies the USDA texture of each layer and gives each cell the group of its least permeable layer, and writes the HSG raster as a plain file that exists only for this call; `kartograf.hsg_statistics` counts the cells per group. A failure of Kartograf (`KartografError`) or an area without data gives the group B.
+2. The HSG of the area (`get_hsg_from_soilgrids`): `kartograf.calculate_hsg(output_dir=<temporary directory>, bbox=, depth_rule="least-permeable", cache=False)` (the default rule of [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); this path reads no `config.yaml`) downloads the SoilGrids clay, sand and silt rasters of the five layers of 0–100 cm, classifies the USDA texture of each layer and gives each cell the group of its least permeable layer, and writes the HSG raster as a plain file that exists only for this call; `kartograf.hsg_statistics` counts the cells per group. A failure of Kartograf (`KartografError`) or an area without data gives the group B.
 3. The land cover (`get_land_cover_stats`): `download_bdot10k` takes the BDOT10k package of every county that the bbox intersects from the Kartograf store `<cache_dir>/kartograf` (a package that is already local is used without a request); the area of every `PT*` layer clipped to the bbox gives the shares in percent per category of `land_cover` (`BDOT10K_CATEGORY_MAP`, the category the import gives a layer without its kind), each county by its part in the bbox. Without data the default land cover is used when `use_default_land_cover` is true.
 4. Without an overlay of the two, every category is taken to lie on the soil groups in their shares of the bbox: the CN is the weighted mean of the complexes category × group with the products of the two shares as weights (`weighted_cn_of_shares`).
 
-> **Note (ADR-061):** `HSGCalculator` and `LandCoverManager` are no longer public in Kartograf, and `check_hsg_cache` and `HsgCacheStaleError` of `scripts/bootstrap.py` are gone together with `soil_hsg/hsg_poland.tif`. The HSG raster of the bootstrap (the `soil_hsg` table) is a version of the Kartograf store (`hsg/`): its sidecar records the Kartograf version and the source rasters with their hashes. The raster of this function is not kept, and `hsg_statistics` of a file without a sidecar counts the whole raster, so the cells at the edge of the bbox count in full, as in Kartograf 0.7.0 (ADR-061, erratum of 2026-10-25).
+> **Note ([ADR-061](decisions/0061-kartograf-data-output.md)):** `HSGCalculator` and `LandCoverManager` are no longer public in Kartograf, and `check_hsg_cache` and `HsgCacheStaleError` of `scripts/bootstrap.py` are gone together with `soil_hsg/hsg_poland.tif`. The HSG raster of the bootstrap (the `soil_hsg` table) is a version of the Kartograf store (`hsg/`): its sidecar records the Kartograf version and the source rasters with their hashes. The raster of this function is not kept, and `hsg_statistics` of a file without a sidecar counts the whole raster, so the cells at the edge of the bbox count in full, as in Kartograf 0.7.0 (ADR-061, erratum of 2026-10-25).
 
 ### 5.6 CN at a point
 
@@ -530,7 +530,7 @@ none), converted to AMC I and III as for the hydrograph.
 ### 6.1 Flow procesu
 
 1. **Walidacja** parametrów (czas trwania, prawdopodobieństwo — wymagane tylko bez `custom_precipitation`; `amc` I/II/III, domyślnie II). A PMAXTP design storm is checked before the watershed is delineated (`_design_storm`; Hydrolog ADR-0046, ADR-0042): its duration must be a whole number of steps of `timestep_min` (to 1e-9 of the duration), else 400 `storm_not_whole_steps` (`details.reason` `not_multiple`); Euler II needs a step of at least 5 min, the first PMAXTP duration (`EULER_II_SHORTEST_MIN`), else 400 `euler_ii_step_below_curve` (`details.reason` `not_covered`). The GUI sends no step: the default 5 min divides every PMAXTP duration
-2. **The watershed**: on the full path (without `morphometry`) the delineation of `GET /api/v1/watershed/delineate` in the precomputed mode at the finest threshold, 10 000 m² (`_select_precomputed`, ADR-022): above 300 sub-catchments it merges them from the first coarser threshold of the graph that selects at most 300 (E5b-04: the merge of thousands of 1 ha sub-catchments took minutes); otherwise the fast path with `morphometry` (the advanced mode, a fractional CN)
+2. **The watershed**: on the full path (without `morphometry`) the delineation of `GET /api/v1/watershed/delineate` in the precomputed mode at the finest threshold, 10 000 m² (`_select_precomputed`, [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)): above 300 sub-catchments it merges them from the first coarser threshold of the graph that selects at most 300 (E5b-04: the merge of thousands of 1 ha sub-catchments took minutes); otherwise the fast path with `morphometry` (the advanced mode, a fractional CN)
 3. **The limit**: `area_km2 ≤ 250` (the SCS-CN limit), checked before anything is merged
 4. **Morphometry, CN and the PMAXTP cells**: on the full path those of the delineated watershed (`_build_watershed_response`: `build_morph_dict_from_graph`, the CN of `build_land_cover_stats`, the Thiessen cells of the grid), with the lines of its data (`watershed_lines`), as the GUI sends them on the fast path; the area for the computation is the graph's, unrounded
 5. **Opad**: projektowy PMAXTP (the watershed mean by Thiessen polygons, `areal_depth`; IDW at the point without a boundary, §4.2) albo własna seria `custom_precipitation` (`timestep_min` > 0 i ≤ 1440, `depths_mm` ≥ 0, 1–2000 wartości, suma > 0); czas trwania = liczba kroków × krok
@@ -540,7 +540,7 @@ none), converted to AMC I and III as for the hydrograph.
 
 ### 6.2 Czas koncentracji (tc)
 
-Hydrograf nie wybiera danych metod sam: `_calculate_tc` buduje Hydrologowe `WatershedParameters` z morfometrii (obszar grafu bez zaokrąglenia, CN użyty w obliczeniu) i współczynników żądania i woła `calculate_tc(tc_method)` (Nogat plan `2026-11-05-official-tc-inputs`, D5). Każda metoda bierze pola, które definiuje jej źródło, bez zastępników (bez spadku cieku zamiast spadku drogi spływu, bez C z CN, bez domyślnego N 0,4, bez długości BDOT10k i bez „L_max − L_k”):
+Hydrograf nie wybiera danych metod sam: `_calculate_tc` buduje Hydrologowe `WatershedParameters` z morfometrii (obszar grafu bez zaokrąglenia, CN użyty w obliczeniu) i współczynników żądania i woła `calculate_tc(tc_method)`. Każda metoda bierze pola, które definiuje jej źródło, bez zastępników (bez spadku cieku zamiast spadku drogi spływu, bez C z CN, bez domyślnego N 0,4, bez długości BDOT10k i bez „L_max − L_k”):
 
 | Metoda | Pola `WatershedParameters` | Źródło |
 |---|---|---|
@@ -551,9 +551,9 @@ Hydrograf nie wybiera danych metod sam: `_calculate_tc` buduje Hydrologowe `Wate
 | `kerby` | `overland_length_km`, `overland_slope_m_per_m`, `retardance` (= `tc_retardance`) | Kerby 1959; TxDOT HDM, tab. N |
 | `kerby_kirpich` | `retardance`, `overland_length_km`, `overland_slope_m_per_m`, `flow_path_length_km`, `flow_path_slope_m_per_m` (koryto: `flow_path_length_km − overland_length_km` przy spadku drogi spływu, musi być > 0) | Roussel i in. 2005; Cleveland i in. 2012 (TxDOT 0-6382-P1) |
 
-`flow_path_*` i `overland_*` mierzy preprocessing (ADR-070): najdłuższa droga spływu od punktu zlewni najdalszego hydraulicznie (zwykle na dziale wodnym, ale może leżeć na grzbiecie wewnątrz zlewni) do ujścia, jej spadek (wysokość początku − wysokość ujścia) / długość, odcinek powierzchniowy od jej początku do pierwszej komórki sieci cieków progu wyznaczenia. Tryb zaawansowany może je zmienić (`morphometry`). C metody FAA i N metody Kerby'ego podaje tylko użytkownik (`tc_runoff_coeff`, `tc_retardance`); każda metoda dostaje tylko swój współczynnik. Brak pola → 400 `validation_error`, `details.reason` `missing_field`, `details.missing` (pola morfometrii albo opcje żądania), komunikat „Czas koncentracji metodą … wymaga: …”. Wzory: `hydrolog/time/concentration.py` przypiętego Hydrologu.
+`flow_path_*` i `overland_*` mierzy preprocessing ([ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md)): najdłuższa droga spływu od punktu zlewni najdalszego hydraulicznie (zwykle na dziale wodnym, ale może leżeć na grzbiecie wewnątrz zlewni) do ujścia, jej spadek (wysokość początku − wysokość ujścia) / długość, odcinek powierzchniowy od jej początku do pierwszej komórki sieci cieków progu wyznaczenia. Tryb zaawansowany może je zmienić (`morphometry`). C metody FAA i N metody Kerby'ego podaje tylko użytkownik (`tc_runoff_coeff`, `tc_retardance`); każda metoda dostaje tylko swój współczynnik. Brak pola → 400 `validation_error`, `details.reason` `missing_field`, `details.missing` (pola morfometrii albo opcje żądania), komunikat „Czas koncentracji metodą … wymaga: …”. Wzory: `hydrolog/time/concentration.py` przypiętego Hydrologu.
 
-Przekazanie do Hydrologa (ADR-068) niesie w zlewni te same pola (z `runoff_coeff`/`retardance`, gdy metoda ich użyła), a `runoff` — `tc_method` bez `tc_min`: GUI Hydrologa liczy tc ponownie tą samą metodą; tc Hydrografu jest w `provenance.runoff.tc_min` do porównania.
+Przekazanie do Hydrologa ([ADR-068](decisions/0068-handoff-to-hydrolog-built-by-the-api.md)) niesie w zlewni te same pola (z `runoff_coeff`/`retardance`, gdy metoda ich użyła), a `runoff` — `tc_method` bez `tc_min`: GUI Hydrologa liczy tc ponownie tą samą metodą; tc Hydrografu jest w `provenance.runoff.tc_min` do porównania.
 
 ### 6.3 Hietogramy (rozkład opadu w czasie)
 
@@ -645,7 +645,7 @@ The response also gives `hydrolog_version` and `formula_versions`: the `formula_
 
 **Endpoint:** the job `network delineate` (`POST /api/v1/jobs`; `backend/api/endpoints/network.py`)
 **Modules:** `core/network_tree.py` (the tree on the catchment graph), `core/network_delineation.py` (the rasters), `core/cell_parameters.py` (the measures), `core/handoff.py` (`build_network_handoff`)
-**Decision:** ADR-080; the details and their reasons: plans `docs/plans/2026-11-10-network-delineation.md` (D1–D15) and `docs/plans/2026-11-11-network-nodes.md` (N1–N8, which amend D3–D5, D11, D12, D14 and D15)
+**Decision:** [ADR-080](decisions/0080-network-delineation-at-control-points.md); the labels D1–D15 and N1–N8 (N1–N8 amend D3–D5, D11, D12, D14 and D15) mark the parts of the decision in the sections below
 
 A closing section and up to 30 control points above it, or the closing section alone, become a network of HEC-HMS elements: subcatchments (`headwater`, shown as „Dopływ”, and `intermediate`, „Przyrzecze”, the przyrzecze of a reach), reaches and nodes, with the closing section's node flowing into the outlet `O`. Every control point is a node: `J<n>` at a confluence, `P<n>` elsewhere. The elements are made of the units, the sub-catchments of the graph at `DEFAULT_THRESHOLD_M2` (1 ha), so every confluence is a unit boundary and needs no raster.
 
@@ -655,7 +655,7 @@ Each point, the closing section included, moves to the centre of the nearest cel
 
 ### 7.2 The tree and the ids (D4, D15, N1, N4, N8)
 
-The parent of a point is the first control point on its flow path downstream (the closing section at the latest; a path that misses it → 400 `network_point_outside`). The trunk of a control point is its main river by `trace_main_channel` (ADR-046, the larger upstream area at every confluence); a point joins its parent's trunk at itself when it lies on it, else at the confluence where its path enters it, a `J` the network makes. The points whose paths enter a trunk through one unit form a branch, whose own trunk is its main river from that unit up by the same rule; they join it as a point joins its parent's trunk, and those whose paths enter it through one unit form a branch of the branch. Every control point is a node of the tree, whether points lie above it or not (N4). A point at a node, a `J`, is that confluence: every branch that joins there enters it, the main river first; a branch without a point is a headwater with no reach, a branch with points enters through its lowest node and a reach. A point elsewhere, a `P`, splits its river: the element above it (a headwater, or the reach from the next node up with its przyrzecze) enters it, and it enters the next node down by a reach with its przyrzecze. A river of `threshold_m2` without a point that joins at a node's cell is a headwater of its own entering the node; one that joins a reach between its ends stays in the przyrzecze. So every reach runs down a main river. The closing section alone is a network: at a node one headwater per branch into its `J`, elsewhere one headwater into its `P`. The hand-off lists the nodes in a walk in which every node comes after the nodes it receives (the trunk first, then the branches by descending accumulation of their last cell). The numbers come from a walk from the closing section upward, each node before the branches it receives, in the same order of branches, each kind counted on its own: the closing section is `J1` or `P1`, the numbers of `J`, `P`, `Z` and `R` grow upstream, and the outlet is `O` (N8). The ids of the request are only the client's handles and reach neither the ids nor the hand-off; the same points in any order give the same ids.
+The parent of a point is the first control point on its flow path downstream (the closing section at the latest; a path that misses it → 400 `network_point_outside`). The trunk of a control point is its main river by `trace_main_channel` ([ADR-046](DECISIONS.md#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel), the larger upstream area at every confluence); a point joins its parent's trunk at itself when it lies on it, else at the confluence where its path enters it, a `J` the network makes. The points whose paths enter a trunk through one unit form a branch, whose own trunk is its main river from that unit up by the same rule; they join it as a point joins its parent's trunk, and those whose paths enter it through one unit form a branch of the branch. Every control point is a node of the tree, whether points lie above it or not (N4). A point at a node, a `J`, is that confluence: every branch that joins there enters it, the main river first; a branch without a point is a headwater with no reach, a branch with points enters through its lowest node and a reach. A point elsewhere, a `P`, splits its river: the element above it (a headwater, or the reach from the next node up with its przyrzecze) enters it, and it enters the next node down by a reach with its przyrzecze. A river of `threshold_m2` without a point that joins at a node's cell is a headwater of its own entering the node; one that joins a reach between its ends stays in the przyrzecze. So every reach runs down a main river. The closing section alone is a network: at a node one headwater per branch into its `J`, elsewhere one headwater into its `P`. The hand-off lists the nodes in a walk in which every node comes after the nodes it receives (the trunk first, then the branches by descending accumulation of their last cell). The numbers come from a walk from the closing section upward, each node before the branches it receives, in the same order of branches, each kind counted on its own: the closing section is `J1` or `P1`, the numbers of `J`, `P`, `Z` and `R` grow upstream, and the outlet is `O` (N8). The ids of the request are only the client's handles and reach neither the ids nor the hand-off; the same points in any order give the same ids.
 
 ### 7.3 The cells of the elements (D5–D7, N5)
 
@@ -683,11 +683,11 @@ A reach shorter than `SHORT_REACH_M` (200 m) or of the minimum slope is a notice
 
 ### 7.7 The hand-off (D14, N1, N7)
 
-`build_network_handoff` writes one `nogat-handoff/1` around one `hydrolog-network/1`: the nodes in the order of 7.2 with the network's ids (no id of the request), each with a Polish `description`; subcatchments with the `watershed` of their morphometry (the area exact to the cell, so they sum to the closing section's catchment) and the `curve-number` runoff with Hydrolog's defaults; Muskingum–Cunge reaches with length and slope and no section, a reach of the minimum slope a `lag` (`node_provenance`: its length and slope, `method_reason` `flat`); junctions, one per node; the outlet `O`. The names say „Dopływ do J4 (ciek główny)” (the main river's headwater into a node), „Dopływ do J4” (another branch), „Dopływ do P3”, „Przyrzecze odcinka R4”, and the nodes „Zbieg: Paszówka” (a point drawn to a confluence), „Zbieg” (a confluence the network made), „Punkt: Nysa Mała” (a `P`) or „Przekrój zamykający: Kaczawa” (the closing section). No rainfall, time step or result. `provenance.watershed` names the closing section's node (`point`: `J1` or `P1`), its snapped place and `threshold_m2`; `node_provenance` the origin of every subcatchment (`element` `headwater` or `intermediate`; `point`, the node of a person's point it enters), reach and node (`element` `confluence`, `point` or `outlet`; `name`, and `at_node` when 7.1 moved its point) (`docs/integrations/HYDROLOG.md`).
+`build_network_handoff` writes one `nogat-handoff/1` around one `hydrolog-network/1`: the nodes in the order of 7.2 with the network's ids (no id of the request), each with a Polish `description`; subcatchments with the `watershed` of their morphometry (the area exact to the cell, so they sum to the closing section's catchment) and the `curve-number` runoff with Hydrolog's defaults; Muskingum–Cunge reaches with length and slope and no section, a reach of the minimum slope a `lag` (`node_provenance`: its length and slope, `method_reason` `flat`); junctions, one per node; the outlet `O`. The names say „Dopływ do J4 (ciek główny)” (the main river's headwater into a node), „Dopływ do J4” (another branch), „Dopływ do P3”, „Przyrzecze odcinka R4”, and the nodes „Zbieg: Paszówka” (a point drawn to a confluence), „Zbieg” (a confluence the network made), „Punkt: Nysa Mała” (a `P`) or „Przekrój zamykający: Kaczawa” (the closing section). No rainfall, time step or result. `provenance.watershed` names the closing section's node (`point`: `J1` or `P1`), its snapped place and `threshold_m2`; `node_provenance` the origin of every subcatchment (`element` `headwater` or `intermediate`; `point`, the node of a person's point it enters), reach and node (`element` `confluence`, `point` or `outlet`; `name`, and `at_node` when 7.1 moved its point) ([`docs/integrations/HYDROLOG.md`](integrations/HYDROLOG.md)).
 
 ### 7.8 The preview on the catchment graph (ADR-081)
 
-`POST /api/v1/network/preview` (`core/network_preview.py`, plan `docs/plans/2026-11-11-network-preview.md`) composes the same network while the person places the points, without the window of 7.3: the snapping of 7.1 (the windows around the clicks) and the tree of 7.2, so the ids, the places and the errors of the composition are those of the full run.
+`POST /api/v1/network/preview` (`core/network_preview.py`) composes the same network while the person places the points, without the window of 7.3: the snapping of 7.1 (the windows around the clicks) and the tree of 7.2, so the ids, the places and the errors of the composition are those of the full run.
 
 | Value | Source |
 |---|---|
@@ -779,7 +779,7 @@ CREATE TABLE land_cover (
 ### Runtime (per żądanie)
 | Operacja | Czas |
 |----------|------|
-| Traverse upstream (CatchmentGraph BFS) | 5-50ms (~44k węzłów, ADR-021) |
+| Traverse upstream (CatchmentGraph BFS) | 5-50ms (~44k węzłów, [ADR-021](DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) |
 | Morfometria | <0.5s |
 | PMAXTP depth (Thiessen weights at delineation) | ~0.25 s for 240 km² (86 cells), a few ms per hydrograph |
 | CN z land_cover | 0.1-1s (spatial intersection) |
@@ -808,16 +808,16 @@ CREATE TABLE land_cover (
 | 3 | Akumulacja spływu | `pyflwdir` `upstream_area`; after the fixes of the internal sinks Kahn's topological order in numba |
 | 4 | Rząd Strahlera | Strahler 1952 |
 | 5 | Wektoryzacja cieków | Śledzenie od źródeł do skrzyżowań |
-| 6 | Delimitacja zlewni cząstkowych | pyflwdir.basins() — propagacja upstream (ADR-016) |
-| 7 | Granica zlewni | `ST_UnaryUnion` granic zlewni cząstkowych + wygładzanie (ADR-032) |
+| 6 | Delimitacja zlewni cząstkowych | pyflwdir.basins() — propagacja upstream ([ADR-016](DECISIONS.md#adr-016-przepisanie-delineate_subcatchments-na-pyflwdirbasins)) |
+| 7 | Granica zlewni | `ST_UnaryUnion` granic zlewni cząstkowych + wygładzanie ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing)) |
 | 8 | Ciek główny | `CatchmentGraph.trace_main_channel()` (Strahler → długość → powierzchnia) |
-| 9 | Interpolacja opadów | Thiessen polygons of the PMAXTP grid inside the watershed (ADR-069); IDW (p=2, 4 nearest points) without a boundary |
+| 9 | Interpolacja opadów | Thiessen polygons of the PMAXTP grid inside the watershed ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW (p=2, 4 nearest points) without a boundary |
 | 10 | Krzywa CN | Średnia ważona powierzchnią |
 | 11 | Przejście w górę | BFS po grafie zlewni cząstkowych (`CatchmentGraph.traverse_upstream`) |
 | 12 | Bulk load do bazy | PostgreSQL COPY przez temp tables |
 | 13 | Odpływ SCS-CN | Metoda SCS z konwolucją |
 | 14 | Czas koncentracji | Hydrolog `WatershedParameters.calculate_tc`: Kirpich / NRCS (lag) / Giandotti / FAA / Kerby / Kerby-Kirpich z pól źródła metody |
-| 15 | Graf zlewni cząstkowych | BFS po sparse CSR (~44k węzłów, ADR-021) |
+| 15 | Graf zlewni cząstkowych | BFS po sparse CSR (~44k węzłów, [ADR-021](DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) |
 
 ---
 
@@ -837,4 +837,4 @@ CREATE TABLE land_cover (
 - 1.12 (2026-11-25): the full path of the hydrograph is the precomputed delineation with its cascade above 300 sub-catchments, refused above 250 km² before the merge, with the morphometry, CN, PMAXTP cells and lines of the delineated watershed (6.1; E5b-04)
 - 1.11 (2026-11-22): the release audit of 0.6.0 against the code: Phase 4 `core/precipitation.py` has 495 lines (479 before the fix of E5b-09 in 0.5.1)
 - 1.10 (2026-11-21): Hydrolog 0.9.0.dev5: the equal-area slope `flow_path_equal_area_slope_m_per_m` of the longest flow path on the filled DEM read at request time (§3.2a, §3.7); Strahler's HI stages in 3.4; the up-front checks of a design storm in 6.1; Euler II from the PMAXTP depth–duration curve, no `peak_position` (6.3); Snyder's L and Lutz's L and Jg on the longest flow path (6.5a); `hydrolog_version` and `formula_versions` (6.8)
-- 1.9 (2026-11-14): audit against the code of 2026-11-14: Phase 1 names the module of each function instead of line numbers of the former monolith, `process_dem.py` ~1,960 lines without re-exports, no `temp_flow_import`, no simplification of the sub-catchment polygons (`zonal_summary`); the graph's attributes without `perimeter_km`; `select_stream.py` merged into `watershed.py` (ADR-050); 4.1 the 16 durations and 27 probabilities of PMAXTP; 6.3 `HyetographResult`; 6.5 and 6.6 the SCS unit hydrograph and the convolution of Hydrolog (qp = 0.208 A/tp, the dimensionless table, no `× A`); the migration numbers of before the squash dropped; `HYDROGRAPH_AREA_LIMIT_KM2` in `core/constants.py`
+- 1.9 (2026-11-14): audit against the code of 2026-11-14: Phase 1 names the module of each function instead of line numbers of the former monolith, `process_dem.py` ~1,960 lines without re-exports, no `temp_flow_import`, no simplification of the sub-catchment polygons (`zonal_summary`); the graph's attributes without `perimeter_km`; `select_stream.py` merged into `watershed.py` ([ADR-050](DECISIONS.md#adr-050-unified-delineate-watershed-endpoint)); 4.1 the 16 durations and 27 probabilities of PMAXTP; 6.3 `HyetographResult`; 6.5 and 6.6 the SCS unit hydrograph and the convolution of Hydrolog (qp = 0.208 A/tp, the dimensionless table, no `× A`); the migration numbers of before the squash dropped; `HYDROGRAPH_AREA_LIMIT_KM2` in `core/constants.py`

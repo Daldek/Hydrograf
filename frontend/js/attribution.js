@@ -1,18 +1,16 @@
 /**
  * Hydrograf provider lines (Nogat DEV §20).
  *
- * A product made with a provider's data (the PMAXTP precipitation of IMGW-PIB and
- * the analysis results made with it, an own rainfall series of IMGW-PIB's or ČHMÚ's
- * data from Obserwator's series export, the NMT and BDOT10k of GUGiK and the SoilGrids
- * of ISRIC behind every layer and result of Hydrograf) carries the lines the
- * provider's terms require: `attribution`, then `terms_notice`, arrays of strings in
- * the API responses and the entries of the results manifest
- * (backend/core/attribution.py is their one place). On screen the view has one strip
- * of them, the kit's <nogat-sources id="view-sources"> under the map (DEV-20.5,
- * ECO-064, ECO-068): every surface of the view (the hydrograph panel, the own
- * rainfall series, the delineated watershed, the network, the layers of Hydrograf's
- * data and the result layers on the map, the point card, the terrain profile) hands
- * it the lines of the data it shows with show(), and the strip holds their union,
+ * A product made with a provider's data (the PMAXTP precipitation of IMGW-PIB, an own
+ * rainfall series of IMGW-PIB's or ČHMÚ's data from Obserwator's series export, the
+ * NMT and BDOT10k of GUGiK and the SoilGrids of ISRIC behind every layer and result of
+ * Hydrograf) carries the lines the provider's terms require: `attribution`, then
+ * `terms_notice`, arrays of strings in the API responses (backend/core/attribution.py
+ * is their one place). On screen the view has one strip of them, the kit's
+ * <nogat-sources id="view-sources"> under the map (DEV-20.5, ECO-064, ECO-068): every
+ * surface of the view (the hydrograph panel, the own rainfall series, the delineated
+ * watershed, the network, the layers of Hydrograf's data on the map, the point card)
+ * hands it the lines of the data it shows with show(), and the strip holds their union,
  * each line once, grouped by provider in the order of DEV-20.4; the kit draws GK and
  * SK from G and SG. The exports carry them in full, byte for byte: the trailing CSV
  * columns `attribution` and `terms_notice`, and the JSON and GeoJSON fields of the

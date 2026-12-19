@@ -1,4 +1,4 @@
-"""Fixtures of the browser tests (Nogat's plan 2026-11-24-hydrograf-maplibre, step 1).
+"""Fixtures of the browser tests (ADR-092).
 
 Every test of this directory is marked ``e2e``: the default run and the gate leave it
 out, the ``e2e`` job of CI runs it (``uv run pytest tests/e2e -m e2e``). It needs

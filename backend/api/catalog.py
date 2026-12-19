@@ -749,14 +749,12 @@ COMMANDS: Final[tuple[Command, ...]] = (
         result="hydrograf-terrain-profile/1",
         document=TerrainProfileResponse,
         method="POST",
-        summary="Sample the terrain elevation, and the water levels of analysis "
-        "results, along a line.",
+        summary="Sample the terrain elevation along a line.",
         description=(
             "Samples the server's NMT at n_samples points spaced evenly along a "
             "GeoJSON LineString (WGS84) and returns the distances, elevations, the "
-            "samples without DEM data, the total length and, for the requested "
-            "analysis results, their maximum water levels, with the NMT's lines. When "
-            "to use: a cross-section or a longitudinal profile. When not: for a "
+            "samples without DEM data and the total length, with the NMT's lines. "
+            "When to use: a cross-section or a longitudinal profile. When not: for a "
             "watershed's parameters use `watershed delineate`."
         ),
         rules=(
@@ -770,20 +768,18 @@ COMMANDS: Final[tuple[Command, ...]] = (
                     "status": "ok",
                     "result": {
                         "schema": "hydrograf-terrain-profile/1",
-                        "water_levels": [],
+                        "total_length_m": 1790.7,
                     },
                 },
             ),
         ),
         errors=("validation_error", "no_data", "store_unavailable"),
-        summary_pl="Odczytaj wysokość terenu i poziomy wody wyników analiz wzdłuż "
-        "linii.",
+        summary_pl="Odczytaj wysokość terenu wzdłuż linii.",
         description_pl=(
             "Próbkuje NMT serwera w n_samples punktach równomiernie wzdłuż linii "
-            "GeoJSON (WGS84) i zwraca odległości, wysokości, próbki bez danych NMT, "
-            "długość i maksymalne poziomy wody wybranych wyników analiz, z liniami "
-            "NMT. Kiedy: przekrój poprzeczny lub podłużny. Kiedy nie: dla parametrów "
-            "zlewni użyj `watershed delineate`."
+            "GeoJSON (WGS84) i zwraca odległości, wysokości, próbki bez danych NMT i "
+            "długość, z liniami NMT. Kiedy: przekrój poprzeczny lub podłużny. Kiedy "
+            "nie: dla parametrów zlewni użyj `watershed delineate`."
         ),
         rules_pl=(
             "Wyślij geometry jako LineString GeoJSON z co najmniej dwóch punktów.",
@@ -796,22 +792,18 @@ COMMANDS: Final[tuple[Command, ...]] = (
         result="hydrograf-point/1",
         document=IdentifyPointResponse,
         method="GET",
-        summary="Report what Hydrograf knows at a point: coordinates, terrain, water, "
-        "land cover and sub-catchment.",
+        summary="Report what Hydrograf knows at a point: coordinates, terrain, "
+        "waters, land cover and sub-catchment.",
         description=(
             "For a point (WGS84): its coordinates in WGS84, PL-1992 and PL-2000, the "
-            "NMT's elevation and slope, the water of the requested analysis results, "
-            "the nearest BDOT10k stream within 5 km and the water body containing the "
-            "point, the land cover, the soil group, the depression and the "
-            "precomputed sub-catchment of `threshold_m2` with its main channel; a "
-            "member is null where its source has nothing. When to use: to inspect a "
-            "place on the map. When not: for a watershed use `watershed delineate`. "
-            "Limit: a point off the NMT answers 404 no_data."
+            "NMT's elevation and slope, the nearest BDOT10k stream within 5 km and "
+            "the water body containing the point, the land cover, the soil group, the "
+            "depression and the precomputed sub-catchment of `threshold_m2` with its "
+            "main channel; a member is null where its source has nothing. When to "
+            "use: to inspect a place on the map. When not: for a watershed use "
+            "`watershed delineate`. Limit: a point off the NMT answers 404 no_data."
         ),
-        rules=(
-            *_POINT_RULES,
-            "Repeat result_ids for each analysis result: ?result_ids=a&result_ids=b.",
-        ),
+        rules=_POINT_RULES,
         examples=(
             Example(
                 "GET /api/v1/point/identify?latitude=51.0376&longitude=16.1723"
@@ -826,20 +818,16 @@ COMMANDS: Final[tuple[Command, ...]] = (
             ),
         ),
         errors=("validation_error", "no_data", "store_unavailable"),
-        summary_pl="Podaj, co Hydrograf wie o punkcie: współrzędne, teren, wodę, "
+        summary_pl="Podaj, co Hydrograf wie o punkcie: współrzędne, teren, wody, "
         "pokrycie terenu i zlewnię elementarną.",
         description_pl=(
             "Dla punktu (WGS84): współrzędne w WGS84, PL-1992 i PL-2000, wysokość i "
-            "spadek NMT, woda wybranych wyników analiz, najbliższy ciek BDOT10k do 5 "
-            "km i zbiornik wodny, pokrycie terenu, grupa glebowa, zagłębienie i "
-            "zlewnia elementarna progu `threshold_m2` z ciekiem głównym; null tam, "
-            "gdzie źródło nic nie ma. Kiedy nie: dla zlewni użyj `watershed "
-            "delineate`."
+            "spadek NMT, najbliższy ciek BDOT10k do 5 km i zbiornik wodny, pokrycie "
+            "terenu, grupa glebowa, zagłębienie i zlewnia elementarna progu "
+            "`threshold_m2` z ciekiem głównym; null tam, gdzie źródło nic nie ma. "
+            "Kiedy nie: dla zlewni użyj `watershed delineate`."
         ),
-        rules_pl=(
-            *_POINT_RULES_PL,
-            "Powtórz result_ids dla każdego wyniku: ?result_ids=a&result_ids=b.",
-        ),
+        rules_pl=_POINT_RULES_PL,
     ),
     Command(
         name="depressions list",

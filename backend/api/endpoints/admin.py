@@ -4,7 +4,8 @@ The admin API of Hydrograf under /api/v1/admin/ (Nogat DEV-15.13, ADR-086).
 The core routes of every GUI's panel, `status` and `stats` (the reports are in
 `feedback.py`), then the routes of Hydrograf's own sections of the panel: resources,
 cleanup, the DEM bootstrap, the boundary upload and the storm sewer. Every route needs
-the admin key (`api/dependencies/admin_auth.py`).
+the admin key (`api/dependencies/admin_auth.py`), and so does every other address under
+the admin API, which answers `not_found` once the key is checked (Nogat DEV-15.20).
 """
 
 import asyncio
@@ -184,7 +185,7 @@ class DiskSpace(BaseModel):
 
 
 class StatusCheck(BaseModel):
-    """One check of the status (README "Admin panel")."""
+    """One check of the status (docs/USAGE.md "Admin panel")."""
 
     name: str = Field(description="database, catchment_graph or data_dir")
     status: Literal["ok", "warning", "failed"] = Field(description="What it found")
@@ -313,7 +314,7 @@ STATS_DAYS = 30
 
 
 class StatsDay(BaseModel):
-    """One UTC day of `stats.jsonl` (Nogat DEV-15.11; README "Public service")."""
+    """One UTC day of `stats.jsonl` (Nogat DEV-15.11; USAGE.md "Public service")."""
 
     date: datetime.date
     visitors: int
@@ -1309,3 +1310,28 @@ def sewer_delete(db: Session = Depends(get_db)) -> dict[str, Any]:
         force_rmtree(DATA_SEWER)
 
     return {"message": "Sewer data deleted", "pipeline_dirty": True}
+
+
+# ---------------------------------------------------------------------------
+# Any other address of the admin API (Nogat DEV-15.20, DEV-15.13)
+# ---------------------------------------------------------------------------
+# Its own router, which api/main.py includes after every admin route, so they win
+unknown_router = APIRouter(
+    dependencies=[Depends(verify_admin_key)], include_in_schema=False
+)
+
+
+@unknown_router.api_route("/admin", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+@unknown_router.api_route(
+    "/admin/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"]
+)
+def unknown_admin_route(request: Request) -> None:
+    """Answer an address no admin route has: 401 without the key, else 404.
+
+    The key is checked first, as on every admin route, so a caller without it learns
+    nothing of which admin routes exist; with it the answer is ``not_found``, as for
+    any unknown route of the API.
+    """
+    raise NotFoundError(
+        "route_not_found", reason="route_not_found", path=request.url.path
+    )

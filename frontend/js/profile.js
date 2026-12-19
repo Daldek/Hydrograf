@@ -5,11 +5,8 @@
  * Renders in the profile drawer at the bottom of the map (#profile-drawer).
  * The chart's readout (a pointer, a finger or the arrow keys over it) shows the
  * corresponding point on the map line.
- * Analysis results with a water level that are shown on the map add their
- * water surface where the line crosses them (results.js, API result_ids);
- * the provider lines of the water it shows (from the response) go to the view's
- * strip while the drawer is open (attribution.js), and every line of the response
- * under the chart's PNG.
+ * The lines of the providers of the response (G of the NMT) go under the
+ * chart's PNG.
  * Samples off the DEM (API dem_gaps) are gaps of the chart, left out of the
  * elevation range; a line wholly off the DEM gets a message instead.
  */
@@ -129,46 +126,20 @@
     }
 
     /**
-     * Water surface of each shown result the line crosses, for the chart:
-     * [{ title, levels }] with a level only where it lies above the terrain.
-     */
-    function waterSeries(result, shown, elevations) {
-        return (result.water_levels || []).map(function (wl) {
-            var source = shown.filter(function (r) { return r.id === wl.result_id; })[0];
-            var levels = wl.levels_m.map(function (level, i) {
-                return level !== null && elevations[i] !== null && level > elevations[i] ? level : null;
-            });
-            var wet = levels.some(function (level) { return level !== null; });
-            return source && wet ? { title: source.title, levels: levels } : null;
-        }).filter(Boolean);
-    }
-
-    /** The provider lines of the water the chart shows (`result`, the response, or null) to the view's strip. */
-    function showProviderLines(result) {
-        Hydrograf.attribution.show('profile', result);
-    }
-
-    function clearProviderLines() {
-        Hydrograf.attribution.show('profile', null);
-    }
-
-    /**
-     * Fetch the profile of the drawn line, with the water level of the results
-     * shown on the map, and render it in the profile drawer (#profile-drawer).
+     * Fetch the profile of the drawn line and render it in the profile drawer
+     * (#profile-drawer).
      */
     function loadProfile() {
         var request = ++_request;
-        var shown = Hydrograf.results ? Hydrograf.results.shownWaterLevels() : [];
 
         // Build GeoJSON line (lon, lat order)
         var lineGeojson = {
             type: 'LineString',
             coordinates: _lineLatLngs.map(function (c) { return [c[1], c[0]]; }),
         };
-        var ids = shown.map(function (r) { return r.id; });
 
-        Hydrograf.api.getTerrainProfile(lineGeojson, 100, ids).then(function (answer) {
-            // A newer line, a redraw or a closed drawer took its place
+        Hydrograf.api.getTerrainProfile(lineGeojson, 100).then(function (answer) {
+            // A newer line or a closed drawer took its place
             if (request !== _request) return;
             var result = answer.result;
             // Ensure drawer is visible BEFORE rendering the chart
@@ -182,17 +153,14 @@
                     '% próbek) leży poza zasięgiem NMT: wykres ma tam przerwę.', false);
             }
             setProfileSummary(result.distances_m, elevations);
-            var water = waterSeries(result, shown, elevations);
             Hydrograf.charts.renderProfileChart(
                 'chart-profile-standalone',
                 result.distances_m,
                 elevations,
                 onChartHover,
                 onChartHoverEnd,
-                water,
                 result
             );
-            showProviderLines(water.length ? result : null);
         }).catch(function (err) {
             if (request !== _request) return;
             console.warn('Profile error:', err.message);
@@ -201,7 +169,6 @@
             setProfileSummary(null, null);
             // No chart of an earlier line under the message
             Hydrograf.charts.destroyChart('chart-profile-standalone');
-            showProviderLines(null);
             showProfileNotice(profileErrorText(err), true);
         });
     }
@@ -221,15 +188,6 @@
     }
 
     /**
-     * Draw the open profile again: a result with a water level was turned on
-     * or off in the "Warstwy" panel.
-     */
-    function refresh() {
-        var drawer = document.getElementById('profile-drawer');
-        if (_lineLatLngs && drawer && !drawer.hidden) loadProfile();
-    }
-
-    /**
      * Hide profile drawer, clear drawn line, destroy standalone chart.
      */
     function hideProfilePanel() {
@@ -240,7 +198,6 @@
         Hydrograf.map.clearProfileLine();
         Hydrograf.map.clearProfileHoverMarker();
         Hydrograf.charts.destroyChart('chart-profile-standalone');
-        clearProviderLines();
         _lineLatLngs = null;
         _request++;
     }
@@ -248,7 +205,6 @@
     window.Hydrograf.profile = {
         activateDrawProfile: activateDrawProfile,
         hideProfilePanel: hideProfilePanel,
-        refresh: refresh,
         getLineLatLngs: function () { return _lineLatLngs; },
     };
 })();

@@ -20,14 +20,13 @@ the database (`docker compose up -d db`), run `uv run alembic upgrade head` and
 `uv run pytest tests -m "db and not benchmark"` in `backend/`; CI runs them too.
 
 [`CLAUDE.md`](CLAUDE.md) lists the rules of the project for people and agents who develop
-it, and [`docs/PROGRESS.md`](docs/PROGRESS.md) the current state and the next steps.
+it.
 
 ## Contribution guidelines
 
-- **Plans.** A change of a public interface or across several modules starts with a plan in
-  `docs/plans/YYYY-MM-DD-slug.md` (goal, options, decision, steps) that the maintainer
-  approves; a decision with alternatives is recorded as an ADR in
-  [`docs/DECISIONS.md`](docs/DECISIONS.md).
+- **Plans.** A change of a public interface or across several modules starts with a plan
+  (goal, options, decision, steps) that the maintainer approves; a decision with
+  alternatives is recorded as an ADR in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Producers.** Hydrograf uses Hydrolog, Kartograf and Obserwator through their public
   APIs. If a producer lacks a function, open an issue labelled `request` in its repository
   instead of working around it here.

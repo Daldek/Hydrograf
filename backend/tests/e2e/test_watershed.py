@@ -1,18 +1,17 @@
 """Browser tests of delineating one watershed by a click (js/app.js, js/map.js).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „a click delineates:
-the preview, then the boundary, outlet, main channel and flow paths with their
-„Jedna zlewnia”, a click on the main river between the mouths of T2 and T1 asks
-GET /api/v1/watershed/preview and GET /api/v1/watershed/delineate together (the
-commands ``watershed preview`` and ``watershed delineate``, the place and the threshold
-as the query). The second is held by ``page.route`` until the preview is drawn
+ADR-092: a click delineates, the preview first, then the boundary, outlet, main channel
+and flow paths. With „Jedna zlewnia”, a click on the main river between the mouths of T2
+and T1 asks GET /api/v1/watershed/preview and GET /api/v1/watershed/delineate together
+(the commands ``watershed preview`` and ``watershed delineate``, the place and the
+threshold as the query). The second is held by ``page.route`` until the preview is drawn
 (overlay ``preview`` of ``Hydrograf.map.describe()``), then let through: its answer
 replaces the preview by the overlays ``watershed``, ``outlet``, ``main-channel``,
 ``longest-flow-path`` and ``divide-flow-path`` (where the answer has them), drawn above
 the streams (M4's order). The answer's result is the reference of the rest: the rows of
-the map's legend „Zlewnia” (title and labels by their text), the view
-(``describe()``'s bounds) fitted to the boundary, the tooltip a hover over the outlet
-shows and the parameters of the results panel „Zlewnia”.
+the map's legend „Zlewnia” (title and labels by their text), the view (``describe()``'s
+bounds) fitted to the boundary, the tooltip a hover over the outlet shows and the
+parameters of the results panel „Zlewnia”.
 """
 
 import math

@@ -1,8 +1,7 @@
 """Integration tests for GET /api/v1/point/identify (offline).
 
-Rasters, the results manifest and the water bodies file are synthetic files; the
-answers of the PostGIS queries are stubbed (their SQL runs in
-test_identify_point_db.py against a database).
+Rasters and the water bodies file are synthetic files; the answers of the PostGIS
+queries are stubbed (their SQL runs in test_identify_point_db.py against a database).
 """
 
 import json
@@ -16,7 +15,6 @@ from pyproj import Transformer
 from rasterio.transform import from_origin
 
 from api.main import app
-from core.attribution import PMAXTP
 from core.config import Settings
 from core.database import get_db
 
@@ -52,15 +50,6 @@ SUBCATCHMENT = {
 }
 # What the catchment graph gives for the segment, as core.point_info returns it
 MAIN_CHANNEL = {"channel_length_km": 9.8123, "distance_to_outlet_km": 41.375}
-# The lines the manifest gives the results: 'sfincs' of a PMAXTP rainfall, 'other'
-# of another provider
-RESULT_LINES = {
-    "sfincs": {
-        "attribution": list(PMAXTP.attribution),
-        "terms_notice": list(PMAXTP.terms_notice),
-    },
-    "other": {"attribution": ["Źródło: inny dostawca"], "terms_notice": ["Regulamin"]},
-}
 
 
 def _raster(path, row):
@@ -94,53 +83,13 @@ def client():
 
 @pytest.fixture
 def settings(tmp_path):
-    """DEM 100 m with a gap in the last cell, slope, two results, one lake.
-
-    Result 'sfincs' (cells 0-3): 101.5 (1.5 m of water), dry, 99.0 (below the
-    terrain), 102.25. Result 'other' covers a raster far away from the cells. Each
-    has the lines of RESULT_LINES.
-    """
+    """DEM 100 m with a gap in the last cell, slope, one lake."""
     nmt = tmp_path / "nmt"
     nmt.mkdir()
     _raster(nmt / "dem.tif", [100.0, 100.0, 100.0, 100.0, NODATA])
     _raster(nmt / "dem_mosaic_05_slope.tif", [4.26, 4.26, 4.26, 4.26, NODATA])
     data = tmp_path / "data"
-    for result_id in ("sfincs", "other"):
-        (data / "results" / result_id).mkdir(parents=True)
-    _raster(data / "results" / "sfincs" / "wse_max.tif", [101.5, NODATA, 99.0, 102.25])
-    with rasterio.open(
-        data / "results" / "other" / "wse_max.tif",
-        "w",
-        driver="GTiff",
-        height=1,
-        width=1,
-        count=1,
-        dtype="float32",
-        crs="EPSG:2180",
-        transform=from_origin(X0 + 10_000.0, Y_TOP, CELL, CELL),
-        nodata=NODATA,
-    ) as dst:
-        dst.write(np.array([[200.0]], dtype=np.float32), 1)
-    (data / "results" / "index.json").write_text(
-        json.dumps(
-            {
-                "schema": "hydrograf-results/1",
-                "results": [
-                    {
-                        "id": result_id,
-                        "kind": "raster_tiles",
-                        "water_level": {
-                            "path": f"/data/results/{result_id}/wse_max.tif",
-                            "crs": "EPSG:2180",
-                            "unit": "m n.p.m.",
-                        },
-                        **RESULT_LINES[result_id],
-                    }
-                    for result_id in ("sfincs", "other")
-                ],
-            }
-        )
-    )
+    data.mkdir()
     lon, lat = _cell(0)
     half = 0.00002  # about 1.5 m: the pond holds cell 0 only
     (data / "bdot_lakes.geojson").write_text(
@@ -213,7 +162,7 @@ def _get(client, settings, col=0, headers=None, **extra):
 
 class TestIdentifyPoint:
     def test_everything_known_at_the_point(self, client, settings, database):
-        response = _get(client, settings, result_ids=["sfincs", "other", "nope"])
+        response = _get(client, settings)
 
         assert response.status_code == 200
         data = response.json()["result"]
@@ -233,10 +182,6 @@ class TestIdentifyPoint:
         }
         assert data["elevation_m"] == 100.0
         assert data["slope_percent"] == 4.3
-        # 'other' does not hold the point, 'nope' is not in the manifest
-        assert data["water"] == [
-            {"result_id": "sfincs", "water_level_m": 101.5, "depth_m": 1.5}
-        ]
         assert data["stream"] == STREAM
         assert data["water_body"] == {"name": "Staw", "kind": "woda stojąca"}
         assert data["land_cover"] == LAND_COVER
@@ -248,48 +193,12 @@ class TestIdentifyPoint:
             **MAIN_CHANNEL,
         }
 
-    @pytest.mark.parametrize(
-        ("col", "water"),
-        [
-            (1, {"result_id": "sfincs", "water_level_m": None, "depth_m": None}),
-            (2, {"result_id": "sfincs", "water_level_m": 99.0, "depth_m": None}),
-            (3, {"result_id": "sfincs", "water_level_m": 102.25, "depth_m": 2.25}),
-        ],
-        ids=["dry", "water-below-terrain", "wet"],
-    )
-    def test_depth_only_where_the_water_lies_above_the_terrain(
-        self, client, settings, database, col, water
-    ):
-        response = _get(client, settings, col=col, result_ids=["sfincs"])
-
-        assert response.status_code == 200
-        assert response.json()["result"]["water"] == [water]
-
-    def test_no_water_without_result_ids(self, client, settings, database):
-        assert _get(client, settings).json()["result"]["water"] == []
-
-    def test_lines_of_the_results_whose_water_the_card_shows(
-        self, client, settings, database
-    ):
-        # 'other' does not hold the point, 'nope' is not in the manifest
-        data = _get(client, settings, result_ids=["sfincs", "other", "nope"]).json()[
-            "result"
-        ]
-
-        # The results' lines first, then G and SG of the members (DEV-20.4)
-        assert data["attribution"][:3] == list(PMAXTP.attribution)
-        assert "Źródło: inny dostawca" not in data["attribution"]
-        assert data["terms_notice"] == list(PMAXTP.terms_notice)
-
-    def test_without_water_of_a_result_only_the_data_lines(
-        self, client, settings, database
-    ):
+    def test_the_lines_are_those_of_the_data(self, client, settings, database):
         data = _get(client, settings).json()["result"]
 
         assert data["attribution"][0].startswith(
             "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT"
         )
-        assert not set(PMAXTP.attribution) & set(data["attribution"])
         assert data["terms_notice"] == []
 
     @pytest.mark.parametrize(
@@ -369,16 +278,8 @@ class TestIdentifyPoint:
                 {"latitude": 51.0, "longitude": 16.0, "threshold_m2": 0},
                 "/query/threshold_m2",
             ),
-            (
-                {"latitude": 51.0, "longitude": 16.0, "result_ids": [""]},
-                "/query/result_ids/0",
-            ),
-            (
-                {"latitude": 51.0, "longitude": 16.0, "result_ids": ["r"] * 21},
-                "/query/result_ids",
-            ),
         ],
-        ids=["latitude-range", "latitude-missing", "threshold", "empty-id", "21-ids"],
+        ids=["latitude-range", "latitude-missing", "threshold"],
     )
     def test_invalid_query_is_400(self, client, settings, database, params, pointer):
         response = client.get("/api/v1/point/identify", params=params)

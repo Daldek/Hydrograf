@@ -1,10 +1,10 @@
 # ADR-068: The hand-off to Hydrolog is built by the API
 
-> **Amended by ADR-069 (2026-11-05):** the PMAXTP depth is the watershed mean by Thiessen
+> **Amended by [ADR-069](0069-pmaxtp-watershed-mean-by-thiessen-polygons.md) (2026-11-05):** the PMAXTP depth is the watershed mean by Thiessen
 > polygons, and the rainfall's provenance carries the `interpolation` that made it,
 > `thiessen` or `idw`, not always `idw`.
 
-> **Amended by ADR-093 (2026-12-02):** the network's design rainfall carries Hydrolog 0.11.1's
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the network's design rainfall carries Hydrolog 0.11.1's
 > field `hyetograph_type`, not `hietogram_type`, so a hand-off of Hydrograf 0.8.1 opens only in
 > Hydrolog 0.11.1 or newer; Hydrograf imports Hydrolog's `…Hyetograph` classes.
 
@@ -13,7 +13,7 @@
 
 ## Context
 
-The author wants to copy a watershed with its rainfall and result from Hydrograf's GUI to
+A user should be able to copy a watershed with its rainfall and result from Hydrograf's GUI to
 the clipboard (or a file) and paste it into Hydrolog's GUI, which reads Nogat's envelope
 `nogat-handoff/1` carrying `hydrolog-network/1` and compares the producer's result with
 its own. Hydrolog shows Qmax to 0.01 m³/s, the time to peak to the minute and the volume
@@ -97,7 +97,7 @@ Lutz or the given n and K.
 **2026-11-05: tc travels as its method.** The reason why tc travelled as a value, that
 Hydrograf's own tc methods were not Hydrolog's, is gone: Hydrograf computes every tc method
 with Hydrolog's `WatershedParameters.calculate_tc` from the inputs its source defines,
-without substitutes (Nogat plan `2026-11-05-official-tc-inputs`, D5; Hydrolog `1ffcd6b`).
+without substitutes (Hydrolog `1ffcd6b`).
 The SCS runoff of the hand-off carries `tc_method` and no `tc_min`; the watershed carries
 the inputs, `flow_path_length_km`, `flow_path_slope_m_per_m`, `overland_length_km` and
 `overland_slope_m_per_m` when measured, and FAA's `runoff_coeff` or Kerby's `retardance`

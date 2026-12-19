@@ -1,6 +1,6 @@
 # ADR-072: The stream smoothing follows the digitized direction and descends strictly
 
-> **Amended by ADR-077 (2026-11-09):** the direction of a burned line comes first from the
+> **Amended by [ADR-077](0077-burned-lines-flow-the-way-of-their-watercourse.md) (2026-11-09):** the direction of a burned line comes first from the
 > mouth of its MPHP watercourse, then from the DEM along its whole watercourse for the
 > blocks of lines digitized against the rest of it (a block whose own DEM falls by more
 > than 2 m the way it is digitized keeps it); the per-line rule of this ADR decides only
@@ -8,25 +8,24 @@
 > the DEM along it.
 
 **Date:** 2026-11-07
-**Status:** accepted (by delegation of the author, 2026-11-07; plan
-`docs/plans/2026-11-07-crossing-river-direction.md`); amends ADR-041
+**Status:** accepted (2026-11-07); amends [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków)
 
 ## Context
 
-A user of the Hydroni instance reported that the short stretch of the Noteć in the north of
-the area h07 flows the wrong way: the Noteć flows west, towards Ujście and Czarnków. In the
-published run (5 m, 708 sheets, `main` burning, ADR-071) the BDOT10k line of the Noteć runs
+A user of the instance covering the area h07 reported that the short stretch of the Noteć in
+the north of the area flows the wrong way: the Noteć flows west, towards Ujście and Czarnków. In the
+published run (5 m, 708 sheets, `main` burning, [ADR-071](0071-pgw-units-and-boundary-event-routing.md)) the BDOT10k line of the Noteć runs
 14.6 km inside h07, entering at (390,856, 581,622) and leaving at (378,236, 581,466)
 (EPSG:2180). Of 591 samples of the D8 directions every 25 m along it, 562 point upstream
 (east), 7 downstream; the flow accumulation grows eastwards and the river leaves the data
 at its upstream end.
 
-The smoothing of ADR-041 (`smooth_streams_monotonic`) orients every burned line from one
+The smoothing of [ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków) (`smooth_streams_monotonic`) orients every burned line from one
 outlet per connected component of the line network: the line end at the frame of the
 raster with the lowest DEM value, read at the end's cell clamped into the frame. Four
 defects compound:
 
-1. **The outlet is a tie of nodata.** The Hydroni grid is the rectangle around 708 sheets;
+1. **The outlet is a tie of nodata.** The grid of h07 is the rectangle around 708 sheets;
    every line end at its frame lies in nodata, so all candidates read -9999 and the first
    node of the component wins. For the Noteć network (639 lines, 508 km, nine ends at the
    frame) that is the first point of the Kanał Bydgoski at (422,899, 587,328), where water
@@ -40,7 +39,7 @@ defects compound:
    orient it right.
 2. **The smoothing walked beside the burned cells.** `_rasterize_line_ordered` rounded pixel
    coordinates, whose integers are cell corners, so a vertex went to the next cell in half
-   of the cases: of the 397,677 cells the smoothing walked on the Hydroni main lines only
+   of the cases: of the 397,677 cells the smoothing walked on the main lines of h07 only
    64.4% were burned cells (94.4% with the cell that contains the vertex). On the other
    cells it lowered the banks and left the burned channel as burned.
 3. **A running minimum leaves flats.** Even oriented right, a channel whose upstream
@@ -77,7 +76,7 @@ the input, and the catchment beyond a crossing is not.
 
 The direction of a burned river:
 
-- **One outlet per component from the DEM** (ADR-041 as implemented), with nodata left
+- **One outlet per component from the DEM** ([ADR-041](../DECISIONS.md#adr-041-monotoniczne-wygładzanie-cieków) as implemented), with nodata left
   out of the choice: rejected. On a flat valley the two crossings of the Noteć differ by
   centimetres of water-surface noise, and a component can have several exits (two rivers
   joined by a canal) and loops.
@@ -101,9 +100,9 @@ Keeping the fill from draining a river out at its upstream crossing:
   of the burned lines, at the crossings and inside the data, without finding crossings.
 - For gaps between features: a wider snapping of every line end (it would merge the ends
   of different streams at confluences: rejected); splitting lines where another line ends
-  on their middle (15 cases on the Hydroni main lines: not worth the machinery now);
+  on their middle (15 cases on the main lines of h07: not worth the machinery now);
   bridging only a dead end to a nearby line that begins where nothing ends: chosen (9
-  gaps of 11 to 45 m on the Hydroni main lines).
+  gaps of 11 to 45 m on the main lines of h07).
 
 Inflow at the upstream crossing (the area of the river beyond the data added at the cell
 where it enters): not adopted. The pipeline does not know that area (it would need the MPHP
@@ -127,7 +126,7 @@ Strahler orders and the sub-catchments of every product; a decision of its own.
   nearest line within `LINE_GAP_M` (50 m) that begins where no line ends and does not lead
   back to it (`_gap_joins`); the cells between them are smoothed as a line of their own.
   A stream that ends without such a line stays a dead end. A line that ends on the middle
-  of another (15 of the 6,584 line ends of the Hydroni main lines) is not joined.
+  of another (15 of the 6,584 line ends of the main lines of h07) is not joined.
 - Along a line every cell with data ends strictly below the cell before it
   (`_descend_strictly`): a cell higher than the lowest value before it is cut to just below
   the cell before it (a bridge, an embankment); a cell not below the cell before it is
@@ -136,14 +135,14 @@ Strahler orders and the sub-catchments of every product; a decision of its own.
   (`_rasterize_line_ordered`, `_cell_of`): the cells the burning lowers.
 
 Unchanged: the burning (`dem.stream_burning`, 2 m), the fill with outlets at the edge of the
-data, the lake drain points, the one fill of ADR-071. `--no-smooth-streams` still leaves the
+data, the lake drain points, the one fill of [ADR-071](0071-pgw-units-and-boundary-event-routing.md). `--no-smooth-streams` still leaves the
 burned channel without a direction.
 
 ## Consequences
 
 - A river that crosses the edge of the data leaves it at its downstream crossing, whatever
   the elevations at the two crossings and whatever the domain: the area, the sheets, a
-  window. On a window of the Hydroni sheets (x 372.0–422.1 km, y 575.0–588.2 km,
+  window. On a window of the sheets of h07 (x 372.0–422.1 km, y 575.0–588.2 km,
   26.4 M cells, `main` burning) the code before this ADR sent 565 of 595 samples of the
   Noteć inside h07 upstream; with this ADR 593 point downstream and none upstream, and the
   accumulation at the western crossing is 124.7 km² instead of 24.5 km².
@@ -158,7 +157,7 @@ burned channel without a direction.
 - A loop has no flow order; it is broken at its lowest-numbered line. A gap of more than
   50 m (a lake between two features is bridged by its burned surface) or a line ending on
   the middle of another still ends a descent in a pit, which the fill raises.
-- The published Hydroni run changes: the full area must be processed again. The run by
+- The published run on the area h07 changes: the full area must be processed again. The run by
   units and the run of the whole raster stay equal (the same function on the same prepared
   DEM). The diagnostics of the smoothing gain `segments_reversed`,
   `segments_out_of_order`, `gaps_bridged` and `cells_stepped`, lose

@@ -1,20 +1,19 @@
 # ADR-089: The base maps from Nogat's kit: its catalogue, its switcher, the settings and a static CSP
 
-> **Amended by ADR-092 (2026-11-25):** the map is MapLibre GL JS 6.14.0's, so the kit's
+> **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map is MapLibre GL JS 6.14.0's, so the kit's
 > `maplibreBasemap` draws every entry (point 2: no Leaflet adapter, no MapLibre GL 4.7.1);
 > the credit is in MapLibre's credit control (point 4); `connect-src` names the flood hazard
 > map's WMS too (point 7); the admin page's `img-src` and `connect-src` name its base map's
 > origin, without `data:` (point 8).
 
 **Date:** 2026-11-25
-**Status:** accepted (step 4 of Nogat's plan `docs/plans/2026-11-24-shared-base-maps.md`,
-approved by the author on 2026-11-24; Nogat DEV-15.15, DEV-15.13, DEV-18.1, ECO-089, kit
+**Status:** accepted (2026-11-24; Nogat DEV-15.15, DEV-15.13, DEV-18.1, ECO-089, kit
 1.3.0)
 
 ## Context
 
-The author asked on 2026-11-24 for one set of base maps in every GUI with a map, with
-Hydrograf's set and behaviour as the model. Nogat's kit 1.3.0 (Nogat `40bae70`, `develop`)
+Every GUI with a map is to have one set of base maps, with Hydrograf's set and behaviour as
+the model (decided 2026-11-24). Nogat's kit 1.3.0 (Nogat `40bae70`, `develop`)
 holds it: the catalogue `nogat-basemaps.json` (`openfreemap` „OpenFreeMap szary”, the
 default; `gugik-osm` „OSM GUGiK szary (tylko Polska)”; `gugik-ortho` „Ortofotomapa GUGiK”;
 each with its tile address, origin, zoom range, bounds, credit and the regulamin's blocks
@@ -32,15 +31,15 @@ English names where the tiles have them; GUGiK's OSM greyed by `.basemap-grey`, 
 for OpenFreeMap without MapLibre; GUGiK's orthophoto), its own radio list, the providers'
 English credits, no memory of the choice and nothing said when a provider failed. The admin
 dialog's map drew GUGiK's OSM by hand, and its page's `img-src` refused the empty `data:`
-image Leaflet gives each tile it removes (known defect 4 of the browser tests).
+image Leaflet gives each tile it removes (a defect the browser tests found).
 
 ## Options considered
 
 - **Hydrograf's own list beside the kit's.** Rejected: three GUIs had three sets already,
   and a list kept by hand drifts.
-- **OpenFreeMap's Positron, as before.** Rejected by the author's answer to the plan's open
-  question 2: the kit draws OpenFreeMap in its grey style (Polish names, colours from the
-  tokens in both themes) over the TileJSON, with glyphs of the GUI's own.
+- **OpenFreeMap's Positron, as before.** Rejected (2026-11-24): the kit draws OpenFreeMap
+  in its grey style (Polish names, colours from the tokens in both themes) over the
+  TileJSON, with glyphs of the GUI's own.
 - **A CSP built by the API from the allowed entries.** Rejected: nginx serves the pages and
   sets their headers, so its file is the CSP; nogat.toml reaches the backend alone, and an
   nginx that read the settings would need a template or a second reader of the file.
@@ -56,8 +55,7 @@ image Leaflet gives each tile it removes (known defect 4 of the browser tests).
    `.basemap-grey` and the fallback without MapLibre are gone.
 2. The map stays on Leaflet: the kit's Leaflet adapter draws a raster entry as image tiles
    and OpenFreeMap through MapLibre GL 4.7.1 and `maplibre-gl-leaflet` until Hydrograf's
-   map moves to MapLibre (Nogat plan `2026-11-24-hydrograf-maplibre`), which retires the
-   adapter.
+   map moves to MapLibre, which retires the adapter.
 3. OpenFreeMap is the kit's grey style over `https://tiles.openfreemap.org/planet`, nothing
    else from OpenFreeMap; its glyphs are Noto Sans 2.0 of openmaptiles/fonts, vendored in
    `frontend/vendor/openmaptiles-fonts-2.0/noto-sans-regular/` (the ranges 0-255, 256-511,
@@ -101,5 +99,5 @@ image Leaflet gives each tile it removes (known defect 4 of the browser tests).
 - A deployment with a copy (`basemap_mirrors`) or an own base map (`basemap_extra`) adds its
   origin to its own copy of the nginx file; the repository's file names the catalogue's
   origins only.
-- ADR-065 is amended (the base maps and their fallback), ADR-085 (the orthophoto as a
-  catalogue entry, the regulamin's blocks) and ADR-086 (the admin map and its `img-src`).
+- [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md) is amended (the base maps and their fallback), [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (the orthophoto as a
+  catalogue entry, the regulamin's blocks) and [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the admin map and its `img-src`).

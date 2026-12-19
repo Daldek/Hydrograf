@@ -14,9 +14,10 @@ totals live in that process's memory (``app.state.traffic``):
 - Totals (``core.usage``): a visitor for every counted request, and the page views,
   analyses and downloads of ``count``; stored every 10 minutes, at 00:00 UTC and at
   shutdown in ``<data_dir>/hydrograf/stats.jsonl``.
-- Admin panel (Nogat DEV-15.13, ADR-086): its page under ``/admin/`` and its API under
-  ``/api/v1/admin/`` are limited like any page or route but count in no total, and
-  each of their answers, a refusal included, is ``Cache-Control: no-store``.
+- Admin panel (Nogat DEV-15.13, ADR-086): its page under ``/admin/`` and its API at
+  ``/api/v1/admin`` and under ``/api/v1/admin/`` are limited like any page or route but
+  count in no total, and each of their answers, a refusal included, is
+  ``Cache-Control: no-store``.
 
 The client's address (Nogat AGI-6.9, ADR-091): nginx passes ``X-Forwarded-For`` with
 the address of its own peer appended (``$proxy_add_x_forwarded_for``). Behind the
@@ -52,8 +53,10 @@ logger = logging.getLogger(__name__)
 
 # Requests no limit and no total counts: the health checks of Docker and nginx
 UNCOUNTED = frozenset({"/health"})
-# The admin panel and its API: limited, never counted, never cached (DEV-15.13)
+# The admin panel and its API: limited, never counted, never cached (DEV-15.13); the
+# bare base of the admin API is an admin route too (DEV-15.20)
 ADMIN = ("/admin/", "/api/v1/admin/")
+ADMIN_API = "/api/v1/admin"
 TILES = "/api/tiles/"
 FEEDBACK = ("POST", "/api/v1/feedback")
 # Map tiles have their own limit: this many times the general one, in its window
@@ -64,9 +67,9 @@ FEEDBACK_WINDOW_S = 300
 # Active jobs per client address (AGI-6.10), and the wait a refusal names [s]
 JOBS_PER_CLIENT = 2
 JOB_RETRY_AFTER_S = 10
-# What the totals count besides visitors (README "Statistics"): successful answers of
-# the routes that compute (a job of the hydrograph or the network when it starts), and
-# the files the interface reports it saved
+# What the totals count besides visitors (docs/USAGE.md "Statistics"): successful
+# answers of the routes that compute (a job of the hydrograph or the network when it
+# starts), and the files the interface reports it saved
 ANALYSES = frozenset(
     {
         ("GET", "/api/v1/watershed/delineate"),
@@ -219,7 +222,7 @@ class Traffic:
         return None
 
     def count(self, method: str, path: str, status: int) -> None:
-        """Add a successful answer to the day's totals (README "Statistics")."""
+        """Add a successful answer to the day's totals (USAGE.md "Statistics")."""
         # Neither a refusal nor a redirect: a former address's 308 serves no page, and
         # its page counts when the browser follows it (ADR-093)
         if status >= 300:
@@ -349,7 +352,7 @@ async def limit_and_count(
     traffic: Traffic = request.app.state.traffic
     traffic.new_day()
     address = client_address(request)
-    admin = path.startswith(ADMIN)
+    admin = path == ADMIN_API or path.startswith(ADMIN)
     if not admin:
         traffic.usage.visit(address, request.headers.get("user-agent", ""))
     refusal = traffic.check(request.method, path, address, time.monotonic())

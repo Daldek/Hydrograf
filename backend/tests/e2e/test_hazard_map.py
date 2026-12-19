@@ -1,8 +1,7 @@
 """Browser tests of the flood hazard map (MZP) and of the order of the overlays.
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1 ("Tests"), read through the
-requests the page sends, the layers panel, the map's legend and
-``Hydrograf.map.describe()``:
+ADR-092, read through the requests the page sends, the layers panel, the map's legend
+and ``Hydrograf.map.describe()``:
 
 * "MZP: no request to wody.isok.gov.pl below 1:50 000, the hint and the legend":
   ``test_hazard_map_on_farther_than_1_50000_asks_nothing_and_hints`` turns the layer
@@ -22,9 +21,9 @@ requests the page sends, the layers panel, the map's legend and
   ``test_hazard_map_probability_switch_asks_its_service``: the default 1 % asks its
   service, then each other probability of „Prawdopodobieństwo powodzi” asks its own
   service with its layer and no other, and the legend's title names it.
-* "the order: where the DEM, MZP, land cover, a result and the streams overlap,
-  describe() lists them in M4's order":
-  ``test_overlapping_overlays_described_in_m4_order`` turns the five on at the data
+* "the order: where the DEM, MZP, land cover and the streams overlap, describe()
+  lists them in M4's order":
+  ``test_overlapping_overlays_described_in_m4_order`` turns the four on at the data
   extent in a scrambled order.
 """
 
@@ -46,7 +45,6 @@ from tests.e2e.browser import (
     zoom_in,
     zoom_out,
 )
-from tests.e2e.site import RESULT_ID, RESULT_TITLE
 
 HAZARD = "Mapa zagrożenia powodziowego"
 PROBABILITY = "Prawdopodobieństwo powodzi"
@@ -65,7 +63,7 @@ TILE_PX = 512
 EARTH_RADIUS_M = 6_378_137.0
 RELATIVE_TOLERANCE = 1e-6
 # M4's order of the overlays, from the bottom up
-M4_ORDER = ["dem", "hazard", "landcover", f"result:{RESULT_ID}", "streams"]
+M4_ORDER = ["dem", "hazard", "landcover", "streams"]
 
 
 @dataclass(frozen=True)
@@ -288,7 +286,7 @@ def test_overlapping_overlays_described_in_m4_order(tab: Tab) -> None:
     page = tab.page
     open_map(tab)
     _zoom_to(tab, zoom_in, _closer_than_mzp)
-    for label in (STREAMS, RESULT_TITLE, LANDCOVER, HAZARD, DEM):
+    for label in (STREAMS, LANDCOVER, HAZARD, DEM):
         _show(page, label)
     page.wait_for_function(
         "(ids) => { const shown = Hydrograf.map.describe().overlays.map((o) => o.id);"

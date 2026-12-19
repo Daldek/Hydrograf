@@ -1,12 +1,10 @@
 """Browser tests of the view's context in „Zgłoś uwagę” (js/feedback.js, DEV-15.12).
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1, the bullet „feedback's context
-(feedback.js:55-62, DEV-15.12): params.map holds the map's centre and the base map,
-and zoom is a number (its value changes in step 2, which the changelog says)”. A
-report is sent through the dialog and the body of POST /api/v1/feedback is read as the
-page sent it: ``context.parameters.map`` holds the centre of
-``Hydrograf.map.describe()`` and the name of the chosen base map, its ``zoom`` is a
-number whose value the tests leave alone, and the API answers that the report is
+ADR-092: ``params.map`` of a report holds the map's centre and the base map, and its
+``zoom`` is a number. A report is sent through the dialog and the body of
+POST /api/v1/feedback is read as the page sent it: ``context.parameters.map`` holds the
+centre of ``Hydrograf.map.describe()`` and the name of the chosen base map, its ``zoom``
+is a number whose value the tests leave alone, and the API answers that the report is
 saved. The second test moves the view and chooses „bez podkładu” first.
 """
 

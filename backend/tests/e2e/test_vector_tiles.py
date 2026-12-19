@@ -1,7 +1,7 @@
 """Browser tests of the map's tiled vector layers: streams, land cover and sewer.
 
-Nogat's plan 2026-11-24-hydrograf-maplibre, step 1 ("Tests"), read through the
-requests the page sends, the layers panel and ``Hydrograf.map.describe()``:
+ADR-092, read through the requests the page sends, the layers panel and
+``Hydrograf.map.describe()``:
 
 * "the streams' threshold switch asks for the new threshold's tiles":
   ``test_streams_threshold_switch_asks_new_threshold_tiles`` turns the streams on
@@ -24,7 +24,7 @@ requests the page sends, the layers panel and ``Hydrograf.map.describe()``:
   tests assert instead.
 
 The first scales are today's, as ``describe()`` gives a view's scale: constants, never
-derived from tile zoom numbers (step 2 asks one level lower for the same scale).
+derived from tile zoom numbers (MapLibre asks one level lower for the same scale).
 """
 
 import math

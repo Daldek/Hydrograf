@@ -1,7 +1,7 @@
 # Benchmark zapytań PostGIS — Hydrograf
 
 Dokument śledzący wydajność kluczowych zapytań SQL używanych w selekcji zlewni
-i wyznaczaniu granic zlewni (ADR-039).
+i wyznaczaniu granic zlewni ([ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains)).
 
 ## 1. Środowisko
 
@@ -184,7 +184,7 @@ Uwaga: pierwszy wywołanie ST_Transform jest wolne (cold proj cache). Kolejne < 
 
 ### Q7: ST_DWithin + ORDER BY (stare podejście)
 
-**Źródło:** Usunięty kod (odtworzony do porównania z ADR-039)
+**Źródło:** Usunięty kod (odtworzony do porównania z [ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains))
 
 ```sql
 SELECT segment_idx,
@@ -270,7 +270,7 @@ ST_Contains (Q1) vs ST_DWithin+ORDER BY (Q7):
 
 1. ST_Contains jest ~25% szybsze w mean i p95 od ST_DWithin+ORDER BY
 2. ST_Contains odpytuje `stream_catchments` (poligony), ST_DWithin odpytywało `stream_network` (linie)
-3. Po ADR-039 cała logika selekcji opiera się na jednym wywołaniu ST_Contains, eliminując
+3. Po [ADR-039](DECISIONS.md#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains) cała logika selekcji opiera się na jednym wywołaniu ST_Contains, eliminując
    3-warstwowy fallback chain i upraszczając kod
 4. Pełny pipeline (Q8) wykonuje się w ~5.7 ms (mean), co jest poniżej budżetu 100 ms
 5. Wąskie gardło: Q4 (merge 50 segmentów) — ST_UnaryUnion rośnie nieliniowo,
@@ -315,9 +315,8 @@ e.dispose()
 Na gałęzi `feature/storage-benchmark` (commit `5962720`, przed jej usunięciem) powstał skrypt
 `backend/scripts/benchmark_storage.py` (1141 linii, nie przeniesiony; dostępny w historii git
 pod tym commitem) z instrukcją `docs/STORAGE_BENCHMARK.md`. Pytanie: czy źródłem prawdy
-wspólnego GUI ekosystemu (Archiwista + Hydrograf; plan w Nogacie
-`docs/plans/2026-10-20-unified-gui.md`) mogą być pliki GeoPackage/GeoParquet wczytane do
-pamięci zamiast PostGIS, bez spowolnienia Hydrografa.
+wspólnego GUI ekosystemu (Archiwista + Hydrograf) mogą być pliki GeoPackage/GeoParquet
+wczytane do pamięci zamiast PostGIS, bez spowolnienia Hydrografa.
 
 - Zakres: eksport `stream_catchments`, `stream_network`, `land_cover` (tylko odczyt bazy);
   czas wczytania i budowy indeksów przestrzennych (osobny proces na format); zapytania Q1–Q8

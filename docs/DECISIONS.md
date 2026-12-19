@@ -13,15 +13,15 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 |---|---|---|---|
 | [ADR-001](#adr-001-graf-w-bazie-zamiast-rastrow-runtime) | Graph in the database instead of runtime rasters | amended by ADR-021 and ADR-028 | 2026-01-14 |
 | [ADR-002](#adr-002-monolityczna-aplikacja-fastapi) | Monolithic FastAPI application | accepted | 2026-01-14 |
-| [ADR-003](#adr-003-leafletjs-zamiast-google-maps) | Leaflet.js instead of Google Maps | superseded by ADR-092 | 2026-01-14 |
+| [ADR-003](#adr-003-leafletjs-zamiast-google-maps) | Leaflet.js instead of Google Maps | superseded by [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | 2026-01-14 |
 | [ADR-004](#adr-004-hietogram-beta-zamiast-blokowego) | Beta hyetograph instead of block hyetograph | accepted | 2026-01-14 |
 | [ADR-005](#adr-005-docker-compose-dla-deployment) | Docker Compose for deployment | accepted | 2026-01-14 |
 | [ADR-006](#adr-006-copy-zamiast-insert-dla-importu-dem) | COPY instead of INSERT for the DEM import | superseded by ADR-028 | 2026-01-20 |
 | [ADR-007](#adr-007-reverse-trace-zamiast-iteracji-po-head-cells) | Reverse trace instead of iterating over head cells | accepted | 2026-01-20 |
-| [ADR-008](#adr-008-bezposrednia-zaleznosc-imgwtools) | Direct dependency on IMGWTools | amended by ADR-060 | 2026-01-21 |
-| [ADR-009](#adr-009-migracja-blackflake8-na-ruff) | Migration from black and flake8 to Ruff | amended by ADR-058 | 2026-02-07 |
+| [ADR-008](#adr-008-bezposrednia-zaleznosc-imgwtools) | Direct dependency on IMGWTools | amended by [ADR-060](decisions/0060-pin-producer-heads-by-commit.md) | 2026-01-21 |
+| [ADR-009](#adr-009-migracja-blackflake8-na-ruff) | Migration from black and flake8 to Ruff | amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) | 2026-02-07 |
 | [ADR-010](#adr-010-kondensacja-progressmd-z-975-do-75-linii) | Condensing PROGRESS.md from 975 to about 75 lines | accepted | 2026-02-07 |
-| [ADR-011](#adr-011-venv-jako-podstawowe-srodowisko-deweloperskie) | .venv as the primary development environment | amended by ADR-058 | 2026-02-07 |
+| [ADR-011](#adr-011-venv-jako-podstawowe-srodowisko-deweloperskie) | .venv as the primary development environment | amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) | 2026-02-07 |
 | [ADR-012](#adr-012-migracja-z-pysheds-na-pyflwdir-deltares) | Migration from pysheds to pyflwdir (Deltares) | accepted | 2026-02-07 |
 | [ADR-013](#adr-013-wypalanie-ciekow-w-dem-stream-burning) | Stream burning in the DEM | amended by ADR-041 | 2026-02-07 |
 | [ADR-014](#adr-014-rozszerzenie-parametrow-morfometrycznych-i-analiz-rastrowych) | Extended morphometric parameters and raster analyses | accepted | 2026-02-07 |
@@ -44,69 +44,70 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-031](#adr-031-flaga---waterbody-mode-do-sterowania-obsługa-zbiornikow-wodnych) | The --waterbody-mode flag for handling water bodies | accepted | 2026-02-24 |
 | [ADR-032](#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing) | Smoothing of catchment boundaries (Chaikin) | accepted | 2026-03-01 |
 | [ADR-033](#adr-033-podniesienie-budynkow-w-nmt-building-raising) | Raising buildings in the DEM | accepted | 2026-03-01 |
-| [ADR-034](#adr-034-panel-administracyjno-diagnostyczny) | Administration and diagnostics panel | amended by ADR-086 | 2026-03-01 |
-| [ADR-035](#adr-035-uzupelnienie-konteneryzacji-multi-stage-entrypoint-prod-override) | Completing the containerisation (multi-stage build, entrypoint, production override) | amended by ADR-084 | 2026-03-02 |
-| [ADR-036](#adr-036-hardening-kontenerow-docker) | Docker container hardening | amended by ADR-084 | 2026-03-02 |
-| [ADR-037](#adr-037-separacja-cachedata--kartograf-v050) | Separating cache from data; Kartograf v0.5.0 | amended by ADR-061 | 2026-03-02 |
-| [ADR-038](#adr-038-hsg-poland-wide-cache--cleanup-extension) | Poland-wide HSG cache and the cleanup extension | amended by ADR-061 | 2026-03-02 |
+| [ADR-034](#adr-034-panel-administracyjno-diagnostyczny) | Administration and diagnostics panel | amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | 2026-03-01 |
+| [ADR-035](#adr-035-uzupelnienie-konteneryzacji-multi-stage-entrypoint-prod-override) | Completing the containerisation (multi-stage build, entrypoint, production override) | amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | 2026-03-02 |
+| [ADR-036](#adr-036-hardening-kontenerow-docker) | Docker container hardening | amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | 2026-03-02 |
+| [ADR-037](#adr-037-separacja-cachedata--kartograf-v050) | Separating cache from data; Kartograf v0.5.0 | amended by [ADR-061](decisions/0061-kartograf-data-output.md) | 2026-03-02 |
+| [ADR-038](#adr-038-hsg-poland-wide-cache--cleanup-extension) | Poland-wide HSG cache and the cleanup extension | amended by [ADR-061](decisions/0061-kartograf-data-output.md) | 2026-03-02 |
 | [ADR-039](#adr-039-uproszczenie-selekcji-zlewni-do-czystego-st_contains) | Simplifying catchment selection to plain ST_Contains | accepted | 2026-03-05 |
 | [ADR-040](#adr-040-vector-boundary-file-support) | Vector boundary file support | accepted | 2026-03-09 |
-| [ADR-041](#adr-041-monotoniczne-wygładzanie-cieków) | Monotonic stream smoothing | amended by ADR-072 | 2026-03-18 |
+| [ADR-041](#adr-041-monotoniczne-wygładzanie-cieków) | Monotonic stream smoothing | amended by [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) | 2026-03-18 |
 | [ADR-042](#adr-042-optymalizacja-wydajnosci-select-stream-dla-duzych-zlewni) | Performance of select-stream for large catchments | accepted | 2026-03-17 |
 | [ADR-044](#adr-044-bdot10k-stream-matching-w-preprocessingu) | BDOT10k stream matching in the preprocessing | accepted | 2026-03-23 |
-| [ADR-045](#adr-045-wfs-prg-zamiast-grid-sampling-wms-dla-teryt-discovery) | WFS PRG instead of WMS grid sampling for TERYT discovery | superseded by ADR-061 | 2026-03-24 |
+| [ADR-045](#adr-045-wfs-prg-zamiast-grid-sampling-wms-dla-teryt-discovery) | WFS PRG instead of WMS grid sampling for TERYT discovery | superseded by [ADR-061](decisions/0061-kartograf-data-output.md) | 2026-03-24 |
 | [ADR-046](#adr-046-upstream_area_km2-jako-kryterium-wyboru-galezi-w-trace_main_channel) | upstream_area_km2 as the branch criterion in trace_main_channel | accepted | 2026-03-24 |
 | [ADR-047](#adr-047-wygładzanie-chaikin-cieków-w-preprocessingu) | Chaikin smoothing of streams in the preprocessing | accepted | 2026-03-24 |
 | [ADR-048](#adr-048-droga-spływu-z-działu-wód-jako-osobna-geometria) | Flow path from the divide as a separate geometry | accepted | 2026-03-24 |
 | [ADR-049](#adr-049-dem-auto-discovery-z-lancuchem-fallback) | DEM auto-discovery with a fallback chain | accepted | 2026-03-25 |
-| [ADR-050](#adr-050-unified-delineate-watershed-endpoint) | Unified delineate-watershed endpoint | accepted, erratum 2026-11-14; amended by ADR-091 (the command `watershed delineate`, `GET /api/v1/watershed/delineate`) | 2026-03-25 |
+| [ADR-050](#adr-050-unified-delineate-watershed-endpoint) | Unified delineate-watershed endpoint | accepted, erratum 2026-11-14; amended by [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (the command `watershed delineate`, `GET /api/v1/watershed/delineate`) | 2026-03-25 |
 | [ADR-051](#adr-051-integracja-kanalizacji-deszczowej-2026-03-27) | Storm-sewer integration | amended by ADR-052 | 2026-03-27 |
 | [ADR-052](#adr-052-jawna-topologia-sieci-kanalizacyjnej-przebudowa) | Explicit storm-sewer topology (rebuild) | accepted | 2026-03-28 |
-| [ADR-053](#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta) | Tester feedback with opt-in client-side diagnostics | superseded by ADR-084 | 2026-08-02 |
+| [ADR-053](#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta) | Tester feedback with opt-in client-side diagnostics | superseded by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | 2026-08-02 |
 | [ADR-054](#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) | Reference base of hydraulic_length_km: outlet_flow_dist_m | accepted | 2026-08-02 |
-| [ADR-057](#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf) | Spatial data only through Kartograf | amended by ADR-061 | 2026-09-28 |
+| [ADR-057](#adr-057-pozyskiwanie-danych-wylacznie-przez-kartograf) | Spatial data only through Kartograf | amended by [ADR-061](decisions/0061-kartograf-data-output.md) | 2026-09-28 |
 | [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) | Adopt the Nogat standard 1.0 (numbered 2.1 when adopted) | accepted | 2026-10-25 |
-| [ADR-059](decisions/0059-rest-errors-as-problem-json.md) | REST errors as problem+json with registry codes | amended by ADR-084 and ADR-091 (the catalog's operationIds, OpenAPI at /api/v1) | 2026-10-25 |
+| [ADR-059](decisions/0059-rest-errors-as-problem-json.md) | REST errors as problem+json with registry codes | amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) and [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (the catalog's operationIds, OpenAPI at /api/v1) | 2026-10-25 |
 | [ADR-060](decisions/0060-pin-producer-heads-by-commit.md) | Pin the Hydrolog and IMGWTools heads by commit | accepted | 2026-10-25 |
-| [ADR-061](decisions/0061-kartograf-data-output.md) | Kartograf data output: the store for the cache, plain files for single-use rasters | amended by ADR-066, ADR-067 and ADR-079 | 2026-10-25 |
+| [ADR-061](decisions/0061-kartograf-data-output.md) | Kartograf data output: the store for the cache, plain files for single-use rasters | amended by [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) and [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) | 2026-10-25 |
 | [ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md) | Keep affine below 3 until pyflwdir releases its fix | accepted | 2026-10-25 |
-| [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) | Nogat visual identity and Archiwista's shell instead of glassmorphism panels | amended by ADR-085, ADR-086, ADR-089, ADR-090, ADR-092 and ADR-093 (the guide at /guide/) | 2026-11-01 |
-| [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) | The Kartograf store shared with Archiwista | superseded in part by ADR-067; amended by ADR-095 (`KARTOGRAF_ROOT` for a project store without `root`) | 2026-11-02 |
-| [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) | Archiwista's sets as the only Kartograf input of the shared store | amended by ADR-079, ADR-087, ADR-093 (the area under `areas/` or `obszary/`) and ADR-095 (a store without `root` is this host's) | 2026-11-02 |
-| [ADR-068](decisions/0068-handoff-to-hydrolog-built-by-the-api.md) | The hand-off to Hydrolog is built by the API | amended by ADR-069 and ADR-093 (`hyetograph_type`, Hydrolog 0.11.1) | 2026-11-04 |
+| [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) | Nogat visual identity and Archiwista's shell instead of glassmorphism panels | amended by [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md), [ADR-090](decisions/0090-charts-on-the-nogat-kit.md), [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) and [ADR-093](decisions/0093-english-identifiers.md) (the guide at /guide/) | 2026-11-01 |
+| [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) | The Kartograf store shared with Archiwista | superseded in part by [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md); amended by [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) (`KARTOGRAF_ROOT` for a project store without `root`) | 2026-11-02 |
+| [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) | Archiwista's sets as the only Kartograf input of the shared store | amended by [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md), [ADR-087](decisions/0087-a-sheet-missing-at-the-run-resolution-from-a-finer-nmt-of-the-set.md), [ADR-093](decisions/0093-english-identifiers.md) (the area under `areas/` or `obszary/`) and [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) (a store without `root` is this host's) | 2026-11-02 |
+| [ADR-068](decisions/0068-handoff-to-hydrolog-built-by-the-api.md) | The hand-off to Hydrolog is built by the API | amended by [ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md) and [ADR-093](decisions/0093-english-identifiers.md) (`hyetograph_type`, Hydrolog 0.11.1) | 2026-11-04 |
 | [ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md) | The PMAXTP design depth is the watershed mean by Thiessen polygons; an optional areal reduction factor of the user | accepted | 2026-11-05 |
 | [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) | Flow path heads, overland segments and channel sources measured in preprocessing | accepted | 2026-11-05 |
 | [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) | PGW ownership with cell-level boundary-event routing, not cycle merging | accepted, amended 2026-11-07 | 2026-11-06 |
-| [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) | The stream smoothing follows the digitized direction and descends strictly | amended by ADR-077 | 2026-11-07 |
+| [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) | The stream smoothing follows the digitized direction and descends strictly | amended by [ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) | 2026-11-07 |
 | [ADR-073](decisions/0073-fill-enclosed-nodata.md) | Nodata that the DEM encloses is interpolated before the fill, on request | accepted | 2026-11-07 |
-| [ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) | The land cover is the BDOT10k partition split by its attributes, with the industrial complexes cut out of it | amended by ADR-078 | 2026-11-08 |
-| [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) | The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table | amended 2026-11-09, amended by ADR-078 and ADR-079 | 2026-11-08 |
+| [ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) | The land cover is the BDOT10k partition split by its attributes, with the industrial complexes cut out of it | amended by [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) | 2026-11-08 |
+| [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) | The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table | amended 2026-11-09, amended by [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) and [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) | 2026-11-08 |
 | [ADR-076](decisions/0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md) | The bootstrap refuses NMT sheets that leave the area, or a hole of their mosaic, uncovered | accepted | 2026-11-09 |
 | [ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) | A burned line flows the way of its watercourse: to its mouth, else down the DEM of the whole watercourse | accepted | 2026-11-09 |
 | [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) | Wetlands are hydrologic soil group D; the grass of sports and recreation complexes and airports is open space | accepted | 2026-11-10 |
 | [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) | The soil groups are those of the least permeable SoilGrids layer of 0–100 cm | accepted | 2026-11-10 |
-| [ADR-080](decisions/0080-network-delineation-at-control-points.md) | A network of subcatchments, reaches and junctions delineated at control points | accepted, amended 2026-11-11 (seven times), noted 2026-11-11 (an option of „Wybierz zlewnię”); amended by ADR-091 (a job of `network delineate`) | 2026-11-10 |
-| [ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md) | The network composed on the catchment graph, its characteristics on confirmation | accepted, amended 2026-11-11; amended by ADR-091 (`POST /api/v1/network/preview`) | 2026-11-11 |
-| [ADR-082](decisions/0082-nogat-kit-menu-and-handoff.md) | Nogat's app menu and hand-off: the GUIs from HYDROGRAF_GUI, the kit through one module | amended by ADR-084, ADR-086, ADR-093 (the guide at /guide/) and ADR-094 (`nogat/nogat.json`, the social preview image); amended 2026-11-21 (the files named by Nogat's rule) | 2026-11-12 |
-| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product: one module, the responses, the hand-off and the exports | accepted, amended 2026-11-13 (one strip on screen; the terms linked, not restated) and 2026-11-25 (an own series from Obserwator's series export carries IMGW-PIB's or ČHMÚ's lines); amended by ADR-085 | 2026-11-13 |
-| [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | Hydrograf as a public service: the regulamin, the request limit in the app, logs without addresses, daily totals and a form without contact | accepted, amended 2026-11-13 (kit 0.6.0) and 2026-11-14 (no footer); amended by ADR-085 (logs, blocks), ADR-086 (admin paths), ADR-091 (the client's address from X-Forwarded-For, the job limit), ADR-093 (the regulamin at /terms.html) and ADR-094 (the start page answered by the API with its Open Graph tags) | 2026-11-13 |
-| [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines on every product, the orthophoto of GUGiK, no remote scripts, the logs of ECO-066 | accepted; amended by ADR-089 (the orthophoto from Nogat's catalogue, the blocks) and ADR-092 (MapLibre GL JS the map's one library) | 2026-11-13 |
-| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit: /admin/, the core API and Hydrograf's sections | accepted; amended by ADR-089 (the area map's base map and `img-src`), ADR-091 (the admin API at /api/v1/admin/) and ADR-092 (the area map on MapLibre, its page's CSP) | 2026-11-14 |
+| [ADR-080](decisions/0080-network-delineation-at-control-points.md) | A network of subcatchments, reaches and junctions delineated at control points | accepted, amended 2026-11-11 (seven times), noted 2026-11-11 (an option of „Wybierz zlewnię”); amended by [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (a job of `network delineate`) | 2026-11-10 |
+| [ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md) | The network composed on the catchment graph, its characteristics on confirmation | accepted, amended 2026-11-11; amended by [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (`POST /api/v1/network/preview`) | 2026-11-11 |
+| [ADR-082](decisions/0082-nogat-kit-menu-and-handoff.md) | Nogat's app menu and hand-off: the GUIs from HYDROGRAF_GUI, the kit through one module | amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-093](decisions/0093-english-identifiers.md) (the guide at /guide/) and [ADR-094](decisions/0094-social-preview-of-the-start-page.md) (`nogat/nogat.json`, the social preview image); amended 2026-11-21 (the files named by Nogat's rule) | 2026-11-12 |
+| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product: one module, the responses, the hand-off and the exports | accepted, amended 2026-11-13 (one strip on screen; the terms linked, not restated) and 2026-11-25 (an own series from Obserwator's series export carries IMGW-PIB's or ČHMÚ's lines); amended by [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md); superseded in part by [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) (decision 4, the lines of the results manifest) | 2026-11-13 |
+| [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | Hydrograf as a public service: the regulamin, the request limit in the app, logs without addresses, daily totals and a form without contact | accepted, amended 2026-11-13 (kit 0.6.0) and 2026-11-14 (no footer); amended by [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (logs, blocks), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) (admin paths), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (the client's address from X-Forwarded-For, the job limit), [ADR-093](decisions/0093-english-identifiers.md) (the regulamin at /terms.html) and [ADR-094](decisions/0094-social-preview-of-the-start-page.md) (the start page answered by the API with its Open Graph tags) | 2026-11-13 |
+| [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines on every product, the orthophoto of GUGiK, no remote scripts, the logs of ECO-066 | accepted; amended by [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) (the orthophoto from Nogat's catalogue, the blocks) and [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) (MapLibre GL JS the map's one library) | 2026-11-13 |
+| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit: /admin/, the core API and Hydrograf's sections | accepted, erratum 2026-12-14 (an unknown admin address checks the key first, Nogat DEV-15.20); amended by [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) (the area map's base map and `img-src`), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (the admin API at /api/v1/admin/) and [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) (the area map on MapLibre, its page's CSP) | 2026-11-14 |
 | [ADR-087](decisions/0087-a-sheet-missing-at-the-run-resolution-from-a-finer-nmt-of-the-set.md) | A sheet the source lacks at the run's resolution comes from a finer NMT of the set | accepted | 2026-11-15 |
 | [ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md) | Lutz's Jg measured at request time on the traced flow path; Euler II's PMAXTP curve scaled by the areal reduction factor | proposed | 2026-11-21 |
-| [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit: its catalogue, its switcher, the settings and a static CSP | accepted; amended by ADR-092 (drawn by the kit's `maplibreBasemap`, the CSP) | 2026-11-25 |
+| [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit: its catalogue, its switcher, the settings and a static CSP | accepted; amended by [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) (drawn by the kit's `maplibreBasemap`, the CSP) | 2026-11-25 |
 | [ADR-090](decisions/0090-charts-on-the-nogat-kit.md) | The charts on Nogat's kit: nogat-chart.js instead of Chart.js | accepted | 2026-11-25 |
-| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | accepted | 2026-11-25 |
+| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | accepted, erratum 2026-12-14 (an unknown path is 404, never the start page, Nogat DEV-15.20) | 2026-11-25 |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 instead of Leaflet | accepted | 2026-11-25 |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers: the guide at /guide/, the terms at /terms.html, Archiwista's `areas/`, the public names with `hyetograph` | accepted | 2026-12-02 |
-| [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview: Open Graph tags, their address from `[nogat] gui` | accepted | 2026-12-02 |
+| [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview: Open Graph tags, their address from `[nogat] gui` | accepted, erratum 2026-12-14 (no fallback to the start page) | 2026-12-02 |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | accepted | 2026-12-12 |
+| [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses are withdrawn until they return with their own plan | accepted | 2026-12-15 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were
-withdrawn with the dashboard in session 85; their text is in git (`git show
-b7605de:docs/DECISIONS.md`). ADR-063 and ADR-064 are not used: they were reserved in the
-specifications and plans of the Kartograf work when ADR-065 was numbered.
+withdrawn with the dashboard on 2026-08-08; their text is in git (`git show
+b7605de:docs/DECISIONS.md`). ADR-063 and ADR-064 are not used: they were reserved for the
+Kartograf work when [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) was numbered.
 
 ---
 
@@ -154,7 +155,7 @@ specifications and plans of the Kartograf work when ADR-065 was numbered.
 
 ## ADR-003: Leaflet.js zamiast Google Maps
 
-> **Superseded by ADR-092 (2026-11-25):** the map is MapLibre GL JS 6.14.0's (vendored, the
+> **Superseded by [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map is MapLibre GL JS 6.14.0's (vendored, the
 > same version as Obserwator's and Archiwista's); Leaflet and its plugins are gone.
 
 **Data:** 2026-01-14
@@ -247,7 +248,7 @@ specifications and plans of the Kartograf work when ADR-065 was numbered.
 
 ## ADR-008: Bezposrednia zaleznosc IMGWTools
 
-> **Amended by ADR-060 (2026-10-25):** the producer is pinned by commit, not by a branch or a
+> **Amended by [ADR-060](decisions/0060-pin-producer-heads-by-commit.md) (2026-10-25):** the producer is pinned by commit, not by a branch or a
 > tag; it is now Obserwator (package `obserwator`, `backend/pyproject.toml`).
 
 **Data:** 2026-01-21
@@ -267,13 +268,13 @@ specifications and plans of the Kartograf work when ADR-065 was numbered.
 
 ## ADR-009: Migracja black+flake8 na Ruff
 
-> **Amended by ADR-058 (2026-10-25):** the rule set is `E F W I UP B SIM C4 D` with NumPy
+> **Amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) (2026-10-25):** the rule set is `E F W I UP B SIM C4 D` with NumPy
 > docstrings (DEV-7.2) and `ruff format` sets the style (DEV-7.1).
 
 **Data:** 2026-02-07
 **Status:** Przyjeta
 
-**Kontekst:** Workspace ma zunifikowane standardy (`shared/standards/DEVELOPMENT_STANDARDS.md`) ktore wymagaja ruff. Hydrograf uzywal black (formatter) + flake8 (linter) — dwa osobne narzedzia.
+**Kontekst:** Workspace ma zunifikowane standardy, ktore wymagaja ruff. Hydrograf uzywal black (formatter) + flake8 (linter) — dwa osobne narzedzia.
 
 **Opcje:**
 - A) Zostawic black + flake8 — dziala, ale niezgodne ze standardem workspace
@@ -290,22 +291,24 @@ specifications and plans of the Kartograf work when ADR-065 was numbered.
 **Data:** 2026-02-07
 **Status:** Przyjeta
 
-**Kontekst:** PROGRESS.md narastal kumulatywnie przez 17 sesji. Wiekszosc tresci byla nieaktualna. Plik nie pelnil roli "gdzie jestem teraz".
+**Kontekst:** PROGRESS.md narastal kumulatywnie. Wiekszosc tresci byla nieaktualna. Plik nie pelnil roli "gdzie jestem teraz".
 
 **Opcje:**
 - A) Zostawic — pelna historia, ale trudna do nawigacji (975 linii)
 - B) Skondensowac do 4 sekcji (status, checkpointy, ostatnia sesja, backlog)
 - C) Jak B, ale historia sesji zachowana w git
 
-**Decyzja:** Opcja C. PROGRESS.md = biezacy stan (~75 linii). Historia 17 sesji pozostaje w git history. CHANGELOG.md pokrywa zmiany per-release.
+**Decyzja:** Opcja C. PROGRESS.md = biezacy stan (~75 linii). Historia pozostaje w git history. [CHANGELOG.md](CHANGELOG.md) pokrywa zmiany per-release.
 
 **Konsekwencje:** Agent AI czyta PROGRESS.md i od razu wie co robic. Szczegoly historyczne dostepne przez `git log` i `git show`.
+
+**Update 2026-12-14 (Nogat ECO-116):** the progress note is kept outside the repository.
 
 ---
 
 ## ADR-011: .venv jako podstawowe srodowisko deweloperskie
 
-> **Amended by ADR-058 (2026-10-25):** uv manages the environment from `backend/uv.lock`
+> **Amended by [ADR-058](decisions/0058-adopt-nogat-standard-2-1.md) (2026-10-25):** uv manages the environment from `backend/uv.lock`
 > (`uv sync --locked`); the development tools are the `dev` dependency group and
 > `backend/requirements.txt` is gone.
 
@@ -349,7 +352,7 @@ specifications and plans of the Kartograf work when ADR-065 was numbered.
 ## ADR-013: Wypalanie ciekow w DEM (stream burning)
 
 > **Amended by ADR-041 (2026-03-18):** the streams are burned 2 m deep and then smoothed to
-> descend monotonically (since ADR-072 and ADR-077 in the direction of their watercourse).
+> descend monotonically (since [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) and [ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) in the direction of their watercourse).
 
 **Data:** 2026-02-07
 **Status:** Przyjeta
@@ -893,7 +896,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-034: Panel administracyjno-diagnostyczny
 
-> **Amended by ADR-086 (2026-11-14):** the panel is the page `/admin/` on Nogat's kit
+> **Amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) (2026-11-14):** the panel is the page `/admin/` on Nogat's kit
 > (`<nogat-admin>`: „Zgłoszenia”, „Statystyki”, „Stan”, then Hydrograf's „Zasoby”,
 > „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”); `/admin` answers 308, and
 > `/admin.html` and the dashboard (`GET /api/admin/dashboard`, replaced by
@@ -923,7 +926,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-035: Uzupelnienie konteneryzacji (multi-stage, entrypoint, prod override)
 
-> **Amended by ADR-084 (2026-11-13):** the production overlay runs one uvicorn process (no
+> **Amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** the production overlay runs one uvicorn process (no
 > `--workers`), so the request limit and the daily totals are those of one process.
 
 **Data:** 2026-03-02
@@ -943,9 +946,9 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-036: Hardening kontenerow Docker
 
-> **Amended by ADR-084 (2026-11-13):** nginx has no `limit_req`; the app limits pages and
+> **Amended by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** nginx has no `limit_req`; the app limits pages and
 > routes per client address (`HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW`, by
-> default 300 in 60 s) and answers 429 with `Retry-After`, the admin panel included (ADR-086).
+> default 300 in 60 s) and answers 429 with `Retry-After`, the admin panel included ([ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)).
 
 **Data:** 2026-03-02
 **Status:** Przyjeta
@@ -965,8 +968,8 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-037: Separacja cache/data + Kartograf v0.5.0
 
-> **Amended by ADR-061 (2026-10-25):** the downloads go to the Kartograf store
-> `<cache_dir>/kartograf` (since ADR-066 and ADR-067 possibly a store shared with Archiwista,
+> **Amended by [ADR-061](decisions/0061-kartograf-data-output.md) (2026-10-25):** the downloads go to the Kartograf store
+> `<cache_dir>/kartograf` (since [ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) and [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) possibly a store shared with Archiwista,
 > which Hydrograf only reads); `cache/nmt/`, `cache/bdot10k/` and `cache/soil_hsg/` are no
 > longer read.
 
@@ -989,9 +992,9 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-038: HSG Poland-wide cache + cleanup extension
 
-> **Amended by ADR-061 (2026-10-25):** decision 3 is replaced: the HSG raster of Poland is a
+> **Amended by [ADR-061](decisions/0061-kartograf-data-output.md) (2026-10-25):** decision 3 is replaced: the HSG raster of Poland is a
 > version of the Kartograf store (`calculate_hsg`), not `soil_hsg/hsg_poland.tif`; since
-> ADR-079 it is the raster of the least permeable layer of 0–100 cm.
+> [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) it is the raster of the least permeable layer of 0–100 cm.
 
 **Data:** 2026-03-02
 **Status:** Przyjeta
@@ -1021,7 +1024,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 **Data:** 2026-03-05
 **Status:** Przyjeta
 
-**Kontekst:** Selekcja cieku w `select_stream.py` uzywala 3-warstwowego lancucha fallback (hybrid snap-to-stream z ADR-027): snap do cieku → ST_Contains → fallback. Lancuch byl skomplikowany, trudny do debugowania i utrzymania. Analiza wydajnosciowa (BENCHMARK_QUERIES.md) wykazala, ze `ST_Contains` na poligonach `stream_catchments` jest ~25% szybsze od `ST_DWithin` na liniach `stream_network` i daje jednoznaczne wyniki.
+**Kontekst:** Selekcja cieku w `select_stream.py` uzywala 3-warstwowego lancucha fallback (hybrid snap-to-stream z ADR-027): snap do cieku → ST_Contains → fallback. Lancuch byl skomplikowany, trudny do debugowania i utrzymania. Analiza wydajnosciowa ([BENCHMARK_QUERIES.md](BENCHMARK_QUERIES.md)) wykazala, ze `ST_Contains` na poligonach `stream_catchments` jest ~25% szybsze od `ST_DWithin` na liniach `stream_network` i daje jednoznaczne wyniki.
 
 **Opcje:**
 - A) Utrzymanie 3-warstwowego fallback chain (ADR-027) — sprawdzony, ale zlozony
@@ -1033,7 +1036,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 - Uproszczenie kodu selekcji (~100 linii mniej)
 - Deterministyczne wyniki — kazdy punkt nalezy do dokladnie jednego poligonu
 - Szybsza selekcja (~25% vs snap-to-stream)
-- Testy wydajnosciowe potwierdzaja poprawnosc (Q1 vs Q7 w BENCHMARK_QUERIES.md)
+- Testy wydajnosciowe potwierdzaja poprawnosc (Q1 vs Q7 w [BENCHMARK_QUERIES.md](BENCHMARK_QUERIES.md))
 
 ---
 
@@ -1064,7 +1067,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-041: Monotoniczne wygładzanie cieków
 
-> **Amended by ADR-072 (2026-11-07):** the smoothing no longer chooses an outlet per
+> **Amended by [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) (2026-11-07):** the smoothing no longer chooses an outlet per
 > network from the DEM. Each line is taken in its digitized direction (the other way where
 > the DEM rises along it by more than 2 m), the lines in the order of the flow, and every
 > cell ends strictly below the cell before it; the cells are those that contain the
@@ -1155,7 +1158,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-045: WFS PRG zamiast grid-sampling WMS dla TERYT discovery
 
-> **Superseded by ADR-061 (2026-10-25):** Kartograf finds the counties of an area itself
+> **Superseded by [ADR-061](decisions/0061-kartograf-data-output.md) (2026-10-25):** Kartograf finds the counties of an area itself
 > (`discover_teryts_for_bbox`, `download_landcover(bbox=)`); the WFS query, the grid fallback
 > and its contract test are deleted (ADR-057, update of 2026-10-25).
 
@@ -1267,7 +1270,7 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 
 ## ADR-050: Unified delineate-watershed endpoint
 
-> **Amended by ADR-091 (2026-11-25):** the endpoint is the command `watershed delineate`,
+> **Amended by [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) (2026-11-25):** the endpoint is the command `watershed delineate`,
 > `GET /api/v1/watershed/delineate` with query parameters, its answer the envelope
 > `hydrograf-result/1`; the two modes are unchanged.
 
@@ -1377,14 +1380,14 @@ Dodatkowe zmiany:
 
 ## ADR-053: Feedback testerow z opt-in diagnostyka po stronie klienta
 
-> **Superseded by ADR-084 (2026-11-13):** the form sends the text and the view's context
+> **Superseded by [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** the form sends the text and the view's context
 > only (no contact, no page URL, no diagnostics, no event log); the server stores no
 > User-Agent; the limit of the form is the app's, not nginx's.
 
 **Data:** 2026-08-02
 **Status:** Przyjeta
 
-**Kontekst:** Feedback mailowy nie zawiera danych pozwalajacych odtworzyc problem (bug „brak danych" hietogram/hydrogram — sesja 81). Potrzeba formularza w aplikacji dla nowych testerow, ktory pozwoli powiazac zgloszenie z faktycznym stanem sesji.
+**Kontekst:** Feedback mailowy nie zawiera danych pozwalajacych odtworzyc problem (bug „brak danych" hietogram/hydrogram). Potrzeba formularza w aplikacji dla nowych testerow, ktory pozwoli powiazac zgloszenie z faktycznym stanem sesji.
 
 **Decyzja:** Bufor 50 ostatnich zdarzen (`map_click`, `mode_change`, `layer_change`, `api_call`, `js_error`) wylacznie w pamieci karty przegladarki — bez trwalego zapisu lokalnego. Wysylka danych diagnostycznych TYLKO po jawnej akcji uzytkownika: checkbox opt-in (domyslnie zaznaczony) z podgladem pelnego payloadu JSON przed wyslaniem. Limit rozmiaru pakietu diagnostycznego 100 KB. Nowa tabela `feedback` (migracja 002) swiadomie BEZ adresu IP zglaszajacego — minimalizacja danych osobowych. Zdarzenia `api_call` niosa `X-Request-ID`, co pozwala powiazac zgloszenie z logami backendu bez przechowywania IP. Rendering zgloszen w panelu admina wylacznie przez `textContent` (ochrona przed stored XSS z tresci zgloszenia). Rate limit nginx 1r/m burst=5 na `POST /api/feedback`.
 
@@ -1402,9 +1405,9 @@ Dodatkowe zmiany:
 **Data:** 2026-08-02
 **Status:** Przyjeta
 
-**Kontekst:** Diagnoza feedbacku testera #11 (`notes/reports/2026-08-02-length-km-diagnosis.md`) wykazala, ze `CatchmentGraph.aggregate_stats()` liczyl `hydraulic_length_km` niepoprawnie dla wiekszosci zlewni. `max_flow_dist_m` (z `pyflwdir.stream_distance()`) przechowuje odleglosc KAZDEJ komorki do ujscia CALEGO basenu, nie do ujscia wybranej podzlewni. Dla zlewni zrodliskowych (jednowezlowych, ~52% wszystkich podzlewni na kazdym progu) warunek `relative_dist > 0` byl zawsze falszywy, co wpychalo kod w fallback zwracajacy wartosc bezwzgledna — zawyzenie mediana 3.79-19.50x w zaleznosci od progu (100k/10k/1000). Dla zlewni wielowezlowych odejmowana byla odleglosc najdalszej komorki podzlewni ujsciowej zamiast odleglosci samego punktu ujscia — zanizenie (mediana 0.80x, najgorszy przypadek 0.03x). Niezaleznie od tego, bledna byla tez etykieta `length_km` w GeoJSON drogi splywu (surowy `max_flow_dist_m`, bez zwiazku z `aggregate_stats()`). Skazone pola: `length_km`, `hydraulic_length_km`, `longest_flow_path_km`, wskazniki ksztaltu (Cw/Cf/Cl), `tc` (Kirpich/NRCS) → caly hydrogram. Granica zlewni i pozostale pola geometryczne (`area_km2`, `perimeter_km`, `channel_slope` z `trace_main_channel()`) byly poprawne — blad dotyczyl wylacznie interpretacji `max_flow_dist_m`.
+**Kontekst:** Diagnoza feedbacku testera #11 wykazala, ze `CatchmentGraph.aggregate_stats()` liczyl `hydraulic_length_km` niepoprawnie dla wiekszosci zlewni. `max_flow_dist_m` (z `pyflwdir.stream_distance()`) przechowuje odleglosc KAZDEJ komorki do ujscia CALEGO basenu, nie do ujscia wybranej podzlewni. Dla zlewni zrodliskowych (jednowezlowych, ~52% wszystkich podzlewni na kazdym progu) warunek `relative_dist > 0` byl zawsze falszywy, co wpychalo kod w fallback zwracajacy wartosc bezwzgledna — zawyzenie mediana 3.79-19.50x w zaleznosci od progu (100k/10k/1000). Dla zlewni wielowezlowych odejmowana byla odleglosc najdalszej komorki podzlewni ujsciowej zamiast odleglosci samego punktu ujscia — zanizenie (mediana 0.80x, najgorszy przypadek 0.03x). Niezaleznie od tego, bledna byla tez etykieta `length_km` w GeoJSON drogi splywu (surowy `max_flow_dist_m`, bez zwiazku z `aggregate_stats()`). Skazone pola: `length_km`, `hydraulic_length_km`, `longest_flow_path_km`, wskazniki ksztaltu (Cw/Cf/Cl), `tc` (Kirpich/NRCS) → caly hydrogram. Granica zlewni i pozostale pola geometryczne (`area_km2`, `perimeter_km`, `channel_slope` z `trace_main_channel()`) byly poprawne — blad dotyczyl wylacznie interpretacji `max_flow_dist_m`.
 
-**Decyzja:** Jedna definicja wielkosci bazowej — rzeczywista odleglosc splywu w PUNKCIE UJSCIA podzlewni — uzywana konsekwentnie we wszystkich miejscach liczacych dlugosc drogi splywu. Zamiast probkowania rastra `stream_distance.tif` w warstwie odczytu (wariant szybszy, ale wymagajacy przekazania wspolrzednych ujscia do czysto-grafowego `aggregate_stats()`), wybrany zostal wariant architektonicznie czystszy: nowa kolumna `stream_catchments.outlet_flow_dist_m` (migracja 003) wypelniana w miejscu, gdzie trasowana jest droga splywu (`_clip_and_build_path` + `db_bulk`) — koniec zapisywanej geometrii to juz punkt ujscia, wiec odleglosc jest dostepna bez dodatkowych obliczen. `aggregate_stats()` liczy `hydraulic_length_km = (max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` — jedno odejmowanie, bez specjalnego przypadku dla zlewni jednowezlowych. Fallback bezwzgledny (`self._hydraulic_length_km`) zostal usuniety; przy braku danych (np. `outlet_flow_dist_m IS NULL` przed backfillem) uzywany jest fallback ZANIZAJACY (`max_flow_dist_m[outlet] / 1000`) z ostrzezeniem w logu — bezpieczniejszy kierunek bledu niz przeszacowanie wplywajace na `tc`. Etykieta `length_km` w `_build_flow_path_geojson()` przeliczona z tej samej bazy co morfometria. Backfill istniejacych 54390 rekordow (`scripts/backfill_outlet_flow_dist.py`) przez probkowanie `stream_distance.tif` w `ST_EndPoint(longest_flow_path_geom)` — bez ponownego uruchamiania pipeline'u; wynik: 0 NULL, 0 zawyzen po weryfikacji. Pipeline (`process_dem.py` + `db_bulk.py`) zapisuje kolumne od tej sesji w przyszlych przebiegach. Tryb precise dziedziczy naprawe automatycznie (ta sama `aggregate_stats()` z `outlet_idx=clicked_idx`) z aproksymacja: baza to odleglosc ujscia WEZLA zawierajacego klik, nie dokladny punkt klikniecia na rastrze.
+**Decyzja:** Jedna definicja wielkosci bazowej — rzeczywista odleglosc splywu w PUNKCIE UJSCIA podzlewni — uzywana konsekwentnie we wszystkich miejscach liczacych dlugosc drogi splywu. Zamiast probkowania rastra `stream_distance.tif` w warstwie odczytu (wariant szybszy, ale wymagajacy przekazania wspolrzednych ujscia do czysto-grafowego `aggregate_stats()`), wybrany zostal wariant architektonicznie czystszy: nowa kolumna `stream_catchments.outlet_flow_dist_m` (migracja 003) wypelniana w miejscu, gdzie trasowana jest droga splywu (`_clip_and_build_path` + `db_bulk`) — koniec zapisywanej geometrii to juz punkt ujscia, wiec odleglosc jest dostepna bez dodatkowych obliczen. `aggregate_stats()` liczy `hydraulic_length_km = (max(max_flow_dist_m[indices]) − outlet_flow_dist_m[outlet]) / 1000` — jedno odejmowanie, bez specjalnego przypadku dla zlewni jednowezlowych. Fallback bezwzgledny (`self._hydraulic_length_km`) zostal usuniety; przy braku danych (np. `outlet_flow_dist_m IS NULL` przed backfillem) uzywany jest fallback ZANIZAJACY (`max_flow_dist_m[outlet] / 1000`) z ostrzezeniem w logu — bezpieczniejszy kierunek bledu niz przeszacowanie wplywajace na `tc`. Etykieta `length_km` w `_build_flow_path_geojson()` przeliczona z tej samej bazy co morfometria. Backfill istniejacych 54390 rekordow (`scripts/backfill_outlet_flow_dist.py`) przez probkowanie `stream_distance.tif` w `ST_EndPoint(longest_flow_path_geom)` — bez ponownego uruchamiania pipeline'u; wynik: 0 NULL, 0 zawyzen po weryfikacji. Pipeline (`process_dem.py` + `db_bulk.py`) zapisuje kolumne w kolejnych przebiegach. Tryb precise dziedziczy naprawe automatycznie (ta sama `aggregate_stats()` z `outlet_idx=clicked_idx`) z aproksymacja: baza to odleglosc ujscia WEZLA zawierajacego klik, nie dokladny punkt klikniecia na rastrze.
 
 **Konsekwencje:**
 - (+) Jedna spojna definicja bazy dla wszystkich miejsc liczacych dlugosc drogi splywu — koniec rozbieznosci etykiety GeoJSON vs morfometria
@@ -1419,18 +1422,18 @@ Dodatkowe zmiany:
 
 ## ADR-057: Pozyskiwanie danych wylacznie przez Kartograf
 
-> **Amended by ADR-061 (2026-10-25):** exception a) is closed; see the update of 2026-10-25
+> **Amended by [ADR-061](decisions/0061-kartograf-data-output.md) (2026-10-25):** exception a) is closed; see the update of 2026-10-25
 > at the end.
 
 **Data:** 2026-09-28
 **Status:** Przyjeta
 
-**Kontekst:** Przygotowanie pelnego pobrania NMT 5m dla calej Polski (sesja 91) i naprawa nastepujaca po nim ujawnily, ze Hydrograf w kilku miejscach omijal Kartograf i reimplementowal wlasna logike pozyskiwania danych przestrzennych, mimo ze biblioteka ma ja juz wbudowana:
+**Kontekst:** Przygotowanie pelnego pobrania NMT 5m dla calej Polski i naprawa nastepujaca po nim ujawnily, ze Hydrograf w kilku miejscach omijal Kartograf i reimplementowal wlasna logike pozyskiwania danych przestrzennych, mimo ze biblioteka ma ja juz wbudowana:
 1. `utils/sheet_finder.py::get_sheets_for_bbox()` mial blad probkowania (`step_lon=0.04°` wiekszy niz rzeczywisty arkusz 1:10000, 0.03125°), cicho gubiac ~22% kolumn arkuszy (naprawione w `e9bfc55`) — sam fakt istnienia rownoleglej implementacji obok `kartograf.find_sheets_for_bbox()` byl przyczyna.
 2. Sciezka punkt+bufor (`get_sheets_for_point_with_buffer()`, uzywana przez `download_dem.py --lat/--lon` i `prepare_area.py`) dzielila arkusz 1:25000 na 1:10000 siatka 2×4 zamiast zagniezdzonego 2×2 wedlug GUGiK — calkowicie bledne godla. Przyklad: punkt 52.41°N 16.915°E, bufor 2 km — 6 godel ze starej implementacji vs 9 poprawnych z Kartografa, zero czesci wspolnej. Sciezka `--geometry` (bootstrap, pelne pobranie Polski) juz uzywala `kartograf.find_sheets_for_geometry()` i nie byla dotknieta. Naprawa: nowy `utils/sheet_lookup.py::sheets_for_point_buffer()` — cienki wrapper delegujacy do `kartograf.find_sheets_for_bbox()` (WGS84→EPSG:2180 przez `transform_wgs84_to_pl1992`, `kartograf.BBox`). Podmieniony w `download_dem.py` i `prepare_area.py` (`75dc859`). `utils/sheet_finder.py` (~616 linii) i jego testy usuniete (`e9d940d`).
 3. Odwrotny przypadek: `download_landcover.py::_discover_teryts_grid()` (legacy fallback WFS PRG, ADR-045) korzysta z **prywatnej** metody `Bdot10kProvider._get_teryt_for_point()`, bo Kartograf 0.6.1 nie ma publicznego API "TERYT dla punktu bez pobierania danych" (`download_by_bbox`/`download_by_godlo` pobieraja cala paczke powiatu). Zamiast usuwac (brak publicznej alternatywy w 0.6.1), zabezpieczono jawnym guardem (`RuntimeError` przy braku/niewywolywalnosci metody) i testem kontraktowym pinujacym sygnature (`1524992`).
 
-**Decyzja:** Pozyskiwanie danych przestrzennych z zewnetrznych zrodel (GUGiK, BDOT10k, CORINE, SoilGrids) odbywa sie wylacznie przez Kartograf — Hydrograf nie utrzymuje rownoleglych implementacji logiki, ktora biblioteka ma juz wbudowana (konwersja wspolrzedne→godlo, bbox/geometria→arkusze, pobieranie warstw). Gdy Kartograf 0.6.1 nie ma publicznego API dla potrzebnego przypadku, dopuszczalne jest korzystanie z prywatnego API pod warunkiem jawnego guardu (czytelny blad zamiast cichej awarii przy upgradzie biblioteki) i testu kontraktowego pinujacego sygnature. Pozostajemy na Kartograf 0.6.1 (decyzja usera, ta sesja) — bez zmian w repozytorium Kartografa teraz; luki dokumentowane ponizej jako wyjatki, do rozwiazania przy przejsciu na 0.7.0.
+**Decyzja:** Pozyskiwanie danych przestrzennych z zewnetrznych zrodel (GUGiK, BDOT10k, CORINE, SoilGrids) odbywa sie wylacznie przez Kartograf — Hydrograf nie utrzymuje rownoleglych implementacji logiki, ktora biblioteka ma juz wbudowana (konwersja wspolrzedne→godlo, bbox/geometria→arkusze, pobieranie warstw). Gdy Kartograf 0.6.1 nie ma publicznego API dla potrzebnego przypadku, dopuszczalne jest korzystanie z prywatnego API pod warunkiem jawnego guardu (czytelny blad zamiast cichej awarii przy upgradzie biblioteki) i testu kontraktowego pinujacego sygnature. Pozostajemy na Kartograf 0.6.1 — bez zmian w repozytorium Kartografa teraz; luki dokumentowane ponizej jako wyjatki, do rozwiazania przy przejsciu na 0.7.0.
 
 **Udokumentowane wyjatki:**
 - a) **WFS PRG TERYT discovery** (`download_landcover.py`, ADR-045) — glowna sciezka to zapytanie WFS do PRG GUGiK (poza Kartografem, publiczne API panstwowe). Fallback `_discover_teryts_grid()` na awarie WFS korzysta z prywatnego `Bdot10kProvider._get_teryt_for_point()`, zabezpieczony guardem + `TestBdot10kPrivateApiContract` (`1524992`).
@@ -1442,17 +1445,17 @@ Dodatkowe zmiany:
 - `mosaic_and_crop` — zmniejszyloby zakres wyjatku (b) do samego `merge_hydro_gpkgs()`.
 
 **Konsekwencje:**
-- (+) Jedno zrodlo prawdy dla logiki godlo↔wspolrzedne/bbox — koniec rozjazdu miedzy wlasna implementacja a Kartografem (przyczyna dwoch realnych bugow w tej i poprzedniej sesji)
+- (+) Jedno zrodlo prawdy dla logiki godlo↔wspolrzedne/bbox — koniec rozjazdu miedzy wlasna implementacja a Kartografem (przyczyna dwoch realnych bugow opisanych w kontekscie)
 - (+) ~616 linii kodu i towarzyszacych testow usuniete bez utraty funkcjonalnosci (`sheet_finder.py` → `sheet_lookup.py`, cienki wrapper)
 - (+) Wyjatki jawnie udokumentowane i zabezpieczone (guard + test kontraktowy) zamiast cichych zaleznosci od prywatnego API
 - (-) Fallback TERYT nadal zalezy od prywatnego API Kartografa — upgrade biblioteki moze wymagac interwencji (guard zamienia cichy blad w czytelny `RuntimeError`, nie eliminuje ryzyka)
 - (-) Mozaikowanie rastrow/GPKG pozostaje zduplikowana logika wzgledem `mosaic_and_crop` do czasu wydania 0.7.0
 - (-) Pozostanie na 0.6.1 oznacza brak dostepu do nowszych publicznych API (`discover_teryts_for_bbox`, `mosaic_and_crop`) do odwolania
 
-**Aktualizacja 2026-10-08 (etap K, Kartograf 0.7.0):** Hydrograf przeszedl na Kartograf 0.7.0. Decyzja bez zmian. Wyjatki:
+**Aktualizacja 2026-10-08 (Kartograf 0.7.0):** Hydrograf przeszedl na Kartograf 0.7.0. Decyzja bez zmian. Wyjatki:
 - a) zostaje - 0.7.0 nadal nie ma publicznego "TERYT dla bboxa/punktu bez pobierania danych"; `Bdot10kProvider._get_teryt_for_point(self, x, y, timeout=30)` bez zmian sygnatury, import z publicznego `kartograf` (modul przeniesiony do `kartograf.providers.pl.bdot10k`); guard i test kontraktowy zostaja.
 - b) zostaje - `kartograf.download_pl_cutout` (publiczne) i `kartograf.transport.mosaic.mosaic_and_crop` (nieeksportowane, krok wewnetrzny) daja identyczny pikselowo wynik i glosne braki, ale NIE zastepuja VRT Hydrografu: tworza fizyczny GeoTIFF (koszt dysku/czasu przy duzych obszarach), odrzucaja arkusze PL-2000, a przy roznej fazie siatki rzucaja `GridMismatchError`. `merge_hydro_gpkgs()` bez odpowiednika.
 - c) bez zmian.
 Kandydat do upstreamu "publiczne discover_teryts_for_bbox()" pozostaje otwarty.
 
-**Update 2026-10-25 (ADR-061, Kartograf 0.8.0 head):** exception a) is closed: Kartograf has the public `discover_teryts_for_bbox`, and `download_landcover(bbox=)` finds the counties of an area itself, so the WFS code of Hydrograf, the fallback through the private method and its contract test are deleted. Exceptions b) and c) stand.
+**Update 2026-10-25 ([ADR-061](decisions/0061-kartograf-data-output.md), Kartograf 0.8.0 head):** exception a) is closed: Kartograf has the public `discover_teryts_for_bbox`, and `download_landcover(bbox=)` finds the counties of an area itself, so the WFS code of Hydrograf, the fallback through the private method and its contract test are deleted. Exceptions b) and c) stand.

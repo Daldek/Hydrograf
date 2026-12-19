@@ -1,7 +1,6 @@
 """
 Contract: nginx's Content-Security-Policy names the kit's base maps (Nogat DEV-15.13,
-DEV-15.15; ADR-089) and MapLibre's worker (Nogat's plan 2026-11-24-hydrograf-maplibre,
-M2).
+DEV-15.15; ADR-089) and MapLibre's worker (ADR-092, M2).
 
 Hydrograf's CSP is nginx's (`docker/nginx.conf`, the same in the TLS variant
 `docker/nginx-ssl.conf.template`), not built by the API from its settings, so the page's

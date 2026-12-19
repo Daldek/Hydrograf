@@ -14,23 +14,23 @@ their exports and the hand-off, carries the lines of DEV-20.2 of Nogat's standar
 ``attribution`` (the source with the address of the PMAXTP page, the note that the data
 were processed and the monograph of the project) and the link to the PMAXTP terms of
 DEV-20.7 in ``terms_notice``, byte for byte (ECO-060; ECO-065: linked, never restated).
-Every product made with GUGiK or SoilGrids data carries G or SG (DEV §20, Nogat's plan
-``2026-11-13-terms-fix``): G names the GUGiK products used, the years their data were
-created and the days they were downloaded, from the Kartograf metadata of the files
-(``core.data_sources``); SG names ISRIC and the licence. Neither has a terms line. An
-own rainfall series may hold IMGW-PIB's archives or ČHMÚ's open data, as Obserwator's
-series export writes them (ADR-083, amended 2026-11-25): a product made with it carries
-S, P and the link to the terms of danepubliczne.imgw.pl (DEV-20.1, DEV-20.7), or C and
-CP (DEV-20.3), and every line the series brings from its file must be one of them.
+Every product made with GUGiK or SoilGrids data carries G or SG (DEV §20): G names the
+GUGiK products used, the years their data were created and the days they were
+downloaded, from the Kartograf metadata of the files (``core.data_sources``); SG names
+ISRIC and the licence. Neither has a terms line. An own rainfall series may hold
+IMGW-PIB's archives or ČHMÚ's open data, as Obserwator's series export writes them
+(ADR-083, amended 2026-11-25): a product made with it carries S, P and the link to the
+terms of danepubliczne.imgw.pl (DEV-20.1, DEV-20.7), or C and CP (DEV-20.3), and every
+line the series brings from its file must be one of them.
 
 This module is the one place of the lines in the code (DEV-20.4): the API responses
 carry them and the front end shows and exports what a response carries; the strip of
 the view draws the short forms GK and SK from G and SG itself (Nogat's kit). The user
 guide (``frontend/guide/index.html``) and the slides
 (``docs/Hydrograf-prezentacja.html``) quote the PMAXTP lines under their screenshots
-of PMAXTP results. Lines that Hydrograf reads, those of the results manifest and of an
-older ``ATTRIBUTION.txt``, are merged as Nogat's standard writes them today: a CP
-written before ECO-071, with the processing in parentheses, is CP (``merge``).
+of PMAXTP results. Lines that Hydrograf reads, those of an older ``ATTRIBUTION.txt``,
+are merged as Nogat's standard writes them today: a CP written before ECO-071, with
+the processing in parentheses, is CP (``merge``).
 """
 
 import re

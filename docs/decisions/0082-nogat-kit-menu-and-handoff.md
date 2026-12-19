@@ -1,16 +1,16 @@
 # ADR-082: Nogat's app menu and hand-off: the GUIs from HYDROGRAF_GUI, the kit through one module
 
-> **Amended by ADR-084 (2026-11-13):** when HYDROGRAF_GUI is empty, the table `gui` comes
+> **Amended by [ADR-084](0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** when HYDROGRAF_GUI is empty, the table `gui` comes
 > from `[nogat] gui` of the `nogat.toml` named by NOGAT_CONFIG.
 
-> **Amended by ADR-086 (2026-11-14):** `admin.html` is gone; the admin panel at `/admin/` is
+> **Amended by [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (2026-11-14):** `admin.html` is gone; the admin panel at `/admin/` is
 > the kit's `<nogat-admin>` and does not load `js/nogat.js`, which `index.html` and
 > `instrukcja/index.html` load.
 
-> **Amended by ADR-093 (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
+> **Amended by [ADR-093](0093-english-identifiers.md) (2026-12-02):** the guide is `guide/index.html` at `/guide/`, not
 > `instrukcja/index.html`; it loads `js/nogat.js` as before.
 
-> **Amended by ADR-094 (2026-12-02):** `frontend/nogat/` also holds Nogat's social preview
+> **Amended by [ADR-094](0094-social-preview-of-the-start-page.md) (2026-12-02):** `frontend/nogat/` also holds Nogat's social preview
 > image `og-image.png`, listed with its SHA-256 in `nogat.json` beside the kit's
 > `nogat-kit.json` (Nogat DEV-15.6, DEV-15.18).
 
@@ -20,22 +20,20 @@ Nogat DEV-19.21; see the amendment at the end)
 
 ## Context
 
-Nogat's ECO-058 and step 5 of its plan `docs/plans/2026-11-12-gui-links-and-handoff.md`
-(stage 1 of the GUI platform, approved by the author on 2026-11-12) give every GUI of the
+Nogat's ECO-058 (stage 1 of the GUI platform, 2026-11-12) gives every GUI of the
 ecosystem two pieces of Nogat's kit (`design/kit/`, kit 0.1.0 at Nogat `7786271`), copied
 byte for byte and never edited (DEV-15.6):
 
 - the app menu `<nogat-app-menu>` in the top bar, left of the theme switch (DEV-15.4). It
   lists the GUIs that the deployment sets in the table `gui` of `[nogat]` in `nogat.toml`
   (DEV-18.1): a registry name in lower case to an address. The app hands that table to its
-  page; with no other GUI, or no table, the menu is not drawn. Nogat's plan (B3, D4) says
-  Hydrograf, in Docker, reads the table from an environment variable of its compose file,
-  named in its own plan;
+  page; with no other GUI, or no table, the menu is not drawn. Hydrograf, in Docker, is to
+  read the table from an environment variable of its compose file;
 - `nogat-handoff.js` for the hand-off (DEV-15.5): the labels, the file name
   `<subject>.handoff.json`, the text, the clipboard with its fallback, the download and the
-  reading. Building the document stays the API's (ADR-068, ADR-080).
+  reading. Building the document stays the API's ([ADR-068](0068-handoff-to-hydrolog-built-by-the-api.md), [ADR-080](0080-network-delineation-at-control-points.md)).
 
-Hydrograf runs as Docker Compose projects (production, Hydroni, a staging stack), each
+Hydrograf runs as several Docker Compose projects, each
 with its own `.env` and public host; the API and nginx run read-only, nginx with
 `docker/nginx.conf` mounted as one file; no container sees the host's `nogat.toml`, and
 Hydrograf reads its settings from the environment only (CLAUDE.md, deviation DEV-18). The
@@ -55,8 +53,8 @@ How the deployment gives the table:
   needs a writable output and a second way of configuring nginx, and JSON through
   `envsubst` breaks on quoting.
 - **A3. A file per instance in `frontend/data/`**, like `instance.json`. No code, but the
-  setting would live apart from the other settings of the deployment's `.env`, and Nogat's
-  plan names an environment variable.
+  setting would live apart from the other settings of the deployment's `.env`, and Nogat
+  asks Hydrograf for an environment variable.
 - **A4. An environment variable `HYDROGRAF_GUI`** (DEV-18.1's `<TOOL>_<KEY>` for the key
   `gui`) holding the table as JSON, passed by `docker-compose.yml` to the API, checked when
   the settings load and served by a route.
@@ -82,7 +80,8 @@ A4 and B3.
    key a registry name in lower case, each address an http or https URL or a path from `/`
    on this host. `gui_table()` reads it; the settings refuse any other value when they
    load, so the API does not start with a table the menu cannot use. Empty or unset: `{}`,
-   no menu. No defaults (Nogat's B2).
+   no menu. No built-in defaults: a local address would be wrong behind a tunnel and on a
+   public instance.
 2. `GET /api/gui` (`api/endpoints/gui.py`) returns the table, `{}` without it.
 3. `js/nogat.js`, an ES module and the only one of Hydrograf's own, is loaded by `index.html`,
    `admin.html` and `instrukcja/index.html`. It imports `nogat/nogat-app-menu.js` and
@@ -100,7 +99,7 @@ A4 and B3.
 5. `scripts/bump_asset_versions.py` also versions the relative imports of the modules in
    `js/` (`../nogat/nogat-handoff.js?v=…` in `js/nogat.js`) before the pages, so a new copy of
    the kit changes the addresses of the kit and of the bridge. Unversioned imports stay in
-   the caches of Cloudflare and of the browsers for hours (ARCHITECTURE §5.2), so a new
+   the caches of Cloudflare and of the browsers for hours ([ARCHITECTURE §5.2](../ARCHITECTURE.md#52-nginx-configuration)), so a new
    bridge could meet an old kit.
 6. The copies sit in `frontend/nogat/`: the four kit files and, in `nogat/marks/`, the marks
    of the four GUIs (`archiwista`, `hydrograf`, `hydrolog`, `obserwator`); the favicon and the
@@ -109,9 +108,8 @@ A4 and B3.
 ## Consequences
 
 - No deployment shows the menu until its `.env` sets `HYDROGRAF_GUI` and the API is
-  recreated: production, Hydroni and the public test instance each get their own table
-  (the author's answer 1 of Nogat's plan: the public deployment lists Hydrograf, Hydrolog
-  and Archiwista; the workstation its local ports).
+  recreated: each deployment gets its own table (a public one lists Hydrograf, Hydrolog
+  and Archiwista; a workstation its local ports).
 - A malformed `HYDROGRAF_GUI` stops the API at its start, with the reason in the log, like
   any other invalid setting.
 - The hand-off's text and the file name of a subject are those of before; the name rule also
@@ -127,7 +125,7 @@ A4 and B3.
 
 ## Amendment 2026-11-21: the files named by Nogat's rule (DEV-19.21, ECO-083)
 
-Nogat's DEV-19.21 (plan `2026-11-21-download-file-names`, kit 1.1.0 of `4d755ee`) names
+Nogat's DEV-19.21 (kit 1.1.0 of `4d755ee`) names
 every file a tool hands to a user `<tool>_<content>_<qualifiers>.<extension>`, in lower-case
 ASCII. The kit's `fileName` gives the hand-off `hydrograf_handoff_<subject>.json`, the
 subject reduced by `nameSlug` (diacritics dropped, `ł` as `l`, each run of anything else one

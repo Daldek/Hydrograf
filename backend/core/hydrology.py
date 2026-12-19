@@ -1377,7 +1377,7 @@ def smooth_streams_monotonic(
 
 
 # A watercourse line within LAKE_SNAP_M of a water body belongs to it: BDOT10k lines
-# often stop short of the shore (on the Hydroni area the median gap of the lines near a
+# often stop short of the shore (on the area h07 the median gap of the lines near a
 # lake is 9 m, the 90th percentile 17 m), and water bodies within LAKE_SNAP_M of each
 # other (reeds, marshes) are classified as one
 LAKE_SNAP_M = 20.0

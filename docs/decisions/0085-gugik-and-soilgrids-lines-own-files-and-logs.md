@@ -1,25 +1,24 @@
 # ADR-085: GUGiK's and ISRIC's lines on every product, the orthophoto of GUGiK, no remote scripts, and the logs of ECO-066
 
-> **Amended by ADR-089 (2026-11-25):** the orthophoto is the entry `gugik-ortho` of Nogat's
+> **Amended by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (2026-11-25):** the orthophoto is the entry `gugik-ortho` of Nogat's
 > catalogue of base maps, and `core/terms.py` keeps `DATA_BLOCKS` (`pmaxtp`, `gugik`,
 > `isric`, `wody-polskie`) and the blocks the allowed base maps name (`osm`), not a fixed
 > `BLOCKS`.
 
-> **Amended by ADR-092 (2026-11-25):** the map's one vendored library is MapLibre GL JS
+> **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map's one vendored library is MapLibre GL JS
 > 6.14.0 (Leaflet, Leaflet.VectorGrid and `maplibre-gl-leaflet` are gone); its module and
 > worker, loaded by `import()`, carry no `integrity`, and their SHA-256 are checked by
 > `tests/contract/test_frontend_vendor.py`.
 
 **Date:** 2026-11-13
-**Status:** accepted (step 3 of Nogat's plan `docs/plans/2026-11-13-terms-fix.md`, approved
-by the author on 2026-11-13; Nogat ECO-066, ECO-068, kit 0.6.2)
+**Status:** accepted (2026-11-13; Nogat ECO-066, ECO-068, kit 0.6.2)
 
 ## Context
 
-The regulamin 1.0 that Hydrograf published on 2026-11-13 said untrue things (Nogat's plan,
-Goal): § 5 ust. 1 promised the providers' lines on every product, while Hydrograf's
+The regulamin 1.0 that Hydrograf published on 2026-11-13 said untrue things: § 5 ust. 1
+promised the providers' lines on every product, while Hydrograf's
 results from GUGiK's NMT and BDOT10k and from ISRIC's SoilGrids carried none; its § 5 had
-the blocks `copernicus` (CORINE, which the pipeline does not use: ADR-074,
+the blocks `copernicus` (CORINE, which the pipeline does not use: [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md),
 `backend/scripts/README.md`) and `esri` (Esri World Imagery, whose basemaps may be used
 only with Esri software or an ArcGIS subscription); § 8 ust. 5 named only the basemap as
 receiving the visitor's address, while the pages loaded Leaflet, MapLibre GL, Chart.js,
@@ -110,7 +109,7 @@ A2, B2 and C2:
   `extra.http.last_modified`, so their creation year comes from their tables.
 - Clients see `attribution` and `terms_notice` on four more responses and `layers` on
   `GET /api/terms` (AGI-4.1, additive); the existing fields carry more lines.
-- ADR-083's PMAXTP lines are unchanged; ADR-084's logging („logs without addresses in
-  the journal, 14 days”) is replaced by point 7; ADR-065's Esri orthophoto by point 5.
+- [ADR-083](0083-provider-attribution-in-every-product.md)'s PMAXTP lines are unchanged; [ADR-084](0084-public-service-terms-limit-and-statistics.md)'s logging („logs without addresses in
+  the journal, 14 days”) is replaced by point 7; [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md)'s Esri orthophoto by point 5.
 - Operators set `NOGAT_STATE_DIR` and create `<state_dir>/hydrograf` writable by UID 999
   (README, Run and Deploy), and recreate the containers.

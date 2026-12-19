@@ -1,10 +1,8 @@
 # ADR-093: English identifiers in the addresses, in Archiwista's project folders and in the public names
 
 **Date:** 2026-12-02
-**Status:** accepted (step HG1 of Nogat's plan `docs/plans/2026-12-02-english-identifiers.md`,
-approved by the author on 2026-12-02 with the answers to its open questions; its design E1 to
-E17, Nogat's ECO decision of the round and standard 1.7). Amends ADR-065, ADR-067, ADR-068,
-ADR-082 and ADR-084. Released as the patch Hydrograf 0.8.1.
+**Status:** accepted (2026-12-02; Nogat's ECO decision of the round and standard 1.7). Amends [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-068](0068-handoff-to-hydrolog-built-by-the-api.md),
+[ADR-082](0082-nogat-kit-menu-and-handoff.md) and [ADR-084](0084-public-service-terms-limit-and-statistics.md). Released as the patch Hydrograf 0.8.1.
 
 ## Context
 
@@ -16,16 +14,16 @@ public names: the request fields `hietogram_type`, `hietogram_alpha` and `hietog
 `hydrograph generate`, the result fields `hietogram_type` of its metadata and
 `hietogram_types` of `hydrograph scenarios`, and the reason `unknown_hietogram_type`. It also
 imported Hydrolog's `BetaHietogram` and the other shape classes and wrote Hydrolog's
-`hietogram_type` in the network of its hand-off. On 2026-12-02 the author decided to make all
-of them English and ship it as patches, Archiwista's project layout included, and called the
-Polish public names an explicit error to be fixed in these patches. Archiwista 0.5.1 names
-the project's area folder `areas/` within `archiwista-project/1` (the author kept `/1`), and
+`hietogram_type` in the network of its hand-off. On 2026-12-02 it was decided to make all
+of them English and ship it as patches, Archiwista's project layout included; the Polish
+public names count as an error to be fixed in these patches. Archiwista 0.5.1 names
+the project's area folder `areas/` within `archiwista-project/1` (kept at `/1`), and
 Hydrolog 0.11.1 renames its own public names, its old ones deprecated through 0.11.x.
 
 ## Options considered
 
 - **A. English names; old addresses permanent aliases; old public names deprecated for the
-  patch line.** The plan's design.
+  patch line.**
 - **B. Rename without aliases.** A published link (a guide's anchor, `/regulamin.html`) would
   break, and a patch would break every caller of the old request fields, against SemVer.
 - **C. Keep the old public names for good beside the new.** A public name is not a published
@@ -37,8 +35,8 @@ Hydrolog 0.11.1 renames its own public names, its old ones deprecated through 0.
 Option A.
 
 1. **The guide at `/guide/`.** `frontend/instrukcja/` is `frontend/guide/`; its stylesheets and
-   pictures take English names, and its 50 Polish anchors English ones (the plan's
-   Appendix C). nginx answers `308` from `/instrukcja` and every path under it to the same path
+   pictures take English names, and its 50 Polish anchors English ones. nginx answers `308`
+   from `/instrukcja` and every path under it to the same path
    under `/guide/`, with a relative `Location`, so the browser keeps the fragment.
    `frontend/js/guide.js` holds the 50 old anchors as permanent aliases: on load and on
    `hashchange` it writes the new anchor with `history.replaceState`, without a new history
@@ -51,7 +49,7 @@ Option A.
    `areas/` or `obszary/`, as `area.path` records it, within `archiwista-project/1`; any other
    folder stays `project_file_invalid`, `/2` and above stay `project_schema_unsupported`, and
    the manifest's member `layout` is ignored. Hydrograf 0.8.1 is deployed before any project
-   is migrated (the plan's E12, ECO-085's order).
+   is migrated (ECO-085's order).
 4. **Hydrograf's public names.** `hietogram` becomes `hyetograph`, the word the code already
    used (`hydrograf_hyetograph_*`):
    - the request fields `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`. The old
@@ -69,9 +67,9 @@ Option A.
    `EulerIIHyetograph`, `Hyetograph`, `HyetographResult` and `hydrolog.precipitation.hyetograph`,
    so none of its code uses a name Hydrolog deprecates, and its hand-off writes
    `hyetograph_type` in the network's design rainfall. Hydrolog 0.11.0 and older refuse that
-   field (`unknown_field`), so Hydrolog 0.11.1 is deployed first (the plan's D1 before D3).
+   field (`unknown_field`), so Hydrolog 0.11.1 is deployed first.
    Until Hydrolog's tag `v0.11.1` exists the pin names the commit of its patch branch; the
-   release (the plan's R1) moves it to the tag.
+   release moves it to the tag.
 
 ## Consequences
 

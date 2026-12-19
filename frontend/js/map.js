@@ -1,6 +1,5 @@
 /**
- * Hydrograf Map module: the one owner of the map's library (Nogat's plan
- * 2026-11-24-hydrograf-maplibre, M12).
+ * Hydrograf Map module: the one owner of the map's library (ADR-092, M12).
  *
  * MapLibre GL JS 6.14.0 (vendor/maplibre-gl-6.14.0/) draws the map. Its ES module is
  * loaded by import() from this classic script, so the map comes later than the page's
@@ -11,7 +10,7 @@
  *
  * The map's setup, its slots, its tooltip and its drawing (M3, M4, M9, M10) are
  * functions here free of Hydrograf's other modules, so that a map shell of Nogat's kit
- * can lift them (the plan's open question 7).
+ * can lift them.
  */
 (function () {
     'use strict';
@@ -123,19 +122,17 @@
     //
     // Empty layers name the slots of the map's groups, from the bottom up: the base map
     // (the kit's maplibreBasemap), the DEM, the flood hazard map, the land cover, the
-    // results of analyses, the streams, the delineation preview, the overlays of the
-    // layers panel, the watershed, the network and the drawing. A layer of a group goes
-    // in under its group's slot, above the groups below; within a group the overlays
-    // keep the order of OVERLAY_ORDER (results among themselves the order they came
-    // in). The network's points and labels are DOM markers over the canvas.
+    // streams, the delineation preview, the overlays of the layers panel, the
+    // watershed, the network and the drawing. A layer of a group goes in under its
+    // group's slot, above the groups below; within a group the overlays keep the order
+    // of OVERLAY_ORDER. The network's points and labels are DOM markers over the canvas.
 
-    var GROUPS = ['basemap', 'dem', 'hazard', 'landcover', 'results', 'streams', 'preview',
+    var GROUPS = ['basemap', 'dem', 'hazard', 'landcover', 'streams', 'preview',
         'overlays', 'watershed', 'network', 'drawing'];
     var OVERLAY_ORDER = [
         ['dem', 'dem'],
         ['hazard', 'hazard'],
         ['landcover', 'landcover'],
-        ['result', 'results'],
         ['streams', 'streams'],
         ['preview', 'preview'],
         ['bdot-lakes', 'overlays'],
@@ -157,7 +154,7 @@
 
     function slot(group) { return 'slot:' + group; }
 
-    /** The rank and group of an overlay id ('result:<id>' ranks as 'result'). */
+    /** The rank and group of an overlay id. */
     function placeOf(id) {
         var kind = id.split(':')[0];
         for (var i = 0; i < OVERLAY_ORDER.length; i++) {
@@ -341,16 +338,6 @@
         if (!o || !map) return false;
         var zoom = map.getZoom();
         return o.layers.some(function (layer) { return drawnAt(layer, zoom); });
-    }
-
-    /** The scale (its denominator) from which the overlay is drawn; null when at every scale. */
-    function firstScale(id) {
-        var o = overlays[id];
-        if (!o) return null;
-        var first = Math.min.apply(null, o.layers.map(function (layer) {
-            return layer.minzoom === undefined ? 0 : layer.minzoom;
-        }));
-        return first > 0 ? scaleAt(first) : null;
     }
 
     // ===== GeoJSON overlays (M8) =====
@@ -537,7 +524,7 @@
     // ===== Raster and image overlays (M6) =====
 
     /**
-     * Show tiles of images: the DEM's, a result's, the flood hazard map's WMS.
+     * Show tiles of images: the DEM's, the flood hazard map's WMS.
      * @param {string} id - The overlay.
      * @param {Object} options - `tiles` [template], `tileSize`, `bounds` [w, s, e, n],
      *     `minzoom` and `maxzoom` of the tiles, `layerMinzoom` (the map's first zoom),
@@ -1641,7 +1628,7 @@
 
     // ===== Markers: the network's points and labels =====
 
-    // A dragged point this close to the map's edge pans the map (open question 5)
+    // A dragged point this close to the map's edge pans the map
     var EDGE_PX = 20;
     var EDGE_STEP_PX = 10;
     var markers = [];   // every marker made, shown or not
@@ -1857,11 +1844,10 @@
 
     // ===== What the map draws (the browser tests of tests/e2e) =====
     //
-    // describe() reads what the map draws the same way whatever library draws it
-    // (Nogat's plan 2026-11-24-hydrograf-maplibre, step 1): the overlays from the
-    // bottom up with their opacity, the network's point markers and the view in
-    // degrees and as a scale. An overlay is listed while it is shown and the view's zoom
-    // lies within its layers' zoom range.
+    // describe() reads what the map draws the same way whatever library draws it: the
+    // overlays from the bottom up with their opacity, the network's point markers and the
+    // view in degrees and as a scale. An overlay is listed while it is shown and the
+    // view's zoom lies within its layers' zoom range.
 
     // The scale as a WMS server computes it: metres of EPSG:3857 per CSS pixel over
     // OGC's standard rendering pixel of 0.28 mm; MapLibre's world is 512 px wide
@@ -2074,7 +2060,6 @@
         // Overlays by id (describe()): shown, opacity, extent, filter
         hasOverlay: hasOverlay,
         withinZoom: withinZoom,
-        firstScale: firstScale,
         setOverlayShown: setOverlayShown,
         setOverlayOpacity: setOverlayOpacity,
         setOverlayFilter: setOverlayFilter,

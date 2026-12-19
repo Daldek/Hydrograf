@@ -1,17 +1,16 @@
 # ADR-078: Wetlands are hydrologic soil group D; the grass of sports and recreation complexes and airports is open space
 
 **Date:** 2026-11-10
-**Status:** accepted (the author's decisions of 2026-11-09, below; the details by
-delegation)
-**Amends:** ADR-074 (the wetland overlay and the complexes that it left unused), ADR-075
+**Status:** accepted (the decisions of 2026-11-09, below)
+**Amends:** [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) (the wetland overlay and the complexes that it left unused), [ADR-075](0075-cn-of-soil-cover-complexes.md)
 (the soil groups of `soil_hsg`, the TR-55 cover of the lawns)
 
 ## Context
 
-ADR-074 left two kinds of BDOT10k overlay unused. The wetlands of `OT_OIMK_A`
+[ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) left two kinds of BDOT10k overlay unused. The wetlands of `OT_OIMK_A`
 ("mokradło"): "a wet soil is the soil group's matter, and TR-55 has no wetland cover". The
 complexes other than the industrial ones (`OT_KU*_A`): "the partition already shows their
-cover, and TR-55 has no district of their kind". ADR-075 found that the hydrologic soil
+cover, and TR-55 has no district of their kind". [ADR-075](0075-cn-of-soil-cover-complexes.md) found that the hydrologic soil
 groups of SoilGrids "know nothing of the water table": wet valley soils, D or A/D to C/D by
 NEH 630, are B or A in `soil_hsg`; it named a water-table criterion among the improvements.
 
@@ -23,19 +22,19 @@ protected from grazing and generally mowed for hay", and the open space of table
 "lawns, parks, golf courses, cemeteries, etc.", by its grass cover: poor below 50%, fair
 50 to 75%, good above 75%.
 
-The author decided on 2026-11-09:
+Decided 2026-11-09:
 
 - **Wetlands:** a wet soil is the soil group's matter: inside the `OT_OIMK_A` polygons the
   hydrologic soil group becomes D; the land cover of the PT partition stays.
 - **Complexes:** measure them on h07 first, then map only the kinds that change the TR-55
   cover: the sports and recreation complexes to open space (TR-55 table 2-2a, the condition
-  argued as in ADR-075), the transport complexes such as airports to open space with their
+  argued as in [ADR-075](0075-cn-of-soil-cover-complexes.md)), the transport complexes such as airports to open space with their
   paved parts kept paved through PT; the others unchanged.
 
 ### Measured on h07
 
 The 13 BDOT10k packages of the set h07/2026-3 (the same versions as in h07/2026-2), the
-land cover of today's import (ADR-074) of the same packages, and the 223 catchments h07
+land cover of today's import ([ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)) of the same packages, and the 223 catchments h07
 (`Obszar_h07.gpkg`, 2,940.69 km²). Areas in km²: "13 packages" is the area in the whole
 counties (13,790 km²), "h07" the part inside the catchments, split by the land cover
 category under it (`zab. mieszk.` `zabudowa_mieszkaniowa`, `zab. przem.`
@@ -119,25 +118,25 @@ Under the wetlands of h07 the soil groups of the set's HSG raster (as step 5 war
   lądowisko") are 69% grass, 17% forest, 9% arable land and 4% paved; the stations, car
   parks, petrol stations, depots and service areas are paved or built-up, with 0.16 km² of
   grass between them.
-- **The other layers** are left by the author's decision: KUPG (whose industrial kinds
-  ADR-074 decided), KUSC, KUOS, KUOZ, KUZA, KUMN, KUHO, KUHU and KUPW (military training
+- **The other layers** stay unchanged by the decision: KUPG (whose industrial kinds
+  [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) decided), KUSC, KUOS, KUOZ, KUZA, KUMN, KUHO, KUHU and KUPW (military training
   grounds, none in h07).
 
 ## Options considered
 
 The wetlands:
 
-- **D under the wetland, the land cover kept (chosen, the author's decision).** A wetland
+- **D under the wetland, the land cover kept (chosen).** A wetland
   that BDOT10k maps is wet land in its natural, undrained state, the second letter of a
   dual group. The cover of the partition stays: a wet meadow is a meadow, a wet forest a
   forest, and TR-55 has no wetland cover.
 - **A dual group taken as drained (A/D as A, B/D as B):** rejected; the land is mapped as
   wet, so it is not drained.
-- **A wetland category of `land_cover`:** rejected by the author's decision; it would also
-  need a TR-55 row that does not exist.
+- **A wetland category of `land_cover`:** rejected: a wet soil is the soil group's matter,
+  and a category would also need a TR-55 row that does not exist.
 - **Where the soil becomes D.** In bootstrap step 5, which builds `soil_hsg`: chosen. The
   soil polygons are cut at the wetland outlines, so `soil_hsg` stays a partition and the
-  CN of ADR-075 reads it unchanged. A wetland table that the CN query reads as a third
+  CN of [ADR-075](0075-cn-of-soil-cover-complexes.md) reads it unchanged. A wetland table that the CN query reads as a third
   overlay: rejected (a migration, and the query of the panel would change). Wetlands
   written into `soil_hsg` by the land cover import: rejected; step 5 runs after step 4
   and replaces `soil_hsg` in its box.
@@ -153,10 +152,10 @@ The complexes:
   `inny` land with a row of its own (dirt, graded land) are described better by their own
   covers too. **Only the grass (`łąka`): chosen.** The complex tells what its grass is: a
   lawn, mown and walked on, the open space of TR-55, not a meadow mowed for hay. The paved
-  surfaces stay paved through PT, as the author decided for the airports, and so do the
+  surfaces stay paved through PT, as decided for the airports, and so do the
   buildings, the water, the forest and the fields.
 - **The condition of the open space.** Fair (grass cover 50 to 75%), the cover of `inny`
-  in ADR-075: rejected; `inny` is technical land, wasteland and solar farms. **Good (grass
+  in [ADR-075](0075-cn-of-soil-cover-complexes.md): rejected; `inny` is technical land, wasteland and solar farms. **Good (grass
   cover above 75%): chosen.** The lawns of sports grounds, parks and airfields are mown
   turf, and TR-55 counts the pervious land of its urban districts as open space in good
   condition (table 2-2a, footnote 2). On group B: meadow 58, open space good 61, fair 69.
@@ -167,7 +166,7 @@ The complexes:
   KUKO lotnisko lub lądowisko: mapped. The other KUKO kinds (bus and railway stations, car
   parks, petrol stations, depots, service areas, ports): not mapped: their paved part is
   the PT's already, and their grass is the verge of their paved land.
-- **The category of a lawn.** `inny`, whose TR-55 cover is open space (ADR-075), with the
+- **The category of a lawn.** `inny`, whose TR-55 cover is open space ([ADR-075](0075-cn-of-soil-cover-complexes.md)), with the
   complex in `bdot_class` and a cover of its own: chosen. A new category: rejected (a
   migration, the constraint, the legends and the panel for 0.1% of h07). Lutz's W and U
   do not count `inny`, as they did not count `łąka`.
@@ -184,7 +183,7 @@ The complexes:
    and the step says so (`bez mokradeł`). The map layer `frontend/data/soil_hsg.geojson` is
    simplified by 5 m and written with 6 decimal digits; the table keeps the exact polygons.
 2. **Lawns, step 4** (`scripts/import_landcover.py`): after the industrial complexes of
-   ADR-074, the complexes of `OPEN_SPACE_COMPLEX_CLASSES` are made disjoint (KUKO first, a
+   [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), the complexes of `OPEN_SPACE_COMPLEX_CLASSES` are made disjoint (KUKO first, a
    complex keeps its part outside the earlier ones) and cut out of the `łąka` polygons and
    pieces of the partition; the pieces inside become `inny`, imperviousness 0.0, with
    `bdot_class`:
@@ -199,15 +198,15 @@ The complexes:
 
    Every other polygon and kind keeps its class. The pieces of the package still cover the
    PT layers exactly, and the import replaces the rows of the package by the rule of
-   ADR-074, those of the earlier mapping too.
+   [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), those of the earlier mapping too.
 3. **CN** (`core/cn_tables.py`): the five sources above take TR-55 open space in good
    condition, 39/61/74/80; the land cover under a wetland takes its cover on group D.
-4. Every other complex, and the land cover under a wetland, stays as ADR-074 has it.
+4. Every other complex, and the land cover under a wetland, stays as [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) has it.
 
 ## Consequences
 
 Measured with the code of this decision on h07/2026-3: the land cover of the packages
-with ADR-074's mapping and with this decision, the soil groups of the set's raster as step
+with [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)'s mapping and with this decision, the soil groups of the set's raster as step
 5 makes them before and after the wetlands, the CN of `core/cn_tables.py` (Hydrolog's
 TR-55 values), per catchment of h07:
 
@@ -220,14 +219,14 @@ TR-55 values), per catchment of h07:
 | lawns of the complexes, not wet | 2.78 | 58 → 61 (30 → 39) | +0.003 |
 | **all** | | | **+0.285** |
 
-- The area-weighted CN of h07 rises by 0.3 (it was 69.1 after ADR-074 and ADR-075). By
+- The area-weighted CN of h07 rises by 0.3 (it was 69.1 after [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) and [ADR-075](0075-cn-of-soil-cover-complexes.md)). By
   catchment: median +0.18; among the 203 catchments of at least 1 km² the 90th
   percentile is +0.66 and the largest +2.96 (1866927, Zlewnia jez. Maciejak, 1.81 km²),
   12 rise by more than 1; the 0.002 km² catchment 1865259, all wet meadow, by 20; 26 of
   the 223 do not change. Almost all of it is the wetlands (+0.28); the lawns change the
   grass of 2.8 km² by 3 on group B.
 - Cross-checked through the database (a throwaway PostGIS; county 3028 imported with
-  ADR-074's mapping, step 5 without the wetlands, then both with this decision): the CN of
+  [ADR-074](0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)'s mapping, step 5 without the wetlands, then both with this decision): the CN of
   the panel for 1865251 (Zlewnia jez. Łękno, 10.21 km²) goes from 73.2 to 74.7, the
   estimate above +1.46; the wetlands alone change the CN of 92 catchments of the county
   by 0 to +2.9. The import with this decision replaced the 16,718 rows of the county by
@@ -243,9 +242,9 @@ TR-55 values), per catchment of h07:
   s. Splitting `soil_hsg` into pieces of at most 256 vertices (`ST_Subdivide`, 10,739
   rows) does not make it faster (0.46 s): the cost is the pieces of soil that every land
   cover row of the watershed now meets.
-- The Kartograf path of `analyze_watershed` (ADR-075, decision 6) keeps the soil groups of
+- The Kartograf path of `analyze_watershed` ([ADR-075](0075-cn-of-soil-cover-complexes.md), decision 6) keeps the soil groups of
   SoilGrids and the shares of the PT layers.
-- An instance changes at its next import of the packages (step 4) and step 5: Hydroni at
-  its re-bootstrap from h07/2026-3; production (Kaczawa) at its reprocessing, where the
-  change has not been measured.
+- An instance changes at its next import of the packages (step 4) and step 5: the
+  instance on area h07 at its re-bootstrap from h07/2026-3; production (Kaczawa) at its
+  reprocessing, where the change has not been measured.
 - `bdot_class` of the lawns is at most 18 characters of `VARCHAR(20)`.

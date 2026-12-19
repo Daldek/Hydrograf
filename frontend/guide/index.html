@@ -31,7 +31,7 @@
 <main class="guide" id="content"><div class="guide-head" id="start"><p class="kicker">Przewodnik użytkownika</p><h1>Hydrograf na mapie</h1><p class="lead">Mapa, zlewnie, opad i odpływ — od pierwszego kliknięcia do własnych scenariuszy.</p><p class="note-box">To wersja rozwojowa: wyniki, wygląd i funkcje mogą się jeszcze zmieniać. Masz uwagę? Przycisk „Zgłoś uwagę” jest na górnym pasku aplikacji.</p></div>
 <nav class="guide-toc" id="toc" aria-labelledby="toc-title"><h2 id="toc-title">Spis treści</h2><p class="toc-hint"><strong>Pierwszy raz?</strong> Przeczytaj część „Na start”; do szczegółów wróć, gdy będą potrzebne.</p><ol class="toc">
 <li class="toc-start"><a href="#getting-started"><span class="toc-num">▶</span> Na start</a><ol><li><a href="#what-it-is">Czym jest Hydrograf</a></li><li><a href="#what-to-expect">Czego się spodziewać, a czego nie</a></li><li><a href="#questions">Na jakie pytania odpowiada</a></li><li><a href="#who">Kto może korzystać</a></li><li><a href="#three-steps">Pierwszy wynik w trzech krokach</a></li><li><a href="#glossary">Słowniczek</a></li>
-</ol></li><li><a href="#before-you-start"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#screen"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#layers"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#delineation"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hyetograph"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#network"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#step-sfincs"><span class="toc-num">07</span> SFINCS w praktyce</a></li><li><a href="#profile"><span class="toc-num">08</span> Profil terenu</a></li><li><a href="#phone"><span class="toc-num">09</span> Telefon i motyw</a></li><li><a href="#feedback"><span class="toc-num">10</span> Zgłoś uwagę</a></li><li><a href="#troubleshooting"><span class="toc-num">11</span> Gdy coś nie działa</a></li><li><a href="#quantities-explained"><span class="toc-num">12</span> Objaśnienia wielkości i metod</a></li>
+</ol></li><li><a href="#before-you-start"><span class="toc-num">01</span> Zanim zaczniesz</a></li><li><a href="#screen"><span class="toc-num">02</span> Ekran i tryby pracy</a></li><li><a href="#layers"><span class="toc-num">03</span> Warstwy i podkłady</a></li><li><a href="#delineation"><span class="toc-num">04</span> Wyznaczanie zlewni</a></li><li><a href="#hyetograph"><span class="toc-num">05</span> Opad i odpływ</a></li><li><a href="#network"><span class="toc-num">06</span> Sieć zlewni</a></li><li><a href="#profile"><span class="toc-num">07</span> Profil terenu</a></li><li><a href="#phone"><span class="toc-num">08</span> Telefon i motyw</a></li><li><a href="#feedback"><span class="toc-num">09</span> Zgłoś uwagę</a></li><li><a href="#troubleshooting"><span class="toc-num">10</span> Gdy coś nie działa</a></li><li><a href="#quantities-explained"><span class="toc-num">11</span> Objaśnienia wielkości i metod</a></li>
 </ol>
 <a class="toc-terms" id="terms-link" href="/terms.html" target="_blank" rel="noopener" hidden>Regulamin</a>
 </nav><div class="guide-text">
@@ -63,7 +63,7 @@
       <h4 class="label">Hydrograf nie jest</h4>
       <div class="card"><span class="label">Prognozą powodzi</span><p>Nie korzysta z bieżących pomiarów ani prognoz pogody — nie powie, czy rzeka wyleje jutro. Ostrzeżenia hydrologiczne wydaje IMGW-PIB.</p></div>
       <div class="card"><span class="label">Źródłem dokładnych liczb</span><p>Wyniki to szacunki z uproszczonych modeli; prawdziwy przepływ może być wyraźnie inny. Do decyzji i projektów potrzebna jest ocena specjalisty.</p></div>
-      <div class="card"><span class="label">Oficjalną mapą zagrożenia</span><p>Mapa głębokości wody to wstępny wynik dla jednej małej zlewni. Oficjalne mapy zagrożenia powodziowego publikują Wody Polskie.</p></div>
+      <div class="card"><span class="label">Oficjalną mapą zagrożenia</span><p>Nie wyznacza zasięgu ani głębokości zalewu. Oficjalne mapy zagrożenia powodziowego publikują Wody Polskie.</p></div>
     </div>
   </div>
   <p class="hint warn"><strong>Wersja rozwojowa:</strong> wygląd, funkcje i liczby mogą się jeszcze zmieniać.</p>
@@ -121,7 +121,7 @@
   <div class="grid three">
     <div class="card"><span class="label">Obszar danych</span><p>Dane obejmują tylko obszar tej instancji Hydrografu<span data-instance-area></span>. Po otwarciu mapa sama pokazuje ten obszar, a warstwy kończą się na jego granicy.</p></div>
     <div class="card"><span class="label">Poza obszarem</span><p>Kliknięcie w trybie „Wybierz zlewnię” poza liniami spływu kończy się komunikatem „Nie znaleziono zlewni cząstkowej w tym miejscu. Kliknij w obszarze zlewni.” Profil przecinający granicę danych ma przerwę na odcinku bez danych NMT; profil całkiem poza nimi kończy się komunikatem „Linia leży poza zasięgiem NMT: brak danych wysokościowych.”</p></div>
-    <div class="card"><span class="label">Status wyników</span><p>To wersja rozwojowa: wartości i funkcje mogą się zmieniać. Hietogram i hydrogram powstają tylko dla zlewni do 250&nbsp;km². Mapa głębokości wody SFINCS to wynik wstępny, do podmiany.</p></div>
+    <div class="card"><span class="label">Status wyników</span><p>To wersja rozwojowa: wartości i funkcje mogą się zmieniać. Hietogram i hydrogram powstają tylko dla zlewni do 250&nbsp;km².</p></div>
   </div>
   <p class="hint">Zgubiłeś obszar? Ikona ramki „Przybliż do zasięgu warstw” w panelu „Warstwy” pokazuje zasięg włączonych warstw, a gdy żadna nie jest włączona — cały obszar danych.</p>
 
@@ -150,8 +150,8 @@
     <div class="card"><span class="label">Przeglądanie</span><p>Przesuwaj mapę i przybliżaj ją kółkiem myszy lub przyciskami + i −. Kliknięcie niczego nie zaznacza; panel „Zlewnia” się zwija, wynik zostaje. W lewym dolnym rogu — współrzędne kursora (WGS84, PL-1992 lub PL-2000).</p></div>
     <div class="card"><span class="label">Wybierz zlewnię · Jedna zlewnia</span><p>Kursor zmienia się w krzyżyk, a panel „Zlewnia” się otwiera; u góry mapy wybierasz, co wyznaczyć — domyślnie „Jedna zlewnia”. Kliknij przy linii spływu — Hydrograf wyznaczy zlewnię klikniętego odcinka (<a href="#delineation">zobacz odpowiednią część</a>).</p></div>
     <div class="card"><span class="label">Wybierz zlewnię · Sieć zlewni</span><p>Kliknij przekrój zamykający, potem ujścia dopływów i wodowskazy: po każdej zmianie mapa pokaże podgląd sieci, a znaczniki — węzły J (w zbiegu cieków) i P (poza zbiegiem). „Oblicz charakterystyki” poda parametry zlewni, odcinków i węzłów dla Hydrologa (<a href="#network">rozdział 06</a>). Zlewnia i sieć zostają, gdy przełączasz opcje; tryb wraca do opcji wybranej ostatnio.</p></div>
-    <div class="card"><span class="label">Profil terenu</span><p>Klikaj punkty linii; profil narysuje ponowne kliknięcie ostatniego punktu, dwuklik lub „Rysuj profil”. <kbd>Backspace</kbd> cofa punkt, <kbd>Esc</kbd> porzuca linię. Wykres — w szufladzie u dołu mapy (<a href="#profile">zobacz rozdział 08</a>).</p></div>
-    <div class="card"><span class="label">Identyfikuj</span><p>Kliknij miejsce: okienko poda współrzędne w trzech układach („Kopiuj”), wysokość, najbliższy ciek, pokrycie terenu z CN dla AMC I–III, glebę i sieć spływu, a z wynikiem SFINCS — głębokość wody.</p></div>
+    <div class="card"><span class="label">Profil terenu</span><p>Klikaj punkty linii; profil narysuje ponowne kliknięcie ostatniego punktu, dwuklik lub „Rysuj profil”. <kbd>Backspace</kbd> cofa punkt, <kbd>Esc</kbd> porzuca linię. Wykres — w szufladzie u dołu mapy (<a href="#profile">zobacz rozdział 07</a>).</p></div>
+    <div class="card"><span class="label">Identyfikuj</span><p>Kliknij miejsce: okienko poda współrzędne w trzech układach („Kopiuj”), wysokość, najbliższy ciek, pokrycie terenu z CN dla AMC I–III, glebę i sieć spływu.</p></div>
   </div>
   <p class="hint"><kbd>Esc</kbd> przerywa rysowanie, potem zamyka okienko punktu; gdy nic nie rysujesz, zwija panel „Zlewnia” jak ×, a wynik zostaje na mapie: czyści go tylko kosz. W „Sieci zlewni” <kbd>Esc</kbd> też tylko chowa panel.</p>
 
@@ -162,12 +162,12 @@
   <p class="kicker">03 · Warstwy</p>
   <h2>Panel „Warstwy”</h2>
   <div class="split">
-    <figure class="detail"><a href="Hydrograf-v2-layers.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z podkładami, liniami spływu, SFINCS i mapą zagrożenia powodziowego obok mapy z warstwą głębokości wody."></a><figcaption>Panel „Warstwy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
+    <figure class="detail"><a href="Hydrograf-v2-layers.png"><img class="app-shot wide-shot crop-left" src="Hydrograf-v2-layers.png" width="1188" height="1063" alt="Panel Warstwy z warstwami podkładowymi, liniami spływu, podkładami kartograficznymi i mapą zagrożenia powodziowego obok mapy."></a><figcaption>Panel „Warstwy”. Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
       <div class="card"><span class="label">Wiersz warstwy</span><p>Pole wyboru włącza warstwę, suwak ustawia krycie w %. Pełną nazwę skróconego wiersza pokaże najechanie kursorem.</p></div>
-      <div class="card"><span class="label">Trzy grupy</span><p>Warstwy podkładowe (teren, wody, gleby, pokrycie), Wyniki analiz (linie spływu, wyniki modeli) i Podkłady kartograficzne — mapa tła, zawsze jedna, oraz nakładka „Mapa zagrożenia powodziowego”. Przeglądarka zapamięta wybrany podkład.</p></div>
+      <div class="card"><span class="label">Trzy grupy</span><p>Warstwy podkładowe (teren, wody, gleby, pokrycie), Wyniki analiz (linie spływu) i Podkłady kartograficzne — mapa tła, zawsze jedna, oraz nakładka „Mapa zagrożenia powodziowego”. Przeglądarka zapamięta wybrany podkład.</p></div>
       <div class="card"><span class="label">Przybliż do zasięgu</span><p>Ikona ramki obok tytułu panelu dopasowuje widok do włączonych warstw, a gdy żadna nie jest włączona — do całego obszaru danych.</p></div>
-      <div class="card"><span class="label">Legendy</span><p>NMT, linie spływu, grupy glebowe, pokrycie terenu, wynik SFINCS i mapa zagrożenia powodziowego mają legendę w lewym dolnym rogu mapy, dopóki są włączone.</p></div>
+      <div class="card"><span class="label">Legendy</span><p>NMT, linie spływu, grupy glebowe, pokrycie terenu i mapa zagrożenia powodziowego mają legendę w lewym dolnym rogu mapy, dopóki są włączone.</p></div>
     </div>
   </div>
   <p class="hint">„Kanalizacja deszczowa” pojawia się na liście tylko wtedy, gdy serwer ma dane kanalizacji — dla obecnego obszaru ich nie ma.</p>
@@ -209,7 +209,6 @@
       <h4 class="label">Wyniki analiz</h4>
       <dl class="defs">
         <div><dt>Linie spływu</dt><dd>Sieć wyliczona z NMT — <a href="#flow-lines">więcej tutaj</a>.</dd></div>
-        <div><dt>Głębokość wody — SFINCS…</dt><dd>Wynik modelu hydraulicznego — <a href="#sfincs">więcej tutaj</a>.</dd></div>
       </dl>
     </div>
   </div>
@@ -229,30 +228,6 @@
   <p class="hint">Próg akumulacji spływu to najmniejsza powierzchnia, z której musi spływać woda, żeby powstała linia. Hydrograf podaje go w hektarach, a od 1&nbsp;km² (100&nbsp;ha) w km²: 1&nbsp;ha = 10&nbsp;000&nbsp;m², 10&nbsp;ha = 0,1&nbsp;km².</p>
 
 </section>
-<section class="guide-subsection" id="sfincs">
-
-  <h3>Głębokość wody z modelu SFINCS</h3>
-  <div class="split">
-    <figure class=""><a href="Hydrograf-v2-sfincs.png"><img class="app-shot wide-shot" src="Hydrograf-v2-sfincs.png" width="1469" height="1038" alt="Warstwa SFINCS na mapie zlewni Kamiennika i legenda maksymalnej głębokości wody z klasami od 0,05 do ponad 2 m."></a><figcaption>Głębokość wody z modelu SFINCS. Kliknij obraz, aby powiększyć.</figcaption></figure>
-    <div class="stack">
-      <div class="card"><span class="label">Co pokazuje</span><p>Największą głębokość wody w każdym miejscu w symulacji modelem hydraulicznym 2D SFINCS: zlewnia Kamiennika (ok. 37 km²), opad PMAXTP na 24 h przy p = 1%. To warstwa dla jednej zlewni i jednego scenariusza, nie prognoza.</p></div>
-      <div class="card"><span class="label">Legenda</span><p>„Maks. głębokość wody [m]”: 0,05–0,2 · 0,2–0,5 · 0,5–1 · 1–2 · &gt;&nbsp;2. Domyślne krycie — 80&nbsp;%.</p></div>
-      <div class="card"><span class="label">(i) przy nazwie</span><p>Co pokazuje warstwa, jak ją czytać i z jakich danych powstała.</p></div>
-      <div class="card"><span class="label">Założenia symulacji</span><p>36&nbsp;h symulacji: 24&nbsp;h opadu (134,5&nbsp;mm, rozkład Beta) i 12&nbsp;h recesji. Siatka 5&nbsp;m na NMT 5&nbsp;m bez zmian, szorstkość Manninga i CN z pokrycia terenu BDOT10k i grup glebowych SoilGrids, bez kalibracji; koryta nie są wpalone w NMT, stawy są na starcie puste.</p></div>
-    </div>
-  </div>
-  <p class="hint warn">WYNIK WSTĘPNY, nie do projektowania i nie oficjalna mapa zagrożenia powodziowego — porównaj go z warstwą MZP. Opad spada na całą siatkę modelu, a MZP liczono dla przepływu w rzece, więc warstwa obejmuje znacznie więcej terenu. Zapora zbiornika Świerzawa nie ma w modelu upustu dennego ani przelewu: od ok. 28,6&nbsp;h woda przelewa się przez najniższy punkt korony zapory w NMT (281,16&nbsp;m n.p.m.), choć rzeczywisty przelew (korona 279,63&nbsp;m n.p.m.) zadziałałby po ok. 20&nbsp;h, więc poziom wody w zbiorniku jest zawyżony. W 24 punktach MZP zwierciadło wody leży średnio ok. 0,9&nbsp;m wyżej niż na MZP, głównie przez dużą szorstkość lasu i łąki w korytach.</p>
-  <aside class="provider-lines" aria-label="Dane opadowe PMAXTP">
-    <p class="provider-title">Dane opadowe PMAXTP</p>
-    <p>Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    <p>Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a> zostały przetworzone</p>
-    <p>„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022</p>
-    <div class="provider-terms">
-      <p>Regulamin danych PMAXTP: <a href="https://klimat.imgw.pl/opady-maksymalne">https://klimat.imgw.pl/opady-maksymalne</a></p>
-    </div>
-  </aside>
-
-</section>
 <section class="guide-subsection" id="mzp">
 
   <h3>Mapa zagrożenia powodziowego (MZP)</h3>
@@ -261,7 +236,7 @@
     <div class="stack">
       <div class="card"><span class="label">Co to jest</span><p>Oficjalna mapa Wód Polskich z systemu ISOK: gdzie i jak głęboko stanie woda, gdy wyleje rzeka. Hydrograf pobiera ją wprost z serwera Wód Polskich.</p></div>
       <div class="card"><span class="label">0,2&nbsp;% · 1&nbsp;% · 10&nbsp;%</span><p>Szansa na taką powódź w każdym roku: 10&nbsp;% — średnio raz na 10&nbsp;lat, 1&nbsp;% — raz na 100&nbsp;lat, 0,2&nbsp;% — raz na 500&nbsp;lat (rzadka, najwięcej wody). „Raz na 100 lat” nie znaczy „co 100 lat” — może przyjść dwa lata z rzędu.</p></div>
-      <div class="card"><span class="label">Jak włączyć</span><p>W „Podkładach kartograficznych” zaznacz „Mapa zagrożenia powodziowego” i wybierz prawdopodobieństwo. Mapa leży nad podkładem i NMT, ale pod wynikiem SFINCS.</p></div>
+      <div class="card"><span class="label">Jak włączyć</span><p>W „Podkładach kartograficznych” zaznacz „Mapa zagrożenia powodziowego” i wybierz prawdopodobieństwo. Mapa leży nad podkładem i NMT.</p></div>
     </div>
   </div>
   <p class="hint">Głębokości widać po przybliżeniu mapy (od skali ok. 1:50&nbsp;000) i tylko przy rzekach objętych mapami Wód Polskich. Dane: Wody Polskie / ISOK, licencja CC&nbsp;BY&nbsp;4.0.</p>
@@ -356,7 +331,7 @@
   <div class="split">
     <figure class="portrait"><a href="Hydrograf-v2-info.png"><img class="app-shot fit-shot" src="Hydrograf-v2-info.png" width="500" height="1063" alt="Otwarte objaśnienie gęstości sieci rzecznej z odnośnikiem „Więcej w instrukcji” obok parametrów zlewni."></a><figcaption>Objaśnienia (i). Kliknij obraz, aby powiększyć.</figcaption></figure>
     <div class="stack">
-      <div class="card"><span class="label">Gdzie są</span><p>Przy wierszach parametrów, przy Qmax, tp, V i bilansie opadu, przy polach hietogramu i hydrogramu, przy wynikach analiz w panelu „Warstwy” oraz w „Sieci zlewni” — przy rodzajach zlewni i parametrach odcinka.</p></div>
+      <div class="card"><span class="label">Gdzie są</span><p>Przy wierszach parametrów, przy Qmax, tp, V i bilansie opadu, przy polach hietogramu i hydrogramu oraz w „Sieci zlewni” — przy rodzajach zlewni i parametrach odcinka.</p></div>
       <div class="card"><span class="label">Jak otworzyć</span><p>Kliknij (i) albo dojdź do niego klawiszem <kbd>Tab</kbd> i naciśnij <kbd>Enter</kbd> lub spację; na telefonie dotknij (i). Ponowne kliknięcie, kliknięcie obok lub <kbd>Esc</kbd> zamyka objaśnienie. Samo najechanie kursorem go nie otwiera.</p></div>
       <div class="card"><span class="label">Co zawiera</span><p>Definicję z symbolem, wzór, „gdzie:” ze zmiennymi i jednostkami, „Jednostka:”, zdanie lub dwa o tym, jak odczytać wartość, i „Źródła:”. „Więcej w instrukcji” otwiera w nowej karcie dłuższe objaśnienie z części <a href="#quantities-explained">„Objaśnienia wielkości i metod”</a>.</p></div>
     </div>
@@ -516,42 +491,8 @@
 
 </section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-
-<section class="part" id="step-sfincs">
-  <p class="kicker">07 · Krok po kroku</p>
-  <h2>Odczytaj wynik SFINCS</h2>
-  <div class="grid three rows">
-    <div class="step"><span class="number">01</span><strong>Włącz warstwę</strong><p>W „Warstwach” zaznacz „Głębokość wody — SFINCS, opad 24&nbsp;h, p&nbsp;=&nbsp;1%”. W lewym dolnym rogu mapy pojawi się legenda.</p></div>
-    <div class="step"><span class="number">02</span><strong>Pokaż cały wynik</strong><p>Wyłącz inne warstwy i kliknij „Przybliż do zasięgu warstw” — mapa pokaże zasięg modelu, czyli zlewnię Kamiennika.</p></div>
-    <div class="step"><span class="number">03</span><strong>Odczytaj klasę</strong><p>Kolor porównaj z legendą „Maks. głębokość wody [m]”. Zmniejsz krycie albo wybierz „Ortofotomapa GUGiK”, by zobaczyć teren pod wodą.</p></div>
-    <div class="step"><span class="number">04</span><strong>Przeczytaj (i)</strong><p>Kliknij (i) przy nazwie warstwy: co pokazuje, jak ją czytać i z jakich danych powstała. Na telefonie dotknij (i).</p></div>
-    <div class="step"><span class="number">05</span><strong>Porównaj z siecią</strong><p>Włącz „Linie spływu” lub „Cieki BDOT10k”. Rozległe płytkie plamy na zboczach to woda opadu spływająca po całej siatce modelu — założenia symulacji opisuje <a href="#sfincs">podrozdział o warstwie</a>.</p></div>
-    <div class="step"><span class="number">06</span><strong>Wnioskuj ostrożnie</strong><p>Traktuj mapę jako podgląd metody, nie zasięg zalewu. Jeśli coś wygląda nie tak — zgłoś uwagę.</p></div>
-  </div>
-  <p class="hint warn">Wynik wstępny, bez kalibracji: poziom wody w zbiorniku Świerzawa jest zawyżony, a w korytach zwierciadło leży średnio wyżej niż na MZP. Ta warstwa nie służy do projektowania ani do oceny ryzyka dla konkretnych budynków.</p>
-
-
-<section class="guide-subsection" id="hydrograph-sfincs">
-
-  <h3>Hydrogram a mapa SFINCS — dwa różne wyniki</h3>
-  <table class="compare">
-    <thead><tr><td></td><th scope="col">Hydrogram (Hydrograf)</th><th scope="col">Mapa głębokości (SFINCS)</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Co pokazuje</th><td data-label="Hydrogram">Przepływ w ujściu w czasie: Qmax, tp, V.</td><td data-label="SFINCS">Największą głębokość wody w każdym miejscu zlewni.</td></tr>
-      <tr><th scope="row">Model</th><td data-label="Hydrogram">Hydrologiczny: straty SCS-CN i hydrogram jednostkowy (SCS, Nash, Snyder).</td><td data-label="SFINCS">Hydrauliczny 2D: przepływ wody po siatce 5&nbsp;m z NMT.</td></tr>
-      <tr><th scope="row">Czas</th><td data-label="Hydrogram">Cały przebieg fali: przepływ w kolejnych minutach.</td><td data-label="SFINCS">Na mapie tylko maksimum z całej symulacji, bez przebiegu w czasie.</td></tr>
-      <tr><th scope="row">Zakres</th><td data-label="Hydrogram">Każda wyznaczona zlewnia do 250&nbsp;km², liczony na żądanie.</td><td data-label="SFINCS">Jedna zlewnia (Kamiennik) i jeden scenariusz, policzone raz poza aplikacją.</td></tr>
-      <tr><th scope="row">Dane wejściowe</th><td data-label="Hydrogram">Opad PMAXTP uśredniony w zlewni lub własna seria; CN z pokrycia terenu, przeliczany wg AMC.</td><td data-label="SFINCS">Opad PMAXTP 24 h, p = 1%, model SFINCS; NMT, BDOT10k i HSG. Scenariusz modelu jest stały.</td></tr>
-      <tr><th scope="row">Status</th><td data-label="Hydrogram">Wersja rozwojowa — sprawdzaj „Zakres stosowalności”.</td><td data-label="SFINCS">Wynik wstępny, bez kalibracji; poziom wody w zbiorniku Świerzawa zawyżony.</td></tr>
-    </tbody>
-  </table>
-  <p class="hint">Porównanie scenariuszy dla Kamiennika: zlewnię wyznacz przy ujściu do Kaczawy (ok. 51,0154°N, 15,8899°E; ok. 37 km²). PMAXTP 24 h, p = 1% w Hydrografie jest uśredniany dla zlewni; gotowa warstwa SFINCS przedstawia osobną symulację tego deszczu. Zestawiaj zasięg i czas, ale nie utożsamiaj punktowej głębokości z przepływem w ujściu.</p>
-
-</section><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
-
-
 <section class="part" id="profile">
-  <p class="kicker">08 · Profil terenu</p>
+  <p class="kicker">07 · Profil terenu</p>
   <h2>Przekrój terenu wzdłuż linii</h2>
   <div class="split">
     <figure class=""><a href="Hydrograf-v2-profile.png"><img class="app-shot wide-shot" src="Hydrograf-v2-profile.png" width="1475" height="1063" alt="Profil terenu dla linii na mapie: wykres odległości i wysokości, długość 6,56 km i zakres wysokości 295–387 m n.p.m."></a><figcaption>Przekrój terenu wzdłuż linii. Kliknij obraz, aby powiększyć.</figcaption></figure>
@@ -562,12 +503,12 @@
       <div class="step"><span class="number">04</span><strong>Odczytaj i zacznij od nowa</strong><p>Najechanie na wykres, przesunięcie po nim palcem albo strzałki wskażą miejsce na linii; wykres przybliża się jak hydrogram („Przybliżanie wykresów”), a „PNG” zapisuje go z liniami źródeł. Kliknięcie mapy zaczyna nową linię; × w szufladzie zamyka profil.</p></div>
     </div>
   </div>
-  <p class="hint">Wykres ma zawsze 100&nbsp;punktów — przy długiej linii drobne formy terenu znikają. Odcinek linii poza zasięgiem NMT to przerwa w wykresie (komunikat nad wykresem podaje udział takich próbek); linia całkiem poza tym zasięgiem daje „Linia leży poza zasięgiem NMT: brak danych wysokościowych.” <strong>Woda na wykresie:</strong> gdy w panelu „Warstwy” jest włączony wynik modelu (np. SFINCS), a linia przecina zalany teren, wykres pokaże wodę na niebiesko — do najwyższego poziomu z symulacji. Najechanie na wodę poda poziom wody i głębokość.</p>
+  <p class="hint">Wykres ma zawsze 100&nbsp;punktów — przy długiej linii drobne formy terenu znikają. Odcinek linii poza zasięgiem NMT to przerwa w wykresie (komunikat nad wykresem podaje udział takich próbek); linia całkiem poza tym zasięgiem daje „Linia leży poza zasięgiem NMT: brak danych wysokościowych.”</p>
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
 <section class="part" id="phone">
-  <p class="kicker">09 · Telefon i motyw</p>
+  <p class="kicker">08 · Telefon i motyw</p>
   <h2>Na telefonie i po zmroku</h2>
   <div class="split">
     <figure class="portrait"><a href="Hydrograf-v2-phone.png"><img class="app-shot fit-shot" src="Hydrograf-v2-phone.png" width="488" height="1055" alt="Widok aplikacji na telefonie: górny pasek z ikonami, panel zlewni, pasek źródeł i dolna nawigacja Mapa, Logowanie oraz Regulamin."></a><figcaption>Na telefonie i po zmroku. Kliknij obraz, aby powiększyć.</figcaption></figure>
@@ -582,7 +523,7 @@
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
 <section class="part" id="feedback">
-  <p class="kicker">10 · Zgłoś uwagę</p>
+  <p class="kicker">09 · Zgłoś uwagę</p>
   <h2>Jak przekazać uwagę?</h2>
   <div class="split">
     <div class="steps-list">
@@ -596,8 +537,8 @@
 
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
 
-<section class="part" id="troubleshooting"><p class="kicker">11 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Mapa głębokości wody nie wygląda jak oficjalna mapa zagrożenia</dt><dd>Warstwa SFINCS to osobna symulacja dla Kamiennika, opadu 24 h i p = 1%, a nie mapa MZP Wód Polskich. Przeczytaj (i) przy nazwie warstwy i porównaj scenariusze przed wyciągnięciem wniosków.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
-<section class="part" id="quantities-explained" aria-labelledby="quantities-explained-title"><p class="kicker">12 · Objaśnienia</p><h2 id="quantities-explained-title">Objaśnienia wielkości i metod</h2>
+<section class="part" id="troubleshooting"><p class="kicker">10 · Pomoc</p><h2>Gdy coś nie działa</h2><dl class="defs"><div><dt>„Mapa wymaga przeglądarki z WebGL 2.”</dt><dd>Mapę rysuje karta graficzna przez WebGL 2. Otwórz Hydrografa w aktualnej przeglądarce (Chrome, Edge, Firefox, Safari od wersji 15) i sprawdź, czy przyspieszenie sprzętowe jest w niej włączone. Panele działają także bez mapy.</dd></div><div><dt>„Nie znaleziono zlewni cząstkowej w tym miejscu”</dt><dd>Sprawdź obszar danych i włącz „Linie spływu” w panelu „Warstwy”. Przybliż mapę, a potem kliknij bliżej widocznej linii.</dd></div><div><dt>Dwa punkty sieci w tym samym węźle</dt><dd>Węzeł J już dzieli zlewnię na cieki, które się w nim łączą. Usuń drugi punkt albo przesuń go dalej niż 50 m od zbiegu; dotyczy to także przekroju zamykającego.</dd></div><div><dt>Charakterystyki sieci nieaktualne</dt><dd>Po przesunięciu, dodaniu lub usunięciu punktu oraz po zmianie progu spływu mapa wraca do podglądu. Naciśnij ponownie „Oblicz charakterystyki”, aby uaktualnić wynik i przekazanie.</dd></div><div><dt>Brak hietogramu i hydrogramu</dt><dd>Te sekcje powstają tylko dla zlewni do 250 km². Dla większej zlewni odczytaj pozostałe parametry lub wybierz mniejszą.</dd></div><div><dt>Nieprawidłowa własna seria opadu</dt><dd>Popraw pole lub wiersz wskazany czerwonym komunikatem: czas trwania ma być wielokrotnością kroku, wysokości opadu nie mogą być ujemne, a suma musi być dodatnia. Do poprawy hydrogram się nie przeliczy.</dd></div><div><dt>Coś nadal działa źle?</dt><dd>Przycisk „Zgłoś uwagę” na górnym pasku otwiera formularz; podaj miejsce, kroki i oczekiwany wynik, bez danych osobowych. Zgłoszenie zabiera ze sobą tylko widok, jego parametry i wersję aplikacji.</dd></div></dl><p class="back"><a href="#toc-title">↑ Spis treści</a></p></section>
+<section class="part" id="quantities-explained" aria-labelledby="quantities-explained-title"><p class="kicker">11 · Objaśnienia</p><h2 id="quantities-explained-title">Objaśnienia wielkości i metod</h2>
 <p>Dłuższe objaśnienia wielkości z panelu „Zlewnia”, pól i wyników hietogramu i hydrogramu oraz elementów „Sieci zlewni”: z czego się je liczy, co z nich wynika dla odpływu, kiedy metoda ma zastosowanie i na jakich źródłach się opiera. Objaśnienie (i) podaje krótko definicję, wzór, sposób odczytu i źródła, a „Więcej w instrukcji” prowadzi do jego podrozdziału w tej części.</p>
 <section class="guide-subsection" id="o-parameters">
   <h3>Parametry podstawowe</h3>
@@ -1132,7 +1073,7 @@
   </div>
 </section>
 <p class="back"><a href="#toc-title">↑ Spis treści</a></p></section></div></main>
-<script defer="" src="../js/guide.js?v=77c16d0e63"></script>
+<script defer="" src="../js/guide.js?v=0f5f0ec784"></script>
 <script defer="" src="../js/theme-switch.js?v=0e6e479911"></script>
 <script defer="" src="../js/instance.js?v=04b557b531"></script>
 <script defer="" src="../js/terms.js?v=8a010e90bc"></script>

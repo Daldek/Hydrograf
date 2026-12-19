@@ -1,8 +1,11 @@
-# Staging (green) stack of the store migration: docs/plans/2026-11-02-store-migration.md.
+# Staging (green) stack of the store migration.
 # Use only through scripts/staging-compose.sh (project hydrograf-staging, this file, .env.staging).
 services:
   db:
     container_name: hydro_staging_db
+    environment:
+      # The password of .env.staging, as in the api's DATABASE_URL below
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     deploy:
       resources:
         limits:
@@ -27,13 +30,12 @@ services:
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/frontend/data
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/frontend/tiles
       # Read-only for every container, the bootstrap included: Archiwista alone writes the
-      # shared store (ADR-067); the host-path mounts and the project mount come with H2.
+      # shared store (ADR-067); the host-path mounts and the project mount are a later step.
       - ${HYDROGRAF_KARTOGRAF_STORE:?Set HYDROGRAF_KARTOGRAF_STORE}:/kartograf:ro
 
   nginx:
     container_name: hydro_staging_nginx
-    # Localhost only, as production (hydro_nginx); the LAN binding for the testers
-    # ended with S7
+    # Localhost only, as production (hydro_nginx)
     ports: !override
       - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:80"
     volumes:
