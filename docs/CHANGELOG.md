@@ -5,6 +5,11 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `cli.json`, `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it, and `backend/tests/contract/test_interface_snapshot.py` fails while it is stale.
+
 ## [0.9.0] - 2026-12-19
 
 A minor release from `develop` that breaks in places (below), Hydrograf's part of Nogat's release set candidate-26.
