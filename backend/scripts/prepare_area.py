@@ -367,8 +367,8 @@ def prepare_area(
     return stats
 
 
-def main():
-    """Run the prepare_area script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Download and process NMT data for a specified area",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -488,6 +488,13 @@ def main():
         action="store_true",
         help="Only show what would be done",
     )
+
+    return parser
+
+
+def main():
+    """Run the prepare_area script."""
+    parser = build_parser()
 
     args = parser.parse_args()
 

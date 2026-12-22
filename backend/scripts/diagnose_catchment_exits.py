@@ -492,8 +492,8 @@ def diagnose(
     return len(summaries)
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the diagnosis."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Find where the NMT flow leaves given catchment polygons"
     )
@@ -525,6 +525,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         default=None,
         help="Directory of the rasters of the pipeline (default: DEM_DIR)",
     )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the diagnosis."""
+    parser = build_parser()
     args = parser.parse_args(argv)
 
     output = Path(args.output)

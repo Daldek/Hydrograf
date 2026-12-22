@@ -980,8 +980,8 @@ def export(
     return len(rows)
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the export."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description=(
             "Export the parameters of the watershed panel (basic parameters, shape "
@@ -1021,6 +1021,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         default=None,
         help="Directory of the rasters of the pipeline (default: DEM_DIR)",
     )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the export."""
+    parser = build_parser()
     args = parser.parse_args(argv)
 
     t0 = time.time()

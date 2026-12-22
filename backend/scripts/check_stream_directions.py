@@ -1328,8 +1328,8 @@ def check(
     return summarize(lines)
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the check."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description=(
             "Check the flow directions of the BDOT10k watercourse lines of an area "
@@ -1357,6 +1357,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--out", required=True, help="new GeoPackage on a local disk (not a share)"
     )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the check."""
+    parser = build_parser()
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
