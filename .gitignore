@@ -51,7 +51,7 @@ htmlcov/
 .env.local
 .env.*.local
 *.env
-# Secrets of the staging stack of the store migration (scripts/staging-compose.sh)
+# The env file of the staging stack (scripts/staging-compose.sh)
 .env.staging
 
 # Database

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Every script of `backend/scripts/` builds its parser in a `build_parser()` beside `main()` (nineteen moved out of `main()`), so that the snapshot reads it; its options and `--help` are unchanged.
+- **Breaking for the staging stack:** `docker-compose.staging.yml` gives the db and the API the database password only as the compose secret `db_password` (`POSTGRES_PASSWORD_FILE`), the file `HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, as the production overlay does; no container's environment holds it, and the API no longer gets `DATABASE_URL` (its database is `HYDROGRAF_STAGING_DB` as before). `scripts/staging-compose.sh` runs on any branch (it required `feature/store-migration`, which no longer exists) and takes another project and env file from `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`. The API's image is `hydrograf-api:staging`. A staging `.env.staging` replaces `POSTGRES_PASSWORD` with `HYDROGRAF_STAGING_SECRETS_DIR`.
 
 ## [0.9.0] - 2026-12-19
 
