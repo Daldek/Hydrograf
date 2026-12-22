@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 CELL_TOLERANCE_M = 2.5
 
 
-def main() -> None:
-    """Run the backfill of outlet_flow_dist_m."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Backfill outlet_flow_dist_m in stream_catchments"
     )
@@ -36,6 +36,12 @@ def main() -> None:
     parser.add_argument(
         "--dry-run", action="store_true", help="Compute but skip UPDATE"
     )
+    return parser
+
+
+def main() -> None:
+    """Run the backfill of outlet_flow_dist_m."""
+    parser = build_parser()
     args = parser.parse_args()
 
     raster_path = args.raster or get_settings().resolve_stream_distance_path()

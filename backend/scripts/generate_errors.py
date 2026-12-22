@@ -124,6 +124,13 @@ def _formatted(text: str) -> str:
     return done.stdout
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="do not write")
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
     """Write the module, or with ``--check`` fail when it is stale.
 
@@ -137,8 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     int
         0 on success, 1 when ``--check`` finds a stale module.
     """
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="do not write")
+    parser = build_parser()
     args = parser.parse_args(argv)
     text = render(json.loads(REGISTRY.read_text(encoding="utf-8")))
     if args.check:

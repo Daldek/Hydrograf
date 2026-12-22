@@ -429,8 +429,8 @@ def generate_tiles(output_dir: Path, only_thresholds: list[int] | None = None) -
     logger.info(f"Output: {output_dir}")
 
 
-def main() -> None:
-    """Run the MVT tile generator."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(description="Pre-generate MVT tiles from PostGIS")
     parser.add_argument(
         "--output-dir",
@@ -445,6 +445,12 @@ def main() -> None:
             "thresholds stay (default: every threshold of the database)"
         ),
     )
+    return parser
+
+
+def main() -> None:
+    """Run the MVT tile generator."""
+    parser = build_parser()
     args = parser.parse_args()
 
     only = (

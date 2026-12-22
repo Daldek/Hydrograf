@@ -271,8 +271,8 @@ def _warp(
         sys.exit(1)
 
 
-def main() -> None:
-    """Run the DEM tile generator."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Generate XYZ tile pyramid from DEM raster"
     )
@@ -313,6 +313,12 @@ def main() -> None:
         default=None,
         help="Directory of the temporary GeoTIFFs (default: system temp directory)",
     )
+    return parser
+
+
+def main() -> None:
+    """Run the DEM tile generator."""
+    parser = build_parser()
     args = parser.parse_args()
 
     if not Path(args.input).exists():

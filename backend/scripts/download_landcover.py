@@ -238,8 +238,8 @@ def fetch_landcover(
     )
 
 
-def main():
-    """Run the land cover download script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Download land cover data from GUGiK/Copernicus",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -326,6 +326,12 @@ def main():
         help="Only show what would be downloaded",
     )
 
+    return parser
+
+
+def main():
+    """Run the land cover download script."""
+    parser = build_parser()
     args = parser.parse_args()
 
     # Validate arguments

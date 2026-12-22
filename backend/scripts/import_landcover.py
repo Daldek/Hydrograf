@@ -883,8 +883,8 @@ def import_landcover(
     return stats
 
 
-def main():
-    """Run the land cover import script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Import land cover data from GeoPackage to PostgreSQL/PostGIS",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -917,6 +917,13 @@ def main():
         action="store_true",
         help="Only show what would be imported",
     )
+
+    return parser
+
+
+def main():
+    """Run the land cover import script."""
+    parser = build_parser()
 
     args = parser.parse_args()
 

@@ -1632,8 +1632,8 @@ def process_dem(
     return stats
 
 
-def main():
-    """Run the DEM processing script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Process DEM and extract stream network",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1808,6 +1808,13 @@ def main():
         default=None,
         help="Min. powierzchnia zbiornika (m²). Zbiorniki mniejsze sa ignorowane.",
     )
+
+    return parser
+
+
+def main():
+    """Run the DEM processing script."""
+    parser = build_parser()
 
     args = parser.parse_args()
 

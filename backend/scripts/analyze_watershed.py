@@ -1406,8 +1406,8 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
 # =============================================================================
 
 
-def main():
-    """Główna funkcja CLI."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Analiza hydrologiczna zlewni",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1517,6 +1517,13 @@ def main():
         action="store_true",
         help="Użyj cache'owanych wyników zlewni i morfometrii (pomiń delineację)",
     )
+
+    return parser
+
+
+def main():
+    """Główna funkcja CLI."""
+    parser = build_parser()
 
     args = parser.parse_args()
     error = storm_step_error(args.duration, args.timestep)

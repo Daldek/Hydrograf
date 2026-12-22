@@ -5,6 +5,9 @@ Nogat's conformance checker reads the committed snapshot at a candidate's commit
 with Nogat's reference module ``scripts/nogat_interface.py`` (a byte-for-byte copy,
 DEV-15.6):
 
+* ``cli.json``: the command line of every script of ``backend/scripts/`` (a module
+  with ``main``, run as ``python -m scripts.<name>``), read from its
+  ``build_parser()`` (:func:`scripts`);
 * ``catalog.json``: the catalog ``hydrograf-commands/1`` of ``api.catalog``, as
   ``GET /api/v1/commands/list`` and ``/commands/schema`` answer it;
 * ``openapi.json`` and ``routes.json``: the OpenAPI document and every route of the
@@ -14,7 +17,7 @@ DEV-15.6):
   database URLs, the database password and the admin key as credentials;
 * ``errors.json``: the codes of the error registry with their exit and HTTP codes.
 
-``cli.json``, ``mcp.json``, ``library.json`` and ``calls.json`` are absent, each
+``mcp.json``, ``library.json`` and ``calls.json`` are absent, each
 with its reason (:data:`ABSENT`). While the members are read no variable of a setting
 is set, ``.env`` is not read and ``NOGAT_CONFIG`` is empty, so the snapshot is the
 same on every machine; the environment is restored afterwards.
@@ -28,6 +31,7 @@ Usage (in ``backend/``)::
 import argparse
 import contextlib
 import filecmp
+import importlib
 import json
 import os
 import sys
@@ -43,10 +47,6 @@ BACKEND = Path(__file__).resolve().parent.parent
 DIRECTORY = BACKEND.parent / "interface"
 COMMAND = "cd backend && uv run python -m scripts.generate_interface"
 ABSENT = {
-    "cli.json": (
-        "Hydrograf has no command line of its own; its maintenance scripts "
-        "(backend/scripts/) build their parsers inside main()"
-    ),
     "mcp.json": "Hydrograf has no MCP server",
     "library.json": "Hydrograf is an application, not a Python library",
     "calls.json": (
@@ -82,6 +82,46 @@ def _isolated() -> Iterator[None]:
             os.chdir(here)
             os.environ.clear()
             os.environ.update(saved)
+
+
+def scripts() -> list[str]:
+    """Return the scripts of ``backend/scripts/``: the modules with a ``main``."""
+    names = []
+    for path in sorted((BACKEND / "scripts").glob("*.py")):
+        if path.stem == "__init__":
+            continue
+        module = importlib.import_module(f"scripts.{path.stem}")
+        if callable(getattr(module, "main", None)):
+            names.append(path.stem)
+    return names
+
+
+def _portable(value: Any) -> Any:
+    """Write a path inside the repository as ``<repository>/...``, at any depth."""
+    root = str(BACKEND.parent)
+    if isinstance(value, dict):
+        return {key: _portable(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_portable(item) for item in value]
+    if isinstance(value, str) and (value == root or value.startswith(root + os.sep)):
+        return "<repository>" + value[len(root) :]
+    return value
+
+
+def _cli() -> dict[str, Any]:
+    """Read the parser of every script, as ``python -m scripts.<name>`` runs it.
+
+    A default inside the repository (``write_instance_info``'s directories) is
+    written ``<repository>/...``, so that the snapshot is the same in every checkout.
+    """
+    programs = {
+        f"scripts.{name}": importlib.import_module(f"scripts.{name}").build_parser()
+        for name in scripts()
+    }
+    cli: dict[str, Any] = _portable(
+        nogat_interface.read_cli("hydrograf", argparse_programs=programs)
+    )
+    return cli
 
 
 def _catalog() -> dict[str, Any]:
@@ -143,6 +183,7 @@ def snapshot() -> tuple[dict[str, Any], dict[str, str]]:
     with _isolated():
         app = _app().app
         readers: dict[str, Callable[[], Any]] = {
+            "cli.json": _cli,
             "catalog.json": _catalog,
             "openapi.json": lambda: nogat_interface.read_openapi(app),
             "routes.json": lambda: nogat_interface.read_routes(
@@ -176,10 +217,16 @@ def stale(directory: Path = DIRECTORY) -> list[str]:
         )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Write or check ``interface/``; 1 when ``--check`` finds a stale file."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail when stale")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Write or check ``interface/``; 1 when ``--check`` finds a stale file."""
+    parser = build_parser()
     args = parser.parse_args(argv)
     if not args.check:
         write(DIRECTORY)

@@ -218,8 +218,8 @@ def backfill_threshold(
     return counts
 
 
-def main() -> None:
-    """Run the backfill."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description=(
             "Backfill flow_path_head_elev_m, overland_length_m, overland_drop_m and "
@@ -246,6 +246,12 @@ def main() -> None:
     parser.add_argument(
         "--dry-run", action="store_true", help="Compute and check, no UPDATE"
     )
+    return parser
+
+
+def main() -> None:
+    """Run the backfill."""
+    parser = build_parser()
     args = parser.parse_args()
 
     input_path = Path(args.input)

@@ -762,8 +762,8 @@ def generate_overlay(
     )
 
 
-def main() -> None:
-    """Run the depression generator."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Generate depressions from DEM and insert into PostGIS"
     )
@@ -801,6 +801,12 @@ def main() -> None:
         action="store_true",
         help="Clear existing depressions before insert (TRUNCATE)",
     )
+    return parser
+
+
+def main() -> None:
+    """Run the depression generator."""
+    parser = build_parser()
     args = parser.parse_args()
 
     for path in [args.dem, args.filled]:

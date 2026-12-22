@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `cli.json`, `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it, and `backend/tests/contract/test_interface_snapshot.py` fails while it is stale.
+- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the command lines of the 22 scripts of `backend/scripts/` `cli.json` (each as `python -m scripts.<name>`, a default inside the repository written `<repository>/…`), the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it; `backend/tests/contract/test_interface_snapshot.py` fails while it is stale and `test_cli_snapshot.py` while a script is missing from it.
+
+### Changed
+- Every script of `backend/scripts/` builds its parser in a `build_parser()` beside `main()` (nineteen moved out of `main()`), so that the snapshot reads it; its options and `--help` are unchanged.
 
 ## [0.9.0] - 2026-12-19
 
