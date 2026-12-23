@@ -57,6 +57,11 @@
       ]
     },
     "identifier": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "computation_version": {
+      "description": "The version of the command's computation, raised whenever its result or error for the same input and options can change (CMP-2.9); published beside `formula_versions`",
+      "type": "integer",
+      "minimum": 1
+    },
     "command": {
       "type": "object",
       "required": [
@@ -90,6 +95,7 @@
           "description": "True when a run can outlast a request: the server serves it as a job, `nogat-job/1` (AGI-6.10); absent means false",
           "type": "boolean"
         },
+        "computation_version": {"$ref": "#/$defs/computation_version"},
         "families": {
           "description": "MCP tool families selectable with --tools (AGI-5.8); `core` marks the core family (AGI-5.12)",
           "type": "array",

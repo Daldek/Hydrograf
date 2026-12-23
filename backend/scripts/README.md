@@ -325,7 +325,7 @@ otwarciu”).
 # Inside the API container of the instance (/data and /frontend/data are its mounts)
 docker exec hydro_api python -m scripts.write_instance_info \
     --area-name "zlewnia Kaczawy do Legnicy" \
-    --boundary-file /data/boundary/zlewnia_kaczawy_790km2_przyciecie.gpkg \
+    --boundary-file /data/boundary/area.gpkg \
     --hsg-depth-rule least-permeable
 
 # A second instance (HYDROGRAF_CONTAINER_PREFIX=hydro2) bootstrapped from a set: the area is the
@@ -361,7 +361,7 @@ The file (`hydrograf-instance/1`) is public, so it carries no server path:
 ```json
 {"schema": "hydrograf-instance/1",
  "area": {"name": "zlewnia Kaczawy do Legnicy", "area_km2": 790.6,
-          "boundary": "zlewnia_kaczawy_790km2_przyciecie.gpkg"},
+          "boundary": "area.gpkg"},
  "counties": null,
  "nmt": {"resolution_m": 5.0, "segment": null},
  "hsg": {"depth_rule": "least-permeable",

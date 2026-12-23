@@ -6,7 +6,7 @@ curve number (CN) for the average antecedent runoff condition (AMC II) comes fro
 tables of TR-55 (USDA-NRCS, NEH Part 630, chapter 9). Here a land cover is a category
 of the table ``land_cover`` with the source of its row (``bdot_class``) and a soil
 group is one of ``soil_hsg``. The numbers are Hydrolog's TR-55 table
-(:func:`hydrolog.runoff.get_cn`), the single source of the CN; this module says only
+(:func:`hydrolog.get_cn`), the single source of the CN; this module says only
 which TR-55 cover each category stands for and gives Hydrolog's conversion to AMC I
 and III and its runoff depth of a storm.
 
@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
-from hydrolog.runoff import AMC, SCSCN, HydrologicCondition, LandCover, get_cn
+from hydrolog import AMC, SCSCN, HydrologicCondition, LandCover, get_cn
 
 # The soil groups of soil_hsg, from the most to the least permeable
 HSG_GROUPS: Final = ("A", "B", "C", "D")

@@ -22,8 +22,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from hydrolog.operations import route_network, route_schematic
-from hydrolog.routing.document import read_network
+from hydrolog import read_network, route_network, route_schematic
 from jsonschema import Draft202012Validator
 
 import api.endpoints.network

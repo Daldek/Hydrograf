@@ -88,6 +88,8 @@ dev = [
     "mypy>=1.13",
     "pytest-benchmark>=4.0",
     "jsonschema>=4.23",
+    # The whole OpenAPI document (tests/contract/test_openapi.py, AGI-6.6)
+    "openapi-spec-validator>=0.7",
     # The browser tests of tests/e2e (Chromium: `uv run playwright install chromium`)
     "playwright>=1.50,<2",
 ]

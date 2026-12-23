@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from hydrolog.runoff import calculate_weighted_cn
+from hydrolog import calculate_weighted_cn
 
 from core.cn_tables import HSG_GROUPS, complex_cn
 from core.constants import DEFAULT_CN

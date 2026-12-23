@@ -16,8 +16,8 @@ from typing import Literal
 
 import numpy as np
 import shapely
-from hydrolog.precipitation import Station, inverse_distance_weighting
-from hydrolog.precipitation import thiessen_polygons as hydrolog_thiessen
+from hydrolog import Station, inverse_distance_weighting
+from hydrolog import thiessen_polygons as hydrolog_thiessen
 from shapely.geometry import Point
 from shapely.geometry.base import BaseGeometry
 from sqlalchemy import text

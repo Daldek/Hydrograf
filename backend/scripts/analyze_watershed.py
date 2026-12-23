@@ -671,9 +671,13 @@ def generate_hydrograph(
     logger.info("KROK 6: Generowanie hydrogramu")
     logger.info("=" * 60)
 
-    from hydrolog.morphometry import WatershedParameters
-    from hydrolog.precipitation import BetaHyetograph
-    from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
+    from hydrolog import (
+        SCSCN,
+        BetaHyetograph,
+        HydrographGenerator,
+        SCSUnitHydrograph,
+        WatershedParameters,
+    )
 
     # morph niesie CN policzone w kroku 4 (determine_cn) oraz pola spoza
     # WatershedParameters (wskazniki ksztaltu i rzezby, cn_source, main_stream_coords);

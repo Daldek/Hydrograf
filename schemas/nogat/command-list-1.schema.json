@@ -33,6 +33,10 @@
         "rest": {
           "$ref": "commands-1.schema.json#/$defs/rest",
           "description": "How the server that answers this list serves the command (AGI-6.8): its route and whether a run needs the tool's key, read by a proxy such as Latarnik at `/api/v1/commands/list`"
+        },
+        "computation_version": {
+          "$ref": "commands-1.schema.json#/$defs/computation_version",
+          "description": "The command's computation version as in <tool>-commands/1 (CMP-2.9), by which a consumer carries a stored result"
         }
       }
     }

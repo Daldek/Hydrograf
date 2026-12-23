@@ -27,8 +27,7 @@ import numpy as np
 import pytest
 import rasterio
 import requests
-from kartograf.providers.pl.skorowidz import SkorowidzRecord
-from kartograf.sources.edition import Edition
+from kartograf import Edition, SkorowidzRecord
 from rasterio.transform import from_bounds
 
 # What a GeoPackage starts with (a stand-in where no test reads the layers)

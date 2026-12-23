@@ -148,7 +148,7 @@ and carries them into its own products (since `9537463`, in the pinned 0.9.0).
 The job `network delineate` (`POST /api/v1/jobs`) returns in `handoff` one `nogat-handoff/1` around one
 `hydrolog-network/1` holding the whole network, for Hydrolog's „Sieć i trasowanie”
 (`build_network_handoff` in `backend/core/handoff.py`). The envelope is the copy of
-Nogat `2bbb507`, with the optional `node_provenance` (`schemas/nogat/README.md`).
+Nogat's schema, with the optional `node_provenance` (`schemas/nogat/README.md`).
 
 Every control point is a node of the network, the closing section included: `J<n>` at a
 confluence (a point drawn to one within 50 m, or a junction the network makes) and `P<n>`
@@ -298,16 +298,19 @@ Dodane klasy:
 
 **Importy Hydrologa:**
 ```python
-from hydrolog.exceptions import InvalidParameterError
-from hydrolog.morphometry import WatershedParameters
-from hydrolog.precipitation import (
+from hydrolog import (
+    AMC,
+    SCSCN,
     BetaHyetograph,
     BlockHyetograph,
     EulerIIHyetograph,
+    HydrographGenerator,
     Hyetograph,
     HyetographResult,
+    InvalidParameterError,
+    NashIUH,
+    WatershedParameters,
 )
-from hydrolog.runoff import AMC, SCSCN, HydrographGenerator, NashIUH
 ```
 
 **Przepływ danych:**
@@ -363,22 +366,29 @@ Endpoint `/api/v1/watershed/delineate` zwraca teraz `morphometry` w odpowiedzi.
 
 Skrypt CLI do pełnej analizy zlewni (offline). Używa rozszerzonych importów Hydrologa:
 ```python
-from hydrolog.morphometry import WatershedParameters
-from hydrolog.precipitation import BetaHyetograph
-from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
+from hydrolog import (
+    SCSCN,
+    BetaHyetograph,
+    HydrographGenerator,
+    SCSUnitHydrograph,
+    WatershedParameters,
+)
 ```
 
 ---
 
 ## Moduły Hydrografa korzystające z Hydrologa
 
+Every name comes from `hydrolog` itself, its public API (Nogat AGI-7.1); the tests also use the
+builders of `hydrolog.testing`.
+
 | Moduł | Importy z Hydrologa | Zastosowanie |
 |-------|---------------------|--------------|
 | `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
-| `core/hydrolog_notices.py` | `NOTICES` (`hydrolog.catalog`) | Hydrolog's warnings of a hydrograph as the `notices` of its response, in Polish (E5b-06): a warning of Hydrolog is a `Warning` with `code()` and `details` whose code `NOTICES` lists, since its class `HydrologWarning` is only in the private `hydrolog._warnings` |
+| `core/hydrolog_notices.py` | `NOTICES` | Hydrolog's warnings of a hydrograph as the `notices` of its response, in Polish (E5b-06): a warning of Hydrolog is a `Warning` with `code()` and `details` whose code `NOTICES` lists, since its class `HydrologWarning` is only in the private `hydrolog._warnings` |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals of a formula's inputs as problem documents by the standard's reasons (`refusal`) |
-| `core/formula_versions.py` | `FormulaSpec` (`hydrolog.nogat_formulas`), the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` (`hydrolog.morphometry.profile`) | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
-| `core/divide_flow_path.py` | `equal_area_slope` (`hydrolog.morphometry`), `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
+| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
+| `core/divide_flow_path.py` | `equal_area_slope`, `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
 | `core/precipitation.py` | `Station`, `thiessen_polygons`, `inverse_distance_weighting` | The PMAXTP design depth: the watershed mean, IDW at a point ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)) |
 | `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHyetograph`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | Skrypt CLI pełnej analizy |
 | `core/cn_tables.py` | `AMC`, `SCSCN`, `HydrologicCondition`, `LandCover`, `get_cn` | The CN of the land cover rows from Hydrolog's TR-55 table, the AMC conversion |

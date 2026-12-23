@@ -5,7 +5,8 @@ API's base and its ``servers`` URL to the document itself, so that it reads righ
 behind a prefix, and every schema in it is a JSON Schema of the 2020-12 dialect. It
 agrees with the command catalog (``api.catalog``): one operation per command at the
 route of its ``rest``, named by its ``operation_id``, with its summary, its options
-and exactly the problems of its registry codes.
+and exactly the problems of its registry codes. The document as a whole is valid
+against the specification, not only the schemas in it.
 """
 
 from typing import Any
@@ -14,6 +15,7 @@ from urllib.parse import urljoin
 import pytest
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
+from openapi_spec_validator import OpenAPIV31SpecValidator
 
 from api import API_BASE
 from api.catalog import COMMANDS, Command, options_of
@@ -53,6 +55,15 @@ def test_document_is_openapi_3_1():
     assert DOCUMENT["openapi"].startswith("3.1")
     assert DOCUMENT["info"]["title"]
     assert DOCUMENT["info"]["version"]
+
+
+def test_document_is_valid_openapi():
+    problems = [
+        f"{'/'.join(map(str, error.absolute_path))}: {error.message[:300]}"
+        for error in OpenAPIV31SpecValidator(DOCUMENT).iter_errors()
+    ]
+
+    assert problems == []
 
 
 def test_document_is_served_at_the_base_of_the_api():
