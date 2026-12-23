@@ -65,8 +65,8 @@ And the logging of ECO-066 (Nogat DEV-12.4 to DEV-12.9), copied from Nogat's `de
   that writes those logs (`ServerLog`, `AccessLog`), used by `backend/api/main.py`. It passes
   Hydrograf's ruff and mypy configuration unchanged.
 - `backend/scripts/nogat_interface.py` (Nogat `standards/reference/nogat_interface.py`,
-  commit `91251e6` of Nogat's stage-3 plan branch), SHA-256
-  `bbef9d7fe5f9bcb358674259f849e40760e2490de10b61c3772135f052471ca7`: the readers and the
+  commit `cbc2ece` of Nogat's stage-3 plan branch), SHA-256
+  `50920a499d5222287a52d93374ecdfe31eb56e7466320b01046c1890ac23121a`: the readers and the
   writer of `interface/` (AGI-4.5) that `backend/scripts/generate_interface.py` uses.
 
 Do not edit these files; copy them again when Nogat changes them. The copies of Nogat's GUI
