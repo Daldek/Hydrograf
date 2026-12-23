@@ -1,8 +1,10 @@
 # Staging (green) stack: a second instance beside production on the same host.
 # Use only through scripts/staging-compose.sh (project hydrograf-staging, this file, .env.staging).
+# For another project the script sets HYDROGRAF_STAGING_NAME, so its containers, volume and
+# network are its own and its `down -v` never removes those of hydrograf-staging.
 services:
   db:
-    container_name: hydro_staging_db
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_db
     environment:
       # The password only from the secret db_password, which the image's entrypoint
       # reads (Nogat DEV-13.1); no container's environment holds it
@@ -17,7 +19,7 @@ services:
 
   api:
     image: hydrograf-api:staging
-    container_name: hydro_staging_api
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_api
     environment:
       # The database of the db service (POSTGRES_HOST of the base) and its password
       # from the same secret, as in the production overlay
@@ -42,7 +44,7 @@ services:
       - ${HYDROGRAF_KARTOGRAF_STORE:?Set HYDROGRAF_KARTOGRAF_STORE}:/kartograf:ro
 
   nginx:
-    container_name: hydro_staging_nginx
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_nginx
     # Localhost only, as production (hydro_nginx)
     ports: !override
       - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:80"
@@ -59,8 +61,8 @@ secrets:
 
 volumes:
   postgres_data:
-    name: hydrograf_staging_postgres_data
+    name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_postgres_data
 
 networks:
   default:
-    name: hydrograf_staging_default
+    name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_default
