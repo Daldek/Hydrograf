@@ -106,9 +106,9 @@ package = false
 # Statystyk at the tags it pins.
 # While their next releases are pending: their commits in candidate-27 (REL-5.3); the
 # release pull request puts the tags back (REL-2.1).
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "1484315be1065dfd16174f8110070bc7fabfe90a" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "49dcd1314466d283d606824f661cc9b1e78a316f" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "9fc4d58b79a9aad532e33b9d3d007cd3081fb11d" }
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "bcdac70fa73ad7a7741ba46c1a51e518ce220b35" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "abc38713f6ae78cfc4c783f1a7419357f86cee93" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "0969216609ec174c42db7e14092351baff212642" }
 
 [tool.ruff]
 target-version = "py312"
