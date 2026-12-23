@@ -5,6 +5,15 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the command lines of the 22 scripts of `backend/scripts/` `cli.json` (each as `python -m scripts.<name>`, a default inside the repository written `<repository>/…`), the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it; `backend/tests/contract/test_interface_snapshot.py` fails while it is stale and `test_cli_snapshot.py` while a script is missing from it.
+
+### Changed
+- Every script of `backend/scripts/` builds its parser in a `build_parser()` beside `main()` (nineteen moved out of `main()`), so that the snapshot reads it; its options and `--help` are unchanged.
+- **Breaking for the staging stack:** `docker-compose.staging.yml` gives the db and the API the database password only as the compose secret `db_password` (`POSTGRES_PASSWORD_FILE`), the file `HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, as the production overlay does; no container's environment holds it, and the API no longer gets `DATABASE_URL` (its database is `HYDROGRAF_STAGING_DB` as before). `scripts/staging-compose.sh` runs on any branch (it required `feature/store-migration`, which no longer exists) and takes another project and env file from `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`; the containers, the volume and the network of another project carry its name, so its `down -v` leaves the staging stack's volume alone. The API's image is `hydrograf-api:staging`. A staging `.env.staging` replaces `POSTGRES_PASSWORD` with `HYDROGRAF_STAGING_SECRETS_DIR`.
+
 ## [0.9.0] - 2026-12-19
 
 A minor release from `develop` that breaks in places (below), Hydrograf's part of Nogat's release set candidate-26.

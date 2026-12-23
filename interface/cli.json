@@ -1,0 +1,1468 @@
+{
+  "programs": [
+    {
+      "commands": [
+        {
+          "name": "scripts.analyze_watershed",
+          "options": [
+            {
+              "default": 3.0,
+              "name": "--buffer",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--cn",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--download",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 60,
+              "name": "--duration",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--lat",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "--lon",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--no-json",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--no-kartograf-cn",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--no-plots",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": "../data/results",
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 1.0,
+              "name": "--probability",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--process",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 1.0,
+              "name": "--resolution",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--save-qgis",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "giandotti",
+                "kirpich",
+                "nrcs"
+              ],
+              "default": "kirpich",
+              "name": "--tc-method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 10000,
+              "name": "--threshold-m2",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--tiles",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": 5.0,
+              "name": "--timestep",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--use-cached",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.analyze_watershed"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.backfill_flow_path_heads",
+          "options": [
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--thresholds",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.backfill_flow_path_heads"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.backfill_outlet_flow_dist",
+          "options": [
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--raster",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.backfill_outlet_flow_dist"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.bootstrap",
+          "options": [
+            {
+              "default": false,
+              "name": "--allow-uncovered",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--area-name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--cache-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "config.yaml",
+              "name": "--config",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--no-resume",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 8080,
+              "name": "--port",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": null,
+              "name": "--project",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1m",
+                "5m"
+              ],
+              "default": "5m",
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1:10000",
+                "1:100000",
+                "1:25000",
+                "1:50000"
+              ],
+              "default": "1:10000",
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--set",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sewer-enabled",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sewer-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sewer-source",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheets",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--skip-depressions",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-hsg",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-infra",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-landcover",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-overlays",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-precipitation",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-serve",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-tiles",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--units",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-catchments",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "ID_HYD_10",
+              "name": "--units-catchments-key",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-catchments-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-scratch-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": "none",
+              "name": "--waterbody-mode",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.bootstrap"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.check_stream_directions",
+          "options": [
+            {
+              "name": "--area",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "all",
+                "main"
+              ],
+              "default": "all",
+              "name": "--burning",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--catchments",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--dem",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--hydro",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--out",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.check_stream_directions"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.clean",
+          "options": [
+            {
+              "default": false,
+              "name": "--all",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--cache-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--include-cache",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--include-db",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "boundary",
+                "cache",
+                "db",
+                "geojson",
+                "hydro",
+                "overlays",
+                "rasters",
+                "tiles"
+              ],
+              "default": null,
+              "name": "--only",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--yes",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.clean"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.diagnose_catchment_exits",
+          "options": [
+            {
+              "default": null,
+              "name": "--csv",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--dem-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "",
+              "name": "--ids",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--key",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 0.01,
+              "name": "--min-exit-km2",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "name": "--output",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.diagnose_catchment_exits"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.download_dem",
+          "options": [
+            {
+              "default": 5.0,
+              "name": "--buffer",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lat",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lon",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--metadata-cache",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-skip-existing",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": "../cache/kartograf",
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1:10000",
+                "1:100000",
+                "1:25000",
+                "1:50000"
+              ],
+              "default": "1:10000",
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheets",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.download_dem"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.download_landcover",
+          "options": [
+            {
+              "default": 5.0,
+              "name": "--buffer",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--godlo",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--lat",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--lon",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--metadata-cache",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-skip-existing",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "bdot10k",
+                "corine"
+              ],
+              "default": "bdot10k",
+              "name": "--provider",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "../cache/kartograf",
+              "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--teryt",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                1990,
+                2000,
+                2006,
+                2012,
+                2018
+              ],
+              "default": 2018,
+              "name": "--year",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.download_landcover"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.export_catchment_parameters",
+          "options": [
+            {
+              "default": null,
+              "name": "--dem-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": "",
+              "name": "--keep",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--key",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--output",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": "catchment_parameters",
+              "name": "--output-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": 100000,
+              "name": "--threshold-m2",
+              "required": false,
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.export_catchment_parameters"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_dem_overlay",
+          "options": [
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 1024,
+              "name": "--max-size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--meta",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-hillshade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--output",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--source-crs",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_dem_overlay"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_dem_tiles",
+          "options": [
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 16,
+              "name": "--max-zoom",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--meta",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 8,
+              "name": "--min-zoom",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--no-hillshade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--output-dir",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 4,
+              "name": "--processes",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": "near",
+              "name": "--resampling",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--source-crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--work-dir",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_dem_tiles"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_depressions",
+          "options": [
+            {
+              "default": false,
+              "name": "--clear-existing",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--dem",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--filled",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 1024,
+              "name": "--max-size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": 0.001,
+              "name": "--min-depth",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--output-meta",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-png",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_depressions"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_errors",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_errors"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_interface",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_interface"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_streams_overlay",
+          "options": [
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 1024,
+              "name": "--max-size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "name": "--meta",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "name": "--output",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--source-crs",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_streams_overlay"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.generate_tiles",
+          "options": [
+            {
+              "default": "../frontend/tiles",
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--thresholds",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_tiles"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.import_landcover",
+          "options": [
+            {
+              "default": 1000,
+              "name": "--batch-size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--clear-existing",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.import_landcover"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.prepare_area",
+          "options": [
+            {
+              "default": 10000,
+              "name": "--batch-size",
+              "required": false,
+              "type": "integer"
+            },
+            {
+              "default": 5.0,
+              "name": "--buffer",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": 2.0,
+              "name": "--burn-depth",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--keep-downloads",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lat",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "--lon",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "default": true,
+              "name": "--no-keep-downloads",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--save-intermediates",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "1:10000",
+                "1:100000",
+                "1:25000",
+                "1:50000"
+              ],
+              "default": "1:10000",
+              "name": "--scale",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": "none",
+              "name": "--waterbody-mode",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--with-hydro",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--with-landcover",
+              "required": false,
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.prepare_area"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.preprocess_precipitation",
+          "options": [
+            {
+              "name": "--bbox",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": 0.5,
+              "name": "--delay",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 2.0,
+              "name": "--spacing",
+              "required": false,
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.preprocess_precipitation"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.process_dem",
+          "options": [
+            {
+              "default": 2.0,
+              "name": "--burn-depth",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--burn-streams",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--clear-existing",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--dry-run",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--from-intermediates",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--hydro-resolution",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "name": "--input",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--no-resume",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--no-smooth-streams",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--save-intermediates",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-catchments",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--skip-streams-vectorize",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--thresholds",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-area",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-area-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-catchments",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "ID_HYD_10",
+              "name": "--units-catchments-key",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-catchments-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-scratch-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": "none",
+              "name": "--waterbody-mode",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.process_dem"
+    },
+    {
+      "commands": [
+        {
+          "name": "scripts.write_instance_info",
+          "options": [
+            {
+              "default": null,
+              "name": "--area-name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": [],
+              "name": "--bdot10k",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--boundary-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "<repository>/data",
+              "name": "--data-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "<repository>/frontend/data",
+              "name": "--frontend-data",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "least-permeable",
+                "topsoil"
+              ],
+              "default": null,
+              "name": "--hsg-depth-rule",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": [],
+              "name": "--nmt",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--nmt-sheets",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "1m",
+                "5m"
+              ],
+              "default": null,
+              "name": "--resolution",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": [],
+              "name": "--soilgrids",
+              "required": false,
+              "type": "array"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.write_instance_info"
+    }
+  ],
+  "schema": "hydrograf-cli/1"
+}

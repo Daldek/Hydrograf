@@ -314,8 +314,8 @@ def download_for_geometry(
     )
 
 
-def main():
-    """Run the DEM download script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Download NMT data from GUGiK using Kartograf",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -397,6 +397,13 @@ def main():
         action="store_true",
         help="Only show what would be downloaded",
     )
+
+    return parser
+
+
+def main():
+    """Run the DEM download script."""
+    parser = build_parser()
 
     args = parser.parse_args()
 

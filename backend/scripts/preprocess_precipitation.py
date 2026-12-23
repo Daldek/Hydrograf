@@ -379,8 +379,8 @@ async def process_grid(
     return total_points, successful_points, total_records
 
 
-def main():
-    """Run the preprocessing script."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Download IMGW PMAXTP precipitation data",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -409,6 +409,13 @@ def main():
         action="store_true",
         help="Only show grid points without downloading",
     )
+
+    return parser
+
+
+def main():
+    """Run the preprocessing script."""
+    parser = build_parser()
 
     args = parser.parse_args()
 

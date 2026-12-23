@@ -1,0 +1,501 @@
+{
+  "apps": [
+    {
+      "name": "app",
+      "routes": [
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "root",
+          "path": "/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "page",
+          "path": "/admin/index.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_catchments_mvt",
+          "path": "/api/tiles/catchments/{z}/{x}/{y}.pbf"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_landcover_tile",
+          "path": "/api/tiles/landcover/{z}/{x}/{y}.pbf"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_sewer_mvt",
+          "path": "/api/tiles/sewer/{z}/{x}/{y}.pbf"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "get_streams_mvt",
+          "path": "/api/tiles/streams/{z}/{x}/{y}.pbf"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST",
+            "PUT"
+          ],
+          "name": "unknown_admin_route",
+          "path": "/api/v1/admin"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "bootstrap_cancel",
+          "path": "/api/v1/admin/bootstrap/cancel"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "bootstrap_start",
+          "path": "/api/v1/admin/bootstrap/start"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "bootstrap_status",
+          "path": "/api/v1/admin/bootstrap/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "bootstrap_stream",
+          "path": "/api/v1/admin/bootstrap/stream"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "upload_boundary",
+          "path": "/api/v1/admin/bootstrap/upload-boundary"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "cleanup_execute",
+          "path": "/api/v1/admin/cleanup"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "cleanup_estimate",
+          "path": "/api/v1/admin/cleanup/estimate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "list_feedback",
+          "path": "/api/v1/admin/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "delete_feedback",
+          "path": "/api/v1/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PATCH"
+          ],
+          "name": "update_feedback",
+          "path": "/api/v1/admin/feedback/{feedback_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "resources",
+          "path": "/api/v1/admin/resources"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "sewer_delete",
+          "path": "/api/v1/admin/sewer"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "sewer_config_update",
+          "path": "/api/v1/admin/sewer/config"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "sewer_status",
+          "path": "/api/v1/admin/sewer/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "sewer_upload",
+          "path": "/api/v1/admin/sewer/upload"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "daily_stats",
+          "path": "/api/v1/admin/stats"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "server_status",
+          "path": "/api/v1/admin/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST",
+            "PUT"
+          ],
+          "name": "unknown_admin_route",
+          "path": "/api/v1/admin/{rest:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "basemap_entries",
+          "path": "/api/v1/basemaps"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_commands_list",
+          "path": "/api/v1/commands/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_commands_schema",
+          "path": "/api/v1/commands/schema"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_depressions_list",
+          "path": "/api/v1/depressions/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_folder",
+          "path": "/api/v1/docs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_page",
+          "path": "/api/v1/docs/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_style",
+          "path": "/api/v1/docs/nogat-api-docs.css"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "docs_script",
+          "path": "/api/v1/docs/nogat-api-docs.js"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "count_download",
+          "path": "/api/v1/downloads"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "submit_feedback",
+          "path": "/api/v1/feedback"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "gui_addresses",
+          "path": "/api/v1/gui"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "hydrograf_hydrograph_generate",
+          "path": "/api/v1/hydrograph/generate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_hydrograph_scenarios",
+          "path": "/api/v1/hydrograph/scenarios"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "start_job",
+          "path": "/api/v1/jobs"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "job_status",
+          "path": "/api/v1/jobs/{job_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "cancel_job",
+          "path": "/api/v1/jobs/{job_id}/cancel"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "job_result",
+          "path": "/api/v1/jobs/{job_id}/result"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_layers_availability",
+          "path": "/api/v1/layers/availability"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_layers_thresholds",
+          "path": "/api/v1/layers/thresholds"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "hydrograf_network_delineate",
+          "path": "/api/v1/network/delineate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "hydrograf_network_preview",
+          "path": "/api/v1/network/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "openapi",
+          "path": "/api/v1/openapi.json"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_point_identify",
+          "path": "/api/v1/point/identify"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "hydrograf_precipitation_depth",
+          "path": "/api/v1/precipitation/depth"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "server",
+          "path": "/api/v1/server"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "terms_info",
+          "path": "/api/v1/terms"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "hydrograf_terrain_profile",
+          "path": "/api/v1/terrain/profile"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_watershed_delineate",
+          "path": "/api/v1/watershed/delineate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_watershed_preview",
+          "path": "/api/v1/watershed/preview"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "page",
+          "path": "/guide/index.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "health_check",
+          "path": "/health"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "start_page",
+          "path": "/index.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "former_terms_page",
+          "path": "/regulamin.html"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET",
+            "HEAD"
+          ],
+          "name": "terms_page",
+          "path": "/terms.html"
+        }
+      ]
+    }
+  ],
+  "schema": "hydrograf-routes/1"
+}

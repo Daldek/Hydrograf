@@ -104,9 +104,11 @@ package = false
 # Nogat's release set candidate-26 (REL-5.3, REL-6.4): Obserwator by its tag v3.11.1,
 # Kartograf v0.13.0 and Hydrolog v0.15.0, with Hydrolog's git dependencies Szkarpawa and
 # Statystyk at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.11.1" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.13.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.15.0" }
+# While their next releases are pending: their commits in candidate-27 (REL-5.3); the
+# release pull request puts the tags back (REL-2.1).
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", rev = "bcdac70fa73ad7a7741ba46c1a51e518ce220b35" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "abc38713f6ae78cfc4c783f1a7419357f86cee93" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "55d02edcc4aaba8b1d2167b9c865cac87e8c2ec7" }
 
 [tool.ruff]
 target-version = "py312"
