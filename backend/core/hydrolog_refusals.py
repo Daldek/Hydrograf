@@ -20,7 +20,7 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
-from hydrolog.exceptions import InvalidParameterError
+from hydrolog import InvalidParameterError
 
 from core.errors import InvalidRequestError
 

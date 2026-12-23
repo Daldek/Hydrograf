@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import rasterio
-from hydrolog.runoff import AMC, SCSCN
+from hydrolog import AMC, SCSCN
 from shapely import STRtree, make_valid
 from shapely.errors import ShapelyError
 from shapely.geometry import Point, shape

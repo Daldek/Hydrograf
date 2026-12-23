@@ -313,7 +313,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_creation(self):
         """HydrographGenerator can be created with uh_model='snyder'."""
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import HydrographGenerator
 
         gen = HydrographGenerator(
             area_km2=10.0,
@@ -326,8 +326,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_produces_valid_output(self):
         """Snyder generator produces valid times and discharge arrays."""
-        from hydrolog.precipitation import BetaHyetograph
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import BetaHyetograph, HydrographGenerator
 
         gen = HydrographGenerator(
             area_km2=10.0,
@@ -346,8 +345,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_positive_peak(self):
         """Snyder generator produces a positive peak discharge."""
-        from hydrolog.precipitation import BetaHyetograph
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import BetaHyetograph, HydrographGenerator
 
         gen = HydrographGenerator(
             area_km2=10.0,
@@ -366,8 +364,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_generator_default_ct_cp(self):
         """Snyder generator works with default ct=1.5, cp=0.6 (omitted from params)."""
-        from hydrolog.precipitation import BetaHyetograph
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import BetaHyetograph, HydrographGenerator
 
         gen = HydrographGenerator(
             area_km2=10.0,
@@ -384,7 +381,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_requires_L_km(self):
         """Snyder generator raises error when L_km is missing."""
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import HydrographGenerator
 
         with pytest.raises(Exception, match="L_km"):
             HydrographGenerator(
@@ -397,7 +394,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_requires_Lc_km(self):
         """Snyder generator raises error when Lc_km is missing."""
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import HydrographGenerator
 
         with pytest.raises(Exception, match="Lc_km"):
             HydrographGenerator(
@@ -410,8 +407,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_vs_scs_different_peaks(self):
         """Snyder and SCS models produce different peak discharges for same input."""
-        from hydrolog.precipitation import BetaHyetograph
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import BetaHyetograph, HydrographGenerator
 
         hyet = BetaHyetograph(alpha=2.0, beta=5.0)
         precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
@@ -435,8 +431,7 @@ class TestHydrographGeneratorSnyder:
 
     def test_snyder_water_balance_consistency(self):
         """Snyder result has consistent water balance values."""
-        from hydrolog.precipitation import BetaHyetograph
-        from hydrolog.runoff import HydrographGenerator
+        from hydrolog import BetaHyetograph, HydrographGenerator
 
         gen = HydrographGenerator(
             area_km2=10.0,

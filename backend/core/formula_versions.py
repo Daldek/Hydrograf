@@ -3,10 +3,10 @@
 Nogat's computation standard (CMP-2.8): every result a project stores or exports
 carries the ``formula_version`` of each Tier A formula it depends on, so that the
 results of a formula found defective can be found again. Hydrolog declares each of
-its formulas by a spec (``hydrolog.nogat_formulas.FormulaSpec``) with a
+its formulas by a spec (``hydrolog.FormulaSpec``) with a
 ``formula_version`` it increments with every change of the formula's results
 (Hydrolog ADR-0050), and a library caller reads the version from the spec
-(``hydrolog.time.concentration.KIRPICH.formula_version``). Hydrograf computes with
+(``hydrolog.concentration.KIRPICH.formula_version``). Hydrograf computes with
 Hydrolog's classes, not its commands, so the specs of each step are named here:
 a result carries ``{spec name: formula_version}`` of the steps it ran, the shape
 of the ``formula_versions`` of Hydrolog's envelope ``hydrolog-result/1``.
@@ -15,18 +15,19 @@ of the ``formula_versions`` of Hydrolog's envelope ``hydrolog-result/1``.
 from collections.abc import Iterable, Mapping
 from typing import Final
 
-from hydrolog.morphometry.profile import EQUAL_AREA_SLOPE
-from hydrolog.nogat_formulas import FormulaSpec
-from hydrolog.precipitation import hyetograph, interpolation
-from hydrolog.runoff import (
+from hydrolog import (
+    EQUAL_AREA_SLOPE,
+    FormulaSpec,
     cn_lookup,
+    concentration,
     convolution,
+    hyetograph,
+    interpolation,
     nash_iuh,
     scs_cn,
     snyder_uh,
     unit_hydrograph,
 )
-from hydrolog.time import concentration
 
 # The design hyetographs by hyetograph_type
 HYETOGRAPHS: Final[Mapping[str, FormulaSpec]] = {

@@ -240,7 +240,7 @@ class TestHydrologsNames:
 
     def test_hydrografs_imports_of_hydrolog_raise_no_deprecation(self):
         imports = _hydrolog_imports()
-        assert ("hydrolog.precipitation", "BetaHyetograph") in imports
+        assert ("hydrolog", "BetaHyetograph") in imports
         script = (
             "import importlib, json, sys, warnings\n"
             "warnings.simplefilter('error', DeprecationWarning)\n"

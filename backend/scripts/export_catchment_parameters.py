@@ -53,7 +53,7 @@ import numpy as np
 import pandas as pd
 import pyflwdir
 import rasterio
-from hydrolog.runoff import AMC
+from hydrolog import AMC
 from pyproj import CRS
 from rasterio.features import geometry_mask
 from shapely.geometry.base import BaseGeometry

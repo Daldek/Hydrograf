@@ -282,7 +282,7 @@ Parametry liczy `build_morph_dict_from_graph()` z wartości wstępnie policzonyc
 
 1. `compute_flow_paths()` reads, at request time, the window of the watershed of the labels, the flow distances (`stream_distance`), the D8 directions and the filled DEM `dem_mosaic_02_filled` that the pipeline saved (`settings.resolve_pipeline_raster("02_filled")`); `trace_flow_path()` follows the D8 directions from the head of the longest path to the outlet.
 2. `profile_equal_area_slope()` puts each cell of the path, from its end cell (the cell below the outlet, outside the watershed; the cell above it when that one has no elevation or flow distance) up to its head, at its flow distance from the end and its elevation on the filled DEM.
-3. Hydrolog's `equal_area_slope` (`hydrolog.morphometry`, spec `equal_area_slope`) gives S = 2A/L²: A the area of the profile above the elevation of its first point by the trapezoid rule, L its flow length (KZGW 2017, annex 2, p. 97); rounded to 6 decimals.
+3. Hydrolog's `equal_area_slope` (spec `equal_area_slope`) gives S = 2A/L²: A the area of the profile above the elevation of its first point by the trapezoid rule, L its flow length (KZGW 2017, annex 2, p. 97); rounded to 6 decimals.
 
 It is null without the saved filled DEM (or with one off the grid of the labels), for a path of fewer than two cells with values or a gap in its profile, and for a profile without positive area (Hydrolog's precondition `positive_area`, a slope of 0 to 6 decimals included): never 0. The elements of a network and the parameters export measure it alike on their cells (`flow_path_parameters`, `core/cell_parameters.py`, §7.5). The watershed response's `formula_versions` names `equal_area_slope` when it was measured and `tr55_cn` when the CN came from the land cover (`watershed_specs`, `core/formula_versions.py`).
 
@@ -412,7 +412,7 @@ and `total_mm` ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polyg
 The CN is that of the hydrologic soil-cover complexes (USDA-NRCS 2004, NEH 630 chapter 9;
 [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)): a complex is a land cover on a hydrologic soil group (HSG), and its CN for
 AMC II is the TR-55 value of the cover it stands for on that group (USDA-SCS 1986,
-tables 2-2a to 2-2c), read from Hydrolog (`hydrolog.runoff.get_cn`). The soil groups of
+tables 2-2a to 2-2c), read from Hydrolog (`hydrolog.get_cn`). The soil groups of
 `soil_hsg` (bootstrap step 5) are those of the SoilGrids texture of the least permeable
 layer of 0–100 cm: Kartograf's `calculate_hsg(depth_rule="least-permeable")` classifies the
 clay, sand and silt of the layers 0–5, 5–15, 15–30, 30–60 and 60–100 cm and takes in every

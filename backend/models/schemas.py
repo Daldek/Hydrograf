@@ -1489,7 +1489,7 @@ class HydrographNotice(BaseModel):
     )
     code: str = Field(
         ...,
-        description="The code of Hydrolog's notice (hydrolog.catalog.NOTICES), "
+        description="The code of Hydrolog's notice (hydrolog.NOTICES), "
         "e.g. outside_applicability for a value outside the applicability range "
         "of a method; or Hydrograf's own deprecated, for a request field given "
         "under the name Hydrograf 0.9.0 removes",
