@@ -55,8 +55,8 @@ dependencies = [
     # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
     # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
     # range starts at the release pinned in `[tool.uv.sources]` (REL-5.6) with the upper
-    # bound of REL-5.2: Kartograf 0.14 and Hydrolog 0.16, whose next release is pending.
-    "kartograf>=0.14.0,<0.15",
+    # bound of REL-5.2: Kartograf 0.14.1 and Hydrolog 0.16, whose next release is pending.
+    "kartograf>=0.14.1,<0.15",
     "hydrolog>=0.16.0,<0.17",
     "requests>=2.31",
     # Process monitoring, utilities, caching
@@ -102,8 +102,8 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # Hydrolog at its commit in the set while its release is pending, with its git
 # dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
 # The release pull request puts Hydrolog's tag back (REL-2.1).
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
 
 [tool.ruff]
 target-version = "py312"
