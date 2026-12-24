@@ -1,11 +1,12 @@
 # DATA_MODEL.md - Model Danych
 ## System Analizy Hydrologicznej
 
-**Wersja:** 1.10
-**Data:** 2026-11-22
+**Wersja:** 1.11
+**Data:** 2026-12-24
 **Status:** Approved
 
 **History:**
+- 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
 - 1.9 (2026-11-21): Hydrolog 0.9.0 ([ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)): §6.2 `flow_path_equal_area_slope_m_per_m` in the morphometry and the watershed's `formula_versions`; §6.3 the whole steps of a design storm (`storm_not_whole_steps`, `euler_ii_step_below_curve`); §6.4 the notice `outside_applicability`, `hydrolog_version` and `formula_versions`, Euler II's `depth_duration_mm` in the hand-off.
 - 1.8 (2026-11-14): audit against the code of 2026-11-14: the ERD and §4–§5 with `feedback`, `processing_runs` and `processing_units` and the partial indexes of migration 004; `stream_network.source` without a default (`DEM_DERIVED` only), `precipitation_data.source` `IMGW_PMAXTP` only, `sewer_network.source` VARCHAR(255); `perimeter_km` and `hydraulic_length_km` of `stream_catchments` written but no longer read; the limit of `feedback.context` in bytes; §6 the models of `models/schemas.py`; §7 without the data classes that do not exist; no maintenance job.
@@ -28,7 +29,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 - **Klucze obce:** `nazwa_tabeli_id` (np. `downstream_segment_idx`)
 - **Geometrie:** zawsze z SRID (Spatial Reference ID)
 - **Jednostki:** zawsze w metrycznych (m, km, mm, m³/s)
-- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds column comments only on `feedback` (migration 007).
+- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds column comments only on `feedback` (migration 007) and `soil_hsg.assumed` (008).
 
 ---
 
@@ -280,7 +281,7 @@ The urban imperviousness is the average of the TR-55 districts (USDA-SCS 1986, t
 attribute or with another value: it takes the layer's first category
 (`zabudowa_mieszkaniowa`, `grunt_orny`, `inny`, `droga`). The `KUPG`, `KUSK` and `KUKO`
 kinds are listed in `backend/scripts/README.md`. The table holds no CN: the CN of a row
-is that of its soil-cover complex, the TR-55 cover of its category or of its source
+is that of its soil-cover complex, the TR-55 cover of its source in Hydrolog's table
 (`core/cn_tables.py`) on its soil group of `soil_hsg` ([ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)); migration 006 dropped
 the column `cn_value`, one CN per category.
 
@@ -526,6 +527,7 @@ CREATE TABLE soil_hsg (
     geom GEOMETRY(MULTIPOLYGON, 2180) NOT NULL,
     hsg_group VARCHAR(1) NOT NULL,           -- 'A', 'B', 'C', 'D'
     area_m2 DOUBLE PRECISION NOT NULL,
+    assumed BOOLEAN,                         -- migration 008
 
     CONSTRAINT valid_hsg_group CHECK (hsg_group IN ('A', 'B', 'C', 'D'))
 );
@@ -536,8 +538,9 @@ CREATE INDEX idx_soil_hsg_group ON soil_hsg(hsg_group);
 
 -- Komentarze
 COMMENT ON TABLE soil_hsg IS 'Grupy glebowe HSG z SoilGrids/Kartograf';
-COMMENT ON COLUMN soil_hsg.hsg_group IS 'Grupa hydrologiczna gleby: A (piaszczyste), B (lessowe), C (gliniaste), D (ilaste)';
+COMMENT ON COLUMN soil_hsg.hsg_group IS 'Grupa hydrologiczna gleby: A (piaski), B (gliny piaszczyste), C (gliny, pyły i lessy; do Kartografa 0.14.x glina i pył w B), D (iły)';
 COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
+COMMENT ON COLUMN soil_hsg.assumed IS 'True: no soil data there, the group is the nearest one or the operator''s; NULL: imported before revision 008.';
 ```
 
 **Kolumny - szczegóły:**
@@ -548,6 +551,7 @@ COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
 | `geom` | GEOMETRY | NO | - | Poligon grupy glebowej | EPSG:2180 |
 | `hsg_group` | VARCHAR(1) | NO | - | Grupa HSG | 'A', 'B', 'C', 'D' |
 | `area_m2` | DOUBLE PRECISION | NO | - | Powierzchnia [m2] | > 0 |
+| `assumed` | BOOLEAN | YES | NULL | true where SoilGrids has no data: the group is the nearest one with data, or the one of `soil.default_hsg` ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)); NULL for the rows imported before migration 008 | true, false, NULL |
 
 ---
 
@@ -1180,7 +1184,7 @@ Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`
 
 The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)): the lines the PMAXTP terms require (Nogat DEV-20.2, DEV-20.7) for a PMAXTP rainfall and for an own series with `derived_from: "pmaxtp"`, IMGW-PIB's S, P and RD for `"imgw"`, ČHMÚ's C and CP for `"chmu"`, empty lists for the user's own data; the hand-off `handoff` carries the same two fields when they are not empty.
 
-`notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.catalog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
+`notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
 `hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the weighting of the PMAXTP grid (`thiessen_precipitation` or the IDW's), the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. With `euler_ii` the hand-off's rainfall carries `depth_duration_mm`, the PMAXTP depth–duration curve the storm was built from (each duration weighed as the design depth and multiplied by the areal reduction factor; [ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)).
 
@@ -1210,7 +1214,8 @@ migrations/
     ├── 004_flow_path_heads.py                      # flow path heads and overland segments (ADR-070)
     ├── 005_processing_runs.py                      # processing_runs, processing_units (ADR-071)
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
-    └── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
+    ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
+    └── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
 ```
 
 The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006) and [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) are the files above.
@@ -1268,20 +1273,7 @@ def downgrade():
 
 ### 9.2 Backup Strategy
 
-**Full backup (pg_dump):**
-```bash
-pg_dump -U hydro_user -d hydro_db -F c -f hydro_db_backup.dump
-```
-
-**Restore:**
-```bash
-pg_restore -U hydro_user -d hydro_db -c hydro_db_backup.dump
-```
-
-**Selective backup (tylko dane preprocessing):**
-```bash
-pg_dump -U hydro_user -d hydro_db -t precipitation_data -t land_cover -t stream_network -t stream_catchments -t depressions -t soil_hsg -t sewer_nodes -t sewer_network -F c -f preprocessing_data.dump
-```
+Tylko w bazie są `feedback`, `sewer_nodes` i `sewer_network` (dane przesłane przez ludzi); pozostałe tabele odtwarza preprocessing. Co kopiować i jak odtwarzać: [USAGE „Backups”](USAGE.md#backups).
 
 ---
 
@@ -1338,7 +1330,7 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 ### 12.1 Kluczowe Punkty
 
 - **12 tables:** precipitation_data, land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17))
-- **7 Alembic migrations** (001–007; 001 is the squashed initial schema)
+- **8 Alembic migrations** (001–008; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
 - **Walidacja** przez CHECK constraints
@@ -1353,8 +1345,8 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ---
 
-**Wersja dokumentu:** 1.10
-**Data ostatniej aktualizacji:** 2026-11-22
+**Wersja dokumentu:** 1.11
+**Data ostatniej aktualizacji:** 2026-12-24
 **Status:** Approved
 
 ---

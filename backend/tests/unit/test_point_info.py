@@ -89,14 +89,14 @@ class TestLandCoverAt:
         ("category", "bdot_class", "hsg", "cns"),
         [
             ("grunt_orny", "PTTR:grunty orne", "A", (43, 63, 80)),
-            ("grunt_orny", "PTTR", None, (57, 75, 88)),
+            ("grunt_orny", "PTTR", None, (None, None, None)),
             ("las", "PTLZ", "B", (35, 55, 74)),
         ],
-        ids=["arable-on-A", "arable-without-soil-group-B", "forest-on-B"],
+        ids=["arable-on-A", "arable-without-soil-group", "forest-on-B"],
     )
     def test_cn_of_the_complex_of_the_point(self, category, bdot_class, hsg, cns):
-        """TR-55 CN of the land cover on the point's soil group (B without one),
-        converted to AMC I and III by Hydrolog as for the hydrograph."""
+        """TR-55 CN of the land cover on the point's soil group, converted to AMC I and
+        III by Hydrolog as for the hydrograph; none without a soil group."""
         db = MagicMock()
         db.execute.return_value.fetchone.return_value = SimpleNamespace(
             category=category, imperviousness=0.1, bdot_class=bdot_class

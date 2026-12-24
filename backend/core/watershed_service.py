@@ -1281,7 +1281,8 @@ def build_land_cover_stats(
     """Build LandCoverStats from boundary polygon.
 
     The CN is that of the soil-cover complexes, land cover x soil group
-    (core.land_cover.get_land_cover_for_boundary, ADR-075).
+    (core.land_cover.get_land_cover_for_boundary, ADR-075); None without soil groups
+    (ADR-097).
 
     Parameters
     ----------

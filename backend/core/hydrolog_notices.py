@@ -12,7 +12,7 @@ lists of their own. :func:`notices` words the collected warnings in Polish.
 Hydrolog's warning class lives in its private module ``hydrolog._warnings``, and
 Hydrograf uses Hydrolog only through its public API, so a warning of Hydrolog is told
 by its traits: a ``Warning`` with ``details`` and a ``code()`` that the public registry
-``hydrolog.catalog.NOTICES`` lists.
+``hydrolog.NOTICES`` lists.
 """
 
 import math
@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, Final, TextIO
 
-from hydrolog.catalog import NOTICES
+from hydrolog import NOTICES
 
 from models.schemas import HydrographNotice
 

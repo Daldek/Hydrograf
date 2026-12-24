@@ -22,7 +22,11 @@
     },
     "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
     "notices": {"type": "array", "items": {"$ref": "#/$defs/notice"}},
-    "page": {"$ref": "#/$defs/page"}
+    "page": {"$ref": "#/$defs/page"},
+    "computation_version": {
+      "$ref": "commands-1.schema.json#/$defs/computation_version",
+      "description": "The computation version of the command that produced the result (CMP-2.9)"
+    }
   },
   "allOf": [
     {

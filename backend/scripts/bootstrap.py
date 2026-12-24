@@ -49,6 +49,7 @@ from shapely.ops import unary_union
 
 from core._errors import BY_CODE
 from core.active_run import active_run_raster
+from core.cn_tables import HSG_GROUPS
 from core.data_sources import BDOT10K, NMT, SOILGRIDS
 from core.errors import HydrografError, InvalidRequestError
 from scripts.write_instance_info import (
@@ -78,6 +79,7 @@ from utils.nmt_coverage import (
     sheet_frame,
     sheets_bbox_2180,
 )
+from utils.soil_groups import CELL_M, SoilPiece, soil_polygons
 
 logging.basicConfig(
     level=logging.INFO,
@@ -741,6 +743,7 @@ def step_soil_hsg(
     bdot10k: dict[str, Path] | None = None,
     hsg_depth_rule: str = DEFAULT_HSG_DEPTH_RULE,
     used: dict[str, set[Path]] | None = None,
+    default_hsg: str | None = None,
 ) -> str:
     """Step 5: Download HSG data from SoilGrids and import to DB.
 
@@ -751,17 +754,16 @@ def step_soil_hsg(
     gives the group) once, computes the raster from them, and a second run uses it
     again without a request. ``hsg_raster`` is the raster of a set (ADR-067), which
     ``set_inputs`` chose by the same rule, used without a request. Processing: clip to
-    project bbox -> warp to EPSG:2180 -> polygonize -> the soil under the wetlands
+    project bbox -> warp to EPSG:2180 -> polygonize, a cell without data with the group
+    of the nearest one and marked ``assumed`` -> the soil under the wetlands
     (OT_OIMK_A) of the BDOT10k packages of the area (``_bdot10k_packages``, the
-    packages of step 4) becomes group D (ADR-078) -> import. ``used`` gathers the
+    packages of step 4) becomes group D (ADR-078) -> import. An area without any soil
+    data takes ``default_hsg`` (``soil.default_hsg``, also ``assumed``); without that
+    setting it gets no soil group, so no CN (ADR-097). ``used`` gathers the
     raster and the packages of the wetlands once the soil groups are imported.
     """
-    import numpy as np
-    import rasterio
     from kartograf import BBox, KartografError, calculate_hsg
-    from rasterio.features import shapes
-    from rasterio.warp import Resampling, reproject
-    from shapely.geometry import MultiPolygon, shape
+    from shapely.geometry import MultiPolygon
 
     sys.path.insert(0, str(BACKEND_DIR))
     from core.database import get_engine
@@ -799,84 +801,34 @@ def step_soil_hsg(
             return f"pominięto (SoilGrids: {reasons})"
         hsg_path = report.files[0].file.path
 
-    # --- 2. Clip + warp to project bbox in EPSG:2180 ---
+    # --- 2. The soil polygons of the project bbox (utils/soil_groups.py) ---
     bbox_2180 = mosaic_bbox_2180 or sheets_bbox_2180(sheets)
     min_x, min_y, max_x, max_y = bbox_2180
-
-    from rasterio.transform import from_bounds
-
-    # Target: 250m pixels in EPSG:2180
-    res_m = 250.0
-    width = int((max_x - min_x) / res_m)
-    height = int((max_y - min_y) / res_m)
-    if width < 1 or height < 1:
+    if min(max_x - min_x, max_y - min_y) < CELL_M:
         return "pominięto (bbox zbyt mały dla HSG)"
-
-    dst_transform = from_bounds(min_x, min_y, max_x, max_y, width, height)
-    dst_crs = rasterio.crs.CRS.from_epsg(2180)
-
-    with rasterio.open(hsg_path) as src:
-        dst_data = np.zeros((height, width), dtype=np.uint8)
-        reproject(
-            source=rasterio.band(src, 1),
-            destination=dst_data,
-            src_transform=src.transform,
-            src_crs=src.crs,
-            dst_transform=dst_transform,
-            dst_crs=dst_crs,
-            resampling=Resampling.nearest,
-        )
-
-    # --- 3. Nearest-neighbor fill for nodata pixels ---
-    hsg_map = {1: "A", 2: "B", 3: "C", 4: "D"}
-    valid_mask = np.isin(dst_data, [1, 2, 3, 4])
-    if not valid_mask.any():
-        return "brak danych HSG w obszarze"
-    if not valid_mask.all():
-        from scipy.ndimage import distance_transform_edt
-
-        _, nearest_idx = distance_transform_edt(
-            ~valid_mask,
-            return_indices=True,
-        )
-        dst_data = np.where(
-            valid_mask,
-            dst_data,
-            dst_data[nearest_idx[0], nearest_idx[1]],
-        )
-        logger.info(
-            f"HSG: filled {(~valid_mask).sum()}/{dst_data.size} missing pixels"
-            " with nearest-neighbor"
-        )
-
-    # --- 4. Polygonize ---
-    soils = []
-    for geom_dict, value in shapes(dst_data, transform=dst_transform):
-        value = int(value)
-        if value not in hsg_map:
-            continue
-        geom = shape(geom_dict)
-        if geom.is_empty:
-            continue
-        if geom.area < 50:  # Skip micro-fragments (<50 m²)
-            continue
-        soils.append((geom, hsg_map[value]))
-
+    soils = soil_polygons(hsg_path, bbox_2180, default_hsg)
     if not soils:
-        return "brak danych HSG"
+        return "brak danych HSG w obszarze: bez CN, dopóki nie podasz soil.default_hsg"
 
-    # --- 5. The soil under the wetlands is group D (ADR-078) ---
+    # --- 3. The soil under the wetlands is group D (ADR-078) ---
     wetland_packages: list[Path] = []
     soils, wetlands_detail = _soils_with_wetlands(
         soils, sheets, cache_dir, mosaic_bbox_2180, bdot10k, wetland_packages
     )
     records = []
-    for geom, group in soils:
+    for geom, group, assumed in soils:
         if geom.geom_type == "Polygon":
             geom = MultiPolygon([geom])
-        records.append({"geom": geom.wkt, "hsg_group": group, "area_m2": geom.area})
+        records.append(
+            {
+                "geom": geom.wkt,
+                "hsg_group": group,
+                "area_m2": geom.area,
+                "assumed": assumed,
+            }
+        )
 
-    # --- 6. Bbox-scoped DB import ---
+    # --- 4. Bbox-scoped DB import ---
     engine = get_engine()
     from sqlalchemy import text
 
@@ -890,8 +842,11 @@ def step_soil_hsg(
         )
         conn.execute(
             text("""
-                INSERT INTO soil_hsg (geom, hsg_group, area_m2)
-                VALUES (ST_SetSRID(ST_GeomFromText(:geom), 2180), :hsg_group, :area_m2)
+                INSERT INTO soil_hsg (geom, hsg_group, area_m2, assumed)
+                VALUES (
+                    ST_SetSRID(ST_GeomFromText(:geom), 2180),
+                    :hsg_group, :area_m2, :assumed
+                )
             """),
             records,
         )
@@ -899,7 +854,7 @@ def step_soil_hsg(
     _record(used, SOILGRIDS, [hsg_path])
     _record(used, BDOT10K, wetland_packages)
 
-    # --- 7. Export GeoJSON for frontend ---
+    # --- 5. Export GeoJSON for frontend ---
     try:
         import json
 
@@ -942,13 +897,13 @@ def step_soil_hsg(
 
 
 def _soils_with_wetlands(
-    soils: list[tuple[Any, str]],
+    soils: list[SoilPiece],
     sheets: list[str],
     cache_dir: Path,
     mosaic_bbox_2180: tuple[float, float, float, float] | None,
     bdot10k: dict[str, Path] | None,
     read: list[Path] | None = None,
-) -> tuple[list[tuple[Any, str]], str]:
+) -> tuple[list[SoilPiece], str]:
     """Make the soil under the wetlands of the area's packages group D (ADR-078).
 
     The wetlands are those of the BDOT10k packages of step 4 (``_bdot10k_packages``);
@@ -980,8 +935,8 @@ def _soils_with_wetlands(
             logger.warning("HSG: the wetlands of TERYT %s not read: %s", teryt, e)
     pieces = soils_with_wetlands(soils, wetlands)
     wet_km2 = (
-        sum(geom.area for geom, group in pieces if group == WETLAND_HSG)
-        - sum(geom.area for geom, group in soils if group == WETLAND_HSG)
+        sum(p.geom.area for p in pieces if p.group == WETLAND_HSG)
+        - sum(s.geom.area for s in soils if s.group == WETLAND_HSG)
     ) / 1e6
     logger.info(
         "HSG: %d wetlands of %d packages, %.2f km2 of soil made group %s",
@@ -1261,6 +1216,7 @@ def run_pipeline(
     allow_uncovered: bool = False,
     hsg_depth_rule: str = DEFAULT_HSG_DEPTH_RULE,
     used: dict[str, set[Path]] | None = None,
+    default_hsg: str | None = None,
 ):
     """Run the full 10-step bootstrap pipeline.
 
@@ -1271,7 +1227,8 @@ def run_pipeline(
     With ``coverage_area`` (EPSG:2180) step 3 first refuses sheets that leave part
     of it, or a hole of their mosaic, uncovered (ADR-076; ``allow_uncovered``: a
     warning); a run from a set is checked before step 1. Step 5 downloads the HSG
-    raster of ``hsg_depth_rule`` (ADR-079); a set's raster has that rule already.
+    raster of ``hsg_depth_rule`` (ADR-079); a set's raster has that rule already; an
+    area without soil data takes the group ``default_hsg``, if any (ADR-097).
     ``used`` gathers the provider files steps 3 to 5 used, by product, for the
     sources of ``instance.json``.
     """
@@ -1379,6 +1336,7 @@ def run_pipeline(
                 bdot10k=inputs.counties if inputs is not None else None,
                 hsg_depth_rule=hsg_depth_rule,
                 used=used,
+                default_hsg=default_hsg,
             )
             tracker.done(5, t0, detail)
         except Exception as e:
@@ -1926,7 +1884,15 @@ def main():
             f"soil.hsg_depth_rule in {args.config} must be one of "
             f"{', '.join(HSG_DEPTH_RULES)}, not {hsg_depth_rule!r}"
         )
-    logger.info("Soil groups (HSG): %s", hsg_depth_rule)
+    default_hsg = config["soil"]["default_hsg"]
+    if default_hsg is not None and default_hsg not in HSG_GROUPS:
+        parser.error(
+            f"soil.default_hsg in {args.config} must be null or one of "
+            f"{', '.join(HSG_GROUPS)}, not {default_hsg!r}"
+        )
+    logger.info(
+        "Soil groups (HSG): %s, without soil data: %s", hsg_depth_rule, default_hsg
+    )
 
     # Resolve output directory
     output_dir = Path(args.output) if args.output else DEFAULT_DATA_DIR
@@ -2118,6 +2084,7 @@ def main():
         allow_uncovered=args.allow_uncovered,
         hsg_depth_rule=hsg_depth_rule,
         used=used,
+        default_hsg=default_hsg,
     )
     total_elapsed = time.time() - total_start
 

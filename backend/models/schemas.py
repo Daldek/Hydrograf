@@ -351,13 +351,14 @@ class LandCoverCategory(BaseModel):
     category: str = Field(..., description="Land cover category name")
     percentage: float = Field(..., ge=0, le=100, description="Area percentage [%]")
     area_m2: float = Field(..., ge=0, description="Area [m2]")
-    cn_value: float = Field(
-        ...,
+    cn_value: float | None = Field(
+        None,
         ge=0,
         le=100,
         description=(
             "CN of the category for AMC II: area-weighted over its soil-cover "
-            "complexes, its pieces on each hydrologic soil group (to 0.1)"
+            "complexes, its pieces on each hydrologic soil group (to 0.1); null "
+            "without soil groups"
         ),
     )
 
@@ -368,13 +369,14 @@ class LandCoverStats(BaseModel):
     categories: list[LandCoverCategory] = Field(
         ..., description="Per-category statistics"
     )
-    weighted_cn: float = Field(
-        ...,
+    weighted_cn: float | None = Field(
+        None,
         ge=0,
         le=100,
         description=(
             "CN of the watershed for AMC II: area-weighted CN of the soil-cover "
-            "complexes, land cover x hydrologic soil group (TR-55; to 0.1)"
+            "complexes, land cover x hydrologic soil group (TR-55; to 0.1); null "
+            "without soil groups: there is no default"
         ),
     )
     weighted_imperviousness: float = Field(
@@ -389,13 +391,14 @@ class LandCoverStats(BaseModel):
         le=100,
         description="Share of urbanised (built-up and transport) land [%] (Lutz's U)",
     )
-    hsg_assumed_pct: float = Field(
-        ...,
+    hsg_assumed_pct: float | None = Field(
+        None,
         ge=0,
         le=100,
         description=(
-            "Share of the land cover outside the soil groups [%]: its soil groups "
-            "follow the shares of the rest of the watershed, group B without any"
+            "Share of the land cover whose soil group is assumed [%]: the soil data "
+            "have a gap there, filled with the nearest group (or with the operator's "
+            "group). Null without soil groups or when the database does not record it"
         ),
     )
 
@@ -1489,7 +1492,7 @@ class HydrographNotice(BaseModel):
     )
     code: str = Field(
         ...,
-        description="The code of Hydrolog's notice (hydrolog.catalog.NOTICES), "
+        description="The code of Hydrolog's notice (hydrolog.NOTICES), "
         "e.g. outside_applicability for a value outside the applicability range "
         "of a method; or Hydrograf's own deprecated, for a request field given "
         "under the name Hydrograf 0.9.0 removes",
@@ -1714,18 +1717,18 @@ class PointLandCover(BaseModel):
     bdot_class: str | None = Field(
         None, description="Source of the row: BDOT10k layer, e.g. PTLZ or PTZB:..."
     )
-    cn: int = Field(
-        ...,
+    cn: int | None = Field(
+        None,
         description=(
-            "CN for AMC II (average) of the category on the soil group of the point "
-            "(group B without one), as in the catchment CN"
+            "CN for AMC II (average) of the land cover on the soil group of the "
+            "point, as in the catchment CN; null without a soil group"
         ),
     )
-    cn_amc_i: int = Field(
-        ..., description="CN for AMC I (dry), converted from cn by Hydrolog"
+    cn_amc_i: int | None = Field(
+        None, description="CN for AMC I (dry), converted from cn by Hydrolog"
     )
-    cn_amc_iii: int = Field(
-        ..., description="CN for AMC III (wet), converted from cn by Hydrolog"
+    cn_amc_iii: int | None = Field(
+        None, description="CN for AMC III (wet), converted from cn by Hydrolog"
     )
     imperviousness: float | None = Field(
         None, description="Impervious fraction of the category (0-1)"

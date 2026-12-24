@@ -148,8 +148,7 @@ class AnalysisConfig:
     tiles: list[str] | None = None  # Lista godeł kafli NMT (zamiast buffer)
 
     # Parametry hydrologiczne
-    cn: int | None = None  # CN (None = oblicz z land_cover lub użyj 75)
-    default_cn: int = 75  # Domyślny CN gdy brak danych
+    cn: int | None = None  # CN (None = oblicz z pokrycia terenu i grup glebowych)
     teryt: str | None = None  # Kod TERYT powiatu dla BDOT10k (4 cyfry)
 
     # Parametry opadu (IMGW PMAXTP)
@@ -522,9 +521,7 @@ def calculate_morphometry(
         boundary=watershed["boundary"],
         db=db,
         config_cn=config.cn,
-        default_cn=config.default_cn,
         use_kartograf=config.use_kartograf_cn,
-        boundary_wgs84=watershed["boundary_wgs84"],
         cache_dir=config.cache_dir,
         teryt=config.teryt,
     )
@@ -671,9 +668,13 @@ def generate_hydrograph(
     logger.info("KROK 6: Generowanie hydrogramu")
     logger.info("=" * 60)
 
-    from hydrolog.morphometry import WatershedParameters
-    from hydrolog.precipitation import BetaHyetograph
-    from hydrolog.runoff import SCSCN, HydrographGenerator, SCSUnitHydrograph
+    from hydrolog import (
+        SCSCN,
+        BetaHyetograph,
+        HydrographGenerator,
+        SCSUnitHydrograph,
+        WatershedParameters,
+    )
 
     # morph niesie CN policzone w kroku 4 (determine_cn) oraz pola spoza
     # WatershedParameters (wskazniki ksztaltu i rzezby, cn_source, main_stream_coords);
@@ -1441,7 +1442,7 @@ def build_parser() -> argparse.ArgumentParser:
     # Parametry hydrologiczne
     hydro = parser.add_argument_group("Parametry hydrologiczne")
     hydro.add_argument(
-        "--cn", type=int, help="Wartość CN (default: z land_cover lub 75)"
+        "--cn", type=int, help="Wartość CN (default: z pokrycia terenu i gleby)"
     )
     hydro.add_argument(
         "--teryt", type=str, help="Kod TERYT powiatu dla BDOT10k (4 cyfry, np. 3021)"

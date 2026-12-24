@@ -14,7 +14,7 @@ instance.
 Prerequisites: Git and [Docker](https://docs.docker.com/get-docker/) with the Compose plugin.
 
 ```bash
-git clone --branch v0.8.4 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.11.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD and ADMIN_API_KEY
 docker compose up -d --build

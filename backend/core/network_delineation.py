@@ -1328,7 +1328,7 @@ def _element_watershed(
         or None,
         formula_versions=formula_versions(
             watershed_specs(
-                cn_from_land_cover=land_cover is not None,
+                cn_from_land_cover=morphometry.get("cn") is not None,
                 equal_area_slope=morphometry.get("flow_path_equal_area_slope_m_per_m")
                 is not None,
             )

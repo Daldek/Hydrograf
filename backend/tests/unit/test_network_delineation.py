@@ -27,7 +27,7 @@ from core.errors import (
     StoreUnavailableError,
     UnsupportedError,
 )
-from core.formula_versions import FLOW_PATH_EQUAL_AREA_SLOPE, TR55_CN
+from core.formula_versions import COVER_CN, FLOW_PATH_EQUAL_AREA_SLOPE, TR55_CN
 from core.network_delineation import (
     MIN_REACH_SLOPE_M_PER_M,
     Click,
@@ -392,15 +392,19 @@ def test_every_element_of_whole_units_has_the_parameters_of_the_panel(
 def test_the_elements_and_the_panel_name_the_formulas_of_their_cn_and_jg(
     run, graph, db, settings, mouths
 ):
-    """formula_versions name tr55_cn and equal_area_slope where they gave a value.
+    """formula_versions name the formulas that gave a value.
 
     Nogat CMP-2.8, ADR-088: the CN of the soil-cover complexes of the land cover is
-    tr55_cn, the equal-area slope of the longest flow path equal_area_slope; without
-    land cover the CN is the default and names no formula.
+    cover_cn and tr55_cn, the equal-area slope of the longest flow path
+    equal_area_slope; without land cover there is no CN and no formula of it.
     """
     tree, _, _, network = mouths
     jg = {"equal_area_slope": FLOW_PATH_EQUAL_AREA_SLOPE.formula_version}
-    both = {**jg, "tr55_cn": TR55_CN.formula_version}
+    both = {
+        **jg,
+        "cover_cn": COVER_CN.formula_version,
+        "tr55_cn": TR55_CN.formula_version,
+    }
     bare = FakeDatabase(run, UNITS)
     a, *points = at_the_mouths(run)
     without_land_cover = {

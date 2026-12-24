@@ -53,7 +53,7 @@ import numpy as np
 import pandas as pd
 import pyflwdir
 import rasterio
-from hydrolog.runoff import AMC
+from hydrolog import AMC
 from pyproj import CRS
 from rasterio.features import geometry_mask
 from shapely.geometry.base import BaseGeometry
@@ -291,8 +291,9 @@ COLUMNS: tuple[Column, ...] = (
         "CN (krzywa odpływu)",
         "CN for AMC II (average antecedent runoff condition), the value of the panel: "
         "area-weighted composite CN of the soil-cover complexes of the polygon, land "
-        "cover x hydrologic soil group, from the TR-55 table of Hydrolog "
-        "(core.land_cover.get_land_cover_for_boundary, ADR-075); equal to cn_amc_ii",
+        "cover x hydrologic soil group, from Hydrolog's table of the BDOT10k classes "
+        "(core.land_cover.get_land_cover_for_boundary, ADR-097); equal to cn_amc_ii, "
+        "empty without soil groups",
     ),
     Column(
         "cn_amc_i",
@@ -402,9 +403,10 @@ COLUMNS: tuple[Column, ...] = (
         "%",
         _CONTROL,
         "",
-        "Share of the land cover of the polygon outside the soil groups: its soil "
-        "groups follow the shares of the rest of the polygon (group B without any, "
-        "ADR-075)",
+        "Share of the land cover of the polygon whose soil group is assumed: the soil "
+        "data have a gap there, filled with the nearest group, or with the operator's "
+        "(ADR-097). Empty without soil groups, and for soil groups imported before "
+        "the database recorded it (run bootstrap step 5 again)",
     ),
     *(
         column
@@ -419,7 +421,7 @@ COLUMNS: tuple[Column, ...] = (
                 "CN (cn_amc_ii) by Hydrolog's SCS-CN equation of NEH 630 chapter 10 "
                 "(SCSCN.effective_precipitation, Ia = 0.2 S; "
                 "core.cn_tables.runoff_mm), as the hydrograph computes the runoff; to "
-                "0.01 mm, empty without land cover",
+                "0.01 mm, empty without a CN",
             ),
             Column(
                 f"q_weighted_mm_p{p}",
@@ -432,7 +434,7 @@ COLUMNS: tuple[Column, ...] = (
                 "weighted Q of USDA-NRCS NEH 630 chapter 10, p. 10-10. Its difference "
                 f"from q_cn_mm_p{p} is the error of the composite CN for that storm, "
                 "largest for small storms and a wide spread of the CN (ADR-075); to "
-                "0.01 mm, empty without land cover",
+                "0.01 mm, empty without a CN",
             ),
         )
     ),
@@ -711,9 +713,9 @@ def _land_cover_columns(
     The CN for AMC II, also as ``cn_amc_ii``, and for AMC I and III (Hydrolog's
     conversion of the CN for AMC II, as in the hydrograph), the share and the CN of
     each land cover class, the share of each soil group, the share of the land cover
-    without one and, for each storm of ``CONTROL_STORMS_MM``, the runoff of the CN for
-    AMC II and the area-weighted runoff of the soil-cover complexes (ADR-075). The
-    boundary is simplified as the panel simplifies it.
+    whose soil group is assumed and, for each storm of ``CONTROL_STORMS_MM``, the
+    runoff of the CN for AMC II and the area-weighted runoff of the soil-cover
+    complexes (ADR-075). The boundary is simplified as the panel simplifies it.
     """
     tolerance = (
         LAND_COVER_SIMPLIFY_M if area_km2 > LAND_COVER_SIMPLIFY_ABOVE_KM2 else None
@@ -737,21 +739,22 @@ def _land_cover_columns(
         result[f"q_weighted_mm_p{p}"] = None
     if stats is not None:
         cn = stats["weighted_cn"]
-        result["cn"] = cn
-        result["cn_amc_i"] = cn_for_amc(cn, AMC.I)
-        result["cn_amc_ii"] = cn
-        result["cn_amc_iii"] = cn_for_amc(cn, AMC.III)
+        if cn is not None:
+            result["cn"] = cn
+            result["cn_amc_i"] = cn_for_amc(cn, AMC.I)
+            result["cn_amc_ii"] = cn
+            result["cn_amc_iii"] = cn_for_amc(cn, AMC.III)
+            for p in CONTROL_STORMS_MM:
+                result[f"q_cn_mm_p{p}"] = round(runoff_mm(cn, p), 2)
+                result[f"q_weighted_mm_p{p}"] = round(
+                    weighted_runoff_mm(stats["complexes"], p), 2
+                )
         result["lc_without_hsg_pct"] = stats["hsg_assumed_pct"]
         by_category = {c["category"]: c for c in stats["categories"]}
         for category, stem, _ in LAND_COVER_CLASSES:
             entry = by_category.get(category)
             result[f"lc_{stem}_pct"] = 0.0 if entry is None else entry["percentage"]
             result[f"lc_{stem}_cn"] = None if entry is None else entry["cn_value"]
-        for p in CONTROL_STORMS_MM:
-            result[f"q_cn_mm_p{p}"] = round(runoff_mm(cn, p), 2)
-            result[f"q_weighted_mm_p{p}"] = round(
-                weighted_runoff_mm(stats["complexes"], p), 2
-            )
     soils = build_hsg_stats(query_boundary, db)
     if soils is not None:
         by_group = {c.group: c.percentage for c in soils.categories}

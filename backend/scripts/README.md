@@ -9,8 +9,7 @@ leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022
   `.venv/bin/python -m scripts.<name>` (or `uv run python -m scripts.<name>`).
 - A running PostgreSQL/PostGIS database with the Alembic migrations applied (`bootstrap.py` does
   both).
-- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.12.0` (0.12.0, Nogat's release set
-  v0.9.0 of the release round of 2026-12-13) in `backend/pyproject.toml` (range `>=0.10.0,<0.13`, installed by `uv sync --locked`; details in
+- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.14.1` (0.14.1) in `backend/pyproject.toml` (range `>=0.14.1,<0.15`, installed by `uv sync --locked`; details in
   [docs/integrations/KARTOGRAF.md](../../docs/integrations/KARTOGRAF.md)):
   - NMT (DEM): elevation data from GUGiK
   - BDOT10k: one GeoPackage package per county (*powiat*) from GUGiK, every layer; the land cover
@@ -149,6 +148,13 @@ Poland of the rule once in `<cache-dir>/kartograf` (the profile: 15 SoilGrids ra
 rule is never taken instead. The wetlands are group D after the raster either way. The run logs the
 rule, `--dry-run` names it with its segment, the record of a set keeps it (`hsg_depth_rule`, null
 with `--skip-hsg`), and so does `instance.json` (`hsg`).
+
+A cell without soil data (SoilGrids has none in towns and waters) takes the group of the nearest
+cell with data, marked `assumed` in `soil_hsg`, and the panel shows the share of such land in a
+watershed. Where the area has no soil data at all, step 5 imports no soil group and its watersheds
+have no CN, unless `soil.default_hsg` gives the group (`A` to `D`; by default `null`), marked
+`assumed` as well (ADR-097). After the migration to 008 run step 5 once: the rows imported before
+it do not say what was assumed.
 
 **Coverage of the area** (ADR-076): the sheets of the mosaic must cover the area and enclose no
 hole. The frames of the sheets (their meridians and parallels projected to EPSG:2180) are unioned;
@@ -325,7 +331,7 @@ otwarciu”).
 # Inside the API container of the instance (/data and /frontend/data are its mounts)
 docker exec hydro_api python -m scripts.write_instance_info \
     --area-name "zlewnia Kaczawy do Legnicy" \
-    --boundary-file /data/boundary/zlewnia_kaczawy_790km2_przyciecie.gpkg \
+    --boundary-file /data/boundary/area.gpkg \
     --hsg-depth-rule least-permeable
 
 # A second instance (HYDROGRAF_CONTAINER_PREFIX=hydro2) bootstrapped from a set: the area is the
@@ -361,7 +367,7 @@ The file (`hydrograf-instance/1`) is public, so it carries no server path:
 ```json
 {"schema": "hydrograf-instance/1",
  "area": {"name": "zlewnia Kaczawy do Legnicy", "area_km2": 790.6,
-          "boundary": "zlewnia_kaczawy_790km2_przyciecie.gpkg"},
+          "boundary": "area.gpkg"},
  "counties": null,
  "nmt": {"resolution_m": 5.0, "segment": null},
  "hsg": {"depth_rule": "least-permeable",
@@ -783,7 +789,7 @@ also one line per row in the table `<output layer>_attribution` and in the log):
 | Wskaźniki kształtu | `compactness_coefficient`, `circularity_ratio` |
 | Pokrycie terenu | `lc_<class>_pct` and `lc_<class>_cn` (AMC II, over the soil-cover complexes of the class) of `grunt_orny`, `las`, `laka`, `zabudowa_mieszkaniowa`, `zabudowa_przemyslowa`, `droga`, `woda`, `inny` |
 | Grupy glebowe (HSG) | `hsg_a_pct`, `hsg_b_pct`, `hsg_c_pct`, `hsg_d_pct` (of the area of the polygon with soil groups) |
-| Kontrola | `lc_without_hsg_pct` (the land cover outside the soil groups, which takes the groups of the rest of the polygon, ADR-075), `q_cn_mm_p25`, `q_weighted_mm_p25`, `q_cn_mm_p50`, `q_weighted_mm_p50` (below), `polygon_area_km2` (of the geometry), `outlet_upstream_area_km2` (the NMT watershed of the outlet), `polygon_to_upstream_area_ratio` (about 1 for a polygon that is that watershed, less with inflow from outside), `cell_count`, `quality_flag` (`under_100_cells`, `partly_outside_nmt`, `outside_nmt`) |
+| Kontrola | `lc_without_hsg_pct` (the land cover whose soil group is assumed: the soil data have a gap there, filled with the nearest group, ADR-097; empty without soil groups, and then `cn` and the columns from it are empty too), `q_cn_mm_p25`, `q_weighted_mm_p25`, `q_cn_mm_p50`, `q_weighted_mm_p50` (below), `polygon_area_km2` (of the geometry), `outlet_upstream_area_km2` (the NMT watershed of the outlet), `polygon_to_upstream_area_ratio` (about 1 for a polygon that is that watershed, less with inflow from outside), `cell_count`, `quality_flag` (`under_100_cells`, `partly_outside_nmt`, `outside_nmt`) |
 
 The runoff columns check the composite CN (ADR-075, amendment of 2026-11-09). For a storm of
 P = 25 mm and 50 mm, AMC II, `q_cn_mm_p<P>` is the SCS-CN runoff depth of `cn` and
@@ -1032,8 +1038,8 @@ them group D (ADR-078).
 
 ### `preprocess_precipitation.py`: IMGW precipitation
 
-Downloads the PMAXTP maximum precipitation of IMGW (through Obserwator 3.10.0, the package
-`obserwator` pinned by its tag `v3.10.0`, range `>=3.1.0,<4`) for a grid of points inside a
+Downloads the PMAXTP maximum precipitation of IMGW (through Obserwator 3.12.1, the package
+`obserwator` pinned by its tag `v3.12.1`, range `>=3.12.1,<4`) for a grid of points inside a
 bounding box and stores every scenario, 16 durations x 27 probabilities = 432 per point, in the table
 `precipitation_data`.
 

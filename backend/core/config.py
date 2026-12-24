@@ -444,6 +444,9 @@ _DEFAULT_CONFIG = {
         # "least-permeable" (the least permeable layer of 0-100 cm) or "topsoil" (the
         # 0-5 cm layer); utils.kartograf_store.HSG_DEPTH_RULES
         "hsg_depth_rule": DEFAULT_HSG_DEPTH_RULE,
+        # The soil group of an area without any soil data; None: no group, no CN
+        # (ADR-097)
+        "default_hsg": None,
     },
     "paths": {
         "cache_dir": "cache",

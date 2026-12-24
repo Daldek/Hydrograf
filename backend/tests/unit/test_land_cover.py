@@ -3,14 +3,15 @@ Unit tests of core.land_cover: the CN of the soil-cover complexes of a watershed
 (ADR-075) and the hierarchy of determine_cn.
 """
 
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
 from shapely.geometry import Polygon, box
 
+from core.errors import NoDataError
 from core.land_cover import (
     VALID_CATEGORIES,
+    ComplexRow,
     determine_cn,
     get_land_cover_for_boundary,
     summarize_complexes,
@@ -19,13 +20,29 @@ from core.land_cover import (
 HA = 10_000.0  # m2
 
 
-def _row(category, area_ha, hsg=None, bdot_class=None, imperviousness=0.0):
+# A source of each category, as the land cover import writes it
+SOURCE = {
+    "las": "PTLZ",
+    "łąka": "PTTR:trawiasta",
+    "grunt_orny": "PTTR:grunty orne",
+    "zabudowa_mieszkaniowa": "PTZB:jednorodzinna",
+    "zabudowa_przemysłowa": "PTZB:przem.-skład.",
+    "droga": "PTPL",
+    "woda": "PTWP",
+    "inny": "PTGN",
+}
+
+
+def _row(
+    category, area_ha, hsg=None, bdot_class=None, imperviousness=0.0, assumed=False
+):
     """A row of the land cover query: hsg None is the whole land cover."""
-    return SimpleNamespace(
+    return ComplexRow(
         category=category,
-        bdot_class=bdot_class,
+        bdot_class=bdot_class or SOURCE[category],
         imperviousness=imperviousness,
         hsg_group=hsg,
+        hsg_assumed=None if hsg is None else assumed,
         area_m2=area_ha * HA,
     )
 
@@ -106,14 +123,50 @@ class TestSummarizeComplexes:
         # (30*75 + 12.5*63 + 7.5*75) / 50
         assert arable["cn_value"] == 72.0
 
-    def test_watershed_without_soil_groups_takes_group_b(self):
-        rows = [_row("las", 70), _row("droga", 30)]
+    def test_a_gap_of_the_soil_data_counts_as_assumed(self):
+        """Forest 60 ha on B, 15 of them where the soil data have a gap."""
+        rows = [
+            _row("las", 60),
+            _row("las", 45, "B"),
+            _row("las", 15, "B", assumed=True),
+        ]
 
         result = summarize_complexes(rows)
 
-        # (70*55 + 30*98) / 100
-        assert result["weighted_cn"] == pytest.approx(67.9)
-        assert result["hsg_assumed_pct"] == 100.0
+        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (55.0, 25.0)
+
+    def test_an_unrecorded_gap_is_not_reported_as_none(self):
+        """The soil groups of an older import do not tell what was assumed."""
+        rows = [_row("las", 60), _row("las", 60, "B", assumed=None)]
+
+        result = summarize_complexes(rows)
+
+        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (55.0, None)
+
+    @pytest.mark.parametrize(
+        ("rows", "cn_values"),
+        [
+            # no soil group at all
+            ([_row("las", 70), _row("droga", 30)], [None, None]),
+            # a source that is no class of BDOT10k: only its category has no CN
+            (
+                [
+                    _row("las", 70),
+                    _row("las", 70, "B"),
+                    _row("inny", 30, bdot_class="PTXX"),
+                    _row("inny", 30, "B", bdot_class="PTXX"),
+                ],
+                [55.0, None],
+            ),
+        ],
+    )
+    def test_what_is_not_known_gives_no_cn(self, rows, cn_values):
+        result = summarize_complexes(rows)
+
+        assert result["weighted_cn"] is None
+        assert result["complexes"] == []
+        assert [c["cn_value"] for c in result["categories"]] == cn_values
+        assert [c["percentage"] for c in result["categories"]] == [70.0, 30.0]
 
     def test_source_of_a_row_selects_its_cover(self):
         """Commercial pieces of zabudowa_przemysłowa are TR-55 commercial (B 92)."""
@@ -253,78 +306,26 @@ class TestDetermineCN:
         assert (cn, source) == (40.0, "database_land_cover")  # 0.6*30 + 0.4*55
         assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}
 
-    @pytest.mark.parametrize("default_cn", [75, 80])
-    def test_returns_default_when_no_data(self, sample_boundary, mock_db, default_cn):
-        mock_db.execute.return_value.fetchall.return_value = []
+    def test_without_data_there_is_no_default_cn(self, sample_boundary, mock_db):
+        mock_db.execute.return_value.fetchall.return_value = [_row("las", 100)]
 
-        result = determine_cn(
-            boundary=sample_boundary,
-            db=mock_db,
-            use_kartograf=False,
-            default_cn=default_cn,
-        )
+        with pytest.raises(NoDataError) as caught:
+            determine_cn(boundary=sample_boundary, db=mock_db, use_kartograf=False)
 
-        assert result == (default_cn, "default", None)
+        assert caught.value.details["reason"] == "cn_not_determined"
 
-    def test_database_error_gives_the_default(self, sample_boundary, mock_db):
-        mock_db.execute.side_effect = Exception("Connection failed")
-
-        cn, source, _ = determine_cn(
-            boundary=sample_boundary, db=mock_db, use_kartograf=False, default_cn=75
-        )
-
-        assert (cn, source) == (75, "default")
-
-    @patch("core.cn_calculator.calculate_cn_from_kartograf")
-    def test_uses_kartograf_when_db_empty(
+    @patch("core.cn_calculator.land_cover_from_kartograf")
+    def test_uses_kartograf_when_the_database_has_no_cn(
         self, mock_kartograf, sample_boundary, mock_db, tmp_path
     ):
-        from core.cn_calculator import CNCalculationResult
-
         mock_db.execute.return_value.fetchall.return_value = []
-        mock_kartograf.return_value = CNCalculationResult(
-            cn=72,
-            method="kartograf_hsg",
-            dominant_hsg="B",
-            hsg_stats={"B": 100.0},
-            land_cover_stats={"las": 100.0},
-            cn_details=[{"land_cover": "las", "percentage": 100.0, "cn": 55.0}],
+        mock_kartograf.return_value = summarize_complexes(
+            [_row("las", 100), _row("las", 100, "B")]
         )
 
         cn, source, details = determine_cn(
-            boundary=sample_boundary,
-            db=mock_db,
-            use_kartograf=True,
-            boundary_wgs84=[[17.31, 52.45], [17.32, 52.46]],
-            cache_dir=tmp_path,
+            boundary=sample_boundary, db=mock_db, cache_dir=tmp_path
         )
 
-        assert (cn, source) == (72, "kartograf_hsg")
-        assert details["dominant_hsg"] == "B"
-
-    @pytest.mark.parametrize(
-        ("use_kartograf", "boundary_wgs84"),
-        [(False, [[17.31, 52.45], [17.32, 52.46]]), (True, None)],
-    )
-    @patch("core.cn_calculator.calculate_cn_from_kartograf")
-    def test_kartograf_skipped_when_disabled_or_without_boundary(
-        self,
-        mock_kartograf,
-        sample_boundary,
-        mock_db,
-        tmp_path,
-        use_kartograf,
-        boundary_wgs84,
-    ):
-        mock_db.execute.return_value.fetchall.return_value = []
-
-        _, source, _ = determine_cn(
-            boundary=sample_boundary,
-            db=mock_db,
-            use_kartograf=use_kartograf,
-            boundary_wgs84=boundary_wgs84,
-            cache_dir=tmp_path,
-        )
-
-        assert source == "default"
-        mock_kartograf.assert_not_called()
+        assert (cn, source) == (55.0, "kartograf_hsg")
+        assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}

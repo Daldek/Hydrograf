@@ -83,6 +83,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from utils.soil_groups import SoilPiece
+
 if TYPE_CHECKING:
     import geopandas
     from shapely.geometry.base import BaseGeometry
@@ -274,7 +276,17 @@ def get_database_url() -> str:
     return "postgresql://hydro_user:@localhost:5432/hydro_db"
 
 
-def read_gpkg_layers(gpkg_path: Path) -> dict[str, "geopandas.GeoDataFrame"]:
+def _in_box(bbox: tuple[float, float, float, float] | None) -> Any:
+    """Return a box in EPSG:2180 as geopandas reads by it, in the CRS of any layer."""
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    return None if bbox is None else gpd.GeoSeries([box(*bbox)], crs="EPSG:2180")
+
+
+def read_gpkg_layers(
+    gpkg_path: Path, bbox: tuple[float, float, float, float] | None = None
+) -> dict[str, "geopandas.GeoDataFrame"]:
     """
     Read the PT layers and the complexes (``COMPLEX_LAYERS``) of a GeoPackage.
 
@@ -282,6 +294,9 @@ def read_gpkg_layers(gpkg_path: Path) -> dict[str, "geopandas.GeoDataFrame"]:
     ----------
     gpkg_path : Path
         Path to the GeoPackage file
+    bbox : Tuple[float, float, float, float], optional
+        Only the features that meet this box, ``(min_x, min_y, max_x, max_y)`` in
+        EPSG:2180, each of them whole
 
     Returns
     -------
@@ -299,7 +314,9 @@ def read_gpkg_layers(gpkg_path: Path) -> dict[str, "geopandas.GeoDataFrame"]:
             continue
         code = match.group(1)
         try:
-            gdf = gpd.read_file(gpkg_path, layer=layer_name, columns=_READ_COLUMNS)
+            gdf = gpd.read_file(
+                gpkg_path, layer=layer_name, columns=_READ_COLUMNS, bbox=_in_box(bbox)
+            )
         except Exception as e:
             logger.warning("  %s: failed to read - %s", code, e)
             continue
@@ -594,7 +611,9 @@ def prepare_records(
     return records
 
 
-def read_wetlands(gpkg_path: Path) -> list[Any]:
+def read_wetlands(
+    gpkg_path: Path, bbox: tuple[float, float, float, float] | None = None
+) -> list[Any]:
     """
     Read the wetlands of a BDOT10k package (OT_OIMK_A, "mokradło"; ADR-078).
 
@@ -605,6 +624,8 @@ def read_wetlands(gpkg_path: Path) -> list[Any]:
     ----------
     gpkg_path : Path
         Path to the GeoPackage file
+    bbox : Tuple[float, float, float, float], optional
+        Only the wetlands that meet this box in EPSG:2180, each of them whole
 
     Returns
     -------
@@ -618,7 +639,7 @@ def read_wetlands(gpkg_path: Path) -> list[Any]:
     for layer_name in fiona.listlayers(gpkg_path):
         if _WETLAND_LAYER.fullmatch(layer_name.upper()) is None:
             continue
-        gdf = gpd.read_file(gpkg_path, layer=layer_name, columns=[])
+        gdf = gpd.read_file(gpkg_path, layer=layer_name, columns=[], bbox=_in_box(bbox))
         if gdf.empty:
             continue
         polygons = _valid_polygons(transform_to_2180(gdf), "OIMK")
@@ -627,25 +648,26 @@ def read_wetlands(gpkg_path: Path) -> list[Any]:
 
 
 def soils_with_wetlands(
-    soils: list[tuple[Any, str]],
+    soils: list[SoilPiece],
     wetlands: list[Any],
-) -> list[tuple[Any, str]]:
+) -> list[SoilPiece]:
     """
     Make the soil under the wetlands hydrologic soil group D (ADR-078).
 
     Parameters
     ----------
-    soils : List[Tuple[geometry, str]]
-        The polygons of the soil groups ("A" to "D") in EPSG:2180, not overlapping
+    soils : List[SoilPiece]
+        The polygons of the soil groups (``utils.soil_groups``), not overlapping
     wetlands : List[geometry]
         Wetland polygons in EPSG:2180 (``read_wetlands``); they may overlap
 
     Returns
     -------
-    List[Tuple[geometry, str]]
+    List[SoilPiece]
         A soil polygon that shares area with wetlands becomes its part outside them,
-        with its group, and its part inside them, group ``WETLAND_HSG``
-        (MultiPolygons); any other polygon stays whole. The pieces of a polygon cover
+        with its group, and its part inside them, group ``WETLAND_HSG``, which the map
+        of the wetlands gives, so it is not assumed (MultiPolygons); any other polygon
+        stays whole. The pieces of a polygon cover
         it exactly, so the polygons still do not overlap.
     """
     import shapely
@@ -654,21 +676,22 @@ def soils_with_wetlands(
         return list(soils)
 
     tree = shapely.STRtree(wetlands)
-    pieces: list[tuple[Any, str]] = []
-    for geom, group in soils:
+    pieces: list[SoilPiece] = []
+    for soil in soils:
+        geom = soil.geom
         hits = tree.query(geom, predicate="intersects")
-        if group == WETLAND_HSG or len(hits) == 0:
-            pieces.append((geom, group))
+        if (soil.group == WETLAND_HSG and not soil.assumed) or len(hits) == 0:
+            pieces.append(soil)
             continue
         wet = shapely.union_all([wetlands[i] for i in hits])
         inside = _polygonal(shapely.intersection(geom, wet))
         if inside is None:
-            pieces.append((geom, group))
+            pieces.append(soil)
             continue
         outside = _polygonal(shapely.difference(geom, wet))
         if outside is not None:
-            pieces.append((outside, group))
-        pieces.append((inside, WETLAND_HSG))
+            pieces.append(soil._replace(geom=outside))
+        pieces.append(SoilPiece(inside, WETLAND_HSG, False))
     return pieces
 
 

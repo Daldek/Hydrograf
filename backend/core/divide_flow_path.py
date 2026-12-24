@@ -38,8 +38,7 @@ from dataclasses import dataclass
 import numba
 import numpy as np
 import rasterio
-from hydrolog.exceptions import InvalidParameterError
-from hydrolog.morphometry import equal_area_slope
+from hydrolog import InvalidParameterError, equal_area_slope
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 from rasterio.windows import transform as window_transform

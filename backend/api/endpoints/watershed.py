@@ -241,7 +241,7 @@ def _build_watershed_response(
         pmaxtp_grid=[PmaxtpGridCell(**asdict(cell)) for cell in pmaxtp_cells] or None,
         formula_versions=formula_versions(
             watershed_specs(
-                cn_from_land_cover=lc_stats is not None,
+                cn_from_land_cover=morph_dict.get("cn") is not None,
                 equal_area_slope=morph_dict.get("flow_path_equal_area_slope_m_per_m")
                 is not None,
             )

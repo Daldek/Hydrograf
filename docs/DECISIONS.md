@@ -80,7 +80,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-072](decisions/0072-stream-smoothing-follows-the-digitized-direction.md) | The stream smoothing follows the digitized direction and descends strictly | amended by [ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) | 2026-11-07 |
 | [ADR-073](decisions/0073-fill-enclosed-nodata.md) | Nodata that the DEM encloses is interpolated before the fill, on request | accepted | 2026-11-07 |
 | [ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md) | The land cover is the BDOT10k partition split by its attributes, with the industrial complexes cut out of it | amended by [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) | 2026-11-08 |
-| [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) | The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table | amended 2026-11-09, amended by [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) and [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) | 2026-11-08 |
+| [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) | The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table | amended 2026-11-09, amended by [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md), [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md) and [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | 2026-11-08 |
 | [ADR-076](decisions/0076-bootstrap-refuses-nmt-sheets-that-leave-the-area-uncovered.md) | The bootstrap refuses NMT sheets that leave the area, or a hole of their mosaic, uncovered | accepted | 2026-11-09 |
 | [ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md) | A burned line flows the way of its watercourse: to its mouth, else down the DEM of the whole watercourse | accepted | 2026-11-09 |
 | [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) | Wetlands are hydrologic soil group D; the grass of sports and recreation complexes and airports is open space | accepted | 2026-11-10 |
@@ -102,6 +102,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview: Open Graph tags, their address from `[nogat] gui` | accepted, erratum 2026-12-14 (no fallback to the start page) | 2026-12-02 |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | accepted | 2026-12-12 |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses are withdrawn until they return with their own plan | accepted | 2026-12-15 |
+| [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number: Hydrolog's table, the nearest group in a gap, no CN without soil data | accepted | 2026-12-24 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were

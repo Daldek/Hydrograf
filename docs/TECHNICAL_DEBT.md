@@ -20,7 +20,7 @@ The constants `M_PER_KM` and `M2_PER_KM2` of `core/constants.py` are used by the
 
 | Value | Location | Description | Status |
 |-------|----------|-------------|--------|
-| `75` | ~~`core/morphometry.py`~~ | Default CN value | DONE — `DEFAULT_CN` in `constants.py`, used by `land_cover.py` |
+| `75` | ~~`core/morphometry.py`~~ | Default CN value | DONE — removed: no CN without data ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)) |
 
 ### CRS identifiers — PARTLY DONE
 

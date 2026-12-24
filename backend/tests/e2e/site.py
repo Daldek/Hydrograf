@@ -238,8 +238,8 @@ def _insert_layers(engine: Engine) -> None:
         for group, geometry in soil_layout(NETWORK_X0, NETWORK_Y1, width_m, height_m):
             connection.execute(
                 text(
-                    "INSERT INTO soil_hsg (geom, hsg_group, area_m2) VALUES "
-                    "(ST_Multi(ST_GeomFromWKB(:geom, 2180)), :group, :area_m2)"
+                    "INSERT INTO soil_hsg (geom, hsg_group, area_m2, assumed) VALUES "
+                    "(ST_Multi(ST_GeomFromWKB(:geom, 2180)), :group, :area_m2, false)"
                 ),
                 {"geom": geometry.wkb, "group": group, "area_m2": geometry.area},
             )
