@@ -60,6 +60,16 @@ MESSAGES: Final[dict[str, Message]] = {
         "The collections are listed at /ogcapi/collections.",
         "Kolekcje wymienia /ogcapi/collections.",
     ),
+    "unknown_tile_matrix_set": Message(
+        "The tiles have no tile matrix set {tms}.",
+        "Kafelki nie mają układu {tms}.",
+        "Use {allowed}.",
+        "Użyj {allowed}.",
+    ),
+    "unknown_tile": Message(
+        "There is no tile {z}/{row}/{col} (matrix, row, column).",
+        "Nie ma kafelka {z}/{row}/{col} (poziom, wiersz, kolumna).",
+    ),
     "route_not_found": Message(
         "No such route: {path}.",
         "Nie ma takiej trasy: {path}.",

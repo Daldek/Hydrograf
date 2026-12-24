@@ -404,3 +404,23 @@ class TestTotals:
         line = json.loads(state.stats.path.read_text(encoding="utf-8"))
         assert line["date"] == state.usage.day.isoformat()
         assert line["visitors"] == 1
+
+
+@pytest.mark.parametrize(
+    ("path", "tile"),
+    [
+        ("/api/tiles/streams/10/560/330.pbf", True),
+        ("/ogcapi/collections/x/tiles/WebMercatorQuad/10/330/560", True),
+        ("/ogcapi/collections/x/tiles/WebMercatorQuad", False),
+        ("/ogcapi/collections", False),
+    ],
+)
+def test_the_tiles_of_both_addresses_have_the_limit_of_tiles(tmp_path, path, tile):
+    traffic = Traffic(
+        Settings(hydrograf_request_limit=1, hydrograf_data_dir=str(tmp_path))
+    )
+
+    traffic.check("GET", path, "203.0.113.7", 0.0)
+    second = traffic.check("GET", path, "203.0.113.7", 0.0)
+
+    assert (second is None) == tile

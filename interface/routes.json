@@ -497,8 +497,48 @@
           "methods": [
             "GET"
           ],
+          "name": "tilesets",
+          "path": "/ogcapi/collections/{collection_id}/tiles"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tileset",
+          "path": "/ogcapi/collections/{collection_id}/tiles/{tms}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tile",
+          "path": "/ogcapi/collections/{collection_id}/tiles/{tms}/{z}/{row}/{col}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "conformance",
           "path": "/ogcapi/conformance"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tile_matrix_sets",
+          "path": "/ogcapi/tileMatrixSets"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tile_matrix_set",
+          "path": "/ogcapi/tileMatrixSets/{tms}"
         },
         {
           "kind": "http",

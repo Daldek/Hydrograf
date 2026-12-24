@@ -86,6 +86,11 @@ def hrefs(document: Any) -> list[str]:
         ("/ogcapi/conformance", "confClasses"),
         ("/ogcapi/collections", "collections"),
         ("/ogcapi/collections/hydrograf-land-cover", "collectionInfo"),
+        (
+            "/ogcapi/collections/hydrograf-land-cover/tiles/WebMercatorQuad",
+            "tileSet",
+        ),
+        ("/ogcapi/tileMatrixSets/WebMercatorQuad", "tileMatrixSet"),
     ],
 )
 def test_the_documents_are_valid(path, schema):
