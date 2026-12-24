@@ -56,6 +56,14 @@ def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
     app.middleware_stack = None
 
 
+@pytest.fixture(autouse=True)
+def _no_kept_extents() -> None:
+    """Give every test a process that has computed no extent (core.table_version)."""
+    from core import table_version
+
+    table_version._extents.clear()
+
+
 @contextmanager
 def _job_session() -> Iterator[Any]:
     """Open the database session of a job: the test's ``get_db`` override, if any.

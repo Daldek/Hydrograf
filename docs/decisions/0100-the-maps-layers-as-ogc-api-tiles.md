@@ -53,4 +53,6 @@ Which layers:
 - nginx passes `/ogcapi/` to the API with the port in `Host`. A deployment's own copy of
   `nginx.conf` needs the new location and the `map` above it.
 - `GET /api/v1/server` names the landing page.
+- The extents of the collections are kept in the process by the version of the data: a client that
+  asks for `/ogcapi/collections` every minute costs no scan of a table.
 - `/api/tiles/` and `/tiles/` stay as they are: the map keeps using them.

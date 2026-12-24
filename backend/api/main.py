@@ -54,6 +54,7 @@ from core.credentials import admin_key
 from core.database import get_db_session
 from core.errors import HydrografError
 from core.nogat_logging import AccessLog, ServerLog
+from core.table_version import start_extents
 from core.terms import current_terms
 from core.version import get_version
 
@@ -121,6 +122,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             loaded_catchment_graph(db)
     except Exception as e:
         logger.warning("Catchment graph load not started: %s", e)
+    # The extents of the map's layers too, before a client asks (core/table_version.py)
+    with get_db_session() as db:
+        start_extents(db, *ogcapi.extent_tables())
 
     current_terms()
     traffic: Traffic = app.state.traffic

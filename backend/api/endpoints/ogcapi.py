@@ -27,7 +27,6 @@ from pathlib import Path
 from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 from tuga import absolute_link
 
@@ -39,6 +38,7 @@ from core.config import get_settings
 from core.constants import PIPELINE_THRESHOLDS_M2
 from core.database import get_db
 from core.errors import NotFoundError
+from core.table_version import table_extent
 
 router = APIRouter(prefix="/ogcapi", include_in_schema=False)
 
@@ -296,18 +296,16 @@ def _check_tms(tms: str) -> None:
         )
 
 
+def extent_tables() -> tuple[str, ...]:
+    """Return the tables whose extents the collections of this instance show."""
+    return tuple(dict.fromkeys(c.table for c in served().values() if c.table))
+
+
 def extent(collection: Collection, db: Session) -> list[float] | None:
     """Return the WGS84 bounding box of the collection's data, None without any."""
     if collection.table is None:
         return list(collection.bounds or ()) or None
-    row = db.execute(
-        text(
-            "SELECT ST_XMin(b), ST_YMin(b), ST_XMax(b), ST_YMax(b) FROM (SELECT "
-            "ST_Transform(ST_SetSRID(ST_Extent(geom), 2180), 4326) AS b "
-            f"FROM {collection.table}) AS e"
-        )
-    ).one()
-    return None if row[0] is None else [round(float(v), 6) for v in row]
+    return table_extent(db, collection.table)
 
 
 def _describe(
@@ -376,15 +374,12 @@ def conformance() -> dict[str, Any]:
 def collections(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     """List the collections."""
     base = link_base(request)
-    extents: dict[str | None, list[float] | None] = {}
-    listed = []
-    for collection in served().values():
-        if collection.table not in extents:
-            extents[collection.table] = extent(collection, db)
-        listed.append(_describe(collection, base, extents[collection.table]))
     return {
         "links": [_link(f"{base}/collections", "self", "This document")],
-        "collections": listed,
+        "collections": [
+            _describe(collection, base, extent(collection, db))
+            for collection in served().values()
+        ],
     }
 
 
