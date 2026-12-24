@@ -58,6 +58,8 @@ dependencies = [
     # bound of REL-5.2: Kartograf 0.14.1 and Hydrolog 0.16, whose next release is pending.
     "kartograf>=0.14.1,<0.15",
     "hydrolog>=0.16.0,<0.17",
+    # Who may ask the server: the clients' keys, the proxy, the hosts (AGI-6.9, AGI-6.13)
+    "tuga>=0.1.0.dev0,<0.2",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -81,6 +83,8 @@ dev = [
     "mypy>=1.13",
     "pytest-benchmark>=4.0",
     "jsonschema>=4.23",
+    # Nogat's suite of a server (tests/integration/test_front_key.py)
+    "tuga[testing]",
     # The whole OpenAPI document (tests/contract/test_openapi.py, AGI-6.6)
     "openapi-spec-validator>=0.7",
     # The browser tests of tests/e2e (Chromium: `uv run playwright install chromium`)
@@ -100,10 +104,12 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 [tool.uv.sources]
 # Nogat's release set candidate-29 (REL-5.3, REL-6.4): Kartograf by its release tag,
 # Hydrolog at its commit in the set while its release is pending, with its git
-# dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
+# dependencies Szkarpawa and Statystyk at the commits it pins, and Tuga at the commit
+# Szkarpawa pins, until its first release.
 # The release pull request puts Hydrolog's tag back (REL-2.1).
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
+tuga = { git = "https://github.com/Daldek/Tuga.git", rev = "a79cb409e767606b1e65252dd1103fbc8c8a3433" }
 
 [tool.ruff]
 target-version = "py312"

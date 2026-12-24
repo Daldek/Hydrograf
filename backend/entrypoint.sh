@@ -23,5 +23,10 @@ if [[ -n "${DATABASE_URL:-}" || -n "${POSTGRES_HOST:-}" ]]; then
     echo "Database is ready."
 fi
 
+# ---- The admin key a deployment does not give ----
+# Docker Compose can leave a variable blank, not out, and a blank file name stops the API.
+# Without the key every admin route refuses.
+[[ -n "${HYDROGRAF_ADMIN_API_KEY_FILE:-}" ]] || unset HYDROGRAF_ADMIN_API_KEY_FILE
+
 # ---- Start application ----
 exec "$@"

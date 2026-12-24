@@ -42,12 +42,14 @@ from api.errors import (
     operation_id,
     problem_responses,
 )
+from api.front import Front, layer
 from api.jobs import JobStore
 from api.traffic import TILES, Traffic, keep_traffic, limit_and_count
 from core import hydrolog_notices
 from core.basemaps import current_basemaps
 from core.catchment_graph import loaded_catchment_graph
 from core.config import get_settings, state_dir
+from core.credentials import admin_key
 from core.database import get_db_session
 from core.errors import HydrografError
 from core.nogat_logging import AccessLog, ServerLog
@@ -68,9 +70,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler.
 
     Starts the logs with a summary of the settings (scalars only: no secret, admin
-    key, database URL or operator's details), then reads the base maps of the
-    deployment (ADR-089): a wrong setting stops the start, its error document, which
-    names the option and the value, the last line of standard error. It installs the
+    key, database URL or operator's details), then reads the clients' keys, the admin
+    key, the proxies and the hosts (ADR-101) and the base maps of the deployment
+    (ADR-089): a wrong setting stops the start, its error document, which names the
+    option and never a key, the last line of standard error. It installs the
     hook that turns Hydrolog's warnings into the hydrograph's notices, ends the jobs a
     previous process left active (``interrupted``, ADR-091), starts loading the
     in-memory catchment graph, fills the regulamin of the deployment and keeps the
@@ -86,10 +89,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "data_dir": settings.hydrograf_data_dir,
             "dem_dir": settings.dem_dir,
             "cors_origins": settings.cors_origins,
+            "trusted_proxies": settings.hydrograf_trusted_proxies,
+            "allowed_hosts": settings.hydrograf_allowed_hosts,
             "nogat_config": bool(settings.nogat_config),
         }
     )
     try:
+        layer(app)
+        admin_key(settings.credential_environ())
         current_basemaps()
     except HydrografError as error:
         log.stop()
@@ -148,15 +155,17 @@ app = FastAPI(
 install_error_handlers(app)
 install_openapi(app)
 
-# CORS middleware - origins from environment variable
-cors_origins = [origin.strip() for origin in settings.cors_origins.split(",")]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Accept", "Accept-Language", "X-Admin-Key"],
-)
+# The pages of other origins may read the API only where the deployment names them; they
+# write nothing (api/front.py)
+cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET"],
+        allow_headers=["Accept", "Accept-Language"],
+    )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # The request limit and the daily totals of this process (ADR-084)
@@ -164,8 +173,10 @@ app.state.traffic = Traffic(settings)
 app.middleware("http")(limit_and_count)
 # The jobs of the long commands, the active ones listed in the state directory
 app.state.jobs = JobStore(state_dir(settings) / "hydrograf" / "jobs.json")
-# Outermost, so the refusals of the limit are logged too (DEV-12.8); map tiles, the
-# same for every client, only when they fail (DEV-12.5)
+# Who may ask: the clients' keys, the trusted proxies, the hosts (AGI-6.9, AGI-6.13)
+app.add_middleware(Front)
+# Outermost, so the refusals of the layer and the limit are logged too (DEV-12.8); map
+# tiles, the same for every client, only when they fail (DEV-12.5)
 app.add_middleware(AccessLog, log=log, quiet=TILES.pattern)
 
 

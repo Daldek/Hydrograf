@@ -74,7 +74,6 @@ Examples
 
 import argparse
 import logging
-import os
 import re
 import sys
 import time
@@ -83,6 +82,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from core.config import get_settings
 from utils.soil_groups import SoilPiece
 
 if TYPE_CHECKING:
@@ -254,26 +254,6 @@ WETLAND_HSG = "D"
 
 # The columns of land_cover that the import writes.
 _COLUMNS = "geom, category, imperviousness, bdot_class"
-
-
-def get_database_url() -> str:
-    """Get database URL from environment or config."""
-    # Try environment variable first
-    db_url = os.environ.get("DATABASE_URL")
-    if db_url:
-        return db_url
-
-    # Try config file
-    try:
-        sys.path.insert(0, str(Path(__file__).parent.parent))
-        from core.config import get_settings
-
-        return get_settings().database_url
-    except ImportError:
-        pass
-
-    # Default for local development
-    return "postgresql://hydro_user:@localhost:5432/hydro_db"
 
 
 def _in_box(bbox: tuple[float, float, float, float] | None) -> Any:
@@ -893,7 +873,7 @@ def import_landcover(
 
     # Import to database
     if database_url is None:
-        database_url = get_database_url()
+        database_url = get_settings().database_url
 
     logger.info("Importing to database...")
     stats["records_inserted"], stats["records_replaced"] = import_to_database(

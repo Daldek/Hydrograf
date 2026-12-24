@@ -1,21 +1,15 @@
 {
   "keys": {
     "admin_api_key": {
+      "files": [
+        "keys/hydrograf-admin.key",
+        "HYDROGRAF_ADMIN_API_KEY_FILE"
+      ],
       "secret": true
-    },
-    "admin_api_key_file": {
-      "default": "",
-      "secret": false
     },
     "cors_origins": {
-      "default": "http://localhost,http://localhost:8080,http://127.0.0.1,http://127.0.0.1:8080",
+      "default": "",
       "secret": false
-    },
-    "database_url": {
-      "secret": true
-    },
-    "database_url_override": {
-      "secret": true
     },
     "db_statement_timeout_ms": {
       "default": 120000,
@@ -29,12 +23,27 @@
       "default": "",
       "secret": false
     },
+    "front_key": {
+      "files": [
+        "keys/hydrograf-front.key",
+        "HYDROGRAF_FRONT_KEY_FILE"
+      ],
+      "secret": true
+    },
     "frontend_data_dir": {
       "default": "/frontend/data",
       "secret": false
     },
     "frontend_tiles_dir": {
       "default": "/frontend/tiles",
+      "secret": false
+    },
+    "hydrograf_admin_api_key_file": {
+      "default": null,
+      "secret": false
+    },
+    "hydrograf_allowed_hosts": {
+      "default": "",
       "secret": false
     },
     "hydrograf_basemaps": {
@@ -45,8 +54,20 @@
       "default": "/data",
       "secret": false
     },
+    "hydrograf_feedback_limit": {
+      "default": 5,
+      "secret": false
+    },
+    "hydrograf_front_key_file": {
+      "default": null,
+      "secret": false
+    },
     "hydrograf_gui": {
       "default": "",
+      "secret": false
+    },
+    "hydrograf_job_limit": {
+      "default": 2,
       "secret": false
     },
     "hydrograf_proxy_prefix": {
@@ -65,6 +86,10 @@
       "default": "",
       "secret": false
     },
+    "hydrograf_trusted_proxies": {
+      "default": "127.0.0.1",
+      "secret": false
+    },
     "log_level": {
       "default": "INFO",
       "secret": false
@@ -79,6 +104,10 @@
     },
     "nogat_state_dir": {
       "default": "",
+      "secret": false
+    },
+    "port": {
+      "default": 8080,
       "secret": false
     },
     "postgres_api_password_file": {
@@ -98,10 +127,14 @@
       "secret": false
     },
     "postgres_password": {
+      "files": [
+        "keys/hydrograf-postgres-password.key",
+        "POSTGRES_PASSWORD_FILE"
+      ],
       "secret": true
     },
     "postgres_password_file": {
-      "default": "",
+      "default": null,
       "secret": false
     },
     "postgres_port": {

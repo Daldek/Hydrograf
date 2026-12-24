@@ -1,12 +1,13 @@
 """
 The request limit and the daily totals of every request (api/traffic.py; ADR-084).
 
-Nogat DEV-15.9 to DEV-15.11, AGI-6.9, AGI-6.10: pages and API routes are limited per
-client address, the right-most address of `X-Forwarded-For` that is no private hop,
-believed only from a private peer (nginx, a proxy on the host); over the limit a page
+Nogat AGI-6.9, AGI-6.10, DEV-15.11: on a server without its clients' keys pages and API
+routes are limited per client address, the right-most address of `X-Forwarded-For` that
+is not on the network of nginx, believed only from that network; over the limit a page
 answers a Polish page and a route the problem `rate_limited`, both with `Retry-After`;
 a client holds at most 2 active jobs; no log holds the address; the day's totals count
-visitors, pages, analyses and downloads and are stored at shutdown.
+visitors, pages, analyses and downloads and are stored at shutdown. The limits per key
+are in `test_front_key.py`.
 """
 
 import dataclasses
@@ -14,13 +15,13 @@ import datetime
 import json
 import logging
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator
 from contextlib import nullcontext
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
-from starlette.requests import Request
+from tuga import Client
 
 import api.endpoints.site
 import api.traffic
@@ -28,7 +29,7 @@ from api import catalog
 from api.envelope import Outcome
 from api.jobs import JobStore
 from api.main import app
-from api.traffic import Traffic, client_address
+from api.traffic import Traffic
 from core.config import Settings
 from core.database import get_db
 from core.usage import DailyUsage
@@ -43,6 +44,8 @@ THROUGH_TUNNEL = {"X-Forwarded-For": f"{CLIENT}, {HOST}"}
 # Another client behind the same proxy and nginx
 OTHER_CLIENT = "198.51.100.4"
 OTHER_THROUGH_TUNNEL = {"X-Forwarded-For": f"{OTHER_CLIENT}, {HOST}"}
+# The client as the layer names it
+VISITOR = Client(CLIENT)
 JOBS = "/api/v1/jobs"
 HYDROGRAPH_JOB = {
     "command": "hydrograph generate",
@@ -95,108 +98,38 @@ def held_jobs(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     release.set()
 
 
-def _request(
-    peer: str, headers: Mapping[str, str] | Sequence[tuple[str, str]]
-) -> Request:
-    lines = headers.items() if isinstance(headers, Mapping) else headers
-    scope = {
-        "type": "http",
-        "method": "GET",
-        "path": "/api/v1/gui",
-        "headers": [(k.lower().encode(), v.encode()) for k, v in lines],
-        "client": (peer, 50000),
-    }
-    return Request(scope)
-
-
 class TestClientAddress:
-    def test_the_tunnel_reports_the_client_before_its_own_hop(self):
-        assert client_address(_request("172.18.0.3", THROUGH_TUNNEL)) == CLIENT
+    """Who a request is, by its peer and its `X-Forwarded-For` (`api/front.py`)."""
 
-    def test_a_public_peer_of_nginx_is_the_client_itself(self):
-        # Straight to nginx from the Internet: nginx appends that peer
-        headers = {"X-Forwarded-For": OTHER_CLIENT}
+    @pytest.mark.parametrize(
+        ("peer", "forwarded", "same_client"),
+        [
+            # Through the tunnel: the proxy on the host put the client before its hop
+            (NGINX, f"{CLIENT}, {HOST}", True),
+            # Straight to nginx, whose peer is then the client
+            (NGINX, CLIENT, True),
+            # A header of the client's own before the address its proxy saw
+            (NGINX, f"192.0.2.66, {CLIENT}, {HOST}", True),
+            (NGINX, f"{CLIENT}, {OTHER_CLIENT}, {HOST}", False),
+            # A peer outside the network of nginx is the client, whatever it says: also
+            # one on the operator's own network
+            ((OTHER_CLIENT, 50000), CLIENT, False),
+            (("192.168.1.20", 50000), CLIENT, False),
+            # Left of what is no address nothing is believed
+            (NGINX, f"{CLIENT}, unknown, {HOST}", False),
+        ],
+    )
+    def test_a_request_counts_for_its_client(
+        self, traffic, client, peer, forwarded, same_client
+    ):
+        traffic(limit=1)
+        client.get("/api/v1/gui", headers=THROUGH_TUNNEL)
 
-        assert client_address(_request("172.18.0.3", headers)) == OTHER_CLIENT
-
-    def test_a_public_peer_of_the_api_is_the_client_whatever_it_forwards(self):
-        assert (
-            client_address(_request("198.51.100.9", THROUGH_TUNNEL)) == "198.51.100.9"
+        response = TestClient(app, client=peer).get(
+            "/api/v1/gui", headers={"X-Forwarded-For": forwarded}
         )
 
-    @pytest.mark.parametrize(
-        ("forwarded", "address"),
-        [
-            # Through the tunnel, with a header of the client's own
-            (f"192.0.2.66, {CLIENT}, {HOST}", CLIENT),
-            (f"10.0.0.7, {CLIENT}, {HOST}", CLIENT),
-            # Straight to nginx, claiming to be another client
-            (f"{CLIENT}, {OTHER_CLIENT}", OTHER_CLIENT),
-        ],
-        ids=["tunnel", "tunnel-private", "nginx"],
-    )
-    def test_a_forged_left_most_address_is_ignored(self, forwarded, address):
-        headers = {"X-Forwarded-For": forwarded}
-
-        assert client_address(_request("172.18.0.3", headers)) == address
-
-    @pytest.mark.parametrize(
-        ("peer", "headers", "address"),
-        [
-            # The API called on the host, from the Docker network or the loopback
-            (HOST, {}, HOST),
-            ("127.0.0.1", {}, "127.0.0.1"),
-            # nginx called on the host: it appends its peer, the host
-            ("172.18.0.3", {"X-Forwarded-For": HOST}, HOST),
-        ],
-        ids=["api-from-docker-host", "api-on-loopback", "nginx-from-host"],
-    )
-    def test_a_request_from_the_host_without_a_proxy_is_its_nearest_hop(
-        self, peer, headers, address
-    ):
-        assert client_address(_request(peer, headers)) == address
-
-    @pytest.mark.parametrize(
-        ("forwarded", "address"),
-        [
-            (f"{CLIENT}, unknown, {HOST}", HOST),
-            ("unknown", "172.18.0.3"),
-            (f"{CLIENT}, 999.0.0.1", "172.18.0.3"),
-        ],
-        ids=["between-hops", "alone", "invalid-address"],
-    )
-    def test_an_item_that_is_no_address_stops_the_walk_at_the_nearest_hop(
-        self, forwarded, address
-    ):
-        headers = {"X-Forwarded-For": forwarded}
-
-        assert client_address(_request("172.18.0.3", headers)) == address
-
-    def test_the_lines_of_x_forwarded_for_are_one_list(self):
-        lines = [
-            ("X-Forwarded-For", "192.0.2.66"),
-            ("X-Forwarded-For", CLIENT),
-            ("X-Forwarded-For", HOST),
-        ]
-
-        assert client_address(_request("172.18.0.3", lines)) == CLIENT
-
-    @pytest.mark.parametrize(
-        ("peer", "headers", "address"),
-        [
-            (
-                "::ffff:172.18.0.3",
-                {"X-Forwarded-For": f"::ffff:{CLIENT}, ::ffff:{HOST}"},
-                CLIENT,
-            ),
-            ("::1", {"X-Forwarded-For": f"::ffff:{CLIENT}"}, CLIENT),
-            (f"::ffff:{HOST}", {}, HOST),
-            ("::ffff:198.51.100.9", {}, "198.51.100.9"),
-        ],
-        ids=["forwarded", "ipv6-loopback", "private-peer", "public-peer"],
-    )
-    def test_an_ipv4_mapped_address_is_the_ipv4_address(self, peer, headers, address):
-        assert client_address(_request(peer, headers)) == address
+        assert response.status_code == (429 if same_client else 200)
 
 
 class TestRequestLimit:
@@ -291,23 +224,24 @@ class TestRequestLimit:
         state = traffic(limit=1)
         tile = "/api/tiles/streams/12/2240/1370.pbf"
 
-        assert all(state.check("GET", tile, CLIENT, 0.0) is None for _ in range(10))
-        refusal = state.check("GET", tile, CLIENT, 0.0)
+        assert all(state.check("GET", tile, VISITOR) is None for _ in range(10))
+        refusal = state.check("GET", tile, VISITOR)
 
         assert refusal is not None
         assert (refusal.reason, refusal.limit.limit) == ("tile_limit", 10)
-        assert state.check("GET", "/api/v1/gui", CLIENT, 0.0) is None
+        assert state.check("GET", "/api/v1/gui", VISITOR) is None
 
     def test_feedback_has_a_stricter_limit_besides(self, traffic):
         state = traffic(limit=300)
 
         for _ in range(5):
-            assert state.check("POST", "/api/v1/feedback", CLIENT, 0.0) is None
-        refusal = state.check("POST", "/api/v1/feedback", CLIENT, 1.0)
+            assert state.check("POST", "/api/v1/feedback", VISITOR) is None
+        refusal = state.check("POST", "/api/v1/feedback", VISITOR)
 
         assert refusal is not None
-        assert (refusal.reason, refusal.wait_s) == ("feedback_limit", 299)
-        assert state.check("GET", "/api/v1/gui", CLIENT, 1.0) is None
+        assert refusal.reason == "feedback_limit"
+        assert 290 < refusal.wait_s <= 300
+        assert state.check("GET", "/api/v1/gui", VISITOR) is None
 
 
 def test_no_log_holds_the_client_address(traffic, client, log_records, caplog):
@@ -420,7 +354,7 @@ def test_the_tiles_of_both_addresses_have_the_limit_of_tiles(tmp_path, path, til
         Settings(hydrograf_request_limit=1, hydrograf_data_dir=str(tmp_path))
     )
 
-    traffic.check("GET", path, "203.0.113.7", 0.0)
-    second = traffic.check("GET", path, "203.0.113.7", 0.0)
+    traffic.check("GET", path, VISITOR)
+    second = traffic.check("GET", path, VISITOR)
 
     assert (second is None) == tile

@@ -55,18 +55,15 @@ def client(peer: tuple[str, int] = PROXY, extent: object = EXTENT) -> TestClient
 
 
 @pytest.fixture(autouse=True)
-def _own_database():
+def _own_database(monkeypatch):
+    monkeypatch.setattr(get_settings(), "hydrograf_allowed_hosts", "maps.example")
     yield
     app.dependency_overrides.pop(get_db, None)
 
 
 @pytest.fixture
 def prefixed(monkeypatch):
-    monkeypatch.setenv("HYDROGRAF_PROXY_PREFIX", "true")
-    get_settings.cache_clear()
-    yield
-    monkeypatch.undo()
-    get_settings.cache_clear()
+    monkeypatch.setattr(get_settings(), "hydrograf_proxy_prefix", True)
 
 
 def hrefs(document: Any) -> list[str]:
@@ -177,4 +174,4 @@ def test_the_prefix_of_a_trusted_proxy_stands_in_every_link(peer, prefix, path):
 def test_the_server_document_names_the_landing_page():
     service = client().get("/api/v1/server").json()["services"][0]
 
-    assert service["ogcapi"] == "/ogcapi/"
+    assert service["ogcapi"] == "../../ogcapi/"

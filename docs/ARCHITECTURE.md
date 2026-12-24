@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.48
+**Version:** 2.49
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -129,7 +129,7 @@ Summary of the key ADRs:
 | [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product | The lines of Nogat DEV §20 from one module (`core/attribution.py`) in the responses, the hand-off and every export (PMAXTP's until ADR-099; GUGiK's and ISRIC's since ADR-085, an own series' IMGW-PIB or ČHMÚ lines); the front end shows what a response carries (the lines of the results manifest withdrawn by [ADR-096](decisions/0096-external-analysis-results-withdrawn.md)) |
 | [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | Hydrograf as a public service | Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG; the request limit per client address and the daily totals in the API (one process), the pages through the API; logs without addresses, 14 days (the API's own files since [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)); the form with the text and the view's context |
 | [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines, own files and the logs of ECO-066 | G and SG with the dates of `instance.json` on every product of their data, the GUGiK orthophoto, no remote scripts, the logs `nogat-log/1` of `<state_dir>/hydrograf/logs` |
-| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, the key of `ADMIN_API_KEY` or `ADMIN_API_KEY_FILE` |
+| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, its key from a file ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)) |
 | [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit | The kit's catalogue and `<nogat-basemaps>` fed by `GET /api/v1/basemaps` (settings `basemaps`, `basemap_mirrors`, `basemap_extra`), drawn by the kit's `maplibreBasemap` ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)); OpenFreeMap in the kit's grey style with vendored glyphs; the choice kept in the browser; a static nginx CSP checked against the catalogue |
 | [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): the commands of `api/catalog.py` at `/api/v1/<group>/<verb>` (13 since ADR-099 removed `precipitation depth`), `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
@@ -141,6 +141,7 @@ Summary of the key ADRs:
 | [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, an API that is no administrator of the database | The API connects as `hydro_api`, no superuser; the service `migrate` runs the migrations as the administrator; the database only on an internal network; nginx and PostGIS without root and capabilities; every image by digest |
 | [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | The user enters the design depth P [mm] for a duration (a beta or block hyetograph, an optional factor of his own) or an own series; no PMAXTP data in the database (migration 009), no precipitation step of the bootstrap, no `obserwator` dependency, no `precipitation depth`, `pmaxtp_grid` or Euler II; the form names IMGW-PIB's atlas and Obserwator only as places to look a depth up |
 | [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | The map's layers as OGC API – Tiles | `/ogcapi/` with the landing page, `conformance` and five collections: the streams of each threshold and the land cover; absolute links from `Host`, the scheme and, by `HYDROGRAF_PROXY_PREFIX`, the prefix of the proxy |
+| [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front | Tuga's layer around the app: the clients' keys, the trusted proxy and the hosts; every credential from a file |
 
 ---
 
@@ -158,7 +159,8 @@ backend/
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
 │   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost); no Swagger UI or ReDoc (docs_url and redoc_url None)
 │   ├── nogat/                     # Nogat's kit 1.6.0 API page, copied byte for byte (DEV-15.6): nogat-api-docs.html, .js and .css, answered by endpoints/api_docs.py (Nogat AGI-6.12)
-│   ├── traffic.py                 # Middleware of the public service (ADR-084): the client address (the right-most X-Forwarded-For address that is no loopback or private hop, ADR-091), the request limit, at most 2 active jobs per client (JobSlots), the 429 page or problem, the daily totals
+│   ├── traffic.py                 # Middleware of the public service (ADR-084): the request limits per client, the 429 page or problem, the daily totals
+│   ├── front.py                   # Tuga's layer around the app (ADR-101): the clients' keys, the trusted proxy, the hosts, the active jobs per client
 │   ├── dependencies/
 │   │   ├── __init__.py
 │   │   └── admin_auth.py          # Admin API key verification (X-Admin-Key header)
@@ -218,7 +220,7 @@ backend/
 │   ├── precipitation.py           # The bounds of the design depth a user enters: the longest storm (72 h) and the envelope of the world's greatest point rainfalls (ADR-099)
 │   ├── raster_io.py               # Raster I/O (ASC, VRT, GeoTIFF); cells_window + read_window: a window around a query (the API)
 │   ├── raster_service.py          # Precise-mode delineation (pyflwdir) in a window of the flow directions and the DEM
-│   ├── request_limit.py           # Fixed windows of requests per client address, in memory; ended windows forgotten (ADR-084)
+│   ├── credentials.py             # The clients' keys, the admin key and the database's password, each from a file only (ADR-101)
 │   ├── soil_hsg.py                # HSG soil group data (SoilGrids)
 │   ├── stream_extraction.py       # Stream vectorization, subcatchments
 │   ├── sewer_service.py            # Storm-sewer integration (SewerGraph, burn inlets, FA routing, ADR-051/052)
@@ -431,7 +433,7 @@ Errors (application/problem+json):
 - 429 rate_limited (job_limit, details retry_after_s 10 and limit 2), Retry-After: 10: the client holds 2 active jobs
 ```
 
-`hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client address holds at most 2 active jobs (`JobSlots` of `api/traffic.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
+`hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client holds at most 2 active jobs (`HYDROGRAF_JOB_LIMIT`, counted by Tuga's layer of `api/front.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
 
 #### 2.2.0d The API Page (Nogat AGI-6.12)
 ```
@@ -503,7 +505,7 @@ retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 
 The start page carries the Open Graph tags of Nogat DEV-15.18 ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/` and `/index.html` are both the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
 
-The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
+The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. Between the two stands `api/front.py` with Tuga's layer ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): with a file of its clients' keys it refuses a request without one and names the client by its key; without the file the client is its address, the right-most one of `X-Forwarded-For` that is no trusted proxy (`HYDROGRAF_TRUSTED_PROXIES`, in Compose the network of nginx), and a foreign `Host` or a write from another site's page is refused. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
 #### 2.2.1c The Base Maps (ADR-089)
 ```
@@ -884,8 +886,8 @@ Response: 200 OK; the envelope of `layers thresholds`, its result:
 
 #### 2.2.8 Admin Panel (ADR-034)
 ```
-All endpoints require the X-Admin-Key header with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE
-(read per request); without a key on the server every one answers 401 admin_key_not_configured.
+All endpoints require the X-Admin-Key header with the key of the admin key file (ADR-101,
+read per request); without a key on the server every one answers 401 admin_key_not_configured.
 Every answer is Cache-Control: no-store; the requests are limited, never counted (ADR-086).
 Prefix: /api/v1/admin (ADR-091). Any other address at or below it needs the key the same way
 and answers 404 not_found only with it (Nogat DEV-15.20).
@@ -1761,266 +1763,10 @@ The volume and the networks carry the name of the Compose project, so every inst
 
 ### 5.2 Nginx Configuration
 
-```nginx
-# docker/nginx.conf
-events {
-    worker_connections 1024;
-}
+The configuration is [`docker/nginx.conf`](../docker/nginx.conf), its variant with TLS
+[`docker/nginx-ssl.conf.template`](../docker/nginx-ssl.conf.template); each location says why it is there.
 
-http {
-    include /etc/nginx/mime.types;
-    # MapLibre's ES module and its worker (frontend/vendor/maplibre-gl-6.14.0/), which
-    # mime.types does not name: a module script needs a JavaScript type
-    types { application/javascript mjs; }
-    default_type application/octet-stream;
-
-    # No log here (Nogat DEV-12.8, ECO-066; ADR-084): the API writes the access log of
-    # the pages, the API calls and the failed tiles without the client (api/main.py),
-    # and nginx would name the client in every error of a request, at every level,
-    # `crit` included. Static files need no log. The client's address reaches the API
-    # only in X-Forwarded-For, which nginx appends to and never logs.
-    access_log off;
-    error_log /dev/null;
-
-    # Gzip
-    gzip on;
-    gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf;
-
-    # No limit here: the API limits pages and routes per client address and counts them
-    # (api/traffic.py, DEV-15.9, DEV-15.11). Every proxied location sends X-Forwarded-For
-    # with nginx's peer appended ($proxy_add_x_forwarded_for, Nogat AGI-6.9, ADR-091):
-    # behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which
-    # put the client's address before it, and the API takes the right-most address that
-    # is no loopback or private hop. Run alone, the peer is the client itself.
-
-    # Docker's DNS, asked again every 10 s: a rebuilt api container gets a new
-    # address, which `resolve` follows without a reload (open-source nginx >= 1.27.3;
-    # `nginx:alpine` is not pinned below it). Without it nginx keeps the address of
-    # its start and answers 502 after `docker compose up -d api`.
-    resolver 127.0.0.11 valid=10s ipv6=off;
-
-    upstream api_backend {
-        zone api_backend 64k;
-        server api:8000 resolve;
-    }
-
-    server {
-        listen 8080;
-        server_name localhost;
-
-        # nginx w kontenerze nasluchuje na porcie 80 i nie zna zewnetrznego
-        # portu z mapowania Dockera (np. 8080:80 w docker-compose.yml). Przy
-        # domyslnym absolute_redirect on wszystkie przekierowania (np. redirect
-        # katalogowy /data -> /data/) budowalyby bezwzgledny URL z $host
-        # i portem nasluchu (80), gubiac faktyczny port klienta — dzialalo to
-        # przypadkiem za tunelem Cloudflare, bo tam 443 jest portem domyslnym
-        # dla https i znika z adresu, ale psulo sie na LAN z jawnym portem
-        # 8080. Wzgledny Location (bez hosta/portu) dziala poprawnie zawsze,
-        # bo przegladarka doklei biezacy origin sama.
-        absolute_redirect off;
-
-        # Security headers. img-src and connect-src name the origins of the kit's base
-        # maps (frontend/nogat/nogat-basemaps.json, Nogat DEV-15.15, ADR-089; compared with
-        # it by tests/contract/test_nginx_csp.py) and of the flood hazard map's WMS, whose
-        # tiles MapLibre fetches; the setting `basemaps` narrows the switcher, not these
-        # lines. A deployment's copy or own base map (`basemap_mirrors`, `basemap_extra`)
-        # needs its origin in the deployment's own copy of this file. worker-src 'self' is
-        # MapLibre's worker, a file of vendor/ (ADR-092).
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-        # HSTS only meaningful over HTTPS — see nginx-ssl.conf.template for TLS config
-
-        # Tile proxy, the one path below /api/ outside the API /api/v1 (ADR-091; ^~
-        # prevents the regex .pbf match of the data files below)
-        location ^~ /api/tiles/ {
-            proxy_pass http://api_backend/api/tiles/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-            proxy_read_timeout 15s;
-        }
-
-        # Admin panel (Nogat DEV-15.13, ADR-086): the page at /admin/, its own files below
-        # it and the admin API under /api/v1/admin/ are the only admin paths, so Cloudflare
-        # Access protects exactly /admin, /admin/* and /api/v1/admin/*. Every answer of the
-        # panel is no-store; the API sets it on its own answers.
-        location = /admin {
-            return 308 /admin/;
-        }
-        # The page passes through the API, which limits it without counting it and names
-        # its file (/_site/admin/ below); without the API there is no panel to fall back to
-        location = /admin/index.html {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_read_timeout 30s;
-        }
-        # The page's file under CSP 'self', but img-src and connect-src admit the area
-        # map's base map, the first raster entry of the kit's catalogue (GUGiK's grey
-        # OpenStreetMap, Nogat DEV-15.13, DEV-15.15), whose tiles MapLibre fetches, and
-        # worker-src 'self' is MapLibre's worker; its Cache-Control: no-store comes with the
-        # API's answer. add_header here replaces the server's, so its other security
-        # headers are repeated.
-        location ^~ /_site/admin/ {
-            internal;
-            alias /usr/share/nginx/html/admin/;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header X-Frame-Options "DENY" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Content-Security-Policy "default-src 'self'; img-src 'self' https://mapy.geoportal.gov.pl; connect-src 'self' https://mapy.geoportal.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-        }
-        # The page's own scripts and styles (before the general rule of the static files)
-        location ~ ^/admin/.+\.(css|js)$ {
-            root /usr/share/nginx/html;
-            add_header Cache-Control "no-store" always;
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # The guide's former folder (Nogat DEV-2.6, ADR-093): /instrukcja, every page and
-        # file below it, answers 308 with the same path below /guide/ and the same query;
-        # the browser keeps the fragment, which js/guide.js maps to the guide's current
-        # anchor. The path is captured without white space, so no line break reaches the
-        # header. Before the other regular expressions, which would take its .html and
-        # .css first.
-        location ~ ^/instrukcja(?:/(\S*))?$ {
-            return 308 /guide/$1$is_args$args;
-        }
-
-        # Own code and styles. Pages reference them as `?v=<content hash>`
-        # (scripts/bump_asset_versions.py), so a changed file gets a new URL
-        # and bypasses browser and Cloudflare caches regardless of this TTL; MapLibre's
-        # module and worker (.mjs) carry its version in their directory.
-        location ~* \.(css|js|mjs|ico|svg)$ {
-            root /usr/share/nginx/html;
-            expires 1h;
-            add_header Cache-Control "public, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # HTML pages (/ and /guide/ reach this via `index` of the static files below)
-        # pass through the API, which limits and counts them (ADR-084): it answers with
-        # X-Accel-Redirect to the page's file under /_site/, with the filled regulamin,
-        # or with 429; a page it does not know is 404. While the API is down or
-        # starting, nginx sends the page's file itself.
-        location ~* \.html$ {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_read_timeout 30s;
-            error_page 502 504 = @page_file;
-        }
-
-        # The page files the API names (X-Accel-Redirect), always revalidated (ETag),
-        # so a deploy's new asset URLs reach the browser on the next load. `expires`
-        # instead of add_header keeps the server-level security headers (CSP) inherited.
-        location ^~ /_site/ {
-            internal;
-            alias /usr/share/nginx/html/;
-            expires -1;
-        }
-        location @page_file {
-            root /usr/share/nginx/html;
-            expires -1;
-        }
-
-        # Pipeline-generated data (tiles, overlays, geojson) — no browser cache
-        # to avoid stale data after pipeline re-run
-        location ~* \.(pbf|geojson|mbtiles|pmtiles)$ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /data/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /tiles/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # Admin API
-        location ^~ /api/v1/admin/ {
-            client_max_body_size 50m;
-
-            proxy_pass http://api_backend/api/v1/admin/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            proxy_read_timeout 30s;
-        }
-        # Its bare base is an admin route of the API, which checks the key first (Nogat
-        # DEV-15.20); without this exact location nginx answers it with a 301 to the
-        # folder, as it does for /api and /api/v1, whose folders answer not_found
-        location = /api/v1/admin {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-
-        # Frontend - static files. An unknown path is 404, never the start page (Nogat
-        # DEV-15.20): the front end has no routes of its own, only its pages and files.
-        location / {
-            root /usr/share/nginx/html;
-            index index.html;
-            try_files $uri $uri/ =404;
-        }
-
-        # Admin SSE stream (longer timeout for bootstrap)
-        location = /api/v1/admin/bootstrap/stream {
-            proxy_pass http://api_backend/api/v1/admin/bootstrap/stream;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Admin-Key $http_x_admin_key;
-            proxy_read_timeout 3600s;
-            proxy_buffering off;
-        }
-
-        # The API (ADR-091). ^~, as every location below /api/, so that no regular
-        # expression of the static files takes a path of the API. A long command runs
-        # as a job, which no proxy timeout cuts.
-        location ^~ /api/v1/ {
-            proxy_pass http://api_backend/api/v1/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            # Timeouts
-            proxy_connect_timeout 30s;
-            proxy_send_timeout 30s;
-            proxy_read_timeout 120s;
-        }
-
-        # Every other path below /api/, the routes before ADR-091 and /api/admin/
-        # included, is the API's: it answers the problem not_found (Nogat DEV-15.20,
-        # AGI-6.3), never a page
-        location ^~ /api/ {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-
-        # Health check endpoint
-        location = /health {
-            proxy_pass http://api_backend/health;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        }
-    }
-}
-```
-
-nginx sends `X-Forwarded-For` with its own peer appended (`$proxy_add_x_forwarded_for`) on every proxied location and no `X-Real-IP`: behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which put the client's address before it, and the API takes the right-most address that is no loopback or private hop (§2.2.1b, Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location ^~ /api/v1/` (120 s), its admin routes `^~ /api/v1/admin/` (bodies up to 50 MB, 30 s), the bare `= /api/v1/admin` (without nginx's 301 to the folder) and `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s). Every other path below `/api/` (the routes before ADR-091, `/api/admin/`) goes to the API through `^~ /api/`, which answers the problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular expression of the static files takes a path of the API, and an unknown path elsewhere is nginx's 404 (`try_files $uri $uri/ =404`), never the start page (Nogat DEV-15.20; `tests/contract/test_nginx_locations.py` matches paths to both files' locations as nginx does). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
+nginx sends the API the headers of its server level on every proxied location, `Host` with its port, `X-Forwarded-For` with its own peer appended and the scheme, and no `X-Real-IP`; the API believes them from the network `default` alone (`HYDROGRAF_TRUSTED_PROXIES`, §2.2.1b, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location ^~ /api/v1/` (120 s), its admin routes `^~ /api/v1/admin/` (bodies up to 50 MB, 30 s), the bare `= /api/v1/admin` (without nginx's 301 to the folder) and `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s). Every other path below `/api/` (the routes before ADR-091, `/api/admin/`) goes to the API through `^~ /api/`, which answers the problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular expression of the static files takes a path of the API, and an unknown path elsewhere is nginx's 404 (`try_files $uri $uri/ =404`), never the start page (Nogat DEV-15.20; `tests/contract/test_nginx_locations.py` matches paths to both files' locations as nginx does). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
 
 **CSP — allowed external hosts** (`docker/nginx.conf` and `docker/nginx-ssl.conf.template`, identical):
 - `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`: no other origin. The libraries are vendored in `frontend/vendor/` (§4.1) and keep their `integrity`, which the browser checks for same-origin files too and `tests/contract/test_frontend_vendor.py` checks against the files, with no page referencing a remote script, stylesheet or font; MapLibre's module and worker, loaded by `import()`, carry none, and the test checks their SHA-256 instead ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)).
@@ -2065,11 +1811,12 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 - ✅ Parameterised SQL queries (SQLAlchemy `text()` with bound parameters)
 - ✅ Input validation (Pydantic)
 - ✅ Request limit per client address in the API (300 in 60 s, tiles 3,000, the form 5 in 5 min; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), at most 2 active jobs per client ([ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
-- ✅ CORS with restrictive origins (env var `CORS_ORIGINS`), `allow_credentials=False`
+- ✅ No other origin reads the API unless `CORS_ORIGINS` names it, and none writes; the server answers only under its own names (`HYDROGRAF_ALLOWED_HOSTS`, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md))
+- ✅ Behind a front every request but `/health` needs a client's key (`HYDROGRAF_FRONT_KEY_FILE`)
 - ✅ GZip middleware (FastAPI)
 - ✅ Security headers of nginx (CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy; HSTS with TLS in nginx)
 - ✅ Resource limits Docker (memory: 2G db, 8G api)
-- ✅ Admin API key auth (X-Admin-Key against ADMIN_API_KEY or the file of ADMIN_API_KEY_FILE, read per request; no key, no access: `admin_key_not_configured`; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md))
+- ✅ Admin API key auth (X-Admin-Key against the key file, `keys/hydrograf-admin.key` or HYDROGRAF_ADMIN_API_KEY_FILE, read per request; no key, no access: `admin_key_not_configured`; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md))
 - ✅ No user authentication needed: a public service under its regulamin ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)); Cloudflare Access in front of `/admin`, `/admin/*` and `/api/v1/admin/*`, the only admin paths ([ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 
 ---
@@ -2088,7 +1835,7 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 │                    APPLICATION LAYER                    │
 │  - Input validation (Pydantic)                          │
 │  - Request limit per client address (api/traffic.py)    │
-│  - CORS (restrictive origins, no credentials)           │
+│  - CORS (no other origin by default)                    │
 │  - Admin key (X-Admin-Key) on /api/v1/admin/*           │
 │  - GZip compression, the access log without the client  │
 │  - Security headers of nginx (CSP, X-Frame-Options)     │
@@ -2381,11 +2128,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.48
+**Document version:** 2.49
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.49 (2026-12-24): the server behind a front ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): §1.2, §2.1 `front.py` and `credentials.py`, §2.2.1b, §2.2.8, §5.2 without the copy of `nginx.conf`, §6.2
 - 2.48 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §1.1 no precipitation data, §1.2 ADR-099, §2.1 the modules removed, §2.2 without `precipitation depth`, §2.2.1b the lines of GUGiK and ISRIC only, §2.2.3 `precipitation_mm` and `duration_min`, §2.4.8 the bound of the depth, §3 without `precipitation_data`, §4.2.0 the rainfall sources
 - 2.47 (2026-12-24): §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.10.0; §2.4.7 Hydrolog's tag `v0.16.0`; the limit of a sewer upload through nginx, 50 MB; §5.3 the port of `db` not published; the header and the footer 2.47
 - 2.47 (2026-12-24): the rights of the containers ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)): §5.1 a table in place of the copy of `docker-compose.yml`, the service `migrate`; §5.1.1 the entrypoint no longer migrates; §5.2 port 8080; §6.2 the role and the network.

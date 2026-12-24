@@ -11,7 +11,8 @@ own, so the threshold of the streams is part of the collection's id; every id is
 in the ecosystem.
 
 The links are absolute, since QGIS and GDAL follow an ``href`` as it comes: the scheme
-and ``Host`` of the request, and before ``/ogcapi/`` the prefix a proxy sends.
+and ``Host`` of the request, and before ``/ogcapi/`` the prefix a client with a key or a
+trusted proxy sends (``api.front``).
 """
 
 import json
@@ -25,10 +26,10 @@ from typing import Any, Final
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from tuga import absolute_link
 
 from api import API_BASE
 from api.endpoints import tiles
-from api.traffic import is_proxy
 from core.attribution import DRAINAGE, TOPOGRAPHY, instance_lines
 from core.config import get_settings
 from core.constants import PIPELINE_THRESHOLDS_M2
@@ -165,16 +166,7 @@ COLLECTIONS: Final = {
 
 def link_base(request: Request) -> str:
     """Return the absolute address of ``/ogcapi`` the client of ``request`` uses."""
-    scheme, prefix = request.url.scheme, ""
-    if is_proxy(request.client.host if request.client else ""):
-        sent = request.headers.get("x-forwarded-proto", "").split(",")[-1].strip()
-        if sent in ("http", "https"):
-            scheme = sent
-        if get_settings().hydrograf_proxy_prefix:
-            prefix = request.headers.get("x-forwarded-prefix", "").rstrip("/")
-            if not prefix.startswith("/") or prefix.startswith("//"):
-                prefix = ""
-    return f"{scheme}://{request.headers['host']}{prefix}/ogcapi"
+    return absolute_link(request.scope, "/ogcapi")
 
 
 def _link(

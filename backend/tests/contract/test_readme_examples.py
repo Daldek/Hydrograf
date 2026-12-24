@@ -28,9 +28,9 @@ ROOT = Path(__file__).resolve().parents[3]
 DOCS = (ROOT / "README.md", ROOT / "docs" / "USAGE.md")
 BACKEND = Path(__file__).resolve().parents[2]
 SITE = "http://localhost:8080"
-# Commands the test does not run and does not look into: setup, Docker and reading the
-# logs.
-NOT_CHECKED = {"git", "cd", "cp", "docker", "jq"}
+# Commands the test does not run and does not look into: setup, Docker, writing a key
+# and reading the logs.
+NOT_CHECKED = {"git", "cd", "cp", "docker", "umask", "echo", "jq"}
 # Programs that `uv run` starts in the documents.
 UV_RUN_PROGRAMS = {"alembic", "uvicorn", "python"}
 COMMANDS = {command.operation_id: command for command in catalog.COMMANDS}

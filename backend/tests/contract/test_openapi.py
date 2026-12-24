@@ -128,7 +128,8 @@ def test_command_operation_agrees_with_the_catalog(command):
     assert operation["summary"] == command.summary
     assert operation["description"].startswith(command.description)
     assert operation["tags"] == [command.name.split()[0]]
-    expected = {BY_CODE[code].http_status for code in command.codes}
+    # 401 is the refusal of a client's key, which no command itself gives
+    expected = {BY_CODE[code].http_status for code in command.codes} | {401}
     assert _problem_statuses(operation) == expected
 
 
@@ -185,6 +186,8 @@ def test_operation_documents_its_problems(path, method, operation):
     assert "HTTPValidationError" not in str(responses), "invalid values are 400"
     assert "500" in responses
     for status, response in responses.items():
+        if "$ref" in response:
+            response = DOCUMENT["components"]["responses"]["ClientRefusal"]
         if int(status) >= 400:
             assert list(response["content"]) == [PROBLEM_MEDIA_TYPE], status
             content = response["content"][PROBLEM_MEDIA_TYPE]
@@ -267,8 +270,25 @@ def test_operations_document_the_problems_of_their_route(operation_id, reasons):
     assert documented == reasons
 
 
-def test_admin_operations_need_the_key():
-    admin = [op for path, _, op in OPERATIONS if path.startswith("/admin/")]
+def test_every_operation_names_the_keys_it_needs():
+    schemes = DOCUMENT["components"]["securitySchemes"]
+    assert set(schemes) == {"ClientKey", "X-Admin-Key"}
+    assert (schemes["ClientKey"]["type"], schemes["ClientKey"]["scheme"]) == (
+        "http",
+        "bearer",
+    )
+    admin = schemes["X-Admin-Key"]
+    assert (admin["type"], admin["in"], admin["name"]) == (
+        "apiKey",
+        "header",
+        "X-Admin-Key",
+    )
 
-    assert admin
-    assert not [op["operationId"] for op in admin if "401" not in op["responses"]]
+    for path, method, operation in OPERATIONS:
+        # A server with a file of its clients' keys asks for a client's too
+        own = {"X-Admin-Key": []} if path.startswith("/admin/") else {}
+        assert operation["security"] == [own, {**own, "ClientKey": []}], (path, method)
+        assert "401" in operation["responses"], (path, method)
+        parameters = [p["name"].lower() for p in operation.get("parameters", [])]
+        assert "x-admin-key" not in parameters, (path, method)
+    assert any(path.startswith("/admin/") for path, _, _ in OPERATIONS)

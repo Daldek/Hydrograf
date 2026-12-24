@@ -92,12 +92,27 @@ MESSAGES: Final[dict[str, Message]] = {
         "Spróbuj ponownie później; jeśli błąd się powtarza, zgłoś go, podając datę "
         "i godzinę żądania.",
     ),
+    # --- The settings of the server ---
+    "setting_refused": Message(
+        "A setting of the server cannot be used: {cause}.",
+        "Nie można użyć ustawienia serwera: {cause}.",
+    ),
+    "database_url_password": Message(
+        "{variable} holds the database's password.",
+        "{variable} zawiera hasło bazy danych.",
+        "Leave the password out of the address and put it alone in the file "
+        "POSTGRES_PASSWORD_FILE names.",
+        "Usuń hasło z adresu i zapisz je samo w pliku, który wskazuje "
+        "POSTGRES_PASSWORD_FILE.",
+    ),
     # --- Admin authentication ---
     "admin_key_not_configured": Message(
         "No admin API key is set on the server.",
         "Serwer nie ma ustawionego klucza administratora.",
-        "Start the API with ADMIN_API_KEY or ADMIN_API_KEY_FILE.",
-        "Uruchom API z ADMIN_API_KEY albo ADMIN_API_KEY_FILE.",
+        "Put it in the file keys/hydrograf-admin.key of the configuration directory "
+        "or in the one HYDROGRAF_ADMIN_API_KEY_FILE names; ADMIN_API_KEY is not read.",
+        "Zapisz go w pliku keys/hydrograf-admin.key katalogu konfiguracji albo w tym, "
+        "który wskazuje HYDROGRAF_ADMIN_API_KEY_FILE; ADMIN_API_KEY nie jest czytany.",
     ),
     "admin_key_missing": Message(
         "The admin API key is missing.",

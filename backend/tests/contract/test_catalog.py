@@ -291,7 +291,9 @@ def test_server_is_a_nogat_server_1_document(client):
     assert _errors(SERVER_1, document) == []
     (service,) = document["services"]
     assert service["tool"] == "hydrograf"
-    assert service["api"] == {"1": API_BASE}
+    # Relative to the document, so that they read right behind any prefix
+    assert service["api"] == {"1": "../v1"}
+    assert (service["ogcapi"], service["gui"]) == ("../../ogcapi/", "../../")
     # Without [nogat.operator] the service serves no regulamin
     assert "terms" not in service
 
@@ -312,7 +314,10 @@ def test_server_names_the_regulamin_and_its_version_with_an_operator(client):
         document = client.get(f"{API_BASE}/server").json()
 
     assert _errors(SERVER_1, document) == []
-    assert document["services"][0]["terms"] == {"url": "/terms.html", "version": "1.1"}
+    assert document["services"][0]["terms"] == {
+        "url": "../../terms.html",
+        "version": "1.1",
+    }
 
 
 # ---- A job ---------------------------------------------------------------------------

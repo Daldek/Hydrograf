@@ -208,7 +208,7 @@ This document defines precisely:
 #### 2.1.4 Admin Panel (ADR-034)
 
 **✅ In scope:**
-- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE in the header X-Admin-Key; no key, no access
+- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of the admin key file in the header X-Admin-Key; no key, no access
 - „Zgłoszenia”, „Statystyki” (`stats.jsonl`; the days shown saved as `hydrograf_stats_<first>_<last>.csv`, Nogat DEV-19.21) and „Stan” (status with the checks database, catchment graph, data directory) of the kit
 - „Zasoby”: CPU/RAM (psutil), DB pool and size, rows of the tables, CatchmentGraph, disk usage of the data
 - „Przetwarzanie NMT”: running the bootstrap pipeline from the panel + real-time logs (SSE), the area drawn on a map or a boundary file
