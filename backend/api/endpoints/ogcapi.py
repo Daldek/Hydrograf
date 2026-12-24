@@ -32,6 +32,7 @@ from tuga import absolute_link
 
 from api import API_BASE
 from api.endpoints import tiles
+from api.routing import DbRoute
 from core import map_files
 from core.attribution import DRAINAGE, ELEVATION, TOPOGRAPHY, instance_lines
 from core.config import get_settings
@@ -40,7 +41,7 @@ from core.database import get_db
 from core.errors import NotFoundError
 from core.table_version import table_extent
 
-router = APIRouter(prefix="/ogcapi", include_in_schema=False)
+router = APIRouter(prefix="/ogcapi", include_in_schema=False, route_class=DbRoute)
 
 CONFORMANCE: Final = (
     "http://www.opengis.net/spec/ogcapi-common-1/1.0/conf/core",

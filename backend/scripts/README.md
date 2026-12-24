@@ -58,7 +58,7 @@ Every script follows one convention (Nogat AGI §3; `scripts/_cli.py`). `--help`
   a failure of the script. 10: some of the counties of a download failed; 11: all of them.
 - `clean.py` asks only at a terminal; without one it needs `--yes`.
 
-**The former names** work until version 0.13.0: the run, `--help` and a failed run name the new one. Values apart by spaces (`--sheets A B`) work as long.
+**The former names** work until version 0.15.0: the run, `--help` and a failed run name the new one. Values apart by spaces (`--sheets A B`) work as long.
 
 | Scripts | Before | Now |
 |---|---|---|
@@ -315,8 +315,8 @@ and the licence or consent that lets you process and show it:
   copy of unknown origin does not carry that licence with it: ask for the file, or run `--units-file`
   without catchments.
 - **Sewer network.** The terms are those of the file's owner, usually a municipality or a water
-  company; no general licence covers such data. The map shows the network to everyone who opens the
-  service.
+  company; no general licence covers such data. With `HYDROGRAF_SEWER_PUBLIC=true` the map
+  shows the network to everyone who opens the service.
 
 A failed step 2 can be run again: the sheets that are already in the store are used without a
 request and only the rest is downloaded. The accumulation thresholds of step 3 are fixed at 10000,

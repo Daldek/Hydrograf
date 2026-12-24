@@ -19,12 +19,13 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from api.routing import DbRoute
 from core.config import get_settings
 from core.database import get_db
 from core.errors import NoDataError
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(route_class=DbRoute)
 
 _EMPTY_MVT = b""
 

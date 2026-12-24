@@ -11,6 +11,8 @@ observed daily total there is about 300 mm, the envelope gives 1909 mm for 24 h)
 
 from typing import Final
 
+from core.messages import MESSAGES, render
+
 # The longest design storm [min]: 72 h
 MAX_DURATION_MIN: Final = 4320.0
 
@@ -34,3 +36,28 @@ def record_envelope_mm(duration_min: float) -> float:
         The greatest depth [mm] the envelope admits for the duration.
     """
     return RECORD_ENVELOPE_MM * float((duration_min / 60.0) ** RECORD_ENVELOPE_EXPONENT)
+
+
+def record_depth_error(depth_mm: float, duration_min: float) -> str | None:
+    """Return why a design depth is no rainfall, in Polish; None when it can be one.
+
+    Parameters
+    ----------
+    depth_mm : float
+        Depth the user gives [mm].
+    duration_min : float
+        Duration of the rainfall [min], > 0.
+    """
+    limit_mm = record_envelope_mm(duration_min)
+    if depth_mm <= limit_mm:
+        return None
+    depth, duration = (f"{v:g}".replace(".", ",") for v in (depth_mm, duration_min))
+    message = MESSAGES["storm_depth_not_rain"]
+    return render(
+        f"{message.pl} {message.hint_pl}",
+        {
+            "precipitation_mm": depth,
+            "duration_min": duration,
+            "limit_mm": round(limit_mm),
+        },
+    )

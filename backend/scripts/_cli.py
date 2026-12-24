@@ -50,7 +50,7 @@ from core.errors import (
 from core.messages import Language
 from core.version import get_version
 
-REMOVED_IN: Final = "0.13.0"
+REMOVED_IN: Final = "0.15.0"
 """The version that takes no former name of an option any more (AGI-3.20)."""
 
 LISTED_LIMIT: Final = 20

@@ -800,6 +800,16 @@ MESSAGES: Final[dict[str, Message]] = {
         "Choose a step that divides it, such as --timestep-min {suggested}.",
         "Wybierz krok, który go dzieli, np. --timestep-min {suggested}.",
     ),
+    "storm_depth_not_rain": Message(
+        "A rainfall of {precipitation_mm} mm in {duration_min} min is not real: it is "
+        "above the envelope of the greatest rainfalls measured on earth, {limit_mm} mm "
+        "for this duration.",
+        "Opad {precipitation_mm} mm w ciągu {duration_min} min jest nierealny: "
+        "przekracza obwiednię największych opadów zmierzonych na świecie, {limit_mm} "
+        "mm dla tego czasu trwania.",
+        "Check the units: the depth is in millimetres, the duration in minutes.",
+        "Sprawdź jednostki: opad podaj w milimetrach, czas trwania w minutach.",
+    ),
     "cli_no_streams": Message(
         "The database has no stream network.",
         "W bazie nie ma sieci cieków.",

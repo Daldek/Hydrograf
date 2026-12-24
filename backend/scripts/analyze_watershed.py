@@ -55,6 +55,7 @@ from core.attribution import (
 )
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.errors import InvalidRequestError
+from core.precipitation import record_envelope_mm
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_point
 from utils.kartograf_store import metadata_cache_path, store_dir
@@ -86,8 +87,9 @@ def check_storm(
     Raises
     ------
     InvalidRequestError
-        ``out_of_range`` for a value not above zero, ``step_not_whole`` for a step
-        that does not divide the duration.
+        ``out_of_range`` for a value not above zero or a depth above the greatest
+        rainfalls on earth, ``step_not_whole`` for a step that does not divide the
+        duration.
     """
     for option, value in (
         ("precipitation_mm", precipitation_mm),
@@ -103,19 +105,33 @@ def check_storm(
                 value=f"{value:g}",
             )
     steps = max(round(duration_min / timestep_min), 1)
-    if abs(steps * timestep_min - duration_min) <= WHOLE_STEPS_TOLERANCE * duration_min:
-        return
-    divisors = [d for d in range(1, duration_min + 1) if duration_min % d == 0]
-    suggested = max((d for d in divisors if d <= timestep_min), default=1)
-    raise InvalidRequestError(
-        "storm_step_not_whole",
-        reason="step_not_whole",
-        option="timestep_min",
-        flag="--timestep-min",
-        duration_min=duration_min,
-        timestep_min=float(f"{timestep_min:g}"),
-        suggested=suggested,
-    )
+    if abs(steps * timestep_min - duration_min) > WHOLE_STEPS_TOLERANCE * duration_min:
+        divisors = [d for d in range(1, duration_min + 1) if duration_min % d == 0]
+        suggested = max((d for d in divisors if d <= timestep_min), default=1)
+        raise InvalidRequestError(
+            "storm_step_not_whole",
+            reason="step_not_whole",
+            option="timestep_min",
+            flag="--timestep-min",
+            duration_min=duration_min,
+            timestep_min=float(f"{timestep_min:g}"),
+            suggested=suggested,
+        )
+    limit_mm = record_envelope_mm(duration_min)
+    if precipitation_mm > limit_mm:
+        raise InvalidRequestError(
+            "storm_depth_not_rain",
+            reason="out_of_range",
+            option="precipitation_mm",
+            flag="--precipitation-mm",
+            precipitation_mm=(
+                int(precipitation_mm)
+                if precipitation_mm.is_integer()
+                else precipitation_mm
+            ),
+            duration_min=duration_min,
+            limit_mm=round(limit_mm),
+        )
 
 
 # =============================================================================
