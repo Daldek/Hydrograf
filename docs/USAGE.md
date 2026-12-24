@@ -663,8 +663,7 @@ results when you publish them.
 - [Backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
 - For users: the scrolling guide at `/guide/` of a running instance
   (`frontend/guide/`) and the separate
-  [slide presentation](https://github.com/Daldek/Hydrograf/blob/main/docs/Hydrograf-prezentacja.html)
-  (also as PDF; the PDF is not regenerated for guide edits).
+  [slide presentation](https://github.com/Daldek/Hydrograf/blob/main/docs/Hydrograf-prezentacja.html); a browser prints it as PDF.
 
 ## Development
 
