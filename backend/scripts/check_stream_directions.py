@@ -441,7 +441,7 @@ def sample_profiles(
         (np.arange(line.size) - offsets[line]) / (counts[line] - 1) * lengths[line]
     )
     xy = shapely.get_coordinates(shapely.line_interpolate_point(geoms[line], distance))
-    col, row = ~transform * (xy[:, 0], xy[:, 1])
+    col, row = ~transform @ (xy[:, 0], xy[:, 1])
     row = np.floor(row).astype(int)
     col = np.floor(col).astype(int)
     inside = (row >= 0) & (row < dem.shape[0]) & (col >= 0) & (col < dem.shape[1])

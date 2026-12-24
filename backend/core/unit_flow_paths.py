@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numba
 import numpy as np
@@ -64,5 +65,7 @@ class UnitFlowPaths:
         """Return the EPSG:2180 centres of flat raster indices."""
         cols = indices % self.shape[1]
         rows = indices // self.shape[1]
-        xs, ys = self.transform * (cols + 0.5, rows + 0.5)
+        # affine takes arrays as well, but its types name only numbers
+        centres: Any = (cols + 0.5, rows + 0.5)
+        xs, ys = self.transform @ centres
         return xs, ys

@@ -18,20 +18,9 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic.json_schema import SkipJsonSchema
 
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.precipitation import DURATION_MIN_TO_STR, VALID_PROBABILITIES
-
-# The request fields of `hydrograph generate` renamed in 0.8.1 (ADR-093): old name to
-# new. The old names stay accepted through 0.8.x with the notice `deprecated`, hidden
-# from `commands schema` and OpenAPI; Hydrograf 0.9.0 removes them.
-DEPRECATED_HYDROGRAPH_FIELDS: dict[str, str] = {
-    "hietogram_type": "hyetograph_type",
-    "hietogram_alpha": "hyetograph_alpha",
-    "hietogram_beta": "hyetograph_beta",
-}
-DEPRECATED_FIELDS_REMOVED_IN = "0.9.0"
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -1168,6 +1157,10 @@ class HydrographRequest(BaseModel):
         The user's own areal reduction factor of the PMAXTP depth (0, 1]; none
     """
 
+    # A field the command does not have is refused, never ignored: an ignored storm or
+    # shape would give the hydrograph of another one
+    model_config = ConfigDict(extra="forbid")
+
     latitude: float = Field(
         ...,
         ge=-90,
@@ -1223,16 +1216,6 @@ class HydrographRequest(BaseModel):
     )
     hyetograph_beta: float = Field(
         5.0, gt=0, le=20, description="Beta hyetograph beta parameter"
-    )
-    # The deprecated names of the three fields above (DEPRECATED_HYDROGRAPH_FIELDS)
-    hietogram_type: SkipJsonSchema[str | None] = Field(
-        None, pattern=r"^(beta|block|euler_ii)$", exclude=True
-    )
-    hietogram_alpha: SkipJsonSchema[float | None] = Field(
-        None, gt=0, le=20, exclude=True
-    )
-    hietogram_beta: SkipJsonSchema[float | None] = Field(
-        None, gt=0, le=20, exclude=True
     )
     uh_model: Literal["scs", "snyder", "nash"] = Field(
         "scs",
@@ -1310,29 +1293,6 @@ class HydrographRequest(BaseModel):
         "estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
         examples=[0.95],
     )
-
-    @model_validator(mode="after")
-    def deprecated_names(self) -> "HydrographRequest":
-        """Take a deprecated field's value under its new name; both must agree."""
-        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items():
-            value = getattr(self, old)
-            if value is None:
-                continue
-            if new in self.model_fields_set and getattr(self, new) != value:
-                raise ValueError(
-                    f"Pola {old} i {new} mają różne wartości; podaj tylko {new} "
-                    f"({old} to jego przestarzała nazwa)."
-                )
-            setattr(self, new, value)
-        return self
-
-    def deprecated_fields(self) -> list[str]:
-        """Return the deprecated field names the request gave, in table order."""
-        return [
-            old
-            for old in DEPRECATED_HYDROGRAPH_FIELDS
-            if getattr(self, old) is not None
-        ]
 
     @model_validator(mode="after")
     def design_storm_or_custom(self) -> "HydrographRequest":

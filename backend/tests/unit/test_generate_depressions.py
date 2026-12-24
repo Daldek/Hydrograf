@@ -197,7 +197,7 @@ def test_overview_sums_the_depressions_of_each_block(tmp_path):
     np.testing.assert_array_equal(overview.cells, blocks(whole > 0))
     np.testing.assert_array_equal(overview.depth_sum_m, blocks(whole))
     assert overview.max_depth_m == whole.max()
-    assert overview.transform == TRANSFORM * Affine.scale(factor)
+    assert overview.transform == TRANSFORM @ Affine.scale(factor)
 
 
 def test_a_shrunk_overlay_keeps_the_share_and_depth_of_depressions(tmp_path):

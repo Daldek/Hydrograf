@@ -230,7 +230,7 @@ class RasterWindow:
         Values of the window in the dtype of the raster; the cells beyond the
         raster hold ``nodata`` (0 for a raster without one)
     transform : Affine
-        Transform of ``data``: ``transform * (col, row)`` is the upper left
+        Transform of ``data``: ``transform @ (col, row)`` is the upper left
         corner of the cell ``data[row, col]``
     nodata : float | None
         Nodata value of the raster

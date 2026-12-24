@@ -666,7 +666,7 @@ def _junction_xy(
 
 def _centre(transform: Affine, cell: tuple[int, int]) -> tuple[float, float]:
     """Centre of a cell of the rasters, EPSG:2180."""
-    x, y = transform * (cell[1] + 0.5, cell[0] + 0.5)
+    x, y = transform @ (cell[1] + 0.5, cell[0] + 0.5)
     return float(x), float(y)
 
 

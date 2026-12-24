@@ -226,7 +226,7 @@ def path_coords(
     kept.extend(cells[1:][-1:])
     coords = []
     for row, col in kept:
-        x, y = transform * (col + 0.5, row + 0.5)
+        x, y = transform @ (col + 0.5, row + 0.5)
         coords.append((float(x), float(y)))
     return coords
 

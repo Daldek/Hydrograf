@@ -88,3 +88,10 @@ Option A.
   `tests/unit/test_bootstrap_set.py::TestAreaFolders` (`areas/`), and
   `tests/unit/test_public_names.py` (the public names, the hand-off read by
   `hydrolog.testing`, the imports without Hydrolog's `DeprecationWarning`).
+
+## Update 2026-12-24
+
+The request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` are removed; no
+project of the ecosystem sends them. `hydrograph generate` refuses a field it does not have
+(`validation_error`, `extra_forbidden` with the field's name): an ignored old name would have
+given the hydrograph of the default storm without a word.

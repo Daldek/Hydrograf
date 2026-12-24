@@ -1359,7 +1359,7 @@ def process_dem(
         transform_sewer = _get_transform(metadata, dem.shape)
         nrows, ncols = dem.shape
         for node in topology.nodes:
-            col_f, row_f = ~transform_sewer * (node["x"], node["y"])
+            col_f, row_f = ~transform_sewer @ (node["x"], node["y"])
             node["row"] = int(round(row_f))
             node["col"] = int(round(col_f))
 

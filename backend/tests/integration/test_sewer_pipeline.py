@@ -99,7 +99,7 @@ def pipeline_state():
 
     # --- 4. Map nodes to raster cells ---
     for n in graph.nodes:
-        col_f, row_f = ~TRANSFORM * (n["x"], n["y"])
+        col_f, row_f = ~TRANSFORM @ (n["x"], n["y"])
         n["row"] = int(row_f)
         n["col"] = int(col_f)
 

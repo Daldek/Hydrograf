@@ -592,7 +592,7 @@ def overlay_grid(
     png_width, png_height = thumbnail_size(full_width, full_height, max_size)
     return OverlayGrid(
         transform=full_transform
-        * Affine.scale(full_width / png_width, full_height / png_height),
+        @ Affine.scale(full_width / png_width, full_height / png_height),
         width=png_width,
         height=png_height,
         full_transform=full_transform,

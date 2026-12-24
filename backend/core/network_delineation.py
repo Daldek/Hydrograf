@@ -722,7 +722,7 @@ def catchment_window(
     segment_idxs = cg.get_segment_indices(tree.units, DEFAULT_THRESHOLD_M2)
     xs, ys = zip(
         *(
-            transform * (p.place.cell[1] + 0.5, p.place.cell[0] + 0.5)
+            transform @ (p.place.cell[1] + 0.5, p.place.cell[0] + 0.5)
             for p in tree.points
         ),
         strict=True,
@@ -864,7 +864,7 @@ class NetworkGrid:
 
     def centre(self, cell: tuple[int, int]) -> tuple[float, float]:
         """Centre of a cell of the window, EPSG:2180."""
-        x, y = self.cells.transform * (cell[1] + 0.5, cell[0] + 0.5)
+        x, y = self.cells.transform @ (cell[1] + 0.5, cell[0] + 0.5)
         return float(x), float(y)
 
 
@@ -1200,7 +1200,7 @@ def _element_watershed(
         labels=None,
         dem_nodata=window.dem_nodata,
         flow_dist_nodata=window.flow_dist_nodata,
-        transform=window.transform * Affine.translation(cols.start, rows.start),
+        transform=window.transform @ Affine.translation(cols.start, rows.start),
         valid=window.valid[rows, cols],
         member=member,
     )
@@ -1221,7 +1221,7 @@ def _element_watershed(
         rasters,
         db,
     )
-    outlet_x, outlet_y = cells.transform * (outlet[1] + 0.5, outlet[0] + 0.5)
+    outlet_x, outlet_y = cells.transform @ (outlet[1] + 0.5, outlet[0] + 0.5)
     outlet_lon, outlet_lat = transform_pl1992_to_wgs84(outlet_x, outlet_y)
     elev_min, elev_max = terrain["elevation_min_m"], terrain["elevation_max_m"]
     elev_mean = terrain["elevation_mean_m"]
@@ -1351,7 +1351,7 @@ def _centroid_flow_path_km(
 ) -> float | None:
     """Flow distance from the cell of the centroid down to the outlet [km]."""
     cells = grid.cells
-    col, row = ~cells.transform * (centroid.x, centroid.y)
+    col, row = ~cells.transform @ (centroid.x, centroid.y)
     cell = (math.floor(row), math.floor(col))
     nrows, ncols = cells.valid.shape
     if not (0 <= cell[0] < nrows and 0 <= cell[1] < ncols) or not cells.valid[cell]:
