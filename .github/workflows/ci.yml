@@ -179,6 +179,10 @@ jobs:
         # hashes; the log names them. Any other source without a hash fails the
         # job. Accepted findings: add `--ignore-vuln <ID>` with a comment giving
         # the reason (DEV-13.6).
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9), Pillow up to 13.0.0: a division
+        # or modulo by -1 in ImageMath crashes the process. Neither this project
+        # nor a package it installs uses ImageMath. The fix is merged but not
+        # released: remove with Pillow 13.1.0, which fixes it.
         run: |
           own='^[^ ]+ @ git\+https://github\.com/Daldek/'
           uv export --locked --all-extras --no-emit-project --no-annotate \
@@ -186,4 +190,5 @@ jobs:
           echo "Left out, on no index:"
           grep -E "$own" "$RUNNER_TEMP/locked.txt" || true
           grep -Ev "$own" "$RUNNER_TEMP/locked.txt" > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --strict --disable-pip --ignore-vuln CVE-2026-137940 \
+            -r "$RUNNER_TEMP/requirements.txt"
