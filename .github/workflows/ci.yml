@@ -173,15 +173,17 @@ jobs:
         with:
           python-version: "3.12"
       - name: pip-audit
-        # PyPI packages only: the ecosystem's own distributions come from git
-        # tags until they are on PyPI and carry no hashes. Accepted findings:
-        # add `--ignore-vuln <ID>` with a comment giving the reason (DEV-13.6).
+        # Every package from an index is audited. The ecosystem's own
+        # distributions are left out by their source in the lock, its Git
+        # repositories, where they come from until they are on PyPI and carry no
+        # hashes; the log names them. Any other source without a hash fails the
+        # job. Accepted findings: add `--ignore-vuln <ID>` with a comment giving
+        # the reason (DEV-13.6).
         run: |
-          skip=()
-          for p in kartograf obserwator hydrolog szkarpawa statystyk meteorolog \
-                   retman archiwista hydraulik hydrograf; do
-            skip+=(--no-emit-package "$p" --no-emit-package "nogat-$p")
-          done
-          uv export --locked --all-extras --no-emit-project --format requirements.txt \
-            "${skip[@]}" > "$RUNNER_TEMP/requirements.txt"
+          own='^[^ ]+ @ git\+https://github\.com/Daldek/'
+          uv export --locked --all-extras --no-emit-project --no-annotate \
+            --format requirements.txt > "$RUNNER_TEMP/locked.txt"
+          echo "Left out, on no index:"
+          grep -E "$own" "$RUNNER_TEMP/locked.txt" || true
+          grep -Ev "$own" "$RUNNER_TEMP/locked.txt" > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit --strict --disable-pip -r "$RUNNER_TEMP/requirements.txt"
