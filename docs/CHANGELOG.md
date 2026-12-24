@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+- The units of the catalog's options are spelled as in the other tools (Nogat CMP-4.3): `m2`, `m3` and `deg` in place of `m²`, `m³` and `°`. `interface/cli.json` names the unit of `--precipitation-mm`, `--threshold-m2` and `--min-exit-km2`.
 - `analyze_watershed` takes the design depth with `--precipitation-mm`; it no longer asks a provider for one, and `--probability` is gone.
 - **Breaking: `hydrograph generate` refuses a field it does not have** with 400 `validation_error` that names the field; until now it was ignored, and the hydrograph was that of the defaults.
 - affine 3 and pyflwdir 0.6 ([ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md)): Hydrograf and Archiwista install in one environment again. A pipeline run gives the same rasters, streams and sub-catchments; the distance to the outlet differs in the last bits of a float32.
