@@ -1,4 +1,4 @@
-/* Copied from Nogat design/tokens.css at plan/stage-4 (commit ec98315, DEV-15.3). Do not edit here:
+/* Copied from Nogat design/tokens.css at plan/stage-5 (commit b665326, DEV-15.3). Do not edit here:
    change Nogat, then copy again. */
 /*
  * Nogat ecosystem: shared design tokens.
@@ -67,6 +67,7 @@
   --tool-oceanolog: #1b744f;
   --tool-szkarpawa: #4c5b6b;
   --tool-koga: #a82455;
+  --tool-tuga: #7d5a4f;
 
   /* Type */
   --font-sans: Lato, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "DejaVu Sans", sans-serif;
@@ -186,6 +187,7 @@
     --tool-oceanolog: #56d29e;
     --tool-szkarpawa: #a8b7c7;
     --tool-koga: #f0799a;
+    --tool-tuga: #d3a898;
 
     /* Navigation rail */
     --rail-bg: #010409;
@@ -256,6 +258,7 @@
   --tool-oceanolog: #56d29e;
   --tool-szkarpawa: #a8b7c7;
   --tool-koga: #f0799a;
+  --tool-tuga: #d3a898;
 
   /* Navigation rail */
   --rail-bg: #010409;

@@ -43,6 +43,7 @@ from types import ModuleType
 from typing import Any
 
 from core.errors import ConflictError
+from core.version import REMOVED_IN
 from scripts import nogat_interface
 from scripts._cli import Parser, Result, run, tr
 
@@ -116,7 +117,9 @@ def _cli() -> dict[str, Any]:
         for name in scripts()
     }
     cli: dict[str, Any] = _portable(
-        nogat_interface.read_cli("hydrograf", argparse_programs=programs)
+        nogat_interface.read_cli(
+            "hydrograf", argparse_programs=programs, removed_in=REMOVED_IN
+        )
     )
     return cli
 
