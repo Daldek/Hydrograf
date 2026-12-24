@@ -17,9 +17,10 @@ and totals live in that process's memory (``app.state.traffic``):
   address, and the page views, analyses and downloads of ``count``; stored every 10
   minutes, at 00:00 UTC and at shutdown in ``<data_dir>/hydrograf/stats.jsonl``. A
   server with its clients' keys knows no visitor: its front counts them.
-- Admin panel (ADR-086): its page under ``/admin/`` and its API at ``/api/v1/admin`` and
-  under ``/api/v1/admin/`` are limited like any page or route but count in no total, and
-  each of their answers, a refusal included, is ``Cache-Control: no-store``.
+- Admin panel (ADR-086): its page under ``/admin/`` and its API, ``/api/admin`` and
+  ``/api/v1/admin`` with what is under them (ADR-102), are limited like any page or
+  route but count in no total, and each of their answers, a refusal included, is
+  ``Cache-Control: no-store``.
 
 A client's address stays in memory, for the limit's window, the visitor's hash and an
 active job's place only; no log, file or table holds it (DEV-12.5).
@@ -49,9 +50,8 @@ logger = logging.getLogger(__name__)
 # Requests no limit and no total counts: the health checks of Docker and nginx
 UNCOUNTED = frozenset({"/health"})
 # The admin panel and its API: limited, never counted, never cached (ADR-086); the
-# bare base of the admin API is an admin route too (DEV-15.20)
-ADMIN = ("/admin/", "/api/v1/admin/")
-ADMIN_API = "/api/v1/admin"
+# bare bases of the API are admin routes too (DEV-15.20)
+ADMIN = re.compile(r"/admin/|/api/(v1/)?admin(/|$)")
 # The map's tiles, and the same ones of the OGC API (api/endpoints/ogcapi.py)
 TILES = re.compile(r"/api/tiles/|/ogcapi/collections/[^/]+/tiles/[^/]+/\d+/")
 FEEDBACK = ("POST", "/api/v1/feedback")
@@ -235,7 +235,7 @@ async def limit_and_count(
         return await call_next(request)
     traffic: Traffic = request.app.state.traffic
     traffic.new_day()
-    admin = path == ADMIN_API or path.startswith(ADMIN)
+    admin = ADMIN.match(path) is not None
     if not admin and front_keys() is None:
         address = request.client.host if request.client else ""
         traffic.usage.visit(address, request.headers.get("user-agent", ""))

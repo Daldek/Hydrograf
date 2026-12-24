@@ -164,10 +164,10 @@ def test_an_unknown_page_is_not_found(client, page):
 
 
 # nginx passes every path under /api/ to the API (Nogat DEV-15.20): the former routes
-# before /api/v1, the former admin API and any other answer not_found, never a page
+# before /api/v1 and any other answer not_found, never a page
 @pytest.mark.parametrize(
     "path",
-    ["/api/", "/api/no-such-route", "/api/delineate-watershed", "/api/admin/status"],
+    ["/api/", "/api/no-such-route", "/api/delineate-watershed"],
 )
 def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
     response = client.get(path)

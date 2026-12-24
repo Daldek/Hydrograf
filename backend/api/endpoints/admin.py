@@ -1,11 +1,12 @@
 """
-The admin API of Hydrograf under /api/v1/admin/ (Nogat DEV-15.13, ADR-086).
+The admin API of Hydrograf (Nogat DEV-15.22, ADR-086, ADR-102).
 
-The core routes of every GUI's panel, `status` and `stats` (the reports are in
-`feedback.py`), then the routes of Hydrograf's own sections of the panel: resources,
-cleanup, the DEM bootstrap, the boundary upload and the storm sewer. Every route needs
-the admin key (`api/dependencies/admin_auth.py`), and so does every other address under
-the admin API, which answers `not_found` once the key is checked (Nogat DEV-15.20).
+`router`, under /api/admin/: Hydrograf's own sections of the panel, by which an operator
+runs the instance: resources, cleanup, the DEM bootstrap, the boundary upload and the
+storm sewer. `core_router`, under /api/v1/admin/: `status` and `stats`, the views every
+GUI's panel has (the reports are in `feedback.py`). Every route needs the admin key
+(`api/dependencies/admin_auth.py`), and so does every other address under either, which
+answers `not_found` once the key is checked (Nogat DEV-15.20).
 """
 
 import asyncio
@@ -33,7 +34,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
 from api.dependencies.admin_auth import verify_admin_key
-from api.errors import problem_responses
 from api.traffic import Traffic
 from core.catchment_graph import (
     GRAPH_LOAD_TIMEOUT_S,
@@ -77,9 +77,10 @@ _STARTED_AT = datetime.datetime.now(datetime.UTC)
 _STARTED = time.monotonic()
 
 # ---------------------------------------------------------------------------
-# Router (all endpoints require admin auth)
+# Routers (all endpoints require admin auth)
 # ---------------------------------------------------------------------------
-router = APIRouter(dependencies=[Depends(verify_admin_key)])
+router = APIRouter(dependencies=[Depends(verify_admin_key)], include_in_schema=False)
+core_router = APIRouter(dependencies=[Depends(verify_admin_key)])
 
 
 # ---------------------------------------------------------------------------
@@ -204,7 +205,7 @@ class StatusResponse(BaseModel):
     checks: list[StatusCheck]
 
 
-@router.get("/status", response_model=StatusResponse)
+@core_router.get("/status", response_model=StatusResponse)
 def server_status(db: Session = Depends(get_db)) -> StatusResponse:
     """Return the server and its checks: the database, the catchment graph, data_dir."""
     data_dir = Path(get_settings().hydrograf_data_dir)
@@ -343,7 +344,7 @@ class StatsResponse(BaseModel):
     totals: StatsTotals
 
 
-@router.get("/stats", response_model=StatsResponse)
+@core_router.get("/stats", response_model=StatsResponse)
 async def daily_stats(
     request: Request,
     first: datetime.date | None = Query(
@@ -870,23 +871,7 @@ def bootstrap_status() -> BootstrapStatusResponse:
     )
 
 
-@router.post(
-    "/bootstrap/start",
-    response_model=BootstrapStartResponse,
-    responses=problem_responses(
-        (
-            "forbidden",
-            "shared_store_read_only",
-            {"reason": "shared_store_read_only", "root": "/srv/data/kartograf"},
-        ),
-        (
-            "not_found",
-            "boundary_file_missing",
-            {"reason": "boundary_file_missing", "filename": "zlewnia.gpkg"},
-        ),
-        409,
-    ),
-)
+@router.post("/bootstrap/start", response_model=BootstrapStartResponse)
 def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
     """Start bootstrap subprocess.
 
@@ -1004,12 +989,7 @@ def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
     return BootstrapStartResponse(status="running", pid=process.pid)
 
 
-@router.post(
-    "/bootstrap/cancel",
-    responses=problem_responses(
-        ("conflict", "bootstrap_not_running", {"reason": "bootstrap_not_running"})
-    ),
-)
+@router.post("/bootstrap/cancel")
 def bootstrap_cancel() -> dict[str, Any]:
     """Cancel running bootstrap process."""
     proc = _bootstrap_state["process"]
@@ -1140,17 +1120,7 @@ def _save_sewer_config(sewer: dict[str, Any]) -> None:
         yaml.dump(data, f, default_flow_style=False, allow_unicode=True)
 
 
-@router.put(
-    "/sewer/config",
-    responses=problem_responses(
-        403,
-        (
-            "not_found",
-            "source_file_missing",
-            {"reason": "source_file_missing", "path": "data/sewer/siec.gpkg"},
-        ),
-    ),
-)
+@router.put("/sewer/config")
 def sewer_config_update(body: SewerConfigUpdate) -> dict[str, Any]:
     """Toggle sewer processing and set source file path.
 
@@ -1309,15 +1279,16 @@ def sewer_delete(db: Session = Depends(get_db)) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Any other address of the admin API (Nogat DEV-15.20, DEV-15.13)
 # ---------------------------------------------------------------------------
-# Its own router, which api/main.py includes after every admin route, so they win
+# Its own router, which api/main.py includes after every admin route of both bases, so
+# they win
 unknown_router = APIRouter(
     dependencies=[Depends(verify_admin_key)], include_in_schema=False
 )
 
 
-@unknown_router.api_route("/admin", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+@unknown_router.api_route("", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 @unknown_router.api_route(
-    "/admin/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"]
+    "/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"]
 )
 def unknown_admin_route(request: Request) -> None:
     """Answer an address no admin route has: 401 without the key, else 404.

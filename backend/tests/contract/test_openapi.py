@@ -238,21 +238,8 @@ def test_job_start_documents_its_answer_and_the_job_limit():
 @pytest.mark.parametrize(
     ("operation_id", "reasons"),
     [
-        (
-            "bootstrap_start",
-            {
-                "403": "shared_store_read_only",
-                "404": "boundary_file_missing",
-                "409": "bootstrap_running",
-            },
-        ),
-        ("bootstrap_cancel", {"409": "bootstrap_not_running"}),
         ("update_feedback", {"404": "feedback_not_found"}),
         ("delete_feedback", {"404": "feedback_not_found"}),
-        (
-            "sewer_config_update",
-            {"403": "path_outside_project", "404": "source_file_missing"},
-        ),
         ("job_status", {"404": "job_expired"}),
         ("job_result", {"404": "job_expired", "409": "job_running"}),
     ],

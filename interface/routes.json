@@ -23,6 +23,126 @@
         {
           "kind": "http",
           "methods": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST",
+            "PUT"
+          ],
+          "name": "unknown_admin_route",
+          "path": "/api/admin"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "bootstrap_cancel",
+          "path": "/api/admin/bootstrap/cancel"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "bootstrap_start",
+          "path": "/api/admin/bootstrap/start"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "bootstrap_status",
+          "path": "/api/admin/bootstrap/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "bootstrap_stream",
+          "path": "/api/admin/bootstrap/stream"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "upload_boundary",
+          "path": "/api/admin/bootstrap/upload-boundary"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "cleanup_execute",
+          "path": "/api/admin/cleanup"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "cleanup_estimate",
+          "path": "/api/admin/cleanup/estimate"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "resources",
+          "path": "/api/admin/resources"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE"
+          ],
+          "name": "sewer_delete",
+          "path": "/api/admin/sewer"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "PUT"
+          ],
+          "name": "sewer_config_update",
+          "path": "/api/admin/sewer/config"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "sewer_status",
+          "path": "/api/admin/sewer/status"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "POST"
+          ],
+          "name": "sewer_upload",
+          "path": "/api/admin/sewer/upload"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "DELETE",
+            "GET",
+            "PATCH",
+            "POST",
+            "PUT"
+          ],
+          "name": "unknown_admin_route",
+          "path": "/api/admin/{rest:path}"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "GET"
           ],
           "name": "get_catchments_mvt",
@@ -67,62 +187,6 @@
         {
           "kind": "http",
           "methods": [
-            "POST"
-          ],
-          "name": "bootstrap_cancel",
-          "path": "/api/v1/admin/bootstrap/cancel"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "bootstrap_start",
-          "path": "/api/v1/admin/bootstrap/start"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "bootstrap_status",
-          "path": "/api/v1/admin/bootstrap/status"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "bootstrap_stream",
-          "path": "/api/v1/admin/bootstrap/stream"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "upload_boundary",
-          "path": "/api/v1/admin/bootstrap/upload-boundary"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "cleanup_execute",
-          "path": "/api/v1/admin/cleanup"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "cleanup_estimate",
-          "path": "/api/v1/admin/cleanup/estimate"
-        },
-        {
-          "kind": "http",
-          "methods": [
             "GET"
           ],
           "name": "list_feedback",
@@ -143,46 +207,6 @@
           ],
           "name": "update_feedback",
           "path": "/api/v1/admin/feedback/{feedback_id}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "resources",
-          "path": "/api/v1/admin/resources"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "DELETE"
-          ],
-          "name": "sewer_delete",
-          "path": "/api/v1/admin/sewer"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "PUT"
-          ],
-          "name": "sewer_config_update",
-          "path": "/api/v1/admin/sewer/config"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "sewer_status",
-          "path": "/api/v1/admin/sewer/status"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "sewer_upload",
-          "path": "/api/v1/admin/sewer/upload"
         },
         {
           "kind": "http",

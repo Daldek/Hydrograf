@@ -24,7 +24,7 @@ from core.version import get_version
 def app():
     test_app = FastAPI()
     install_error_handlers(test_app)
-    test_app.include_router(admin.router, prefix="/api/v1/admin")
+    test_app.include_router(admin.core_router, prefix="/api/v1/admin")
     test_app.dependency_overrides[verify_admin_key] = lambda: None
     test_app.dependency_overrides[get_db] = lambda: MagicMock()
     return test_app

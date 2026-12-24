@@ -107,6 +107,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | accepted | 2026-12-24 |
 | [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | The map's layers as collections of OGC API – Tiles: a collection per threshold, no sewer network | proposed | 2026-12-24 |
 | [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front: its clients' keys, the trusted proxy, the hosts, no CORS, every credential from a file | accepted | 2026-12-24 |
+| [ADR-102](decisions/0102-the-operators-routes-under-api-admin.md) | The operator's routes (resources, cleanup, DEM processing, sewer network) under `/api/admin/` | accepted | 2026-12-24 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were

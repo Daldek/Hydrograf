@@ -103,7 +103,7 @@ http {
         }
 
         # Admin panel (Nogat DEV-15.13, ADR-086): see nginx.conf. /admin answers 308; the
-        # page, its own files and /api/v1/admin/ are the only admin paths, each answer
+        # page, its files, /api/admin/ and /api/v1/admin/ are the only admin paths, each answer
         # no-store; add_header in these locations repeats the server's security headers.
         location = /admin {
             return 308 /admin/;
@@ -190,16 +190,24 @@ http {
             add_header X-Content-Type-Options "nosniff" always;
         }
 
-        # Admin API
-        location ^~ /api/v1/admin/ {
+        # The routes by which an operator runs the instance (Nogat DEV-15.22, ADR-102); the
+        # panel's reports, statistics and status are routes of /api/v1/ below
+        location ^~ /api/admin/ {
             client_max_body_size 50m;
 
-            proxy_pass http://api_backend/api/v1/admin/;
+            proxy_pass http://api_backend;
             proxy_read_timeout 30s;
         }
-        # Its bare base, an admin route of the API, without nginx's 301 (see nginx.conf)
-        location = /api/v1/admin {
+        # Its bare base is an admin route of the API, which checks the key first (Nogat
+        # DEV-15.20); without this exact location nginx answers it with a 301 to the folder
+        location = /api/admin {
             proxy_pass http://api_backend;
+        }
+        # The log of the bootstrap, as it is written
+        location = /api/admin/bootstrap/stream {
+            proxy_pass http://api_backend;
+            proxy_read_timeout 3600s;
+            proxy_buffering off;
         }
 
         # Frontend; an unknown path is 404, never the start page (Nogat DEV-15.20)
@@ -207,13 +215,6 @@ http {
             root /usr/share/nginx/html;
             index index.html;
             try_files $uri $uri/ =404;
-        }
-
-        # Admin SSE stream (longer timeout for bootstrap)
-        location = /api/v1/admin/bootstrap/stream {
-            proxy_pass http://api_backend/api/v1/admin/bootstrap/stream;
-            proxy_read_timeout 3600s;
-            proxy_buffering off;
         }
 
         # The API (ADR-091); ^~ below /api/, as in nginx.conf
