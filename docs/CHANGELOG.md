@@ -9,14 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
-- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the command lines of the 22 scripts of `backend/scripts/` `cli.json` (each as `python -m scripts.<name>`, a default inside the repository written `<repository>/…`), the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it; `backend/tests/contract/test_interface_snapshot.py` fails while it is stale and `test_cli_snapshot.py` while a script is missing from it.
 
 ### Changed
 - Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs the Hydrolog that exports `read_network` and the operations, and the Kartograf that exports `SkorowidzRecord`.
 - The copies of Nogat's files are those of standard 1.12, synced with `ecosystem.py sync` (DEV-15.6): the schemas and the error registry in `schemas/nogat/`, whose README is now the list that `sync` writes, `nogat_logging.py`, `nogat_interface.py` and `tokens.css` (colours of five more tools). The examples of the API and the scripts name neutral paths (DOC-1.9).
 - `scripts/staging-compose.sh` refuses a `HYDROGRAF_STAGING_PROJECT` whose containers, volume or network would be those of production or of `hydrograf-staging` (`hydro`, `hydrograf`, `hydro-staging`, `hydrograf_staging`), so that its `down -v` cannot remove them.
+
+## [0.10.0] - 2026-12-24
+
+A minor release from `develop`, Hydrograf's part of Nogat's release set candidate-27: the producers of the set and the interface snapshot. Only the staging stack breaks (Changed, below); the API, the web interface, the database and the production overlay are those of 0.9.0.
+
+### Added
+- **The interface snapshot `interface/`** (Nogat AGI-4.5; new `backend/scripts/generate_interface.py` and its copy of Nogat's `nogat_interface.py`): the command lines of the 22 scripts of `backend/scripts/` `cli.json` (each as `python -m scripts.<name>`, a default inside the repository written `<repository>/…`), the catalog `catalog.json`, the OpenAPI document `openapi.json`, every route of the app `api.main:app` `routes.json` (the API, the tiles, the pages and `/health`), the settings at their defaults `config.json` (the database URLs, the database password and the admin key as credentials, without values) and the error codes `errors.json`; `mcp.json`, `library.json` and `calls.json` are absent, each with its reason in `interface/README.md`. `cd backend && uv run python -m scripts.generate_interface` writes it; `backend/tests/contract/test_interface_snapshot.py` fails while it is stale and `test_cli_snapshot.py` while a script is missing from it.
+
+### Changed
 - Every script of `backend/scripts/` builds its parser in a `build_parser()` beside `main()` (nineteen moved out of `main()`), so that the snapshot reads it; its options and `--help` are unchanged.
 - **Breaking for the staging stack:** `docker-compose.staging.yml` gives the db and the API the database password only as the compose secret `db_password` (`POSTGRES_PASSWORD_FILE`), the file `HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, as the production overlay does; no container's environment holds it, and the API no longer gets `DATABASE_URL` (its database is `HYDROGRAF_STAGING_DB` as before). `scripts/staging-compose.sh` runs on any branch (it required `feature/store-migration`, which no longer exists) and takes another project and env file from `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`; the containers, the volume and the network of another project carry its name, so its `down -v` leaves the staging stack's volume alone. The API's image is `hydrograf-api:staging`. A staging `.env.staging` replaces `POSTGRES_PASSWORD` with `HYDROGRAF_STAGING_SECRETS_DIR`.
+- **Obserwator 3.12.0, Kartograf 0.14.0 and Hydrolog 0.16.0 of Nogat's release set candidate-27, pinned by tag; the ranges start at them** (`backend/pyproject.toml`, `backend/uv.lock`; REL-5.2, REL-5.3, REL-5.6): Obserwator `v3.12.0` (was `v3.11.1`) within `obserwator>=3.12.0,<4` (was `>=3.11.1,<4`), Kartograf `v0.14.0` (was `v0.13.0`) within `kartograf>=0.14.0,<0.15` (was `>=0.13.0,<0.14`) and Hydrolog `v0.16.0` (was `v0.15.0`) within `hydrolog>=0.16.0,<0.17` (was `>=0.15.0,<0.16`); the lock also moves Hydrolog's dependencies to Szkarpawa `v0.6.0` and Statystyk `v0.3.0`.
+
+### Deployment
+The API's image is built again for the new pins. The staging stack needs its database password as a secret file and two settings (Changed, above). Nothing else changes: no setting or secret of the production overlay, no migration, no data processed again.
 
 ## [0.9.0] - 2026-12-19
 
@@ -1428,7 +1440,9 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/Daldek/Hydrograf/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/Daldek/Hydrograf/compare/v0.8.1...v0.8.2
