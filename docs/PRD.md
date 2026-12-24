@@ -11,7 +11,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Product Goal
-Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-099). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
+Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public service under a regulamin, and since [ADR-104](decisions/0104-the-front-end-moves-to-the-front.md) its page for people is served by the front, Latarnik, over Hydrograf's API: the requirements of the interface below are that page's. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-099). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
 
 ### 1.2 Business Problem
 Professional tools for hydrological analysis are currently:

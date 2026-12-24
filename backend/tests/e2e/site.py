@@ -1,9 +1,9 @@
-"""The site of the browser tests: a synthetic catchment, the API and the pages.
+"""The API of the browser tests on a synthetic catchment, as a bootstrap leaves it.
 
-``serve_site`` runs the DEM of the network tests (``tests.fixtures.pipeline_run``,
+``build_data`` runs the DEM of the network tests (``tests.fixtures.pipeline_run``,
 ``river_network_dem``: a main river along column 85 with tributaries, here with a pit
 dug for the depressions) through the pipeline into a private migrated database
-(``tests.scratch_db``) and a temporary data root, as a bootstrap leaves them:
+(``tests.scratch_db``) and a temporary data root:
 
 * the database: the stream networks and sub-catchments of ``THRESHOLDS_M2`` from
   ``process_dem``, the land cover and soil groups of ``land_cover_layout`` and
@@ -11,38 +11,26 @@ dug for the depressions) through the pipeline into a private migrated database
   ``process_dem`` matches them), the depressions, and the sewer of
   ``tests/integration/test_sewer_pipeline.py`` (its Y of two inlets, a junction and an
   outlet, placed on this grid);
-* ``/data/`` (FRONTEND_DATA_DIR): the DEM's image and, where GDAL's ``gdal2tiles.py``
-  is present, its tiles with their metadata; the depressions' image; and the BDOT10k
-  lakes and streams and the soil groups as GeoJSON;
-* ``/tiles/``: the streams' tiles and ``tiles_metadata.json`` of ``generate_tiles.py``
-  where tippecanoe is present; without it the map asks the dynamic endpoint.
+* FRONTEND_DATA_DIR: the DEM's image and, where GDAL's ``gdal2tiles.py`` is present, its
+  tiles with their metadata; the depressions' image; and the BDOT10k lakes and streams
+  and the soil groups as GeoJSON;
+* FRONTEND_TILES_DIR: the streams' tiles and ``tiles_metadata.json`` of
+  ``generate_tiles.py`` where tippecanoe is present.
 
-The API runs under uvicorn on that database and data root (the admin key
-``ADMIN_KEY``, no request limit to speak of), and a server of the tests' own serves
-``frontend/`` and the data as ``docker/nginx.conf`` routes them: the pages through the
-API (``X-Accel-Redirect``) with the two ``Content-Security-Policy`` values read from
-that file, the API (``/api/v1/``) and the map's tiles (``/api/tiles/``) proxied to the
-API with the client's address appended to ``X-Forwarded-For``.
+``serve_site`` runs the API on them under uvicorn, with the admin key ``ADMIN_KEY``.
 """
 
-import http.client
 import json
-import re
 import shutil
 import socket
 import subprocess
 import sys
-import threading
 import time
-import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 import geopandas as gpd
 import numpy as np
@@ -77,13 +65,8 @@ from tests.fixtures.pipeline_run import (
     soil_layout,
 )
 from tests.integration.test_sewer_pipeline import SEWER_NODES
-from tests.scratch_db import scratch_database
 
 BACKEND = Path(__file__).resolve().parents[2]
-REPOSITORY = BACKEND.parent
-FRONTEND = REPOSITORY / "frontend"
-NGINX_CONF = REPOSITORY / "docker" / "nginx.conf"
-
 # The thresholds [m²] of the stream networks: 1000 is first drawn closer than the
 # others (generate_tiles.THRESHOLD_MIN_ZOOM), 100 000 is the map's default
 THRESHOLDS_M2 = (1_000, 10_000, 100_000)
@@ -101,64 +84,6 @@ _TO_WGS84 = Transformer.from_crs("EPSG:2180", "EPSG:4326", always_xy=True)
 _READY_TIMEOUT_S = 180.0
 
 
-@dataclass(frozen=True)
-class Policies:
-    """The ``Content-Security-Policy`` values of ``docker/nginx.conf``."""
-
-    page: str
-    admin: str
-
-
-@dataclass(frozen=True)
-class Site:
-    """The served site of the browser tests.
-
-    Attributes
-    ----------
-    base : str
-        The pages, e.g. ``http://127.0.0.1:41234`` (the static server).
-    api : str
-        The API under uvicorn.
-    root : Path
-        The temporary data root.
-    data_dir : Path
-        FRONTEND_DATA_DIR, served under ``/data/``.
-    tiles_dir : Path
-        Served under ``/tiles/``.
-    tiles_meta : dict or None
-        ``tiles_metadata.json`` of the pre-generated streams' tiles; None when
-        tippecanoe was missing and the map asks the dynamic endpoint.
-    policies : Policies
-        The CSP values the pages are sent with.
-    database_url : str
-        The private database.
-    """
-
-    base: str
-    api: str
-    root: Path
-    data_dir: Path
-    tiles_dir: Path
-    tiles_meta: dict[str, Any] | None
-    policies: Policies
-    database_url: str
-
-    def cell_lnglat(self, row: float, col: float) -> tuple[float, float]:
-        """The centre of a cell of the DEM in degrees, (longitude, latitude)."""
-        return cell_lnglat(row, col)
-
-    @property
-    def bounds(self) -> tuple[float, float, float, float]:
-        """The DEM's extent in degrees: west, south, east, north."""
-        rows, cols = NETWORK_SHAPE
-        corners = [
-            cell_lnglat(r, c) for r in (-0.5, rows - 0.5) for c in (-0.5, cols - 0.5)
-        ]
-        lngs = [lng for lng, _ in corners]
-        lats = [lat for _, lat in corners]
-        return min(lngs), min(lats), max(lngs), max(lats)
-
-
 def cell_xy(row: float, col: float) -> tuple[float, float]:
     """The centre of a cell of the DEM, EPSG:2180 [m]."""
     return (
@@ -171,29 +96,6 @@ def cell_lnglat(row: float, col: float) -> tuple[float, float]:
     """The centre of a cell of the DEM in degrees, (longitude, latitude)."""
     lng, lat = _TO_WGS84.transform(*cell_xy(row, col))
     return float(lng), float(lat)
-
-
-def nginx_policies(conf: Path = NGINX_CONF) -> Policies:
-    """Read the two CSP values of nginx's configuration.
-
-    The page's is the server's own ``add_header``; the admin page's is the one of
-    the location ``^~ /_site/admin/``, its file under the API's X-Accel-Redirect.
-    """
-    found: dict[str, str] = {}
-    blocks: list[str] = []
-    for line in conf.read_text(encoding="utf-8").splitlines():
-        stripped = line.split("#", 1)[0].strip()
-        csp = re.match(r'add_header\s+Content-Security-Policy\s+"([^"]+)"', stripped)
-        if csp:
-            found[blocks[-1]] = csp.group(1)
-        if stripped.endswith("{"):
-            blocks.append(stripped[:-1].strip())
-        elif stripped == "}":
-            blocks.pop()
-    return Policies(page=found["server"], admin=found["location ^~ /_site/admin/"])
-
-
-# --- the data ------------------------------------------------------------------------
 
 
 def e2e_dem() -> np.ndarray:
@@ -445,9 +347,6 @@ def build_data(url: str, root: Path) -> dict[str, Any] | None:
     return meta
 
 
-# --- the servers ---------------------------------------------------------------------
-
-
 def _free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -455,18 +354,9 @@ def _free_port() -> int:
         return port
 
 
-def _get(url: str, headers: dict[str, str] | None = None) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, headers=headers or {})
-    try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return response.status, response.read()
-    except urllib.error.HTTPError as error:
-        return error.code, error.read()
-
-
 @contextmanager
-def _api(url: str, root: Path) -> Iterator[str]:
-    """Run the API under uvicorn on the database ``url`` and the data root."""
+def serve_site(url: str, root: Path) -> Iterator[str]:
+    """Run the API on the database ``url`` and the data root; yield its address."""
     port = _free_port()
     log_path = root / "uvicorn.log"
     key_path = root / "admin.key"
@@ -518,258 +408,15 @@ def _api(url: str, root: Path) -> Iterator[str]:
 
 
 def _wait_ready(base: str, process: subprocess.Popen[bytes], log_path: Path) -> None:
-    """Wait for the API's health and its loaded catchment graph."""
+    """Wait for the API's health."""
     deadline = time.monotonic() + _READY_TIMEOUT_S
-
-    def check_alive() -> None:
-        if process.poll() is not None:
-            raise RuntimeError(
-                f"the API exited with {process.returncode}:\n"
-                + log_path.read_text(encoding="utf-8", errors="replace")[-4000:]
-            )
-        if time.monotonic() > deadline:
-            raise RuntimeError(
-                "the API did not get ready:\n"
-                + log_path.read_text(encoding="utf-8", errors="replace")[-4000:]
-            )
-
-    while True:
-        check_alive()
+    while process.poll() is None and time.monotonic() < deadline:
         try:
-            status, _ = _get(f"{base}/health")
-        except OSError:
-            status = 0
-        if status == 200:
-            break
-        time.sleep(0.2)
-    while True:
-        check_alive()
-        status, body = _get(f"{base}/api/v1/admin/status", {"X-Admin-Key": ADMIN_KEY})
-        if status == 200:
-            checks = {c["name"]: c["status"] for c in json.loads(body)["checks"]}
-            if checks.get("catchment_graph") == "ok":
+            with urllib.request.urlopen(f"{base}/health", timeout=10):
                 return
-        time.sleep(0.3)
-
-
-# nginx's mime.types for the files the site serves, with nginx.conf's own `.mjs`;
-# anything else is its default_type
-_TYPES = {
-    ".html": "text/html",
-    ".css": "text/css",
-    ".js": "application/javascript",
-    ".mjs": "application/javascript",
-    ".json": "application/json",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".svg": "image/svg+xml",
-    ".ico": "image/x-icon",
-    ".woff2": "font/woff2",
-    ".woff": "font/woff",
-    ".txt": "text/plain",
-    ".pdf": "application/pdf",
-}
-_HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "upgrade"}
-_SERVER_HEADERS = (
-    ("X-Content-Type-Options", "nosniff"),
-    ("X-Frame-Options", "DENY"),
-    ("Referrer-Policy", "strict-origin-when-cross-origin"),
-)
-_NO_STORE = ("Cache-Control", "no-store, no-cache, must-revalidate")
-
-
-class _PagesServer(ThreadingHTTPServer):
-    daemon_threads = True
-
-    def __init__(self, data_dir: Path, tiles_dir: Path, api: str, policies: Policies):
-        super().__init__(("127.0.0.1", 0), _PagesHandler)
-        self.data_dir = data_dir
-        self.tiles_dir = tiles_dir
-        api_address = urlsplit(api)
-        self.api_host = api_address.hostname or "127.0.0.1"
-        self.api_port = api_address.port or 80
-        self.policies = policies
-
-
-class _PagesHandler(BaseHTTPRequestHandler):
-    """The locations of ``docker/nginx.conf``, in the order nginx picks them."""
-
-    protocol_version = "HTTP/1.1"
-    server: _PagesServer
-
-    def log_message(self, format: str, *args: Any) -> None:
-        """No log: the API writes its own."""
-
-    def do_GET(self) -> None:
-        self._route()
-
-    def do_HEAD(self) -> None:
-        self._route()
-
-    def do_POST(self) -> None:
-        self._route()
-
-    def do_PUT(self) -> None:
-        self._route()
-
-    def do_PATCH(self) -> None:
-        self._route()
-
-    def do_DELETE(self) -> None:
-        self._route()
-
-    def _server_headers(self) -> list[tuple[str, str]]:
-        return [
-            *_SERVER_HEADERS,
-            ("Content-Security-Policy", self.server.policies.page),
-        ]
-
-    def _route(self) -> None:
-        path = urlsplit(self.path).path
-        if path.startswith(("/api/", "/ogcapi/")) or path == "/health":
-            status, headers, body = self._proxy(self.path)
-            self._send(status, headers + self._server_headers(), body)
-        elif path == "/admin":
-            self._send(308, [("Location", "/admin/")], b"")
-        elif re.fullmatch(r"/admin/.+\.(css|js)", path):
-            self._file(
-                FRONTEND / path[1:], [("Cache-Control", "no-store"), _SERVER_HEADERS[0]]
-            )
-        elif former := re.fullmatch(r"/instrukcja(?:/(\S*))?", path):
-            # The guide's former folder: 308 with the same path below /guide/
-            query = urlsplit(self.path).query
-            location = f"/guide/{former[1] or ''}" + (f"?{query}" if query else "")
-            self._send(308, [("Location", location)], b"")
-        elif re.search(r"\.(css|js|mjs|ico|svg)$", path, re.IGNORECASE):
-            self._file(FRONTEND / path[1:], [_SERVER_HEADERS[0]])
-        elif path.lower().endswith(".html"):
-            self._page(self.path)
-        elif path.startswith("/data/"):
-            self._file(
-                self.server.data_dir / path[len("/data/") :],
-                [_NO_STORE, _SERVER_HEADERS[0]],
-            )
-        elif path.startswith("/tiles/"):
-            self._file(
-                self.server.tiles_dir / path[len("/tiles/") :],
-                [_NO_STORE, _SERVER_HEADERS[0]],
-            )
-        elif re.search(r"\.(pbf|geojson|mbtiles|pmtiles)$", path, re.IGNORECASE):
-            self._file(FRONTEND / path[1:], [_NO_STORE, _SERVER_HEADERS[0]])
-        else:
-            # location /: try_files $uri $uri/ =404
-            target = FRONTEND / path[1:]
-            if path != "/" and target.is_file():
-                self._file(target, self._server_headers())
-            elif (target / "index.html").is_file():
-                self._page(path.rstrip("/") + "/index.html")
-            else:
-                self._send(404, [("Content-Type", "text/plain")], b"404 Not Found")
-
-    def _page(self, path: str) -> None:
-        """An HTML page: through the API, which names its file (X-Accel-Redirect)."""
-        status, headers, body = self._proxy(path, method="GET")
-        named = {k.lower(): v for k, v in headers}.get("x-accel-redirect")
-        if named and named.startswith("/_site/"):
-            relative = named[len("/_site/") :]
-            if relative.startswith("admin/"):
-                own = [
-                    *_SERVER_HEADERS,
-                    ("Content-Security-Policy", self.server.policies.admin),
-                ]
-            else:
-                own = [*self._server_headers(), ("Cache-Control", "no-cache")]
-            self._file(FRONTEND / relative, own)
-            return
-        self._send(status, headers + self._server_headers(), body)
-
-    def _proxy(
-        self, target: str, method: str | None = None
-    ) -> tuple[int, list[tuple[str, str]], bytes]:
-        length = int(self.headers.get("Content-Length") or 0)
-        body = self.rfile.read(length) if length else None
-        # nginx's $proxy_add_x_forwarded_for: the client's address after any it was sent
-        sent = ", ".join(self.headers.get_all("X-Forwarded-For") or [])
-        client = self.client_address[0]
-        headers = {
-            k: v
-            for k, v in self.headers.items()
-            if k.lower() not in _HOP and k.lower() != "x-forwarded-for"
-        }
-        headers["X-Forwarded-For"] = f"{sent}, {client}" if sent else client
-        connection = http.client.HTTPConnection(
-            self.server.api_host, self.server.api_port, timeout=120
-        )
-        try:
-            connection.request(
-                method or self.command, target, body=body, headers=headers
-            )
-            response = connection.getresponse()
-            data = response.read()
-            kept = [(k, v) for k, v in response.getheaders() if k.lower() not in _HOP]
-            return response.status, kept, data
         except OSError:
-            return 502, [("Content-Type", "text/plain")], b"502 Bad Gateway"
-        finally:
-            connection.close()
-
-    def _file(self, path: Path, headers: list[tuple[str, str]]) -> None:
-        resolved = path.resolve()
-        roots = (FRONTEND, self.server.data_dir, self.server.tiles_dir)
-        if not resolved.is_file() or not any(
-            resolved.is_relative_to(root.resolve()) for root in roots
-        ):
-            self._send(404, [("Content-Type", "text/plain")], b"404 Not Found")
-            return
-        content_type = _TYPES.get(resolved.suffix.lower(), "application/octet-stream")
-        self._send(
-            200, [("Content-Type", content_type), *headers], resolved.read_bytes()
-        )
-
-    def _send(self, status: int, headers: list[tuple[str, str]], body: bytes) -> None:
-        self.send_response(status)
-        for name, value in headers:
-            self.send_header(name, value)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
-
-
-@contextmanager
-def _pages(
-    data_dir: Path, tiles_dir: Path, api: str, policies: Policies
-) -> Iterator[str]:
-    """Serve the pages and the data as nginx does; yield the base address."""
-    server = _PagesServer(data_dir, tiles_dir, api, policies)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=10)
-
-
-@contextmanager
-def serve_site(root: Path) -> Iterator[Site]:
-    """Build the data into a private database and ``root``; serve the site."""
-    with ExitStack() as stack:
-        url = stack.enter_context(scratch_database())
-        tiles_meta = build_data(url, root)
-        api = stack.enter_context(_api(url, root))
-        policies = nginx_policies()
-        base = stack.enter_context(
-            _pages(root / "frontend-data", root / "frontend-tiles", api, policies)
-        )
-        yield Site(
-            base=base,
-            api=api,
-            root=root,
-            data_dir=root / "frontend-data",
-            tiles_dir=root / "frontend-tiles",
-            tiles_meta=tiles_meta,
-            policies=policies,
-            database_url=url,
-        )
+            time.sleep(0.2)
+    raise RuntimeError(
+        f"the API is not ready (exit {process.returncode}):\n"
+        + log_path.read_text(encoding="utf-8", errors="replace")[-4000:]
+    )

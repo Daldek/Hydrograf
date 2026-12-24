@@ -3,7 +3,7 @@ The map tiles of the stream and catchment vector layers (MVT), ``/api/tiles/``.
 
 Serves stream network and sub-catchment tiles as Mapbox Vector Tiles
 (MVT/protobuf) from PostGIS tables. They are no command and not part of the API:
-the GUI's map asks for them through nginx's tile proxy on the GUI's own host, under
+the former front end's map asked for them, under
 their own limit (``api.traffic``), the one path left below ``/api/`` (ADR-091).
 
 Geometry is pre-simplified at 1m (cellsize) during pipeline processing.

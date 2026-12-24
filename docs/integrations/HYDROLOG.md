@@ -120,7 +120,7 @@ zaawansowanym (pole żądania `morphometry_origin`; bez niego `user`), the rainf
 (with `areal_reduction_factor` when the user gave one, `total_mm` then the reduced depth;
 until 0.11.0 a PMAXTP rainfall was `pmaxtp`, ADR-099),
 parametry odpływu (metoda tc, estymacja Nasha). W interfejsie: „Kopiuj do Hydrologa” i
-„Plik przekazania” pod sekcjami panelu „Zlewnia” (`frontend/js/handoff.js`).
+„Plik przekazania” pod sekcjami panelu „Zlewnia” (strona w Latarniku).
 
 Nash by Lutz travels as Lutz ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), erratum 2026-11-05): the watershed carries Lutz's
 inputs `flow_path_length_km` (L), `Lc_km`, `flow_path_equal_area_slope_m_per_m` (Jg),

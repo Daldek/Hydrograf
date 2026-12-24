@@ -63,8 +63,8 @@ logger = logging.getLogger(__name__)
 # Path constants
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-FRONTEND_DATA = PROJECT_ROOT / "frontend" / "data"
-FRONTEND_TILES = PROJECT_ROOT / "frontend" / "tiles"
+INSTANCE_DATA = PROJECT_ROOT / "instance" / "data"
+INSTANCE_TILES = PROJECT_ROOT / "instance" / "tiles"
 DATA_NMT = PROJECT_ROOT / "data" / "nmt"
 DATA_HYDRO = PROJECT_ROOT / "data" / "hydro"
 DATA_SEWER = PROJECT_ROOT / "data" / "sewer"
@@ -471,10 +471,10 @@ def resources(db: Session = Depends(get_db)) -> ResourcesResponse:
             tables[table] = 0
 
     # Disk usage: the directories are walked in threads of their own (E5b-02)
-    sizes = _DIR_SIZES.measure([FRONTEND_DATA, FRONTEND_TILES, DATA_NMT, CACHE_DIR])
+    sizes = _DIR_SIZES.measure([INSTANCE_DATA, INSTANCE_TILES, DATA_NMT, CACHE_DIR])
     disk = {
-        "frontend_data_mb": sizes[FRONTEND_DATA],
-        "frontend_tiles_mb": sizes[FRONTEND_TILES],
+        "frontend_data_mb": sizes[INSTANCE_DATA],
+        "frontend_tiles_mb": sizes[INSTANCE_TILES],
         "nmt_data_mb": sizes[DATA_NMT],
         "cache_mb": sizes[CACHE_DIR],
     }
@@ -526,8 +526,8 @@ _CLEANUP_COMPONENTS: dict[str, _CleanupTarget] = {
 _ESTIMATE_DIRS = {
     "rasters": DATA_NMT,
     "hydro": DATA_HYDRO,
-    "overlays": FRONTEND_DATA,
-    "tiles": FRONTEND_TILES,
+    "overlays": INSTANCE_DATA,
+    "tiles": INSTANCE_TILES,
     "cache": CACHE_DIR,
 }
 

@@ -116,11 +116,10 @@ services:
       # HYDROGRAF_SECRETS_GID), mounted below. Without it this is blank, which the
       # entrypoint takes for no key: every admin route refuses
       HYDROGRAF_ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
-      # The ecosystem's GUIs for the menu „Aplikacje” (ADR-082); empty, the table
-      # `gui` of nogat.toml, and without it no menu
+      # The addresses of the deployment's GUIs; the server answers for its own of them.
+      # Empty, the table `gui` of nogat.toml
       HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
-      # The deployment's nogat.toml, mounted below: with `[nogat.operator]` Hydrograf
-      # is a public service with its regulamin (ADR-084)
+      # The deployment's nogat.toml, mounted below
       NOGAT_CONFIG: /config/nogat.toml
       # The limits of one client (ADR-084, ADR-101): requests in a window [s], reports,
       # active jobs
@@ -175,14 +174,10 @@ services:
       - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
       # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
       - ${HYDROGRAF_DATA_PATH:-./data}:/data
-      # The front end, read-only: the start page the API fills (api/endpoints/site.py,
-      # ADR-094) and the kit's regulamin template (core/terms.py); the instance's data
-      # and tiles inside it, at their tracked mountpoints, as nginx's
-      - ./frontend:/frontend:ro
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/frontend/data
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/frontend/tiles
-      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file, no
-      # regulamin)
+      # The files the pipeline makes for the map, and the streams' tiles (ADR-104)
+      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./instance/data}:/instance/data
+      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./instance/tiles}:/instance/tiles
+      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file)
       - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
       # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
       # file, which HYDROGRAF_ADMIN_API_KEY_FILE then does not name)
@@ -213,10 +208,6 @@ services:
     ports:
       - "127.0.0.1:${HYDROGRAF_PORT:-8080}:8080"
     volumes:
-      - ./frontend:/usr/share/nginx/html:ro
-      # The same directories as the API's, so an instance with its own data paths serves them.
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/usr/share/nginx/html/data:ro
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/usr/share/nginx/html/tiles:ro
       - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       api:

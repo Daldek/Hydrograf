@@ -30,7 +30,7 @@ from typing import Any, Final
 
 logger = logging.getLogger(__name__)
 
-# The file of the instance's description in the directory nginx serves as /data
+# The file of the instance's description in the directory of the map's files
 INSTANCE_FILE: Final = "instance.json"
 INSTANCE_SCHEMA: Final = "hydrograf-instance/1"
 

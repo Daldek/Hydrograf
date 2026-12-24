@@ -19,8 +19,7 @@ terms of danepubliczne.imgw.pl (DEV-20.1, DEV-20.7), or C and CP (DEV-20.3), and
 line the series brings from its file must be one of them.
 
 This module is the one place of the lines in the code (DEV-20.4): the API responses
-carry them and the front end shows and exports what a response carries; the strip of
-the view draws the short forms GK and SK from G and SG itself (Nogat's kit). Lines
+carry them, and a page shows and exports what a response carries. Lines
 that Hydrograf reads, those of an older ``ATTRIBUTION.txt``, are merged as Nogat's
 standard writes them today: a CP written before ECO-071, with the processing in
 parentheses, is CP (``merge``).
@@ -84,7 +83,7 @@ TOPOGRAPHY: Final = frozenset({BDOT10K})
 SOILS: Final = frozenset({SOILGRIDS, BDOT10K})
 # A catchment with its parameters: morphometry, land cover, soil groups and CN
 CATCHMENT: Final = DRAINAGE | TOPOGRAPHY | SOILS
-# The kinds of the map's layers by the names the front end asks for (GET /api/v1/terms)
+# The kinds of the map's layers by the names of ``layers attribution``
 LAYER_KINDS: Final = {
     "elevation": ELEVATION,
     "drainage": DRAINAGE,
@@ -291,6 +290,6 @@ def instance_lines(uses: Iterable[str], frontend_data_dir: str) -> ProviderLines
     uses : Iterable[str]
         The products whose data the product holds.
     frontend_data_dir : str
-        The directory served under ``/data/`` (``Settings.frontend_data_dir``).
+        The directory of the map's files (``Settings.frontend_data_dir``).
     """
     return data_lines(uses, read_data_sources(frontend_data_dir))

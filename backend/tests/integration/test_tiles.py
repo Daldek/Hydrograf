@@ -316,7 +316,7 @@ class TestThresholdsEndpoint:
 
 
 class TestPreGeneratedTiles:
-    """The OGC API gives the tile the map takes of ``frontend/tiles`` (ADR-100)."""
+    """The OGC API gives the tile the map takes of ``instance/tiles`` (ADR-100)."""
 
     TILE = (
         "/ogcapi/collections/hydrograf-streams-10000/tiles/WebMercatorQuad/12/1360/2228"

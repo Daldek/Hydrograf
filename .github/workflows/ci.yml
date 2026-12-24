@@ -2,14 +2,12 @@
 # database. The `gate` job runs scripts/gate.sh on Linux, on Python 3.12 (required) and
 # the newest stable Python (reported, not blocking: wheels of geospatial dependencies
 # often lag); it leaves out the `db` and `e2e` tests. The `db` job runs the `db` tests
-# against PostGIS (a service container, so Linux only). The `e2e` job runs the browser
-# tests of tests/e2e in Chromium over PostGIS, with GDAL's gdal2tiles.py and
-# tippecanoe for the map's tiles; under CI a missing Chromium or database fails them.
+# against PostGIS (a service container, so Linux only). The `e2e` job runs an instance
+# on a synthetic catchment (tests/e2e) over PostGIS, with GDAL's gdal2tiles.py and
+# tippecanoe for the map's tiles, and the operator's page in Chromium; under CI a missing Chromium or database fails them.
 # Hydrograf is deployed with Docker on Linux, so the Windows and macOS matrix of
 # DEV-7.7 is not run (an `app` MAY run it). The `audit` job checks the locked PyPI
-# dependencies (DEV-13.6; informative, not a required check). The `frontend-assets` job
-# checks that the pages reference their own JS and CSS with the current
-# `?v=<content hash>` (scripts/bump_asset_versions.py --check).
+# dependencies (DEV-13.6; informative, not a required check).
 # Commit messages are checked once, on pull requests into develop and from hotfix/*
 # into main (DEV-4.5).
 # Actions are pinned by commit SHA; Dependabot updates them (.github/dependabot.yml).
@@ -33,15 +31,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend-assets:
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - name: Asset versions (?v=) up to date
-        run: python3 scripts/bump_asset_versions.py --check
-
   gate:
     if: github.event_name != 'schedule'
     name: gate (${{ matrix.os }}, Python ${{ matrix.python }})

@@ -1,5 +1,7 @@
 # ADR-094: The start page's social preview: Open Graph tags, their address from `[nogat] gui`
 
+> **Superseded by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**. The page is the front's.
+
 **Date:** 2026-12-02
 **Status:** accepted (2026-12-02; Nogat DEV-15.18 and ECO-102 of the standard 1.7). Amends
 [ADR-082](0082-nogat-kit-menu-and-handoff.md) and [ADR-084](0084-public-service-terms-limit-and-statistics.md). Released with the patch Hydrograf 0.8.1.

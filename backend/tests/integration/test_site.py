@@ -1,34 +1,19 @@
-"""
-The pages of the public service and GET /api/v1/terms (api/endpoints/site.py; ADR-084),
-whose provider lines the welcome window shows on every deployment, with or without an
-operator.
+"""What is left of the former front end's routes, and what its addresses answer now.
 
-A page of the front end is sent by nginx from the file the API names in
-`X-Accel-Redirect`, except the start page, which the API sends with the Open Graph tags
-that name Hydrograf's own address of `[nogat] gui` (Nogat DEV-15.18; ADR-094); the
-regulamin is the filled page of the deployment, or a 404 with no link to it when the
-deployment names no operator (Nogat DEV-15.7).
+The pages are the front's (ADR-104): Hydrograf has the operator's page at /admin/ alone,
+and every former address is the problem ``not_found``, never a page.
 """
 
-import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-import api.endpoints.site
+from api.endpoints.admin_page import FILES
 from api.main import app
 from core.attribution import SOILGRIDS_SOURCE
-from core.config import get_settings
 from core.database import get_db
-from core.terms import Terms
-from tests.contract.test_frontend_kit import FIXED_TAGS, TAGLINE, preview_tags
-
-TERMS = Terms(
-    page="<!doctype html><h1>Regulamin</h1>",
-    operator_email="op@example.pl",
-    version="1.1",
-)
 
 
 def _gugik(products: str) -> str:
@@ -61,110 +46,28 @@ def client():
     return TestClient(app)
 
 
-@pytest.fixture
-def terms(monkeypatch):
-    """Serve the deployment's regulamin as given (None: no operator)."""
-
-    def serve(value: Terms | None) -> None:
-        monkeypatch.setattr(api.endpoints.site, "current_terms", lambda: value)
-
-    return serve
-
-
-@pytest.fixture
-def gui(monkeypatch):
-    """Give the deployment the table `gui` (HYDROGRAF_GUI, DEV-15.4) as JSON."""
-
-    def give(table: dict[str, str]) -> None:
-        monkeypatch.setenv("HYDROGRAF_GUI", json.dumps(table))
-        get_settings.cache_clear()
-
-    yield give
-    get_settings.cache_clear()
-
-
-@pytest.mark.parametrize("page", ["admin/index.html", "guide/index.html"])
-@pytest.mark.parametrize("method", ["GET", "HEAD"])
-def test_nginx_sends_the_file_of_a_page(client, page, method):
-    response = client.request(method, f"/{page}")
-
-    assert response.status_code == 200
-    assert response.headers["X-Accel-Redirect"] == f"/_site/{page}"
-    assert response.content == b""
-
-
 @pytest.mark.parametrize(
-    ("address", "base"),
+    "path",
     [
-        ("https://hydrograf.example.pl/", "https://hydrograf.example.pl/"),
-        ("https://example.pl/hydrograf", "https://example.pl/hydrograf/"),
+        "/index.html",
+        "/guide/",
+        "/instrukcja/",
+        "/terms.html",
+        "/regulamin.html",
+        "/js/app.js",
+        "/data/instance.json",
+        "/tiles/tiles_metadata.json",
+        "/admin/no-such-file.js",
+        "/admin/../main.py",
     ],
 )
-def test_the_start_page_names_hydrograf_s_own_address(client, gui, address, base):
-    gui({"hydrolog": "https://hydrolog.example.pl/", "hydrograf": address})
+def test_a_former_address_of_the_front_end_is_not_found(client, path):
+    response = client.get(path)
 
-    # The request's Host is no address to publish
-    response = client.get(
-        "/index.html?basin=12&view=map", headers={"Host": "localhost"}
-    )
-
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "text/html; charset=utf-8"
-    assert response.headers["cache-control"] == "no-cache"
-    assert "X-Accel-Redirect" not in response.headers
-    assert preview_tags(response.text) == [
-        *FIXED_TAGS,
-        ("og:url", f"{base}?basin=12&view=map"),
-        ("og:image", f"{base}nogat/og-image.png"),
-        ("og:image:type", "image/png"),
-        ("og:image:width", "1200"),
-        ("og:image:height", "630"),
-        ("og:image:alt", f"Hydrograf, Nogat ecosystem: {TAGLINE}"),
-    ]
-    assert f'content="{base}?basin=12&amp;view=map"' in response.text
-    assert "og:address" not in response.text
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
 
 
-def test_without_its_address_the_start_page_names_none(client, gui):
-    gui({"hydrolog": "https://hydrolog.example.pl/"})
-
-    response = client.get("/index.html?basin=12")
-
-    assert response.status_code == 200
-    assert preview_tags(response.text) == FIXED_TAGS
-    assert "og:address" not in response.text
-
-
-def test_the_start_page_answers_head(client, gui):
-    gui({"hydrograf": "https://hydrograf.example.pl/"})
-
-    response = client.head("/index.html")
-
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "text/html; charset=utf-8"
-    assert "X-Accel-Redirect" not in response.headers
-
-
-def test_a_start_page_the_api_cannot_read_is_sent_by_nginx(
-    client, gui, monkeypatch, tmp_path
-):
-    gui({"hydrograf": "https://hydrograf.example.pl/"})
-    monkeypatch.setattr(api.endpoints.site, "START_PAGE", tmp_path / "index.html")
-
-    response = client.get("/index.html")
-
-    assert response.status_code == 200
-    assert response.headers["X-Accel-Redirect"] == "/_site/index.html"
-    assert response.content == b""
-
-
-@pytest.mark.parametrize("page", ["/other.html", "/admin.html"])
-def test_an_unknown_page_is_not_found(client, page):
-    assert client.get(page).status_code == 404
-
-
-# nginx passes every path under /api/ to the API (Nogat DEV-15.20): the former routes
-# before /api/v1 and any other answer not_found, never a page
 @pytest.mark.parametrize(
     "path",
     ["/api/", "/api/no-such-route", "/api/delineate-watershed"],
@@ -178,55 +81,38 @@ def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
     assert response.json()["details"] == {"reason": "route_not_found", "path": path}
 
 
-def test_regulamin_of_a_public_deployment(client, terms):
-    terms(TERMS)
+def test_the_operators_page_and_all_its_files_are_served_without_a_key(client):
+    page = client.get("/admin/")
+    addresses = re.findall(r'(?:src|href)="([^"#][^"]*)"', page.text)
+    files = {f"/admin/{f.relative_to(FILES)}" for f in FILES.rglob("*") if f.is_file()}
 
-    response = client.get("/terms.html")
-
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "text/html; charset=utf-8"
-    assert response.headers["cache-control"] == "no-cache"
-    assert response.text == TERMS.page
-    assert client.get("/api/v1/terms").json() == {
-        "url": "/terms.html",
-        "operator_email": "op@example.pl",
-        **LINES,
-    }
-
-
-@pytest.mark.parametrize("operator", [TERMS, None])
-@pytest.mark.parametrize("method", ["GET", "HEAD"])
-def test_the_former_address_of_the_regulamin_answers_308_to_it(
-    client, terms, operator, method
-):
-    terms(operator)
-
-    response = client.request(method, "/regulamin.html", follow_redirects=False)
-
-    assert response.status_code == 308
-    assert response.headers["location"] == "/terms.html"
+    assert page.status_code == 200
+    assert "'self'" in page.headers["content-security-policy"]
+    assert page.headers["cache-control"] == "no-store"
+    # Relative, so that the page reads behind a proxy's prefix
+    assert addresses
+    assert not [a for a in addresses if a.startswith(("/", "http", ".."))]
+    for path in files | {f"/admin/{a}" for a in addresses}:
+        assert client.get(path).status_code == 200, path
 
 
-def test_without_an_operator_there_is_no_regulamin(client, terms):
-    terms(None)
+def test_the_bare_address_of_the_operators_page_leads_to_it_relatively(client):
+    response = client.get("/admin", follow_redirects=False)
 
-    response = client.get("/terms.html")
-
-    assert response.status_code == 404
-    assert response.json()["details"]["reason"] == "terms_not_configured"
-    assert client.get("/api/v1/terms").json() == {
-        "url": None,
-        "operator_email": None,
-        **LINES,
-    }
+    assert (response.status_code, response.headers["location"]) == (308, "admin/")
 
 
-def test_the_lines_need_no_database(client, terms):
+def test_the_module_of_the_area_map_has_a_script_s_type(client):
+    module = client.get("/admin/vendor/maplibre-gl-6.14.0/maplibre-gl.mjs")
+
+    assert module.headers["content-type"].startswith("text/javascript")
+
+
+def test_the_lines_need_no_database(client):
     # The lines are the instance's: a database that fails changes none of them
     def failing_session():
         raise OperationalError("SELECT", {}, Exception())
 
-    terms(TERMS)
     app.dependency_overrides[get_db] = failing_session
     try:
         response = client.get("/api/v1/terms")
@@ -234,8 +120,4 @@ def test_the_lines_need_no_database(client, terms):
         app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 200
-    assert response.json() == {
-        "url": "/terms.html",
-        "operator_email": "op@example.pl",
-        **LINES,
-    }
+    assert response.json() == {"url": None, "operator_email": None, **LINES}

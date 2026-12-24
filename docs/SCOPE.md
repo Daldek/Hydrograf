@@ -1,7 +1,7 @@
 # SCOPE.md - Project Scope
 ## Hydrological Analysis System
 
-**Version:** 1.40
+**Version:** 1.41
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -526,25 +526,17 @@ This document defines precisely:
 - Hydrograf 0.8.2 pins the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11 (REL-5.2, REL-5.3, REL-6.4), with the ranges widened to `kartograf<0.13` and `hydrolog<0.15`; during the patch's work its branch pinned the tags Obserwator `v3.9.6`, Hydrolog `v0.14.0` and Kartograf `v0.11.0`.
 - Hydrograf 0.8.1 pins the tags Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20, the release round of 2026-12-03 (REL-5.3, REL-6.4); during the patch's work its branch pinned Hydrolog's commit `20b3f67`. Hydrograf 0.8.0 pinned the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19, the release round of 2026-12-01 (REL-5.2, REL-5.3, REL-6.4). Hydrograf 0.7.3 pinned the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, with Kartograf's tag `v0.9.0`, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.2 pinned Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags Obserwator `v3.3.1` and Kartograf `v0.9.0` (REL-5.3, REL-6.4). Hydrograf 0.7.1 pinned Obserwator's tag `v3.3.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags of Kartograf and Hydrolog, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.0 pinned the tags of the release round of 2026-11-25, with Kartograf's tag, which the round keeps (REL-5.2, REL-5.3, REL-5.6); during the round it pinned the commits Obserwator `2637350` and Hydrolog `d65472b` (Nogat's release set candidate-16). Hydrograf 0.6.1 pinned the tags Hydrolog `v0.9.1` (range `>=0.9.0,<0.10`), Kartograf `v0.9.0` and Obserwator `v3.2.1` of the release round of 2026-11-24; during the round it pinned the commits Kartograf `05052b3`, Obserwator `1ffe40d` and Hydrolog `1b25a91` (Nogat's release set candidate-13). Hydrograf 0.6.0 pinned the tags Hydrolog `v0.9.0`, Kartograf `v0.8.2` and Obserwator `v3.1.0`; during its round it pinned the commits Hydrolog `64f6e21` (0.9.0.dev6) and Obserwator `4bf0ce3` (3.1.0.dev0) of their `develop`; Hydrograf 0.5.2 pinned Kartograf `v0.8.2`, Obserwator `v3.0.1` and Hydrolog `v0.8.1`
 
-#### Frontend
-**Languages:** HTML5, CSS3, JavaScript (ES6+) — Vanilla JS, no framework
-**Map:** MapLibre GL JS 6.14.0 ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md); the same files as Obserwator and Archiwista), the base maps through the kit's `maplibreBasemap`, their names in Noto Sans 2.0 (`vendor/openmaptiles-fonts-2.0/`); it needs WebGL 2 (Chrome 56, Firefox 51, Edge 79, Safari 15), without which the panels work without a map
-**Charts:** Nogat's kit `nogat-chart.js` and `nogat-chart.css` (DEV-15.16, [ADR-090](decisions/0090-charts-on-the-nogat-kit.md)): SVG in the tokens' classes, zoom and pan of a time, distance or share axis, readout by pointer, finger and keys, PNG with the providers' lines
-**Libraries:** served by Hydrograf from `frontend/vendor/` with their licences and `integrity` (MapLibre's module and worker, loaded by `import()`, checked by their SHA-256 in the contract tests); the CSP allows scripts, styles and fonts from the site only, no CDN ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
-**UI framework:** none (own shell `chrome.css` + `app.css` on the main page; Nogat's kit `nogat-admin.css` and `admin/admin.css` on the admin page), in the tokens
-**Nogat's GUI kit:** 1.3.0 in `frontend/nogat/` (`nogat-kit.json`; copied, never edited): the menu „Aplikacje”, the hand-off to Hydrolog, the strip of the providers' lines, the base maps and their catalogue ([ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)), the charts (ADR-090), the regulamin template 1.1 and the admin panel; its command form is not used yet
-**Style:** Nogat visual identity (DEV-15.3, ECO-055, [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md)): tokens in `css/tokens.css` (a copy of Nogat's `design/tokens.css`), the Archiwista shell (top bar, navigation rail, the panels „Warstwy” and „Zlewnia”, phone layout ≤ 860 px), light and dark theme
-**Modules:** 25 JS modules of `js/` on `window.Hydrograf` (IIFE): api, map, charts, layers, profile, hydrograph, custom-rain, rain-export, info, info-texts, advanced, depressions, results, identify, coords, network, handoff, attribution, instance, nogat, terms, feedback, welcome, shell, app; the admin page's 5 modules in `frontend/admin/` (admin, resources, processing, cleanup, boundaries) on `window.Hydrograf.admin`; outside the namespace: `theme-init.js`, `theme-switch.js`
-**Map base layers:** the entries of the kit's catalogue `nogat-basemaps.json` the deployment allows (`basemaps`, `basemap_mirrors`, `basemap_extra` of its nogat.toml; `GET /api/v1/basemaps`; ADR-089): OpenFreeMap grey (vector, the kit's grey style with Polish names), OSM GUGiK grey (Poland only), „Ortofotomapa GUGiK” (WMTS of geoportal.gov.pl, Poland only), no base layer; overlay: flood hazard map (MZP) of Wody Polskie (WMS)
-**Pages:** `index.html` (main), `admin/index.html` (admin panel at `/admin/`), `guide/index.html` (user guide at `/guide/`, its former `/instrukcja/` answering 308; [ADR-093](decisions/0093-english-identifiers.md)), `terms.html` (the regulamin of a public deployment, filled by the API; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md); its former `regulamin.html` answers 308)
+#### Front End
+None for people: the map, the panels, the guide and the regulamin are the front's, over the public API ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)); what this document says of the interface describes that page.
+**The operator's page:** `/admin/`, plain HTML, CSS and JavaScript in `backend/api/admin_page/`, Nogat's tokens, MapLibre GL JS 6.14.0 for the area map
 
 #### Infrastructure
 **Containerization:** Docker + Docker Compose (3 containers: db, api, nginx)
-**Reverse proxy:** Nginx (alpine); it passes the pages and `/api/` to the API and sets no limit of its own
-**Public service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):** Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG, a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none), anonymous daily totals in `<data_dir>/hydrograf/stats.jsonl`, „Zgłoś uwagę” with the text and the view's context only
+**Reverse proxy:** Nginx (alpine); it passes everything to the API and sets no limit of its own
+**Service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):** a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none), anonymous daily totals in `<data_dir>/hydrograf/stats.jsonl`, „Zgłoś uwagę” with the text and the view's context only
 **Server:** Own
 **CI/CD:** GitHub Actions (or GitLab CI)
-**Monitoring:** The admin panel `/admin/` („Stan” and „Zasoby”: checks, uptime, CPU/RAM, DB pool) + the health check `/health`
+**Monitoring:** The operator's page `/admin/` („Zasoby”: CPU/RAM, DB pool, disk) + the health check `/health`
 
 ---
 
@@ -964,6 +956,7 @@ PHASE 3: Hydrograph generation
 **Status:** Approved — the project is in active development
 
 **Change history:**
+- 1.41 (2026-12-24): the front end is the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): 5.1
 - 1.40 (2026-12-24): the user's design depth replaces PMAXTP (ADR-099): 1.1, the design rainfall of 2.1.3, the hyetographs without Euler II, 3.1.4 without precipitation data, 5.1 without Obserwator, the licences of 7.3, 8.1 and 9.1, the risk 1 of 10.1, F3 of 11.1 and the glossary
 - 1.39 (2026-12-24): the current version v0.10.0 with its pins and ranges in 3.1.1, 3.1.2, 3.1.4, 3.1.5 and 5.1; the header and the footer 1.39
 - 1.38 (2026-12-13): Kartograf 0.12.0, the pinned tag, in place of 0.8.2 in the sources of 3.1.1, 3.1.2 and 3.1.5; the header and the footer 1.38

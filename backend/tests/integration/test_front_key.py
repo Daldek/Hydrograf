@@ -22,7 +22,6 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from tuga import ClientKeys
 from tuga.testing import Server, assert_conforms
 
-import api.endpoints.server
 import api.front
 import api.traffic
 from api import catalog
@@ -80,7 +79,7 @@ def keys(tmp_path) -> ClientKeys:
 @pytest.fixture
 def server(monkeypatch) -> Iterator[Callable[..., ASGIApp]]:
     """Make the app as a process with or without the clients' keys serves it."""
-    for module in (api.front, api.traffic, api.endpoints.server):
+    for module in (api.front, api.traffic):
         monkeypatch.setattr(module, "front_keys", _KEYS.get)
     app.dependency_overrides[get_db] = lambda: _DATABASE.get()
 

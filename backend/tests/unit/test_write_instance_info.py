@@ -216,14 +216,14 @@ def test_the_bootstrap_writes_its_run_and_only_warns_on_a_bad_boundary(
 
     from scripts import bootstrap
 
-    monkeypatch.setattr(bootstrap, "FRONTEND_DIR", tmp_path / "frontend")
+    monkeypatch.setattr(bootstrap, "INSTANCE_DIR", tmp_path / "instance")
     args = argparse.Namespace(
         area_name=None,
         boundary_file=boundary,
         boundary_layer=None,
         resolution="1m",
     )
-    written = tmp_path / "frontend" / "data" / "instance.json"
+    written = tmp_path / "instance" / "data" / "instance.json"
 
     bootstrap.write_instance(args, None, "topsoil")
 

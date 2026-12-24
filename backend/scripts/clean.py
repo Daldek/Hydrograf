@@ -1,7 +1,7 @@
 """
 Clean generated data for fresh bootstrap regeneration.
 
-Removes processed rasters, frontend assets, MVT tiles, and optionally
+Removes processed rasters, the map's files, MVT tiles, and optionally
 database tables and download caches — preparing a clean slate for re-running
 the bootstrap pipeline.
 
@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
-FRONTEND_DIR = PROJECT_ROOT / "frontend"
+INSTANCE_DIR = PROJECT_ROOT / "instance"
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_CACHE_DIR = PROJECT_ROOT / "cache"
 KARTOGRAF_META_GLOB = f"{METADATA_CACHE_NAME}*"
@@ -214,8 +214,8 @@ def clean_boundary(data_dir: Path, dry_run: bool) -> tuple[int, int]:
 
 
 def clean_overlays(dry_run: bool) -> tuple[int, int]:
-    """Remove frontend overlay PNGs, JSONs, and DEM tile pyramid."""
-    data_dir = FRONTEND_DIR / "data"
+    """Remove the map's PNGs, JSONs, and DEM tile pyramid."""
+    data_dir = INSTANCE_DIR / "data"
     if not data_dir.exists():
         return 0, 0
 
@@ -239,14 +239,14 @@ def clean_overlays(dry_run: bool) -> tuple[int, int]:
 
 
 def clean_geojson(dry_run: bool) -> tuple[int, int]:
-    """Remove exported GeoJSON files from frontend/data."""
-    data_dir = FRONTEND_DIR / "data"
+    """Remove exported GeoJSON files from instance/data."""
+    data_dir = INSTANCE_DIR / "data"
     return remove_files_by_glob(data_dir, "*.geojson", dry_run)
 
 
 def clean_tiles(dry_run: bool) -> tuple[int, int]:
     """Remove MVT vector tiles and mbtiles."""
-    tiles_dir = FRONTEND_DIR / "tiles"
+    tiles_dir = INSTANCE_DIR / "tiles"
     return remove_dir(tiles_dir, dry_run)
 
 
@@ -387,7 +387,7 @@ def build_plan(
         )
 
     if "overlays" in components:
-        overlay_dir = FRONTEND_DIR / "data"
+        overlay_dir = INSTANCE_DIR / "data"
         png_files = list(overlay_dir.glob("*.png")) if overlay_dir.exists() else []
         json_files = list(overlay_dir.glob("*.json")) if overlay_dir.exists() else []
         dem_tiles = overlay_dir / "dem_tiles" if overlay_dir.exists() else None
@@ -407,7 +407,7 @@ def build_plan(
         )
 
     if "geojson" in components:
-        data_dir_fe = FRONTEND_DIR / "data"
+        data_dir_fe = INSTANCE_DIR / "data"
         geojson_files = (
             list(data_dir_fe.glob("*.geojson")) if data_dir_fe.exists() else []
         )
@@ -422,7 +422,7 @@ def build_plan(
         )
 
     if "tiles" in components:
-        tiles_dir = FRONTEND_DIR / "tiles"
+        tiles_dir = INSTANCE_DIR / "tiles"
         plan.append(
             {
                 "name": "Kafelki MVT",

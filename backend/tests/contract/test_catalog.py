@@ -16,7 +16,7 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -32,7 +32,6 @@ from api.main import app
 from core.config import get_settings
 from core.data_sources import ProductDates
 from core.database import get_db
-from core.terms import Terms
 from models.schemas import InstanceDescription
 from scripts.write_instance_info import build_instance_info, write_instance_info
 
@@ -342,9 +341,9 @@ def test_server_is_a_nogat_server_1_document(client):
     assert service["tool"] == "hydrograf"
     # Relative to the document, so that they read right behind any prefix
     assert service["api"] == {"1": "../v1"}
-    assert (service["ogcapi"], service["gui"]) == ("../../ogcapi/", "../../")
-    # Without [nogat.operator] the service serves no regulamin
-    assert "terms" not in service
+    assert service["ogcapi"] == "../../ogcapi/"
+    # The page and the regulamin are the front's (ADR-104)
+    assert not {"gui", "terms"} & set(service)
 
 
 def test_server_capabilities_are_the_groups_of_the_catalog_the_catalog_and_jobs(
@@ -355,18 +354,6 @@ def test_server_capabilities_are_the_groups_of_the_catalog_the_catalog_and_jobs(
     groups = list(dict.fromkeys(c.name.split()[0] for c in COMMANDS))
     groups.remove("commands")
     assert service["capabilities"] == [*groups, "catalog", "jobs"]
-
-
-def test_server_names_the_regulamin_and_its_version_with_an_operator(client):
-    terms = Terms(page="<html></html>", operator_email="ops@example.org", version="1.1")
-    with patch("api.endpoints.server.current_terms", return_value=terms):
-        document = client.get(f"{API_BASE}/server").json()
-
-    assert _errors(SERVER_1, document) == []
-    assert document["services"][0]["terms"] == {
-        "url": "../../terms.html",
-        "version": "1.1",
-    }
 
 
 # ---- A job ---------------------------------------------------------------------------

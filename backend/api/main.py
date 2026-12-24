@@ -3,11 +3,10 @@ FastAPI application entry point.
 
 The API is ``/api/v1`` (ADR-091): one route per command of the catalog
 (``api.endpoints.commands``), the server document, the jobs of the long commands, the
-OpenAPI document and its page (``api.endpoints.api_docs``, Nogat AGI-6.12), the GUI's
-own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and the
-panel's reports, statistics and status. The routes by which an operator runs the
-instance are ``/api/admin`` (ADR-102). The map tiles stay at ``/api/tiles/`` (nginx's
-tile proxy of the GUI), the pages and ``/health`` at the root.
+OpenAPI document and its page (``api.endpoints.api_docs``, Nogat AGI-6.12), and what is
+left of the former front end's routes. The routes by which an operator runs the instance
+are ``/api/admin`` (ADR-102), their page ``/admin/`` (ADR-104). The map tiles stay at
+``/api/tiles/``, the OGC API at ``/ogcapi/`` and ``/health`` at the root.
 """
 
 import asyncio
@@ -25,8 +24,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from api import API_BASE, OPERATOR_BASE
 from api.endpoints import (
     admin,
+    admin_page,
     api_docs,
-    basemaps,
     commands,
     feedback,
     gui,
@@ -47,7 +46,6 @@ from api.front import Front, layer
 from api.jobs import JobStore
 from api.traffic import TILES, Traffic, keep_traffic, limit_and_count
 from core import hydrolog_notices
-from core.basemaps import current_basemaps
 from core.catchment_graph import loaded_catchment_graph
 from core.config import get_settings, state_dir
 from core.credentials import admin_key
@@ -55,7 +53,6 @@ from core.database import get_db_session
 from core.errors import HydrografError
 from core.nogat_logging import AccessLog, ServerLog
 from core.table_version import start_extents
-from core.terms import current_terms
 from core.version import get_version
 
 settings = get_settings()
@@ -73,12 +70,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     Starts the logs with a summary of the settings (scalars only: no secret, admin
     key, database URL or operator's details), then reads the clients' keys, the admin
-    key, the proxies and the hosts (ADR-101) and the base maps of the deployment
-    (ADR-089): a wrong setting stops the start, its error document, which names the
-    option and never a key, the last line of standard error. It installs the
+    key, the proxies and the hosts (ADR-101): a wrong setting stops the start, its
+    error document, which names the option and never a key, the last line of standard
+    error. It installs the
     hook that turns Hydrolog's warnings into the hydrograph's notices, ends the jobs a
     previous process left active (``interrupted``, ADR-091), starts loading the
-    in-memory catchment graph, fills the regulamin of the deployment and keeps the
+    in-memory catchment graph and keeps the
     request limit and the daily totals (ADR-084), whose last totals it stores at
     shutdown, before the logs stop.
     """
@@ -99,7 +96,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         layer(app)
         admin_key(get_settings().credential_environ())
-        current_basemaps()
     except HydrografError as error:
         log.stop()
         document = json.dumps(
@@ -126,7 +122,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     with get_db_session() as db:
         start_extents(db, *ogcapi.extent_tables())
 
-    current_terms()
     traffic: Traffic = app.state.traffic
     keeper = asyncio.create_task(keep_traffic(traffic))
     yield
@@ -186,7 +181,7 @@ app.add_middleware(AccessLog, log=log, quiet=TILES.pattern)
 
 
 # The commands at their catalog routes; the rest of the API below API_BASE; the map
-# tiles, the pages and the health check outside the API
+# tiles, the operator's page and the health check outside the API
 app.include_router(health.router, include_in_schema=False)
 app.include_router(commands.router)
 app.include_router(server.router, prefix=API_BASE, tags=["server"])
@@ -196,9 +191,7 @@ app.include_router(tiles.router, prefix="/api", include_in_schema=False)
 app.include_router(ogcapi.router)
 app.include_router(feedback.router, prefix=API_BASE, tags=["Feedback"])
 app.include_router(gui.router, prefix=API_BASE, tags=["Ecosystem"])
-app.include_router(basemaps.router, prefix=API_BASE, tags=["Ecosystem"])
 app.include_router(site.router, prefix=API_BASE, tags=["Public service"])
-app.include_router(site.pages_router)
 app.include_router(
     feedback.admin_router,
     prefix=f"{API_BASE}/admin",
@@ -212,6 +205,8 @@ app.include_router(
     responses=problem_responses(401),
 )
 app.include_router(admin.router, prefix=OPERATOR_BASE)
+app.include_router(admin_page.router)
+app.mount("/admin", admin_page.AdminPage(directory=admin_page.FILES, html=True))
 # Every other address under either admin API, after the admin routes so that they win:
 # the key first, then not_found (Nogat DEV-15.20)
 for _base in (OPERATOR_BASE, f"{API_BASE}/admin"):

@@ -25,154 +25,6 @@
       }
     },
     "schemas": {
-      "Basemap": {
-        "description": "A base map the map offers (Nogat DEV-15.15, ADR-089).\n\nAn entry of the kit's catalogue `nogat-basemaps.json` the deployment allows, or\none of its own base maps (`basemap_extra`), which has no `minzoom`, `maxzoom`,\n`bounds` or `blocks`.",
-        "properties": {
-          "blocks": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The blocks of the regulamin its data needs (`osm`, `gugik`)",
-            "title": "Blocks"
-          },
-          "bounds": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Area of the tiles, `[west, south, east, north]` in degrees",
-            "title": "Bounds"
-          },
-          "credit": {
-            "$ref": "#/components/schemas/BasemapCredit",
-            "description": "Credit line of its data"
-          },
-          "default": {
-            "description": "Whether the page shows it before the user chooses one",
-            "title": "Default",
-            "type": "boolean"
-          },
-          "grey": {
-            "description": "Whether the base map is grey",
-            "title": "Grey",
-            "type": "boolean"
-          },
-          "id": {
-            "description": "Id of the base map, unique on the page",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "description": "`vector`: OpenMapTiles vector tiles; `raster`: image tiles",
-            "enum": [
-              "vector",
-              "raster"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "description": "Name in the base map menu",
-            "title": "Label",
-            "type": "string"
-          },
-          "maxzoom": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Highest zoom of the tiles",
-            "title": "Maxzoom"
-          },
-          "minzoom": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Lowest zoom of the tiles",
-            "title": "Minzoom"
-          },
-          "origin": {
-            "description": "Origin of `url`, which the deployment's CSP must allow",
-            "title": "Origin",
-            "type": "string"
-          },
-          "url": {
-            "description": "The tiles: a TileJSON address for `vector`, a tile template with `{z}/{x}/{y}` or `{bbox-epsg-3857}` for `raster`; the deployment's copy when `basemap_mirrors` names one",
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "url",
-          "origin",
-          "grey",
-          "default",
-          "credit"
-        ],
-        "title": "Basemap",
-        "type": "object"
-      },
-      "BasemapCredit": {
-        "description": "The credit line of a base map, as the kit's catalogue writes it.",
-        "properties": {
-          "links": {
-            "description": "The words of `text` that link, each with its address: `[word, address]`; empty for an own base map of the deployment",
-            "items": {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ],
-              "type": "array"
-            },
-            "title": "Links",
-            "type": "array"
-          },
-          "text": {
-            "description": "The line shown at the foot of the map",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text",
-          "links"
-        ],
-        "title": "BasemapCredit",
-        "type": "object"
-      },
       "CommandsListDocument": {
         "description": "The summary of the catalog, ``hydrograf-command-list/1`` (AGI-2.4).\n\nThe domain document `hydrograf-command-list/1`.",
         "properties": {
@@ -4492,33 +4344,10 @@
             "title": "Capabilities",
             "type": "array"
           },
-          "gui": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The address of its GUI; absent on a server behind a front",
-            "title": "Gui"
-          },
           "ogcapi": {
             "description": "The landing page of its OGC API",
             "title": "Ogcapi",
             "type": "string"
-          },
-          "terms": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ServerTerms"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its regulamin, where the deployment names an operator; absent on a server behind a front"
           },
           "terms_notice": {
             "description": "The terms lines of the same providers (DEV-20.7)",
@@ -4549,27 +4378,6 @@
           "terms_notice"
         ],
         "title": "ServerService",
-        "type": "object"
-      },
-      "ServerTerms": {
-        "description": "The regulamin the service serves and its version.",
-        "properties": {
-          "url": {
-            "description": "Its address, relative to this document",
-            "title": "Url",
-            "type": "string"
-          },
-          "version": {
-            "description": "Its version, e.g. 1.1",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "version"
-        ],
-        "title": "ServerTerms",
         "type": "object"
       },
       "StatsDay": {
@@ -4854,7 +4662,7 @@
         "type": "object"
       },
       "TermsInfo": {
-        "description": "The regulamin of the deployment and the lines of the service's data (ADR-084).\n\nNogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the\nwelcome window of the front end shows in full on the first visit, and the strip\nof the map while a layer of the data is shown.",
+        "description": "The lines of the service's data, as the former front end read them (ADR-084).",
         "properties": {
           "attribution": {
             "description": "Every attribution line of the service's data (Nogat DEV §20), in the order of DEV-20.4: G of the GUGiK products of the instance's data with their dates, and SG for its soil groups",
@@ -4873,16 +4681,9 @@
             "type": "object"
           },
           "operator_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The operator's e-mail, named under „Zgłoś uwagę” for a reply (DEV-15.12); null without the regulamin",
-            "title": "Operator Email"
+            "description": "Always null: it is the front's",
+            "title": "Operator Email",
+            "type": "null"
           },
           "terms_notice": {
             "description": "The terms-of-use lines of the same data (Nogat DEV-20.7), after `attribution`",
@@ -4893,16 +4694,9 @@
             "type": "array"
           },
           "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Address of the filled regulamin, `/terms.html`; null when the deployment names no operator (`[nogat.operator]` of nogat.toml), and then the interface links no „Regulamin” either",
-            "title": "Url"
+            "description": "Always null: the regulamin is the front's",
+            "title": "Url",
+            "type": "null"
           }
         },
         "required": [
@@ -6419,87 +6213,6 @@
         "summary": "Server Status",
         "tags": [
           "Admin"
-        ]
-      }
-    },
-    "/basemaps": {
-      "get": {
-        "description": "Return the base maps the map's page offers, in the order of its menu.\n\nThe entries of Nogat's catalogue `nogat-basemaps.json` that the setting\n`basemaps` allows, in the catalogue's order and as it writes them, but for the\n`url` and `origin` of a copy the deployment serves (`basemap_mirrors`); then the\ndeployment's own base maps (`basemap_extra`), with no `minzoom`, `maxzoom`,\n`bounds` or `blocks`. The page draws them with the kit; `[]` means no base map.",
-        "operationId": "basemap_entries",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Basemap"
-                  },
-                  "title": "Response Basemap Entries",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Basemap Entries",
-        "tags": [
-          "Ecosystem"
         ]
       }
     },
@@ -9225,7 +8938,7 @@
     },
     "/server": {
       "get": {
-        "description": "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities, its GUI, its regulamin and its providers' lines. The first request of a client or a proxy that does not know this server.",
+        "description": "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities and its providers' lines. The first request of a client or a proxy that does not know this server.",
         "operationId": "server",
         "responses": {
           "200": {
@@ -9302,7 +9015,7 @@
     },
     "/terms": {
       "get": {
-        "description": "Return the address of the regulamin, the operator's e-mail and the service's lines.\n\nThe address and the e-mail are null when the deployment names no operator\n(`[nogat.operator]` of the nogat.toml of NOGAT_CONFIG): the front end then shows no\nlink „Regulamin” and no e-mail under „Zgłoś uwagę”. `attribution` and `terms_notice`\nare every line of the service's data (core/attribution.py): G and SG of the GUGiK\nand SoilGrids data of the instance, which the welcome window shows in full (Nogat\nDEV-20.5). `layers` gives the lines of each kind of data of the map's layers, which\nthe strip of the view shows while a layer of the kind is on the map.",
+        "description": "Return the service's lines; the regulamin and the operator are the front's.\n\n`url` and `operator_email` are always null. The lines are those of\n`GET /layers/attribution`.",
         "operationId": "terms_info",
         "responses": {
           "200": {

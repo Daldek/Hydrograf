@@ -40,6 +40,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
 
 ### Removed
+- **Breaking: the front end** ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md), Nogat ECO-120). Hydrograf serves no page for people any more: its map, panels, guide, regulamin and form „Zgłoś uwagę” are those of the front, Latarnik. There is no shim.
+
+  | Before | Now |
+  |---|---|
+  | `/`, `/index.html`, `/guide/`, `/instrukcja/` | the front's page; `/` of Hydrograf answers JSON with the addresses of the API, the others 404 |
+  | `/terms.html`, `/regulamin.html` | the front's; 404 here, and `url` and `operator_email` of `GET /api/v1/terms` are null |
+  | `/admin/` with seven sections | `/admin/` with „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”, for the operator's own network; „Zgłoszenia”, „Statystyki” and „Stan” are the front's |
+  | `/data/…`, `/tiles/…` | `layers describe`, `layers image`, `layers export`, `instance describe` and `/ogcapi/` (Added, above) |
+  | `GET /api/v1/basemaps`; `HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`; `basemaps`, `basemap_mirrors`, `basemap_extra` and `[nogat.operator]` of `nogat.toml` | read by the front; Hydrograf ignores them |
+  | `gui` and `terms` of `GET /api/v1/server` | gone |
+  | the files of the map in `frontend/data` and `frontend/tiles` | **`instance/data` and `instance/tiles`: every deployment moves them once** ([USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100), step 8), or the map has no terrain, lakes, soils and dates of its sources. A deployment that names the directories by `HYDROGRAF_FRONTEND_DATA_PATH` and `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing |
+  | `/frontend/data`, `/frontend/tiles` in the container | `/instance/data`, `/instance/tiles`, in your own one-off commands too |
+
+  A deployment's own copy of `docker/nginx.conf` is replaced by the new one, four locations that pass everything to the API. Over a limit the answer is always the problem `rate_limited`. The slides `docs/Hydrograf-prezentacja.html` are gone.
 - **Breaking: PMAXTP** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)). Hydrograf holds, downloads and offers no rainfall data; the design depth or the series is the user's.
   - API: the command `precipitation depth` (`POST /api/v1/precipitation/depth`); of `hydrograph generate` the options `duration`, `probability` and `pmaxtp_grid`, the hyetograph `euler_ii`, `custom_precipitation.derived_from` `pmaxtp`, and in the answer `probability_percent`, `pmaxtp_depth_mm`, `interpolation` and `pmaxtp_points`; `pmaxtp_grid` of a delineation; `durations` and `probabilities` of `hydrograph scenarios`. A request with one of them gets 400 that names the field: send `precipitation_mm` with `duration_min`, or an own series, also for an Euler II storm.
   - Panel: the source „PMAXTP”, the rainfall distribution „Euler II” and the export „Punkty PMAXTP (GeoJSON)”.

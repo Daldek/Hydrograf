@@ -16,8 +16,8 @@ temporary directory in ``--work-dir`` (default: the system temporary directory).
 Usage:
     python -m scripts.generate_dem_tiles \
         --input ../data/e2e_test/dem_mosaic.vrt \
-        --output-dir ../frontend/data/dem_tiles \
-        --meta ../frontend/data/dem_tiles.json \
+        --output-dir ../instance/data/dem_tiles \
+        --meta ../instance/data/dem_tiles.json \
         --source-crs EPSG:2180
 """
 

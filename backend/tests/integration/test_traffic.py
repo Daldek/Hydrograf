@@ -157,19 +157,6 @@ class TestRequestLimit:
             "window_s": 60,
         }
 
-    def test_over_the_limit_a_page_answers_a_polish_page(self, traffic, client):
-        traffic(limit=1)
-        first = client.get("/index.html", headers=THROUGH_TUNNEL)
-
-        response = client.get("/index.html", headers=THROUGH_TUNNEL)
-
-        assert first.status_code == 200
-        assert response.status_code == 429
-        assert response.headers["content-type"].startswith("text/html")
-        wait = response.headers["Retry-After"]
-        assert f"Zbyt wiele żądań. Spróbuj ponownie za {wait} s." in response.text
-        assert "X-Accel-Redirect" not in response.headers
-
     def test_two_clients_behind_one_proxy_are_limited_apart(self, traffic, client):
         traffic(limit=1)
         first = client.get("/api/v1/gui", headers=THROUGH_TUNNEL)
@@ -211,7 +198,7 @@ class TestRequestLimit:
 
     def test_the_admin_panel_stays_under_the_limit(self, traffic, client):
         traffic(limit=1)
-        page = client.get("/admin/index.html", headers=THROUGH_TUNNEL)
+        page = client.get("/admin/", headers=THROUGH_TUNNEL)
 
         response = client.get("/api/v1/admin/status", headers=THROUGH_TUNNEL)
 
@@ -248,7 +235,7 @@ def test_no_log_holds_the_client_address(traffic, client, log_records, caplog):
     traffic(limit=3)
 
     with caplog.at_level(logging.DEBUG):
-        for path in ("/api/v1/gui", "/index.html", "/api/v1/nothing", "/api/v1/gui"):
+        for path in ("/api/v1/gui", "/admin/", "/api/v1/nothing", "/api/v1/gui"):
             client.get(path, headers={**THROUGH_TUNNEL, "User-Agent": "Firefox/1"})
 
     records = log_records()
@@ -267,27 +254,15 @@ def test_no_log_holds_the_client_address(traffic, client, log_records, caplog):
 
 
 class TestTotals:
-    def test_pages_downloads_and_visitors_are_counted(
-        self, traffic, client, monkeypatch
-    ):
+    def test_downloads_and_visitors_are_counted(self, traffic, client):
         state = traffic(limit=10)
-        monkeypatch.setattr(api.endpoints.site, "current_terms", lambda: None)
 
-        assert client.get("/index.html", headers=THROUGH_TUNNEL).status_code == 200
-        assert client.head("/index.html", headers=THROUGH_TUNNEL).status_code == 200
-        assert client.get("/terms.html", headers=THROUGH_TUNNEL).status_code == 404
-        # A former address answers 308 and serves no page (ADR-093)
-        former = client.get(
-            "/regulamin.html", headers=THROUGH_TUNNEL, follow_redirects=False
-        )
-        assert former.status_code == 308
-        assert (
-            client.post("/api/v1/downloads", headers=THROUGH_TUNNEL).status_code == 204
-        )
+        response = client.post("/api/v1/downloads", headers=THROUGH_TUNNEL)
 
+        assert response.status_code == 204
         assert state.usage.totals() == {
             "visitors": 1,
-            "page_views": 1,
+            "page_views": 0,
             "stations_opened": 0,
             "analyses_run": 0,
             "downloads": 1,
@@ -296,7 +271,7 @@ class TestTotals:
     def test_the_admin_panel_counts_in_no_total(self, traffic, client):
         state = traffic(limit=10)
 
-        page = client.get("/admin/index.html", headers=THROUGH_TUNNEL)
+        page = client.get("/admin/", headers=THROUGH_TUNNEL)
         refused = client.get("/api/v1/admin/stats", headers=THROUGH_TUNNEL)
 
         assert (page.status_code, refused.status_code) == (200, 401)

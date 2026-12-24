@@ -14,8 +14,8 @@ breaks up.
 Usage:
     python -m scripts.generate_streams_overlay \
         --input ../data/e2e_test/intermediates/N-33-131-C-b-2-3_07_stream_order.tif \
-        --output ../frontend/data/streams.png \
-        --meta ../frontend/data/streams.json
+        --output ../instance/data/streams.png \
+        --meta ../instance/data/streams.json
 """
 
 import argparse

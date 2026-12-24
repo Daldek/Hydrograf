@@ -17,8 +17,12 @@
             "GET",
             "HEAD"
           ],
-          "name": "page",
-          "path": "/admin/index.html"
+          "name": "folder",
+          "path": "/admin"
+        },
+        {
+          "kind": "mount",
+          "path": "/admin"
         },
         {
           "kind": "http",
@@ -235,14 +239,6 @@
           ],
           "name": "unknown_admin_route",
           "path": "/api/v1/admin/{rest:path}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "basemap_entries",
-          "path": "/api/v1/basemaps"
         },
         {
           "kind": "http",
@@ -511,26 +507,8 @@
             "GET",
             "HEAD"
           ],
-          "name": "page",
-          "path": "/guide/index.html"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
           "name": "health_check",
           "path": "/health"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "start_page",
-          "path": "/index.html"
         },
         {
           "kind": "http",
@@ -627,24 +605,6 @@
           ],
           "name": "tile_matrix_set",
           "path": "/ogcapi/tileMatrixSets/{tms}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "former_terms_page",
-          "path": "/regulamin.html"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "terms_page",
-          "path": "/terms.html"
         }
       ]
     }

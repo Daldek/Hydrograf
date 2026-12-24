@@ -9,12 +9,10 @@ and totals live in that process's memory (``app.state.traffic``):
   (``/api/tiles/``) ten times that in the same window instead; „Zgłoś uwagę”
   (``POST /api/v1/feedback``) besides at most 5 reports in 5 minutes
   (HYDROGRAF_FEEDBACK_LIMIT); and at most 2 active jobs (HYDROGRAF_JOB_LIMIT, AGI-6.10,
-  ADR-091), which Tuga's layer counts. nginx serves the static files itself, so they are
-  not counted; ``/health`` is not either. Over a limit a page answers 429 with a Polish
-  page and an API route with the problem ``rate_limited``, both with ``Retry-After`` in
-  seconds.
+  ADR-091), which Tuga's layer counts. ``/health`` is not counted. Over a limit the
+  answer is 429, the problem ``rate_limited``, with ``Retry-After`` in seconds.
 - Totals (``core.usage``): a visitor for every counted request of a client known by its
-  address, and the page views, analyses and downloads of ``count``; stored every 10
+  address, and the analyses and downloads of ``count``; stored every 10
   minutes, at 00:00 UTC and at shutdown in ``<data_dir>/hydrograf/stats.jsonl``. A
   server with its clients' keys knows no visitor: its front counts them.
 - Admin panel (ADR-086): its page under ``/admin/`` and its API, ``/api/admin`` and
@@ -36,7 +34,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import Request, Response
-from fastapi.responses import HTMLResponse
 from starlette.middleware.base import RequestResponseEndpoint
 from tuga import Client, RateLimiter, caller
 
@@ -75,24 +72,6 @@ DOWNLOADS = frozenset({("POST", "/api/v1/downloads")})
 # How often the totals look for a new UTC day, and how often they are stored [s]
 TICK_S = 5.0
 STORE_EVERY_S = 600.0
-
-PAGE_429 = """<!doctype html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zbyt wiele żądań · Hydrograf</title>
-<link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="/nogat/nogat-terms.css">
-</head>
-<body>
-<main class="nogat-terms">
-<h1>Hydrograf</h1>
-<p>Zbyt wiele żądań. Spróbuj ponownie za {seconds} s.</p>
-</main>
-</body>
-</html>
-"""
 
 
 @dataclass(frozen=True)
@@ -156,13 +135,9 @@ class Traffic:
 
     def count(self, method: str, path: str, status: int) -> None:
         """Add a successful answer to the day's totals (USAGE.md "Statistics")."""
-        # Neither a refusal nor a redirect: a former address's 308 serves no page, and
-        # its page counts when the browser follows it (ADR-093)
         if status >= 300:
             return
-        if method == "GET" and path.endswith(".html"):
-            self.usage.add("page_views")
-        elif (method, path) in ANALYSES:
+        if (method, path) in ANALYSES:
             self.usage.add("analyses_run")
         elif (method, path) in DOWNLOADS:
             self.usage.add("downloads")
@@ -189,14 +164,8 @@ class Traffic:
 
 
 def too_many_requests(request: Request, refusal: Refusal) -> Response:
-    """Answer a request over a limit: a Polish page for a page, else a problem."""
+    """Answer a request over a limit with a problem."""
     headers = {"Retry-After": str(refusal.wait_s)}
-    if request.url.path.endswith(".html"):
-        return HTMLResponse(
-            PAGE_429.format(seconds=refusal.wait_s),
-            status_code=429,
-            headers={**headers, "Cache-Control": "no-store"},
-        )
     return problem_response(
         request,
         "rate_limited",

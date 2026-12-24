@@ -1,5 +1,7 @@
 # ADR-090: The charts on Nogat's kit: nogat-chart.js instead of Chart.js
 
+> **Superseded by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**. The page is the front's.
+
 **Date:** 2026-11-25
 **Status:** accepted (2026-11-24, option A; Nogat DEV-15.16, ECO-090, kit 1.3.0)
 

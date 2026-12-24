@@ -8,7 +8,7 @@ Pre-generated tiles serve in ~1ms (static file) vs ~50-200ms (SQL per request).
 
 Usage:
     cd backend
-    .venv/bin/python -m scripts.generate_tiles [--output-dir ../frontend/tiles]
+    .venv/bin/python -m scripts.generate_tiles [--output-dir ../instance/tiles]
         [--thresholds 1000000,10000000]
 
 Prerequisites:
@@ -236,7 +236,7 @@ def _publish_mbtiles(mbtiles_path: Path, output_dir: Path, has_pmtiles: bool) ->
 def mbtiles_bounds(paths: list[Path]) -> list[float] | None:
     """Return the union of the ``bounds`` of .mbtiles files, or None.
 
-    The frontend passes it to the tile layers so the browser never asks
+    The page of a map passes it to the tile layers so the browser never asks
     for tiles outside the data (each of them would answer 404).
 
     Returns
@@ -434,8 +434,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Pre-generate MVT tiles from PostGIS")
     parser.add_argument(
         "--output-dir",
-        default="../frontend/tiles",
-        help="Output directory for tile files (default: ../frontend/tiles)",
+        default="../instance/tiles",
+        help="Output directory for tile files (default: ../instance/tiles)",
     )
     parser.add_argument(
         "--thresholds",

@@ -20,8 +20,8 @@ Usage:
 
     python -m scripts.generate_depressions \
         --dem ../data/nmt/dem.tif --filled ../data/nmt/dem_filled.tif \
-        --output-png ../frontend/data/depressions.png \
-        --output-meta ../frontend/data/depressions.json
+        --output-png ../instance/data/depressions.png \
+        --output-meta ../instance/data/depressions.json
 """
 
 import argparse

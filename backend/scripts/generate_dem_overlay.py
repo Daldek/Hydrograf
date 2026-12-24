@@ -13,7 +13,7 @@ of valid cells sets the alpha.
 
 Usage:
     python -m scripts.generate_dem_overlay --input ../data/e2e_test/dem_mosaic.vrt \
-        --output ../frontend/data/dem.png --meta ../frontend/data/dem.json
+        --output ../instance/data/dem.png --meta ../instance/data/dem.json
 """
 
 import argparse

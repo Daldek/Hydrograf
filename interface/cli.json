@@ -1043,7 +1043,7 @@
           "name": "scripts.generate_tiles",
           "options": [
             {
-              "default": "../frontend/tiles",
+              "default": "../instance/tiles",
               "name": "--output-dir",
               "required": false,
               "type": "string"
@@ -1388,7 +1388,7 @@
               "type": "string"
             },
             {
-              "default": "<repository>/frontend/data",
+              "default": "<repository>/instance/data",
               "name": "--frontend-data",
               "required": false,
               "type": "string"

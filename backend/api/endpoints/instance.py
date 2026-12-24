@@ -2,8 +2,7 @@
 The command ``instance describe``: what the data of this instance cover (ADR-091).
 
 The document is the file ``instance.json`` that a bootstrap or
-``scripts.write_instance_info`` writes, member for member, the same that nginx serves
-at ``/data/instance.json``: a front that has no such directory reads it here.
+``scripts.write_instance_info`` writes, member for member.
 """
 
 from sqlalchemy.orm import Session
