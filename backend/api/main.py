@@ -4,9 +4,10 @@ FastAPI application entry point.
 The API is ``/api/v1`` (ADR-091): one route per command of the catalog
 (``api.endpoints.commands``), the server document, the jobs of the long commands, the
 OpenAPI document and its page (``api.endpoints.api_docs``, Nogat AGI-6.12), the GUI's
-own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and
-admin routes. The map tiles stay at ``/api/tiles/`` (nginx's tile proxy of the GUI),
-the pages and ``/health`` at the root.
+own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and the
+panel's reports, statistics and status. The routes by which an operator runs the
+instance are ``/api/admin`` (ADR-102). The map tiles stay at ``/api/tiles/`` (nginx's
+tile proxy of the GUI), the pages and ``/health`` at the root.
 """
 
 import asyncio
@@ -21,7 +22,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from api import API_BASE
+from api import API_BASE, OPERATOR_BASE
 from api.endpoints import (
     admin,
     api_docs,
@@ -201,14 +202,16 @@ app.include_router(
     responses=problem_responses(401),
 )
 app.include_router(
-    admin.router,
+    admin.core_router,
     prefix=f"{API_BASE}/admin",
     tags=["Admin"],
     responses=problem_responses(401),
 )
-# Every other address under the admin API, after the admin routes so that they win:
+app.include_router(admin.router, prefix=OPERATOR_BASE)
+# Every other address under either admin API, after the admin routes so that they win:
 # the key first, then not_found (Nogat DEV-15.20)
-app.include_router(admin.unknown_router, prefix=API_BASE)
+for _base in (OPERATOR_BASE, f"{API_BASE}/admin"):
+    app.include_router(admin.unknown_router, prefix=_base)
 
 
 @app.get("/", include_in_schema=False)

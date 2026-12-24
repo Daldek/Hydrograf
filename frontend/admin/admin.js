@@ -18,9 +18,9 @@
     var DECIMAL = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
 
     /**
-     * Send a request below the admin API (`path` such as "resources").
+     * Send a request below the operator's API (`path` such as "resources").
      *
-     * @param {string} path - the route below /api/v1/admin/
+     * @param {string} path - the route below /api/admin/
      * @param {RequestInit} [init] - what fetch takes; a `json` member is sent as the body
      * @returns {Promise<Response>} the successful answer
      * @throws {Error} with a Polish message and the HTTP `status` (0 without an answer);
@@ -38,7 +38,7 @@
         options.headers = headers;
         var response;
         try {
-            response = await shell.adminFetch(path, options);
+            response = await shell.adminFetch(new URL('../api/admin/' + path, document.baseURI), options);
         } catch (error) {
             if (error && error.name === 'AbortError') throw error;
             throw failure('Brak połączenia z serwerem.', 0);

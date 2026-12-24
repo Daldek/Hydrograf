@@ -213,7 +213,7 @@ This document defines precisely:
 - „Zasoby”: CPU/RAM (psutil), DB pool and size, rows of the tables, CatchmentGraph, disk usage of the data
 - „Przetwarzanie NMT”: running the bootstrap pipeline from the panel + real-time logs (SSE), the area drawn on a map or a boundary file
 - „Czyszczenie”: tiles, overlays, dem_mosaic, TRUNCATE of tables; „Granice i kanalizacja”: the boundary and sewer uploads
-- The `/api/v1/admin/*` API: the core routes of Nogat DEV-15.13 (feedback, stats, status) and Hydrograf's own
+- The admin API: under `/api/v1/admin/` the core routes of every panel (feedback, stats, status), under `/api/admin/` Hydrograf's own
 
 ---
 
@@ -224,7 +224,7 @@ This document defines precisely:
 - The `--config` flag of `bootstrap.py`
 - The `--waterbody-mode` flag (3 modes: auto, none, custom) that controls the handling of water bodies ([ADR-031](DECISIONS.md#adr-031-flaga---waterbody-mode-do-sterowania-obsługa-zbiornikow-wodnych))
 - A selector of the DEM resolution in the admin panel (5 m / 1 m)
-- The bootstrap route of the admin API (`POST /api/v1/admin/bootstrap/start`) also takes `waterbody_mode`; the form of „Przetwarzanie NMT” does not offer it
+- The bootstrap route of the admin API (`POST /api/admin/bootstrap/start`) also takes `waterbody_mode`; the form of „Przetwarzanie NMT” does not offer it
 
 ---
 
@@ -237,7 +237,7 @@ This document defines precisely:
 - Database tables: `sewer_nodes` (18 columns), `sewer_network` (16 columns), the flag `is_sewer_augmented`
 - MVT vector tiles of the sewer network: `/api/tiles/sewer/{z}/{x}/{y}.pbf`
 - A sewer overlay on the front-end map
-- Admin: management of the sewer data (upload/status/delete) — 3 `/api/v1/admin/sewer/*` endpoints
+- Admin: management of the sewer data (upload/status/delete) — 3 `/api/admin/sewer/*` endpoints
 - A `sewer` section in the pipeline YAML configuration
 
 ---

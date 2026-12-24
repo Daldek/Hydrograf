@@ -291,8 +291,18 @@ def admin_key(tmp_path, monkeypatch) -> dict[str, str]:
     return {"X-Admin-Key": ADMIN_KEY}
 
 
-@pytest.mark.parametrize("path", [STATUS, "/api/v1/admin/no-such-route"])
-def test_the_admin_api_asks_for_the_clients_key_first(server, keys, admin_key, path):
+@pytest.mark.parametrize(
+    ("path", "status"),
+    [
+        (STATUS, 200),
+        ("/api/v1/admin/resources", 404),
+        ("/api/admin/bootstrap/status", 200),
+        ("/api/admin/no-such-route", 404),
+    ],
+)
+def test_the_admin_api_asks_for_the_clients_key_first(
+    server, keys, admin_key, path, status
+):
     client = TestClient(server(keys))
 
     without_client = client.get(path, headers=admin_key)
@@ -303,7 +313,7 @@ def test_the_admin_api_asks_for_the_clients_key_first(server, keys, admin_key, p
     assert without_client.json()["details"]["reason"] == "front_key_missing"
     assert without_admin.status_code == 401
     assert without_admin.json()["details"]["reason"] == "admin_key_missing"
-    assert with_both.status_code == (200 if path == STATUS else 404)
+    assert with_both.status_code == status
 
 
 def test_no_key_reaches_a_log(server, keys, admin_key, log_records, caplog):

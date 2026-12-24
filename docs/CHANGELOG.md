@@ -47,6 +47,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+- **Breaking for scripts and for a gate in front of the panel: the operator's routes moved from `/api/v1/admin/` to `/api/admin/`** ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), Nogat DEV-15.22). The former addresses answer 404 (401 without the admin key); the methods, bodies and answers are the same.
+
+  | Before | Now |
+  |---|---|
+  | `GET /api/v1/admin/resources` | `GET /api/admin/resources` |
+  | `GET /api/v1/admin/cleanup/estimate` | `GET /api/admin/cleanup/estimate` |
+  | `POST /api/v1/admin/cleanup` | `POST /api/admin/cleanup` |
+  | `GET /api/v1/admin/bootstrap/status` | `GET /api/admin/bootstrap/status` |
+  | `GET /api/v1/admin/bootstrap/stream` | `GET /api/admin/bootstrap/stream` |
+  | `POST /api/v1/admin/bootstrap/start` | `POST /api/admin/bootstrap/start` |
+  | `POST /api/v1/admin/bootstrap/cancel` | `POST /api/admin/bootstrap/cancel` |
+  | `POST /api/v1/admin/bootstrap/upload-boundary` | `POST /api/admin/bootstrap/upload-boundary` |
+  | `GET /api/v1/admin/sewer/status` | `GET /api/admin/sewer/status` |
+  | `POST /api/v1/admin/sewer/upload` | `POST /api/admin/sewer/upload` |
+  | `PUT /api/v1/admin/sewer/config` | `PUT /api/admin/sewer/config` |
+  | `DELETE /api/v1/admin/sewer` | `DELETE /api/admin/sewer` |
+
+  `/api/v1/admin/feedback`, `/stats` and `/status` stay. **A deployment** adds `/api/admin/*` to what Cloudflare Access or another gate protects, and the three locations of `/api/admin` to its own copy of `nginx.conf`. The operator's routes are no longer in the OpenAPI document of `/api/v1`.
 - `GET /api/v1/server` gives its addresses relative to itself (`api` `../v1`, `ogcapi` `../../ogcapi/`, `gui` `../../`), so that they read right behind any prefix; they were `/api/v1`, `/ogcapi/` and `/`.
 - The request limit counts the last 60 s instead of a window that starts with the first request, and a refused request no longer counts. An IPv6 network of one subscriber (/64) is one client.
 - The units of the catalog's options are spelled as in the other tools (Nogat CMP-4.3): `m2`, `m3` and `deg` in place of `m²`, `m³` and `°`. `interface/cli.json` names the unit of `--precipitation-mm`, `--threshold-m2` and `--min-exit-km2`.

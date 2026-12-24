@@ -325,13 +325,12 @@ and the visitors of the statistics need (Nogat AGI-6.9, [ADR-101](decisions/0101
 
 A deployment with its own nginx file needs the three `proxy_set_header` lines at the top of the
 server of `docker/nginx.conf`, none inside a location, which would switch them off, and the
-locations of that file: `/api/v1/`, `/api/v1/admin/` (with `client_max_body_size 50m` for the
-uploads), `= /api/v1/admin/bootstrap/stream` (unbuffered, 3600 s), `/api/tiles/`, `/ogcapi/`, the
+locations of that file: `/api/v1/`, `/api/admin/` (with `client_max_body_size 50m` for the
+uploads), `= /api/admin`, `= /api/admin/bootstrap/stream` (unbuffered, 3600 s), `/api/tiles/`, `/ogcapi/`, the
 pages and `/health`. Without the header every client shares one limit.
 
-The admin paths are `/admin`, `/admin/*` and `/api/v1/admin/*`: a Cloudflare Access
-application (or another gate) in front of the admin panel names these three. The routes
-under `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md), `/api/admin/*` among them, are no longer proxied.
+The admin paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`: a Cloudflare
+Access application (or another gate) in front of the admin panel names these four.
 
 ## Behind a front
 
@@ -514,7 +513,8 @@ The database moves to PostgreSQL 16.16 with PostGIS 3.7, and the API gets a role
 6. Move the admin key into a file if it stood in `ADMIN_API_KEY` ([The admin key](#the-admin-key)),
    and name every address Hydrograf is opened under in the table `gui` or in
    `HYDROGRAF_ALLOWED_HOSTS` ([Behind a proxy](#behind-a-proxy)).
-7. Copy the `proxy_set_header` lines of `docker/nginx.conf` into a deployment's own copy. The
+7. Copy the `proxy_set_header` lines and the locations of `/api/admin` of `docker/nginx.conf`
+   into a deployment's own copy, and let the gate in front of the panel protect `/api/admin/*`. The
    network of the stack gets a fixed subnet: run `docker compose down` (without `-v`) before the
    first start, and set `HYDROGRAF_SUBNET` when `10.87.80.0/24` is taken.
 
@@ -583,13 +583,14 @@ process (the Compose files do).
 
 The panel is Nogat's kit page at `/admin/` (Nogat DEV-15.13, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md); `/admin` answers 308
 to it): „Zgłoszenia”, „Statystyki” and „Stan” of the kit, then Hydrograf's „Zasoby”,
-„Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”. Its API is under
-`/api/v1/admin/`; every route needs the header `X-Admin-Key` with the key of
+„Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”. The API of the first three is
+under `/api/v1/admin/`, that of Hydrograf's sections, by which an operator runs the instance,
+under `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)); every route needs the header `X-Admin-Key` with the key of
 [the admin key's file](#the-admin-key), read on every request. No key is generated or logged: without one
 every admin route answers 401 with `admin_key_not_configured`. Any other address at or
-below `/api/v1/admin` needs the key as well and answers 404 `not_found` only with it, so a
+below either needs the key as well and answers 404 `not_found` only with it, so a
 caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The access
-paths are `/admin`, `/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access
+paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access
 protects them besides the key. Every admin answer is `Cache-Control: no-store`; the page has CSP
 `'self'` (its `img-src` and `connect-src` admit the area map's base map, GUGiK's
 OpenStreetMap, and `worker-src` MapLibre's worker of `vendor/`) and its requests stay under
@@ -625,7 +626,7 @@ but `visitors`.
 | The address of the regulamin and the operator's e-mail, both null without an operator | `GET /terms` | the `nogat.toml` of `NOGAT_CONFIG` |
 | Count one file that the interface saved, for the daily statistics | `POST /downloads` | none |
 | The command catalog, a command's options and examples, the server's description; the jobs of the long commands | `GET /commands/list`, `GET /commands/schema`, `GET /server`, `POST /jobs` | none |
-| Administration: reports, statistics, status, resources, DEM processing, cleanup, boundary and sewer upload | `/admin/*` with the `X-Admin-Key` header (see [Admin panel](#admin-panel)) | none |
+| Administration: reports, statistics, status, resources, DEM processing, cleanup, boundary and sewer upload | `/admin/*`, and `/api/admin/*` outside the prefix, with the `X-Admin-Key` header (see [Admin panel](#admin-panel)) | none |
 
 The base maps of the interface are those of Nogat's kit (`frontend/nogat/nogat-basemaps.json`,
 [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)): OpenFreeMap in the kit's grey style with Polish names (vector), the grey
