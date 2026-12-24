@@ -505,7 +505,8 @@ Steps 1 to 5 prepare the settings while the former release still runs; the start
    `HYDROGRAF_STAGING_SECRETS_DIR`), with the mode and group of `db_password.txt`. Letters and
    digits, at least 32 of them, from a password generator.
 2. Move the admin key into a file if it stood in `ADMIN_API_KEY`, and name the file and its group in
-   `.env` ([The admin key](#the-admin-key)). Without it the panel refuses every key.
+   `.env` ([The admin key](#the-admin-key)). Without it the panel refuses every key, and
+   a file that others may read stops the start: mode 0640 at most.
 3. Name every address Hydrograf is opened under: its own as `hydrograf` in the table `gui`, the others
    in `HYDROGRAF_ALLOWED_HOSTS` ([Behind a proxy](#behind-a-proxy)). Under any other name every page
    answers 403 `invalid_host`. Set `HYDROGRAF_SUBNET` when `10.87.80.0/24` is taken on the host, and
@@ -521,7 +522,7 @@ Steps 1 to 5 prepare the settings while the former release still runs; the start
    updated database, but it lacks functions of PostGIS 3.7 the database names and sorts text by other
    rules than its indexes.
 7. Take the stack down with the former release's files, `docker compose down` without `-v`: the
-   network gets a fixed subnet, which it cannot get while it exists.
+   network has to be made again, with its fixed subnet.
 8. Check out the new release, build the API's image and start the stack. The service `migrate` updates
    PostGIS, rebuilds the indexes for the new image, runs the migrations and creates the role; the API
    starts when it has succeeded. `docker compose logs migrate` shows what it did and why it stopped.
