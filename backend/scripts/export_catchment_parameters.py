@@ -674,7 +674,7 @@ def _outlet_columns(
     polygon_area_km2: float,
 ) -> dict[str, Any]:
     """Position and elevation of the outlet and the NMT watershed of it."""
-    x, y = cells.transform * (outlet[1] + 0.5, outlet[0] + 0.5)
+    x, y = cells.transform @ (outlet[1] + 0.5, outlet[0] + 0.5)
     lon, lat = transform_pl1992_to_wgs84(x, y)
     upstream_km2 = float(cells.acc[outlet]) * cellsize_m * cellsize_m / M2_PER_KM2
     return {

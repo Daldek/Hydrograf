@@ -78,7 +78,7 @@ def generate_overlay(
         elevation, hillshade, coverage = _block_means(src, factor, not no_hillshade)
         if not no_hillshade:
             print(f"Hillshade computed (cellsize={abs(src.transform.a):.2f} m)")
-        block_transform = src.transform * Affine.scale(factor)
+        block_transform = src.transform @ Affine.scale(factor)
 
     # Average blocks into the PNG pixels; without shrinking, interpolate as before.
     resampling = Resampling.average if grid.downsampled else Resampling.bilinear

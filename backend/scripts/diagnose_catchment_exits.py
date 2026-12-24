@@ -305,7 +305,7 @@ def diagnose_polygon(
 
     rows = []
     for number, e in enumerate(exits, start=1):
-        x, y = cells.transform * (e.cell[1] + 0.5, e.cell[0] + 0.5)
+        x, y = cells.transform @ (e.cell[1] + 0.5, e.cell[0] + 0.5)
         rows.append(
             {
                 "exit_id": number,

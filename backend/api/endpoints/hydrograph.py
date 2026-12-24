@@ -100,12 +100,9 @@ from core.watershed_service import (
 )
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
-    DEPRECATED_FIELDS_REMOVED_IN,
-    DEPRECATED_HYDROGRAPH_FIELDS,
     CustomPrecipitation,
     HydrographInfo,
     HydrographMetadata,
-    HydrographNotice,
     HydrographRequest,
     HydrographResponse,
     MorphometricParameters,
@@ -607,28 +604,6 @@ HYETOGRAPH_TYPES = ("beta", "block", "euler_ii")
 AMC_BY_CODE = {"I": AMC.I, "II": AMC.II, "III": AMC.III}
 
 
-def deprecated_notices(request: HydrographRequest) -> list[HydrographNotice]:
-    """Return the notice ``deprecated`` of each field given under its old name.
-
-    The fields ``hietogram_*`` of Hydrograf 0.8.0 answer as ``hyetograph_*`` through
-    0.8.x; the notice names the new field and the version that removes the old one
-    (ADR-093).
-    """
-    given = request.deprecated_fields()
-    return [
-        HydrographNotice(
-            level="warning",
-            code="deprecated",
-            message=(
-                f"Pole {old} jest przestarzałe: użyj {new}. "
-                f"Hydrograf {DEPRECATED_FIELDS_REMOVED_IN} usunie nazwę {old}."
-            ),
-        )
-        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items()
-        if old in given
-    ]
-
-
 def _hyetograph(
     request: HydrographRequest, depth_duration_mm: Mapping[str, float] | None
 ) -> Hyetograph:
@@ -945,8 +920,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     -------
     Outcome
         ``HydrographResponse``: the hydrograph with the watershed, precipitation and
-        results; Hydrolog's warnings about the computation as Polish notices, and
-        the notice ``deprecated`` for each request field given under its old name
+        results; Hydrolog's warnings about the computation as Polish notices
 
     Raises
     ------
@@ -1304,10 +1278,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
 
         return Outcome(
             response,
-            notices=[
-                *deprecated_notices(request),
-                *hydrolog_notices.notices(caught),
-            ],
+            notices=hydrolog_notices.notices(caught),
         )
 
     except HydrografError:
