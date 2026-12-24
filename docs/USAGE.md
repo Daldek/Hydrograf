@@ -395,16 +395,9 @@ it would name the client in an error of a request at every level, and the static
 serves need none. uvicorn runs with `--no-access-log --log-level warning`. Every container
 logs with Docker's `local` driver, at most 3 files of 1 MiB.
 
-Behind a Cloudflare Tunnel, give testers the address that starts with `https://`: a
-Cloudflare redirect from HTTP returns 301, so a `POST` sent straight to HTTP can be
-repeated as a `GET`. When a tester reports an error, ask for the approximate time and look
-for the `app` records and the 5xx answers around it.
-
 A change of the logging options needs the containers to be recreated
 (`docker compose up -d --force-recreate api nginx db`); a restart does not update the log
-driver. The logs hold paths and query parameters: do not share them with testers. A
-container outside this Compose project (such as Obserwator's REST server, formerly
-IMGWTools) is not covered by these settings.
+driver. The logs hold paths and query parameters: do not share them.
 
 ## Deploy
 
@@ -419,6 +412,23 @@ Tunnel. See [Configuration](#configuration), [The admin key](#the-admin-key),
 [Base maps](#base-maps), [A second instance](#a-second-instance) and
 [Service logs](#service-logs). Secrets come from files outside the checkout; `.env` is not
 committed.
+
+### Backups
+
+Two things cannot be computed again: in the database the reports of „Zgłoś uwagę” and the
+sewer network an operator uploaded (the tables `feedback`, `sewer_nodes` and
+`sewer_network`), and the daily statistics `hydrograf/stats.jsonl` under
+`HYDROGRAF_DATA_PATH`. Copy them every day, with `.env`, `nogat.toml` and the secret files
+kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
+Hydrograf runs; the copy holds the reports, so keep it as private as they are.
+
+Everything else, the terrain, its catchments, the land cover, the rainfall depths and the
+tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
+database and of `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
+`HYDROGRAF_FRONTEND_TILES_PATH` made at the same time saves those hours. Restore a database
+into an empty one of the same PostGIS image while the API is stopped; the API migrates it
+when it starts, and `/health` answers `200` once the database answers. A copy nobody has
+restored is not yet a backup: try one.
 
 ### Public service
 
