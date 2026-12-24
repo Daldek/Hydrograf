@@ -1823,25 +1823,9 @@ class LayerLines(BaseModel):
     terms_notice: list[str] = Field(..., description=DATA_TERMS_NOTICE)
 
 
-class TermsInfo(BaseModel):
-    """The regulamin of the deployment and the lines of the service's data (ADR-084).
+class LayerAttribution(BaseModel):
+    """The lines of the providers of the service's data (Nogat DEV §20)."""
 
-    Nogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the
-    welcome window of the front end shows in full on the first visit, and the strip
-    of the map while a layer of the data is shown.
-    """
-
-    url: str | None = Field(
-        ...,
-        description="Address of the filled regulamin, `/terms.html`; null when the "
-        "deployment names no operator (`[nogat.operator]` of nogat.toml), and then "
-        "the interface links no „Regulamin” either",
-    )
-    operator_email: str | None = Field(
-        ...,
-        description="The operator's e-mail, named under „Zgłoś uwagę” for a reply "
-        "(DEV-15.12); null without the regulamin",
-    )
     attribution: list[str] = Field(
         ...,
         description="Every attribution line of the service's data (Nogat DEV §20), "
@@ -1861,6 +1845,27 @@ class TermsInfo(BaseModel):
         "analysis, the NMT burned with the BDOT10k watercourses), `topography` "
         "(BDOT10k land cover, water bodies and stream lines) and `soils` (the soil "
         "groups); empty lines for a kind the instance has no data of",
+    )
+
+
+class TermsInfo(LayerAttribution):
+    """The regulamin of the deployment and the lines of the service's data (ADR-084).
+
+    Nogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the
+    welcome window of the front end shows in full on the first visit, and the strip
+    of the map while a layer of the data is shown.
+    """
+
+    url: str | None = Field(
+        ...,
+        description="Address of the filled regulamin, `/terms.html`; null when the "
+        "deployment names no operator (`[nogat.operator]` of nogat.toml), and then "
+        "the interface links no „Regulamin” either",
+    )
+    operator_email: str | None = Field(
+        ...,
+        description="The operator's e-mail, named under „Zgłoś uwagę” for a reply "
+        "(DEV-15.12); null without the regulamin",
     )
 
 
@@ -1967,6 +1972,40 @@ class LayerThresholds(BaseModel):
         description="Thresholds of the sub-catchments [m2], smallest first: the "
         "values of `threshold_m2` of a precomputed delineation",
     )
+
+
+class InstanceArea(BaseModel):
+    """The area the data of an instance cover."""
+
+    name: str | None = Field(..., description="Its name, given by the operator")
+    area_km2: float | None = Field(..., description="Its area [km2]")
+    boundary: str | None = Field(None, description="The name of its boundary file")
+
+
+class InstanceDescription(BaseModel):
+    """What the data of an instance cover and were made from."""
+
+    area: InstanceArea
+    counties: list[str] | None = Field(
+        ..., description="TERYT codes of the BDOT10k packages; null when unknown"
+    )
+    nmt: dict[str, Any] = Field(
+        ..., description="`resolution_m` of the NMT and the `segment` of its store"
+    )
+    hsg: dict[str, Any] | None = Field(
+        ..., description="`depth_rule` of the soil groups and the `segment`"
+    )
+    set: dict[str, Any] | None = Field(
+        ...,
+        description="`project`, `name` and `closed_at` of the set of data; null for "
+        "data downloaded by area",
+    )
+    sources: dict[str, Any] | None = Field(
+        ...,
+        description="Per product (`NMT`, `BDOT10k`, `SoilGrids`) the years its data "
+        "were `created` and the days its files were `acquired`",
+    )
+    generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
 class DepressionsQuery(BaseModel):

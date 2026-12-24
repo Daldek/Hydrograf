@@ -56,6 +56,8 @@ from urllib.parse import quote
 
 from core.data_sources import (
     BDOT10K,
+    INSTANCE_FILE,
+    INSTANCE_SCHEMA,
     NMT,
     SOILGRIDS,
     ProductDates,
@@ -69,8 +71,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-INSTANCE_INFO_NAME = "instance.json"
-INSTANCE_INFO_SCHEMA = "hydrograf-instance/1"
 
 # The NMT segments of the Kartograf store end in ``_<resolution>m_<datum>``
 _SEGMENT_RESOLUTION = re.compile(r"_(\d+(?:\.\d+)?)m_")
@@ -246,7 +246,7 @@ def read_sources(frontend_data: Path) -> dict[str, ProductDates] | None:
     """Return the products of the ``instance.json`` written before, None without."""
     try:
         document = json.loads(
-            (frontend_data / INSTANCE_INFO_NAME).read_text(encoding="utf-8")
+            (frontend_data / INSTANCE_FILE).read_text(encoding="utf-8")
         )
     except (OSError, ValueError):
         return None
@@ -307,7 +307,7 @@ def build_instance_info(
     if hsg_depth_rule is None:
         hsg_depth_rule = identity.get("hsg_depth_rule")
     return {
-        "schema": INSTANCE_INFO_SCHEMA,
+        "schema": INSTANCE_SCHEMA,
         "area": {
             "name": name,
             "area_km2": area_km2,
@@ -340,7 +340,7 @@ def build_instance_info(
 def write_instance_info(frontend_data: Path, info: dict[str, Any]) -> Path:
     """Write ``info`` to ``<frontend_data>/instance.json`` atomically; return it."""
     frontend_data.mkdir(parents=True, exist_ok=True)
-    path = frontend_data / INSTANCE_INFO_NAME
+    path = frontend_data / INSTANCE_FILE
     partial = path.with_name(f".{path.name}.tmp")
     partial.write_text(
         json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

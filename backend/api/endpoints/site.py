@@ -20,12 +20,11 @@ import logging
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from core.attribution import CATCHMENT, LAYER_KINDS, ProviderLines, data_lines
+from api.endpoints.layers import lines_of_layers
 from core.config import KIT_DIR, deployment_gui, get_settings
-from core.data_sources import read_data_sources
 from core.errors import NotFoundError
 from core.terms import FORMER_URL, URL, current_terms
-from models.schemas import LayerLines, TermsInfo
+from models.schemas import TermsInfo
 
 logger = logging.getLogger(__name__)
 
@@ -115,15 +114,6 @@ def former_terms_page() -> RedirectResponse:
     return RedirectResponse(URL, status_code=308)
 
 
-def service_lines() -> ProviderLines:
-    """Return every line of the service's data (core/attribution.py, DEV-20.5).
-
-    G and SG of the GUGiK and SoilGrids data of the instance; the design rainfall is
-    the user's and has none (ADR-099).
-    """
-    return data_lines(CATCHMENT, read_data_sources(get_settings().frontend_data_dir))
-
-
 @router.get("/terms", response_model=TermsInfo)
 def terms_info() -> TermsInfo:
     """
@@ -138,20 +128,10 @@ def terms_info() -> TermsInfo:
     the strip of the view shows while a layer of the kind is on the map.
     """
     terms = current_terms()
-    dates = read_data_sources(get_settings().frontend_data_dir)
-    lines = service_lines()
-    layers = {}
-    for kind, uses in LAYER_KINDS.items():
-        layer = data_lines(uses, dates)
-        layers[kind] = LayerLines(
-            attribution=list(layer.attribution), terms_notice=list(layer.terms_notice)
-        )
     return TermsInfo(
         url=URL if terms else None,
         operator_email=terms.operator_email if terms else None,
-        attribution=list(lines.attribution),
-        terms_notice=list(lines.terms_notice),
-        layers=layers,
+        **lines_of_layers().model_dump(),
     )
 
 

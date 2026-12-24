@@ -619,6 +619,8 @@ but `visitors`.
 | Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
 | Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
 | The streams and the land cover for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API, five collections | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
+| The lines of the providers of the map's layers | `GET /layers/attribution` | the dates of `instance.json` |
+| What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | Feedback: a text and the context of the view | `POST /feedback` | none |
 | The other GUIs of the ecosystem that this deployment runs, for the top bar's menu „Aplikacje” | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |

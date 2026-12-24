@@ -598,6 +598,128 @@
     },
     {
       "check": null,
+      "description": "The area with its name and size, the counties, the resolution of the NMT, the rule of the soil groups, the set of data and the dates of each provider's product. When to use: to tell a person where this server has data, before a delineation. Limit: an instance whose operator wrote no description answers 404 no_data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "no_data",
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/instance/describe",
+          "result": {
+            "result": {
+              "area": {
+                "area_km2": 790.1,
+                "name": "zlewnia Kaczawy do Legnicy"
+              },
+              "counties": [
+                "0207"
+              ],
+              "schema": "hydrograf-instance/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.instance.describe_instance",
+      "i18n": {
+        "pl": {
+          "description": "Obszar z nazwą i powierzchnią, powiaty, rozdzielczość NMT, reguła grup glebowych, zestaw danych i daty każdego produktu dostawców. Kiedy: żeby powiedzieć, gdzie serwer ma dane, przed wyznaczeniem zlewni. Ograniczenie: instancja bez opisu odpowiada 404 no_data.",
+          "rules": [
+            "W każdym polu może być null, gdy dane operatora go nie podają."
+          ],
+          "summary": "Opisz, co obejmują dane tego serwera: obszar, powiaty, NMT i daty źródeł."
+        }
+      },
+      "name": "instance describe",
+      "operation_id": "hydrograf_instance_describe",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/instance/describe"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-instance/1"
+      },
+      "rules": [
+        "Expect null in any member the operator's data do not tell."
+      ],
+      "summary": "Describe what the data of this server cover: the area, the counties, the NMT and the dates of the sources."
+    },
+    {
+      "check": null,
+      "description": "`attribution` and `terms_notice` hold every line of the instance's data, `layers` those of each kind of data: elevation, drainage, topography and soils. When to use: to credit the providers beside a map of the layers. When not: a result of another command carries its own lines.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/layers/attribution",
+          "result": {
+            "result": {
+              "attribution": [
+                "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k (wytworzono 2020, 2026, pozyskano 2026-10-29); dane przetworzone"
+              ],
+              "schema": "hydrograf-layer-attribution/1",
+              "terms_notice": []
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.layers.layer_attribution",
+      "i18n": {
+        "pl": {
+          "description": "`attribution` i `terms_notice` mają wszystkie wiersze danych instancji, `layers` wiersze każdego rodzaju danych: elevation, drainage, topography i soils. Kiedy: do podania źródeł przy mapie warstw. Kiedy nie: wynik innego polecenia ma własne wiersze.",
+          "rules": [
+            "Pokaż każdy wiersz attribution i terms_notice bez zmian."
+          ],
+          "summary": "Podaj wiersze dostawców danych, które pokazują warstwy mapy."
+        }
+      },
+      "name": "layers attribution",
+      "operation_id": "hydrograf_layers_attribution",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/layers/attribution"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-layer-attribution/1"
+      },
+      "rules": [
+        "Show every line of attribution and terms_notice as it is."
+      ],
+      "summary": "Give the providers' lines of the data that the map's layers show."
+    },
+    {
+      "check": null,
       "description": "`sewer` is true when the server holds a sewer network. When to use: to hide the layers whose tiles would be empty. It computes nothing.",
       "effects": {
         "destructive": false,
