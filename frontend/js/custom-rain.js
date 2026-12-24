@@ -1,10 +1,11 @@
 /**
  * Hydrograf own rainfall series (Hietogram section).
  *
- * "Źródło opadu" switches between the PMAXTP design storm and an own series:
+ * "Źródło opadu" switches between the PMAXTP storm, the design depth the user types
+ * (hydrograph.js reads both forms) and an own series:
  * a table of depths per time step, typed in, pasted from a spreadsheet or
  * imported from CSV. While the own series is active hydrograph.js sends it as
- * `custom_precipitation` instead of duration, probability and hietogram.
+ * `custom_precipitation` instead of the design storm.
  * The series keeps its origin through edits, pastes and a new size until
  * "Wyczyść", another import or a new watershed:
  * - loaded from the current PMAXTP hietogram, it is sent with
@@ -33,10 +34,10 @@
 
     var _maxSteps = 2000;               // replaced by custom_precipitation_max_steps (`hydrograph scenarios`)
     var _watershed = null;              // watershed response the series belongs to
-    var _custom = false;                // "Własna seria" selected
+    var _source = 'pmaxtp';             // the rainfall selected: 'pmaxtp', 'design' or 'custom'
     var _cells = [];                    // depth texts by step index (may outlast a shorter table)
     var _step = DEFAULT_STEP_MIN;       // step of the rendered rows [min]
-    var _pmaxtp = null;                 // { watershed, step, depths, lines } of the last PMAXTP result
+    var _design = null;                 // { watershed, step, depths, pmaxtp, lines } of the last design storm's result
     var _origin = null;                 // { derived_from, provider?, lines } of a PMAXTP copy or an Obserwator import; null for own data
     var _timer = null;
     var els = {};
@@ -248,29 +249,31 @@
     }
 
     function updateLoadButton() {
-        els.load.disabled = !(_pmaxtp && _pmaxtp.watershed === _watershed);
+        els.load.disabled = !(_design && _design.watershed === _watershed);
         els.load.title = els.load.disabled
-            ? 'Brak hietogramu PMAXTP dla tej zlewni: przełącz źródło na PMAXTP, aby go obliczyć.'
+            ? 'Brak hietogramu dla tej zlewni: oblicz go z opadu PMAXTP albo z opadu projektowego.'
             : '';
     }
 
     function setSourceUi() {
-        [[els.srcPmaxtp, !_custom], [els.srcCustom, _custom]].forEach(function (pair) {
-            pair[0].classList.toggle('on', pair[1]);
-            pair[0].setAttribute('aria-checked', String(pair[1]));
-            pair[0].tabIndex = pair[1] ? 0 : -1;
+        Object.keys(els.sources).forEach(function (source) {
+            var on = source === _source;
+            els.sources[source].classList.toggle('on', on);
+            els.sources[source].setAttribute('aria-checked', String(on));
+            els.sources[source].tabIndex = on ? 0 : -1;
         });
-        els.pmaxtpForm.classList.toggle('d-none', _custom);
-        els.form.classList.toggle('d-none', !_custom);
+        els.designForm.classList.toggle('d-none', _source === 'custom');
+        els.form.classList.toggle('d-none', _source !== 'custom');
+        Hydrograf.hydrograph.setRainSource(_source);
     }
 
-    /** New watershed: PMAXTP again, empty series with the default size. */
+    /** New watershed: an empty series with the default size, the design storm as it was. */
     function reset(data) {
         _watershed = data;
-        _custom = false;
+        if (_source === 'custom') _source = 'pmaxtp';
         _cells = [];
         setOrigin(null);
-        if (_pmaxtp && _pmaxtp.watershed !== data) _pmaxtp = null;
+        if (_design && _design.watershed !== data) _design = null;
         els.duration.value = String(DEFAULT_DURATION_MIN);
         els.step.value = String(DEFAULT_STEP_MIN);
         showMessage(null, '');
@@ -700,14 +703,14 @@
 
     // ── Events ─────────────────────────────────────────────────────────
 
-    function setSource(custom) {
+    function setSource(source) {
         sync();
-        if (custom === _custom) return;
-        _custom = custom;
+        if (source === _source) return;
+        _source = source;
         setSourceUi();
         clearTimeout(_timer);
-        if (custom) refresh();
-        // Own series: recalculated once it is valid; PMAXTP: back to the design storm
+        if (source === 'custom') refresh();
+        // Own series: recalculated once it is valid; else back to the design storm
         regenerate();
     }
 
@@ -740,11 +743,12 @@
 
     function onLoad() {
         sync();
-        if (!_pmaxtp || _pmaxtp.watershed !== _watershed) return;
-        setSeries(_pmaxtp.step, _pmaxtp.depths);
-        setOrigin({ derived_from: 'pmaxtp', lines: _pmaxtp.lines });
-        showMessage('info', 'Wczytano bieżący hietogram PMAXTP: ' + steps(_pmaxtp.depths.length) +
-            ' po ' + fmt(_pmaxtp.step) + ' min.');
+        if (!_design || _design.watershed !== _watershed) return;
+        setSeries(_design.step, _design.depths);
+        // A copy of the user's own depth is the user's own data
+        setOrigin(_design.pmaxtp ? { derived_from: 'pmaxtp', lines: _design.lines } : null);
+        showMessage('info', 'Wczytano bieżący hietogram' + (_design.pmaxtp ? ' PMAXTP: ' : ': ') +
+            steps(_design.depths.length) + ' po ' + fmt(_design.step) + ' min.');
         changed();
     }
 
@@ -771,7 +775,7 @@
     function request(data) {
         if (!els.form) return { active: false, valid: true, series: null };
         if (data !== _watershed) reset(data);
-        if (!_custom) return { active: false, valid: true, series: null };
+        if (_source !== 'custom') return { active: false, valid: true, series: null };
         var state = refresh();
         if (!state.valid) return { active: true, valid: false, series: null };
         var series = { timestep_min: state.step, depths_mm: state.depths };
@@ -787,16 +791,17 @@
     }
 
     /**
-     * Remember the PMAXTP series of a hydrograph response and its provider lines
+     * Remember the design storm of a hydrograph response and its provider lines
      * ("Wczytaj z bieżącego hietogramu").
      */
     function noteResult(data, result) {
         var precip = result && result.precipitation;
-        if (!els.form || !precip || precip.source !== 'pmaxtp') return;
-        _pmaxtp = {
+        if (!els.form || !precip || precip.source === 'custom') return;
+        _design = {
             watershed: data,
             step: precip.timestep_min,
             depths: precip.intensities_mm.slice(),
+            pmaxtp: precip.source === 'pmaxtp',
             lines: Hydrograf.attribution.lines(result),
         };
         updateLoadButton();
@@ -817,9 +822,11 @@
             els = {};
             return;
         }
-        els.srcPmaxtp = document.getElementById('rain-source-pmaxtp');
-        els.srcCustom = document.getElementById('rain-source-custom');
-        els.pmaxtpForm = document.getElementById('pmaxtp-form');
+        els.sources = {};
+        ['pmaxtp', 'design', 'custom'].forEach(function (source) {
+            els.sources[source] = document.getElementById('rain-source-' + source);
+        });
+        els.designForm = document.getElementById('design-form');
         els.duration = document.getElementById('custom-rain-duration');
         els.step = document.getElementById('custom-rain-step');
         els.rows = document.getElementById('custom-rain-rows');
@@ -833,8 +840,9 @@
         els.invalid = document.getElementById('custom-rain-invalid');
         els.invalidText = document.getElementById('custom-rain-invalid-text');
 
-        els.srcPmaxtp.addEventListener('click', function () { setSource(false); });
-        els.srcCustom.addEventListener('click', function () { setSource(true); });
+        Object.keys(els.sources).forEach(function (source) {
+            els.sources[source].addEventListener('click', function () { setSource(source); });
+        });
         els.duration.addEventListener('input', onDimsInput);
         els.step.addEventListener('input', onDimsInput);
         els.rows.addEventListener('input', onCellInput);

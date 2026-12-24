@@ -210,8 +210,9 @@
      * Generate hydrograph for given parameters (`hydrograph generate`, a job).
      * With opts.custom_precipitation ({ timestep_min, depths_mm, derived_from?,
      * attribution?, terms_notice? }: derived_from 'pmaxtp', 'imgw' or 'chmu', the
-     * lines those of the series' file, unchanged) the PMAXTP design storm is
-     * replaced and duration/probability may be null. With
+     * lines those of the series' file, unchanged) the design storm is replaced and
+     * duration/probability may be null; opts.precipitation_mm with opts.duration_min
+     * is the storm of the user's own depth, instead of theirs. With
      * opts.morphometry, opts.pmaxtp_grid (the delineation's) makes the PMAXTP
      * depth the watershed mean instead of the value at the point. An aborted
      * `signal` cancels the job (runJob).
@@ -230,6 +231,8 @@
             if (opts.morphometry) payload.morphometry = opts.morphometry;
             if (opts.morphometry_origin) payload.morphometry_origin = opts.morphometry_origin;
             if (opts.pmaxtp_grid) payload.pmaxtp_grid = opts.pmaxtp_grid;
+            if (opts.precipitation_mm != null) payload.precipitation_mm = opts.precipitation_mm;
+            if (opts.duration_min != null) payload.duration_min = opts.duration_min;
             if (opts.custom_precipitation) payload.custom_precipitation = opts.custom_precipitation;
             if (opts.amc) payload.amc = opts.amc;
             if (opts.hyetograph_type) payload.hyetograph_type = opts.hyetograph_type;

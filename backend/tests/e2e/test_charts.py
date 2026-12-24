@@ -56,6 +56,11 @@ HYDROGRAPH = job_started("hydrograph generate")
 # The own rainfall series [mm per 5 min]: a storm of an hour peaking in its fifth step
 RAIN_MM = (1, 2, 4, 8, 12, 8, 4, 2, 1, 0.5, 0.5, 0.5)
 RAIN_CSV = ("\n".join(str(depth) for depth in RAIN_MM) + "\n").encode()
+# The design depth typed into the form [mm], for an hour
+DESIGN_DEPTH_MM = 45
+DESIGN_DURATION = "1h"
+DESIGN_DURATION_MIN = 60
+JOB_START = r"/api/v1/jobs$"
 # The charts' names (their role img)
 HYDROGRAPH_CHART = "Hydrogram odpływu"
 HYETOGRAPH_CHART = "Hietogram opadu"
@@ -319,6 +324,67 @@ def bar_boxes(svg: Locator) -> list[dict[str, Any]]:
                        width: r.width, height: r.height }; })"""
     )
     return boxes
+
+
+# --- the design depth ----------------------------------------------------------------
+
+
+def test_typed_design_depth_draws_its_storm_and_empty_one_starts_no_job(
+    tab: Tab,
+) -> None:
+    page = tab.page
+    delineate_watershed(tab)
+    open_section(page, "acc-hyetograph")
+    mark = tab.mark()
+    page.get_by_role("radio", name="Opad projektowy", exact=True).click()
+    depth = page.get_by_label("Opad projektowy P [mm]", exact=True)
+    hint = page.locator("#hydro-depth-hint")
+
+    # No depth, no job: the field says what is missing
+    expect(page.locator("#hydro-depth-err")).to_have_text("Podaj wartość.")
+    tab.settle()
+    starts = [s for s in tab.sent_since(mark, JOB_START) if s.method == "POST"]
+    assert starts == [], starts
+    # The hint asks for the catchment's mean and links IMGW-PIB's atlas, the source;
+    # Obserwator, the preview, is a link only where the deployment's GUI table names it
+    # (the site's names none)
+    expect(hint).to_contain_text("większej niż ok. 10 km² podaj średnią w zlewni")
+    expect(hint).to_contain_text("Podgląd do użytku niekomercyjnego: Obserwator.")
+    links = hint.get_by_role("link")
+    expect(links).to_have_count(1)
+    expect(links).to_have_text("klimat.imgw.pl/opady-maksymalne")
+    expect(links).to_have_attribute("href", "https://klimat.imgw.pl/opady-maksymalne")
+    expect(links).to_have_attribute("target", "_blank")
+
+    page.get_by_label("Czas trwania", exact=True).select_option(DESIGN_DURATION)
+    with page.expect_response(HYDROGRAPH) as started:
+        depth.fill(str(DESIGN_DEPTH_MM))
+    sent = started.value.request.post_data_json
+    assert sent is not None
+    options = sent["options"]
+    assert (options["precipitation_mm"], options["duration_min"]) == (
+        DESIGN_DEPTH_MM,
+        DESIGN_DURATION_MIN,
+    )
+    assert {"duration", "probability", "pmaxtp_grid"}.isdisjoint(options), options
+    response = job_result(page, started.value)
+    assert response.ok, f"hydrograph failed: {response.status} {response.text()}"
+    rainfall = response.json()["result"]["precipitation"]
+    assert (rainfall["source"], rainfall["design_depth_mm"]) == (
+        "depth",
+        DESIGN_DEPTH_MM,
+    )
+    # The whole depth falls in the storm; the API rounds each step (45.001 mm summed)
+    assert rainfall["total_mm"] == pytest.approx(DESIGN_DEPTH_MM)
+    assert sum(rainfall["intensities_mm"]) == pytest.approx(DESIGN_DEPTH_MM, abs=0.01)
+
+    expect(page.locator("#hydro-depth-err")).to_be_hidden()
+    expect(chart(page, HYETOGRAPH_CHART)).to_be_visible()
+    expect(page.locator("#acc-hyetograph .chart-note")).to_have_text(
+        f"opad projektowy {DESIGN_DEPTH_MM} mm, {DESIGN_DURATION} · krok 5 min"
+    )
+    open_section(page, "acc-hydrograph")
+    expect(chart(page, HYDROGRAPH_CHART)).to_be_visible()
 
 
 # --- desktop: mouse, wheel and keys ---------------------------------------------------

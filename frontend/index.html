@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="nogat/nogat-sources.css?v=96c6637445">
     <link rel="stylesheet" href="nogat/nogat-basemaps.css?v=65df8e6624">
     <link rel="stylesheet" href="nogat/nogat-chart.css?v=6499bb3093">
-    <link rel="stylesheet" href="css/app.css?v=88c03aec12">
+    <link rel="stylesheet" href="css/app.css?v=e5fd10014e">
 </head>
 <body>
 <div class="shell">
@@ -338,20 +338,29 @@
                                         <div class="field">
                                             <span class="label" id="rain-source-label">Źródło opadu</span>
                                             <div class="seg full" id="rain-source" role="radiogroup" aria-labelledby="rain-source-label">
-                                                <button type="button" id="rain-source-pmaxtp" role="radio" aria-checked="true" class="on" aria-controls="pmaxtp-form">PMAXTP</button>
+                                                <button type="button" id="rain-source-pmaxtp" role="radio" aria-checked="true" class="on" aria-controls="design-form" title="Atlas PMAXTP IMGW-PIB z serii 1986–2015, poprzednie wydanie">PMAXTP 1986–2015</button>
+                                                <button type="button" id="rain-source-design" role="radio" aria-checked="false" aria-controls="design-form">Opad projektowy</button>
                                                 <button type="button" id="rain-source-custom" role="radio" aria-checked="false" aria-controls="custom-rain">Własna seria</button>
                                             </div>
                                         </div>
-                                        <div id="pmaxtp-form">
+                                        <div id="design-form">
                                             <div class="form-grid">
+                                                <div class="field design-depth d-none">
+                                                    <label for="hydro-depth">Opad projektowy P [mm]</label>
+                                                    <input id="hydro-depth" type="number" min="0" step="any" inputmode="decimal" required aria-describedby="hydro-depth-hint">
+                                                </div>
                                                 <div class="field">
                                                     <label for="hydro-duration">Czas trwania</label>
                                                     <select id="hydro-duration"></select>
                                                 </div>
-                                                <div class="field">
+                                                <div class="field design-pmaxtp">
                                                     <label for="hydro-probability">Prawdopodobieństwo</label>
                                                     <select id="hydro-probability"></select>
                                                 </div>
+                                            </div>
+                                            <!-- Filled by hydrograph.js from Hydrograf.depthSource (js/info-texts.js) -->
+                                            <p id="hydro-depth-hint" class="design-hint design-depth d-none"></p>
+                                            <div class="form-grid">
                                                 <div class="field wide">
                                                     <label for="hydro-hyetograph-type">Rozkład opadu</label>
                                                     <select id="hydro-hyetograph-type">
@@ -532,7 +541,7 @@
                                             </p>
                                             <p class="notice">
                                                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v4M8 5v.01"/></svg>
-                                                <span>Opad (PMAXTP dla klikniętego punktu albo własna seria) i uwilgotnienie AMC ustawia się w sekcji Hietogram.</span>
+                                                <span>Opad (PMAXTP dla zlewni, opad projektowy, który podajesz, albo własna seria) i uwilgotnienie AMC ustawia się w sekcji Hietogram.</span>
                                             </p>
                                             <button id="adv-reset-all" type="button" class="btn sm" disabled>
                                                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2"/><path d="M4.5 2v3h3"/></svg>
@@ -664,7 +673,7 @@
 </dialog>
 
 <!-- Application modules -->
-<script defer src="js/api.js?v=ab2ae04237"></script>
+<script defer src="js/api.js?v=00ef45f441"></script>
 <script defer src="js/shell.js?v=f2a568e523"></script>
 <script defer src="js/map.js?v=acd418d380"></script>
 <script defer src="js/coords.js?v=fb99de495a"></script>
@@ -672,19 +681,19 @@
 <script defer src="js/attribution.js?v=28f61650f0"></script>
 <script defer src="js/layers.js?v=f5b05ac3f8"></script>
 <script defer src="js/profile.js?v=ffa2bac710"></script>
-<script defer src="js/info-texts.js?v=dfc21b301f"></script>
-<script defer src="js/info.js?v=ffe237860d"></script>
-<script defer src="js/hydrograph.js?v=c9db8f3cf8"></script>
-<script defer src="js/rain-export.js?v=f7ac217006"></script>
+<script defer src="js/info-texts.js?v=7b31261750"></script>
+<script defer src="js/info.js?v=607dcaa0e0"></script>
+<script defer src="js/hydrograph.js?v=828d302c38"></script>
+<script defer src="js/rain-export.js?v=cfce047fdd"></script>
 <script defer src="js/advanced.js?v=4dc792c449"></script>
-<script defer src="js/custom-rain.js?v=35b5d616f4"></script>
+<script defer src="js/custom-rain.js?v=06bb60ac2a"></script>
 <script defer src="js/depressions.js?v=f68d555b78"></script>
-<script defer src="js/feedback.js?v=fe3b2ec43c"></script>
+<script defer src="js/feedback.js?v=8c807f2b06"></script>
 <script defer src="js/instance.js?v=04b557b531"></script>
 <script defer src="js/welcome.js?v=d4ad5e9517"></script>
 <script defer src="js/identify.js?v=3a22d79e43"></script>
 <script type="module" src="js/nogat.js?v=774a0d069d"></script>
-<script defer src="js/handoff.js?v=57448230e8"></script>
+<script defer src="js/handoff.js?v=d81cfa5e50"></script>
 <script defer src="js/network.js?v=066b30a8c6"></script>
 <script defer src="js/terms.js?v=8a010e90bc"></script>
 <script defer src="js/app.js?v=724d88d594"></script>

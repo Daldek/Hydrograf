@@ -24,13 +24,15 @@
 
     /**
      * The qualifiers of a file name of a hydrograph `result` (Nogat DEV-19.21): "1h, p = 10%"
-     * is "1h_p10", with a factor "1h_p10_arf0.9" (a decimal point, a comma is not allowed); a
-     * custom series "custom". The PNGs of the hietogram and the hydrograph share them.
+     * is "1h_p10", the user's depth of 50 mm in 60 min "60min_50mm", with a factor
+     * "1h_p10_arf0.9" (a decimal point, a comma is not allowed); a custom series "custom". The PNGs of the hietogram and the hydrograph share them.
      */
     function fileStem(result, duration) {
         var p = result.precipitation;
         if (p.source === 'custom') return 'custom';
-        var stem = duration + '_p' + String(p.probability_percent);
+        var stem = p.source === 'depth'
+            ? String(p.duration_min) + 'min_' + String(p.design_depth_mm) + 'mm'
+            : duration + '_p' + String(p.probability_percent);
         if (p.areal_reduction_factor != null) stem += '_arf' + String(p.areal_reduction_factor);
         return stem;
     }
@@ -82,12 +84,13 @@
             point: c.point,
             rainfall: {
                 source: p.source,
-                duration: p.source === 'custom' ? null : c.duration,
+                duration: p.source === 'pmaxtp' ? c.duration : null,
                 duration_min: p.duration_min,
                 probability_percent: p.probability_percent,
-                // total_mm and the steps are the depth used: pmaxtp_depth_mm × the factor
+                // total_mm and the steps are the depth used: the depth × the factor
                 total_mm: p.total_mm,
                 pmaxtp_depth_mm: p.pmaxtp_depth_mm != null ? p.pmaxtp_depth_mm : null,
+                design_depth_mm: p.design_depth_mm != null ? p.design_depth_mm : null,
                 areal_reduction_factor: p.areal_reduction_factor != null ? p.areal_reduction_factor : null,
                 timestep_min: p.timestep_min,
                 hyetograph_type: c.hyetograph,

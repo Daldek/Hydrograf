@@ -12,7 +12,7 @@ nearest grid points by inverse distance weighting (:func:`point_depth`).
 
 import logging
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 import numpy as np
 import shapely
@@ -24,6 +24,34 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
+
+# The longest design storm [min]: 72 h
+MAX_DURATION_MIN: Final = 4320.0
+
+# The envelope of the world's greatest observed point rainfalls, P = 422 · D^0.475 with
+# P in mm and D in hours (Jennings 1950): 422 mm for 1 h, about 130 mm for 5 min. It
+# bounds the depth a user enters, so that a slip of units (a depth in centimetres, an
+# intensity in mm/h, a duration in hours) is refused instead of computed; design depths
+# in Poland lie far below it (ADR-099)
+RECORD_ENVELOPE_MM: Final = 422.0
+RECORD_ENVELOPE_EXPONENT: Final = 0.475
+
+
+def record_envelope_mm(duration_min: float) -> float:
+    """Return the envelope of the world's greatest point rainfalls for a duration.
+
+    Parameters
+    ----------
+    duration_min : float
+        Duration of the rainfall [min], > 0.
+
+    Returns
+    -------
+    float
+        The greatest depth [mm] the envelope admits for the duration.
+    """
+    return RECORD_ENVELOPE_MM * float((duration_min / 60.0) ** RECORD_ENVELOPE_EXPONENT)
+
 
 # Margin around the watershed searched for grid points whose Thiessen polygons can
 # reach it. Every place lies at most half a cell diagonal (s/sqrt(2)) from its nearest

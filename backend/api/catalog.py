@@ -562,38 +562,49 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 "III": "wet antecedent moisture: the CN raised",
             },
         },
-        summary="Generate the design hydrograph of a watershed in Poland from PMAXTP "
-        "rainfall or an own series.",
+        summary="Generate the design hydrograph of a watershed in Poland from a design "
+        "rainfall depth, PMAXTP or an own series.",
         description=(
             "Computes the direct-runoff hydrograph at the outlet of a point's "
             "watershed: the watershed is delineated as `watershed delineate` does, or "
-            "taken from `morphometry` with its `pmaxtp_grid`; the design depth is its "
-            "PMAXTP mean for `duration` and `probability` (the depth of `precipitation "
-            "depth`), distributed by the hyetograph; the effective rainfall by SCS-CN "
+            "taken from `morphometry`; the design storm is the depth "
+            "`precipitation_mm` the user gives for `duration_min`, distributed by the "
+            "hyetograph; the effective rainfall by SCS-CN "
             "with the AMC, the time of concentration by `tc_method` and the unit "
             "hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the "
             "hydrograph, the water balance, Hydrolog's warnings as notices and the "
             "hand-off with the result. Served as a job only: a large catchment takes "
-            "minutes. When not: for the depth alone use `precipitation depth`. "
-            "Limit: catchments up to 250 km² (SCS-CN; 422 above)."
+            "minutes. When not: without a design depth; look one up in IMGW-PIB's "
+            "PMAXTP atlas (https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's "
+            "terms, the user answering for the right to use the value. Until the next "
+            "minor release `duration` and `probability` still take the depth from the "
+            "server's grid of the former atlas (1986-2015) with `pmaxtp_grid`. "
+            "Limit: catchments up to 250 km² (SCS-CN; 422 above); depths up to the "
+            "envelope of the world's greatest point rainfalls, 422 · D^0.475 mm (D in "
+            "hours)."
         ),
         rules=(
             _JOB_RULE.format(name="hydrograph generate"),
-            "Give duration and probability, values of `hydrograph scenarios`, or "
-            "custom_precipitation.",
+            "Give precipitation_mm with duration_min, a whole number of timestep_min "
+            "steps, or custom_precipitation. Above about 10 km² the depth is the mean "
+            "over the catchment, not a value at one point.",
             "Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or "
             "kerby_kirpich.",
         ),
         examples=(
             Example(
                 'POST /api/v1/jobs {"command": "hydrograph generate", "options": '
-                '{"latitude": 51.01917, "longitude": 15.88497, "duration": "1h", '
-                '"probability": 1}}',
+                '{"latitude": 51.01917, "longitude": 15.88497, "duration_min": 60, '
+                '"precipitation_mm": 45}}',
                 {
                     "status": "ok",
                     "result": {
                         "schema": "hydrograf-hydrograph/1",
-                        "precipitation": {"source": "pmaxtp", "duration_min": 60.0},
+                        "precipitation": {
+                            "source": "depth",
+                            "design_depth_mm": 45.0,
+                            "duration_min": 60.0,
+                        },
                         "hydrograph": {
                             "peak_discharge_m3s": 7.866,
                             "time_to_peak_min": 310.0,
@@ -612,23 +623,26 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "store_unavailable",
             "conflict",
         ),
-        summary_pl="Wygeneruj hydrogram projektowy zlewni w Polsce z opadu PMAXTP lub "
-        "własnego szeregu.",
+        summary_pl="Wygeneruj hydrogram projektowy zlewni w Polsce z podanego opadu, "
+        "z PMAXTP lub z własnego szeregu.",
         description_pl=(
             "Oblicza hydrogram odpływu bezpośredniego w ujściu zlewni punktu: zlewnia "
-            "jest wyznaczana jak w `watershed delineate` albo brana z `morphometry` z "
-            "jej `pmaxtp_grid`; opad miarodajny to średnia PMAXTP zlewni dla "
-            "`duration` i `probability` (ten sam co z `precipitation depth`), "
-            "rozłożona hietogramem; opad efektywny metodą SCS-CN z AMC, czas "
-            "koncentracji metodą `tc_method`, hydrogram jednostkowy modelem "
+            "jest wyznaczana jak w `watershed delineate` albo brana z `morphometry`; "
+            "opad projektowy to wysokość `precipitation_mm` podana dla "
+            "`duration_min`, rozłożona hietogramem; opad efektywny metodą SCS-CN z "
+            "AMC, czas koncentracji metodą `tc_method`, hydrogram jednostkowy modelem "
             "`uh_model`, wszystko w Hydrologu. Tylko jako zadanie: duża zlewnia liczy "
-            "się minuty. Kiedy nie: dla samego opadu użyj `precipitation depth`. "
+            "się minuty. Kiedy nie: bez opadu projektowego; wartość można odczytać z "
+            "atlasu PMAXTP IMGW-PIB (https://klimat.imgw.pl/opady-maksymalne), na "
+            "warunkach IMGW-PIB. Do następnego wydania `duration` i `probability` "
+            "biorą jeszcze opad z siatki dawnego atlasu (1986-2015). "
             "Limit: zlewnie do 250 km² (SCS-CN)."
         ),
         rules_pl=(
             _JOB_RULE_PL.format(name="hydrograph generate"),
-            "Podaj duration i probability z `hydrograph scenarios` albo "
-            "custom_precipitation.",
+            "Podaj precipitation_mm i duration_min (całkowita liczba kroków "
+            "timestep_min) albo custom_precipitation. Powyżej ok. 10 km² opad to "
+            "średnia w zlewni, nie wartość w punkcie.",
             "Podaj tc_runoff_coeff dla metody faa, tc_retardance dla kerby i "
             "kerby_kirpich.",
         ),
@@ -651,7 +665,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "or check values before `hydrograph generate`. When not: it computes "
             "nothing."
         ),
-        rules=("Take duration and probability of a hydrograph from these lists.",),
+        rules=("Take duration and probability of a PMAXTP storm from these lists.",),
         examples=(
             Example(
                 "GET /api/v1/hydrograph/scenarios",
@@ -675,7 +689,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "szeregu i limit powierzchni. Kiedy: do wypełnienia formularza. Niczego "
             "nie oblicza."
         ),
-        rules_pl=("Bierz duration i probability hydrogramu z tych list.",),
+        rules_pl=("Bierz duration i probability opadu PMAXTP z tych list.",),
     ),
     Command(
         name="precipitation depth",
