@@ -172,7 +172,7 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
 - DEV-7.2: `E501` is off in `migrations/versions/*` (28 single-line DDL strings of
   `001_initial_schema.py`).
 - DEV-7.3: `migrations/` is excluded from mypy. Packages without type information
-  (`affine`, `fiona`, `geopandas`, `jsonschema`, `pandas`, `psutil`, `pyflwdir`, `rasterio`,
+  (`affine`, `fiona`, `geopandas`, `jsonschema`, `pandas`, `psutil`, `psycopg2`, `pyflwdir`, `rasterio`,
   `scipy`, `shapely`, `yaml`) are per-module `ignore_missing_imports` overrides; Hydrolog,
   Kartograf and Obserwator ship `py.typed` at the pinned heads, so their calls are checked.
   `tests.*` allows untyped definitions and calls and does not check the bodies of untyped

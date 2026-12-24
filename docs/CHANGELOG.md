@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Breaking for every deployment: the API is no administrator of the database** ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). It connects as a role of its own, `hydro_api`, which is no superuser and owns only the tables of the pipeline; it was the superuser that owns the database. The new Compose service `migrate` runs the migrations as the administrator and sets up the role before the API starts; the API's container no longer gets the administrator's password. An existing deployment needs one new secret, `db_api_password.txt` (in development `POSTGRES_API_PASSWORD`).
+- **The database moves to PostgreSQL 16.16 with PostGIS 3.7** (`postgis/postgis:16-3.7`; it was 16.4 of 2024 with PostGIS 3.4). `migrate` updates an existing database when it first starts. There is no way back but a copy made before: follow [USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100).
+- nginx 1.31.11 runs without root and listens on 8080 in its container (the port on the host is the same): a deployment's own copy of `nginx.conf` needs `listen 8080;`. The database also starts without root, neither container has a capability any more, and the database is only on an internal network, without a way to the internet.
+- Every image is named by its digest, `uv` in the Dockerfile and the databases of CI included.
+
 ### Added
 - The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
 - The setting `soil.default_hsg` (`A` to `D`, by default `null`): the soil group of an area without any soil data.

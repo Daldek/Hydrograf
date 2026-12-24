@@ -8,10 +8,18 @@ when PostGIS is not available.
 
 import os
 import pathlib
+import subprocess
+import sys
+import tempfile
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
+
+# The API's role of a test database (ADR-098)
+API_ROLE = "hydro_api"
+API_PASSWORD = "hydro_api_password"
 
 
 def _get_db_url() -> str:
@@ -34,13 +42,59 @@ def _db_available() -> bool:
         return False
 
 
+def prepare_database(url: str) -> None:
+    """Migrate the database ``url`` and set up the API's role, as its administrator.
+
+    In a process of its own: Alembic's ``env.py`` reads the database from the settings
+    and configures logging, which must not leak into the test session.
+    """
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as password:
+        password.write(API_PASSWORD)
+        password.flush()
+        subprocess.run(
+            [sys.executable, "-m", "scripts.migrate_database"],
+            cwd=pathlib.Path(__file__).resolve().parent.parent,
+            env={
+                **os.environ,
+                "DATABASE_URL": url,
+                "POSTGRES_API_USER": API_ROLE,
+                "POSTGRES_API_PASSWORD_FILE": password.name,
+            },
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+
+def api_role_url(url: str) -> str:
+    """Return ``url`` as the API's role connects to it."""
+    return (
+        make_url(url)
+        .set(username=API_ROLE, password=API_PASSWORD)
+        .render_as_string(hide_password=False)
+    )
+
+
 requires_db = pytest.mark.skipif(not _db_available(), reason="PostGIS not available")
 
 
 @pytest.fixture(scope="session")
 def db_engine():
-    """Create SQLAlchemy engine for test database."""
-    engine = create_engine(_get_db_url())
+    """Create SQLAlchemy engine for the test database.
+
+    An administrator's ``DATABASE_URL`` prepares the database and the tests run as the
+    API's role; any other role (a deployment's, for the timing tests) is used as it is.
+    """
+    url = _get_db_url()
+    engine = create_engine(url)
+    with engine.connect() as conn:
+        administrator = conn.execute(
+            text("SELECT rolsuper FROM pg_roles WHERE rolname = current_user")
+        ).scalar_one()
+    if administrator:
+        engine.dispose()
+        prepare_database(url)
+        engine = create_engine(api_role_url(url))
     yield engine
     engine.dispose()
 

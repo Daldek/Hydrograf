@@ -100,7 +100,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf  # as docker-compose.yml
         env:
           POSTGRES_DB: hydro_test
           POSTGRES_USER: hydro_user
@@ -118,8 +118,6 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv sync --locked --all-extras
-      - name: Migrations
-        run: uv run --no-sync alembic upgrade head
       - name: Database tests
         # The timing tests of tests/performance (marker `benchmark`) are not a check.
         run: uv run --no-sync pytest tests -m "db and not benchmark" -q
@@ -133,7 +131,7 @@ jobs:
         working-directory: backend
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf  # as docker-compose.yml
         env:
           POSTGRES_DB: hydro_test
           POSTGRES_USER: hydro_user

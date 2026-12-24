@@ -44,14 +44,14 @@ Requirements: Docker with Compose for the full stack (the image holds the pinned
 environment and its system libraries); for development also Python 3.12 or newer and
 [uv](https://docs.astral.sh/uv/). The map needs a browser with WebGL 2 (Chrome 56,
 Firefox 51, Edge 79, Safari 15 or newer); without it the panels work without a map.
-In `.env`, give `POSTGRES_PASSWORD` a nonempty secret and, for a local admin panel,
+In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets and, for a local admin panel,
 `ADMIN_API_KEY` a separate one (a deployment keeps the key in a file; see
 [The admin key](#the-admin-key)).
 
 ```bash
 git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
-cp .env.example .env      # set POSTGRES_PASSWORD (and ADMIN_API_KEY for the local panel)
+cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY for the local panel)
 docker compose up -d --build   # PostGIS, API and web server
 ```
 
@@ -164,7 +164,7 @@ its command.
 
 Every variable is listed in [`.env.example`](../.env.example): the database
 (`POSTGRES_*`, the password from `POSTGRES_PASSWORD` or from the file named by
-`POSTGRES_PASSWORD_FILE`; `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
+`POSTGRES_PASSWORD_FILE`, and likewise `POSTGRES_API_*` for the role of the API; `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
 `CORS_ORIGINS`, `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
 `instance.json` and the BDOT10k water bodies), the admin key
 (`ADMIN_API_KEY` for development or the file named by `ADMIN_API_KEY_FILE`, read on every
@@ -327,26 +327,31 @@ its own compose project and env file:
 docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in "Deploy" for production
 ```
 
-`NAME.env` holds the instance's settings (`SECRETS_DIR` with its own `db_password.txt` in
-production, `POSTGRES_PASSWORD` in development, and so on) and
+`NAME.env` holds the instance's settings (`SECRETS_DIR` with its own two password files in
+production, `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` in development, and so on) and
 its names: `HYDROGRAF_CONTAINER_PREFIX` (containers `<prefix>_db`, `<prefix>_api`,
 `<prefix>_nginx`; default `hydro`), a free `HYDROGRAF_PORT`, and the host directories
 `HYDROGRAF_CACHE_PATH`, `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
 `HYDROGRAF_FRONTEND_TILES_PATH` (defaults `./cache`, `./data`, `./frontend/data`,
 `./frontend/tiles`), and its own `NOGAT_STATE_DIR` with a `hydrograf` directory writable by
 UID 999, so that its logs stay apart from the first instance's. The database volume and the
-network take the project's name (`NAME_postgres_data`, `NAME_default`). nginx mounts the
+networks take the project's name (`NAME_postgres_data`, `NAME_default`, `NAME_db`). nginx mounts the
 instance's directories at `frontend/data` and `frontend/tiles` inside its read-only
 `./frontend`; every checkout has the two directories (each holds a tracked `.gitkeep`).
 
 ## One-off scripts in the image
 
-The entrypoint of the image (`backend/entrypoint.sh`) waits for the database and runs
-`alembic upgrade head` before its command only when the container is given a database:
-`POSTGRES_HOST`, which Docker Compose gives the API and its one-off containers, or
-`DATABASE_URL`. `docker compose run --rm api python -m scripts.<name>` therefore migrates
-first, while `docker run --rm <image> python -m scripts.<name>` without either, for a script
-that needs no database (`scripts.write_instance_info`, `--help`), starts at once.
+The entrypoint of the image (`backend/entrypoint.sh`) waits for the database before its
+command only when the container is given one: `POSTGRES_HOST`, which Docker Compose gives the
+API and its one-off containers, or `DATABASE_URL`. `docker run --rm <image> python -m
+scripts.<name>` without either, for a script that needs no database
+(`scripts.write_instance_info`, `--help`), starts at once.
+
+The migrations need the administrator of the database, which the API is not
+([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). The service `migrate` runs them (`python -m scripts.migrate_database`)
+before every start of the API and before `docker compose run --rm api …`; `--no-deps` leaves
+it out. Without Compose, run the same script with the administrator's `DATABASE_URL` and the
+API's role in `POSTGRES_API_USER` and `POSTGRES_API_PASSWORD_FILE`, then the API as that role.
 
 A bootstrap from a set reads the project and its Kartograf store at their host paths ([ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)).
 A project of Nogat DEV-18.7 lies in `<data_dir>/projects`, and its store names no `root`, so the
@@ -408,16 +413,41 @@ driver. The logs hold paths and query parameters: do not share them.
 ## Deploy
 
 Production runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the
-database password only from the secret `SECRETS_DIR/db_password.txt` (the password alone,
-mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as the admin key file), which the db and
-the API read as a file (`POSTGRES_PASSWORD_FILE`), so that neither container's environment
-holds it and `.env` needs no `POSTGRES_PASSWORD`; the admin key file required, no reload,
+database passwords only from two secrets, files of `SECRETS_DIR` that hold a password alone,
+mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as the admin key file: `db_password.txt`
+of the administrator, for the database and its migrations, and `db_api_password.txt` of the
+role the API connects as. No container's environment holds one, `.env` needs none, and the
+API's container never gets the administrator's. The admin key file is required, no reload,
 one API process; outside access goes through a proxy on the host such as a Cloudflare
 Tunnel. See [Configuration](#configuration), [The admin key](#the-admin-key),
 [`nogat.toml` and the state directory](#nogattoml-and-the-state-directory),
 [Base maps](#base-maps), [A second instance](#a-second-instance) and
 [Service logs](#service-logs). Secrets come from files outside the checkout; `.env` is not
 committed.
+
+nginx listens on port 8080 inside its container, without root, so a deployment's own copy of
+`docker/nginx.conf` says `listen 8080;`. The database is on a network without a way out and
+cannot be published on the host; for a query by hand use `docker compose exec db psql`.
+
+### Upgrading to the release after 0.10.0
+
+The database moves to PostgreSQL 16.16 with PostGIS 3.7, and the API gets a role of its own
+([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). `POSTGRES_USER` and `db_password.txt` stay as they are.
+
+1. Copy the database (`pg_dump`, see [Backups](#backups)). The copy is the only way back: an
+   older image starts on the updated database, but it lacks functions of PostGIS 3.7 the
+   database names and sorts text by other rules than its indexes.
+2. Write a new password into `SECRETS_DIR/db_api_password.txt` (in development
+   `POSTGRES_API_PASSWORD` of `.env`; for the staging stack the file in
+   `HYDROGRAF_STAGING_SECRETS_DIR`), with the mode and group of `db_password.txt`. Letters and
+   digits, at least 32 of them, from a password generator.
+3. In a deployment's own copy of `docker/nginx.conf` change `listen 80;` to `listen 8080;`.
+4. Build the API's image and start the stack. The service `migrate` updates PostGIS, rebuilds
+   the indexes for the new image, runs the migrations and creates the role; the API starts when
+   it has succeeded. `docker compose logs migrate` shows what it did and why it stopped.
+
+To go back: stop the stack, remove the volume of the database, start the former release's
+database alone, restore the copy with `pg_restore --no-owner`, then start the rest.
 
 ### Backups
 
@@ -432,8 +462,9 @@ Everything else, the terrain, its catchments, the land cover, the rainfall depth
 tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
 database and of `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
 `HYDROGRAF_FRONTEND_TILES_PATH` made at the same time saves those hours. Restore a database
-into an empty one of the same PostGIS image while the API is stopped; the API migrates it
-when it starts, and `/health` answers `200` once the database answers. A copy nobody has
+into an empty one of the same PostGIS image while the API is stopped (`pg_restore
+--no-owner`); `migrate` prepares it before the API starts and gives the API's role its tables
+again, and `/health` answers `200` once the database answers. A copy nobody has
 restored is not yet a backup: try one.
 
 ### Public service
