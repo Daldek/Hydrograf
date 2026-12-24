@@ -405,6 +405,30 @@
           "methods": [
             "GET"
           ],
+          "name": "hydrograf_layers_describe",
+          "path": "/api/v1/layers/describe"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_layers_export",
+          "path": "/api/v1/layers/export"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_layers_image",
+          "path": "/api/v1/layers/image"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "hydrograf_layers_thresholds",
           "path": "/api/v1/layers/thresholds"
         },
@@ -531,6 +555,30 @@
           ],
           "name": "one_collection",
           "path": "/ogcapi/collections/{collection_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tilesets",
+          "path": "/ogcapi/collections/{collection_id}/map/tiles"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tileset",
+          "path": "/ogcapi/collections/{collection_id}/map/tiles/{tms}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "tile",
+          "path": "/ogcapi/collections/{collection_id}/map/tiles/{tms}/{z}/{row}/{col}"
         },
         {
           "kind": "http",

@@ -58,7 +58,12 @@ from models.schemas import (
     InstanceDescription,
     LayerAttribution,
     LayerAvailability,
+    LayerExportQuery,
+    LayerGeoJson,
+    LayerImage,
+    LayerImageQuery,
     LayerThresholds,
+    MapLayers,
     NoOptions,
     ScenariosResponse,
     TerrainProfileRequest,
@@ -812,7 +817,8 @@ COMMANDS: Final[tuple[Command, ...]] = (
         method="GET",
         summary="Report which optional map layers hold data on this server.",
         description=(
-            "`sewer` is true when the server holds a sewer network. When to use: to "
+            "`sewer` is true when the server holds a sewer network its operator "
+            "offers to others. When to use: to "
             "hide the layers whose tiles would be empty. It computes nothing."
         ),
         rules=("Hide a layer whose member is false.",),
@@ -913,6 +919,140 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "innego polecenia ma własne wiersze."
         ),
         rules_pl=("Pokaż każdy wiersz attribution i terms_notice bez zmian.",),
+    ),
+    Command(
+        name="layers describe",
+        run=layers.describe_layers,
+        options=NoOptions,
+        result="hydrograf-map-layers/1",
+        document=MapLayers,
+        method="GET",
+        summary="Describe the map's layers this server has and where each is read.",
+        description=(
+            "A layer with `collection` is a tile set below /ogcapi/collections; the "
+            "depressions, and the terrain with `image`, come from layers image; "
+            "lakes, bdot_streams and soils from layers export. A layer the server does "
+            "not have is absent. When to use: to draw the server's map elsewhere. When "
+            "not: to compute anything; the other commands read the data itself."
+        ),
+        rules=("Show the lines of layers attribution beside the layers.",),
+        examples=(
+            Example(
+                "GET /api/v1/layers/describe",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": "hydrograf-map-layers/1",
+                        "land_cover": {
+                            "collection": "hydrograf-land-cover",
+                            "min_zoom": 7,
+                            "max_zoom": 18,
+                        },
+                        "lakes": {},
+                    },
+                },
+            ),
+        ),
+        errors=(),
+        summary_pl="Opisz warstwy mapy, które ma ten serwer, i skąd je czytać.",
+        description_pl=(
+            "Warstwa z `collection` to zestaw kafelków pod /ogcapi/collections; "
+            "zagłębienia oraz teren z `image` daje layers image, a lakes, bdot_streams "
+            "i soils layers export. Warstwy, której serwer nie ma, brak w odpowiedzi. "
+            "Kiedy: do narysowania mapy serwera gdzie indziej. Kiedy nie: do obliczeń; "
+            "inne polecenia czytają same dane."
+        ),
+        rules_pl=("Pokaż przy warstwach wiersze z layers attribution.",),
+    ),
+    Command(
+        name="layers image",
+        run=layers.layer_image,
+        options=LayerImageQuery,
+        result="hydrograf-layer-image/1",
+        document=LayerImage,
+        method="GET",
+        summary="Give a layer of the map that is one image: the terrain or the "
+        "depressions.",
+        description=(
+            "The PNG in base64 with the WGS84 bounds it covers. When to use: to lay it "
+            "over a map. When not: for heights use terrain profile or point identify, "
+            "for the depressions themselves depressions list. Limit: the answer can "
+            "have several megabytes."
+        ),
+        rules=("Show every line of attribution beside the image.",),
+        examples=(
+            Example(
+                "GET /api/v1/layers/image?layer=depressions",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": "hydrograf-layer-image/1",
+                        "layer": "depressions",
+                        "media_type": "image/png",
+                        "bounds": [15.88, 50.98, 16.04, 51.05],
+                    },
+                },
+            ),
+        ),
+        errors=("validation_error", "no_data"),
+        summary_pl="Podaj warstwę mapy, która jest jednym obrazem: teren albo "
+        "zagłębienia.",
+        description_pl=(
+            "PNG w base64 z granicami WGS84, które obejmuje. Kiedy: do nałożenia na "
+            "mapę. Kiedy nie: wysokości dają terrain profile i point identify, a same "
+            "zagłębienia depressions list. Ograniczenie: odpowiedź może mieć kilka "
+            "megabajtów."
+        ),
+        rules_pl=("Pokaż przy obrazie każdy wiersz attribution.",),
+        meanings={
+            "layer": {
+                "terrain": "the heights in colours with hill shading",
+                "depressions": "the closed depressions by their depth",
+            }
+        },
+    ),
+    Command(
+        name="layers export",
+        run=layers.layer_export,
+        options=LayerExportQuery,
+        result="hydrograf-layer-export/1",
+        document=LayerGeoJson,
+        method="GET",
+        summary="Give the features of a layer of the map as GeoJSON.",
+        description=(
+            "The whole layer as the map draws it, WGS84. When to use: to draw it "
+            "elsewhere. When not: for one point use point identify. Limit: the "
+            "geometry is made for a map, and the answer can have several megabytes."
+        ),
+        rules=("Show every line of attribution beside the layer.",),
+        examples=(
+            Example(
+                "GET /api/v1/layers/export?layer=lakes",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": "hydrograf-layer-export/1",
+                        "layer": "lakes",
+                    },
+                },
+            ),
+        ),
+        errors=("validation_error", "no_data"),
+        summary_pl="Podaj obiekty warstwy mapy jako GeoJSON.",
+        description_pl=(
+            "Cała warstwa tak, jak rysuje ją mapa, w WGS84. Kiedy: do narysowania jej "
+            "gdzie indziej. Kiedy nie: dla jednego punktu jest point identify. "
+            "Ograniczenie: geometria jest przygotowana dla mapy, a odpowiedź może mieć "
+            "kilka megabajtów."
+        ),
+        rules_pl=("Pokaż przy warstwie każdy wiersz attribution.",),
+        meanings={
+            "layer": {
+                "lakes": "the water bodies of BDOT10k",
+                "bdot_streams": "the rivers, canals and ditches of BDOT10k",
+                "soils": "the hydrologic soil groups",
+            }
+        },
     ),
     Command(
         name="instance describe",

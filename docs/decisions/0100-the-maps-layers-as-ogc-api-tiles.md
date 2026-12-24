@@ -26,19 +26,21 @@ The threshold of the streams:
 
 Which layers:
 
-- **The streams and the land cover (chosen).** The layers of the map made of GUGiK's data, under
-  its conditions of reuse.
-- **The storm sewer too.** Rejected: the terms of the network are those of its owner, and a
-  collection makes it easy to download whole.
+- **The streams, the land cover and the terrain (chosen).** The layers of the map made of GUGiK's
+  data, under its conditions of reuse.
+- **The storm sewer always.** Rejected: the terms of the network are those of its owner, and a
+  collection makes it easy to download whole. It is one only where the operator says that he may
+  offer it ([ADR-103](0103-the-maps-layers-for-another-page.md)).
 - **The sub-catchments too.** Deferred: no layer of the map takes their tiles. A collection can
   join later without breaking a client; one cannot leave.
 
 ## Decision
 
-1. **`/ogcapi/`** serves the landing page, `conformance` and `collections` with five collections:
+1. **`/ogcapi/`** serves the landing page, `conformance` and `collections`:
    `hydrograf-streams-10000`, `-100000`, `-1000000` and `-10000000` (the least drained area in m²)
-   and `hydrograf-land-cover`. The ids are unique in the ecosystem and stand in Nogat's registry.
-2. **Each collection** carries GUGiK's line with the dates of the instance's data in its
+   and `hydrograf-land-cover`; `hydrograf-terrain`, PNG tiles under `map/tiles`, once the instance
+   has them; `hydrograf-sewer` with `HYDROGRAF_SEWER_PUBLIC`. The ids are unique in the ecosystem and stand in Nogat's registry.
+2. **Each collection** but the sewers carries GUGiK's line with the dates of the instance's data in its
    `attribution` and at the end of its `description`, which QGIS shows, and a `license` link to
    GUGiK's conditions of reuse.
 3. **The links are absolute**, since QGIS follows them as they come: the request's `Host`, the

@@ -5,8 +5,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from api.endpoints.ogcapi import COLLECTIONS
+from api.endpoints.ogcapi import COLLECTIONS, SEWER
 from api.main import app
+from core.config import get_settings
 from core.database import get_db
 from tests.conftest_db import requires_db
 from tests.scratch_db import scratch_database
@@ -25,7 +26,13 @@ MAP_TILES = {
         for threshold in (10000, 100000, 1000000, 10000000)
     },
     "hydrograf-land-cover": "/api/tiles/landcover/{z}/{x}/{y}.pbf",
+    SEWER.id: "/api/tiles/sewer/{z}/{x}/{y}.pbf",
 }
+
+
+@pytest.fixture(autouse=True)
+def _sewer_offered(monkeypatch):
+    monkeypatch.setattr(get_settings(), "hydrograf_sewer_public", True)
 
 
 @pytest.fixture(scope="module")
@@ -51,6 +58,23 @@ def client():
                 ),
                 {"geom": WOOD},
             )
+            for role, vertex in (("inlet", 1), ("outlet", 3)):
+                connection.execute(
+                    text(
+                        "INSERT INTO sewer_nodes (geom, node_type) VALUES "
+                        "(ST_PointN(ST_GeomFromText(:geom, 2180), :vertex), :role)"
+                    ),
+                    {"geom": LINE, "vertex": vertex, "role": role},
+                )
+            connection.execute(
+                text(
+                    "INSERT INTO sewer_network (geom, node_from_id, node_to_id, "
+                    "length_m, source) SELECT ST_GeomFromText(:geom, 2180), min(id), "
+                    "max(id), 3900, 'test' "
+                    "FROM sewer_nodes"
+                ),
+                {"geom": LINE},
+            )
         with Session(engine) as session:
             app.dependency_overrides[get_db] = lambda: session
             yield TestClient(app)
@@ -58,7 +82,7 @@ def client():
         engine.dispose()
 
 
-@pytest.mark.parametrize("collection", sorted(COLLECTIONS))
+@pytest.mark.parametrize("collection", [*sorted(COLLECTIONS), SEWER.id])
 def test_every_tile_of_the_limits_is_the_one_of_the_map(client, collection):
     tiles = f"/ogcapi/collections/{collection}/tiles/WebMercatorQuad"
     limits = client.get(tiles).json()["tileMatrixSetLimits"]
@@ -80,7 +104,7 @@ def test_every_tile_of_the_limits_is_the_one_of_the_map(client, collection):
                         "application/vnd.mapbox-vector-tile"
                     )
 
-    has_data = collection == "hydrograf-land-cover" or any(
+    has_data = collection in ("hydrograf-land-cover", SEWER.id) or any(
         collection.endswith(f"-{threshold}") for threshold in THRESHOLDS
     )
     assert (drawn > 0) == has_data
@@ -113,3 +137,46 @@ def test_a_tile_that_cannot_exist_is_a_problem(client, path, reason):
 
     assert response.status_code == 404
     assert response.json()["details"]["reason"] == reason
+
+
+def test_the_described_layers_are_those_with_data(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "frontend_data_dir", str(tmp_path))
+    monkeypatch.setattr(get_settings(), "frontend_tiles_dir", str(tmp_path))
+    tiles = "/ogcapi/collections/{}/tiles/WebMercatorQuad"
+
+    layers = client.get("/api/v1/layers/describe").json()["result"]
+
+    assert set(layers) == {"schema", "streams", "land_cover", "sewer"}
+    assert layers["streams"]["collections"] == {
+        str(threshold): f"hydrograf-streams-{threshold}" for threshold in THRESHOLDS
+    }
+    for layer, collection in (
+        (layers["streams"], layers["streams"]["collections"]["10000"]),
+        (layers["land_cover"], layers["land_cover"]["collection"]),
+        (layers["sewer"], layers["sewer"]["collection"]),
+    ):
+        limits = client.get(tiles.format(collection)).json()["tileMatrixSetLimits"]
+        assert limits[0]["tileMatrix"] == str(layer["min_zoom"])
+        assert limits[-1]["tileMatrix"] == str(layer["max_zoom"])
+
+
+def test_a_network_not_offered_to_others_is_nowhere(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "hydrograf_sewer_public", False)
+
+    layers = client.get("/api/v1/layers/describe").json()["result"]
+    listed = client.get("/ogcapi/collections").json()["collections"]
+
+    assert "sewer" not in layers
+    assert SEWER.id not in {collection["id"] for collection in listed}
+    assert client.get(f"/ogcapi/collections/{SEWER.id}/tiles").status_code == 404
+
+
+def test_no_cache_keeps_a_tile_of_the_sewers(client):
+    tiles = f"/ogcapi/collections/{SEWER.id}/tiles/WebMercatorQuad"
+    limit = client.get(tiles).json()["tileMatrixSetLimits"][0]
+    own = client.get(
+        f"{tiles}/{limit['tileMatrix']}/{limit['minTileRow']}/{limit['minTileCol']}"
+    )
+
+    assert own.status_code == 200
+    assert own.headers["cache-control"] == "private, no-store"

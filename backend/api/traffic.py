@@ -53,7 +53,7 @@ UNCOUNTED = frozenset({"/health"})
 # bare bases of the API are admin routes too (DEV-15.20)
 ADMIN = re.compile(r"/admin/|/api/(v1/)?admin(/|$)")
 # The map's tiles, and the same ones of the OGC API (api/endpoints/ogcapi.py)
-TILES = re.compile(r"/api/tiles/|/ogcapi/collections/[^/]+/tiles/[^/]+/\d+/")
+TILES = re.compile(r"/api/tiles/|/ogcapi/collections/[^/]+/(map/)?tiles/[^/]+/\d+/")
 FEEDBACK = ("POST", "/api/v1/feedback")
 # Map tiles have their own limit: this many times the general one, in its window
 TILE_FACTOR = 10

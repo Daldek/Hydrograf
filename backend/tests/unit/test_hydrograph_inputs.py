@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from api.endpoints.hydrograph import _custom_hyetograph, _design_storm
 from api.main import app
+from core.config import get_settings
 from core.database import get_db
 from core.errors import InvalidRequestError
 from core.precipitation import record_envelope_mm
@@ -530,6 +531,21 @@ class TestLayerAvailability:
 
     def teardown_method(self):
         app.dependency_overrides.clear()
+
+    @pytest.fixture(autouse=True)
+    def _offered(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "hydrograf_sewer_public", True)
+
+    def test_a_network_not_offered_to_others_is_no_layer(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "hydrograf_sewer_public", False)
+        db = MagicMock()
+        db.execute.return_value.scalar.return_value = True
+        client = self._client_with_db(db)
+
+        answer = client.get("/api/v1/layers/availability").json()
+
+        assert answer["result"]["sewer"] is False
+        assert client.get("/api/tiles/sewer/12/2228/1360.pbf").status_code == 404
 
     @pytest.mark.parametrize("exists", [True, False])
     def test_reports_sewer_presence(self, exists):
