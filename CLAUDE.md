@@ -85,7 +85,7 @@ cd backend && uv sync --locked          # environment in backend/.venv
 scripts/gate.sh                         # ruff format, ruff check, mypy, pytest + coverage, asset versions, commits
 uv run pytest tests/unit -q             # in backend/: a part of the tests, no coverage
 uv run pytest tests/e2e -m e2e          # in backend/: the browser tests (PostGIS; once: uv run playwright install chromium)
-docker compose up -d db                 # PostGIS for development and for the `db` and `e2e` tests
+docker compose up -d db                 # PostGIS; the compose files do not publish its port to the host
 uv run alembic upgrade head             # in backend/: migrations
 uv run uvicorn api.main:app --reload    # in backend/: API on :8000
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"   # one-off preprocessing
@@ -99,7 +99,7 @@ Python 3.12 or newer. The default run and the gate leave out the markers `live`,
 Running the service: `docker compose up -d` serves the stack on port 8080 with
 `docker-compose.override.yml` (`--reload`, `./backend:/app` mounted, `read_only` off);
 never add `user:` to the override: it clashes with `cap_drop: ALL` and breaks file
-operations. Production and the other deployment steps: README "Deploy" and `docs/USAGE.md`.
+operations. Production and the other deployment steps: `docs/USAGE.md`, "Deploy".
 
 ## Code map
 

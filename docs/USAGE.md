@@ -49,7 +49,7 @@ In `.env`, give `POSTGRES_PASSWORD` a nonempty secret and, for a local admin pan
 [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.8.4 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD (and ADMIN_API_KEY for the local panel)
 docker compose up -d --build   # PostGIS, API and web server
@@ -75,6 +75,9 @@ uv sync --locked
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 ```
 
+The compose files do not publish the port of `db`: run on the host, this command does not reach
+the database of the stack.
+
 The pipeline downloads the DEM from GUGiK, land cover from the topographic database BDOT10k,
 soil data from SoilGrids and precipitation from IMGW, and writes
 `frontend/data/instance.json`, from which the welcome dialog and the guide name the data area
@@ -90,6 +93,9 @@ cd backend
 uv run alembic upgrade head
 uv run uvicorn api.main:app --reload   # API on :8000, OpenAPI at /api/v1/openapi.json, its page /api/v1/docs/
 ```
+
+The same holds here: the port of `db` is not published, so the migration and the API on the host
+do not reach that database.
 
 ### First request
 
@@ -318,7 +324,7 @@ A second instance runs beside the first on the same Docker host from its own che
 its own compose project and env file:
 
 ```bash
-docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in the README for production
+docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in "Deploy" for production
 ```
 
 `NAME.env` holds the instance's settings (`SECRETS_DIR` with its own `db_password.txt` in
@@ -637,8 +643,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.8.4, with Hydrolog v0.14.2,
-Obserwator v3.10.0 and Kartograf v0.12.0, is in Nogat's release set v0.9.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.10.0, with Hydrolog v0.16.0,
+Obserwator v3.12.0 and Kartograf v0.14.0, is in Nogat's release set v0.11.0.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).

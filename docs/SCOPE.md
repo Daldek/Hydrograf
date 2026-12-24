@@ -1,8 +1,8 @@
 # SCOPE.md - Project Scope
 ## Hydrological Analysis System
 
-**Version:** 1.38
-**Date:** 2026-12-13
+**Version:** 1.39
+**Date:** 2026-12-24
 **Status:** Approved
 
 ---
@@ -355,7 +355,7 @@ This document defines precisely:
 
 #### 3.1.1 Digital Elevation Model (DEM, Polish NMT)
 
-**Source:** GUGiK through Kartograf 0.12.0 (`DownloadManager.download_sheets` into the Kartograf store `cache/kartograf/`, `MetadataCache`; automatic download of the DEM sheets)
+**Source:** GUGiK through Kartograf 0.14.0 (`DownloadManager.download_sheets` into the Kartograf store `cache/kartograf/`, `MetadataCache`; automatic download of the DEM sheets)
 **Format:** ARC/INFO ASCII GRID → VRT mosaic
 **Resolution:** 5 m (Kartograf `GugikProvider(resolution="5m")`, vertical datum EVRF2007; `bootstrap --resolution 1m` selects 1 m)
 **Coordinate system:** EPSG:2180 (PL-1992)
@@ -377,7 +377,7 @@ This document defines precisely:
 
 #### 3.1.2 Land Cover
 
-**Sources:** GUGiK - BDOT10k (through Kartograf 0.12.0, `download_landcover`: automatic download of the whole package of each district, Polish *powiat*, into the store)
+**Sources:** GUGiK - BDOT10k (through Kartograf 0.14.0, `download_landcover`: automatic download of the whole package of each district, Polish *powiat*, into the store)
 **Format:** GeoPackage
 **Coordinate system:** EPSG:2180
 **Extent:** The districts that cover the bbox
@@ -423,7 +423,7 @@ This document defines precisely:
 
 #### 3.1.4 Precipitation Data
 
-**Source:** IMGW - the Pmax_PT atlas through Obserwator (IMGWTools until its v3.0.0; pinned at tag `v3.10.0`, 3.10.0, package `obserwator`)
+**Source:** IMGW - the Pmax_PT atlas through Obserwator (IMGWTools until its v3.0.0; pinned at tag `v3.12.0`, 3.12.0, package `obserwator`)
 **Format:** Points of a regular grid, not meteorological stations: one request to IMGW per point
 **Spatial extent:** The grid points within the bbox of the analysis, 2 km apart (`--spacing` of `scripts/preprocess_precipitation.py`, bootstrap step 6 uses 2.0)
 **Parameters:**
@@ -442,7 +442,7 @@ This document defines precisely:
 
 #### 3.1.5 Soil Data (HSG)
 
-**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.12.0, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
+**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.14.0, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
 **Format:** GeoTIFF (the HSG raster of Poland, a version of the Kartograf store) → polygons → PostGIS (table `soil_hsg`)
 **Attributes:** Hydrologic Soil Group (A/B/C/D)
 **Preprocessing:**
@@ -533,10 +533,11 @@ This document defines precisely:
 - psutil (resource monitoring — admin panel)
 - Alembic (database migrations)
 **Own libraries:**
-- Hydrolog 0.14.2 (tag `v0.14.2`, range `>=0.11.0,<0.15`; hydrological calculations)
-- Kartograf 0.12.0 (tag `v0.12.0`, range `>=0.10.0,<0.13`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
-- Obserwator 3.10.0 (IMGWTools until its v3.0.0; tag `v3.10.0`, range `>=3.1.0,<4`, package `obserwator`; design precipitation from IMGW)
-- Hydrograf 0.8.4 pins the tags Obserwator `v3.10.0`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13 (REL-5.3, REL-6.4), within unchanged ranges.
+- Hydrolog 0.16.0 (tag `v0.16.0`, range `>=0.16.0,<0.17`; hydrological calculations)
+- Kartograf 0.14.0 (tag `v0.14.0`, range `>=0.14.0,<0.15`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
+- Obserwator 3.12.0 (IMGWTools until its v3.0.0; tag `v3.12.0`, range `>=3.12.0,<4`, package `obserwator`; design precipitation from IMGW)
+- Hydrograf 0.10.0 pins the tags Obserwator `v3.12.0`, Hydrolog `v0.16.0` and Kartograf `v0.14.0` of Nogat's release set v0.11.0 (REL-5.3, REL-6.4), and its ranges start at them.
+- Hydrograf 0.8.4 pinned the tags Obserwator `v3.10.0`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13 (REL-5.3, REL-6.4), within unchanged ranges.
 - Hydrograf 0.8.3 pins the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11 (REL-5.3, REL-6.4), within unchanged ranges.
 - Hydrograf 0.8.2 pins the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11 (REL-5.2, REL-5.3, REL-6.4), with the ranges widened to `kartograf<0.13` and `hydrolog<0.15`; during the patch's work its branch pinned the tags Obserwator `v3.9.6`, Hydrolog `v0.14.0` and Kartograf `v0.11.0`.
 - Hydrograf 0.8.1 pins the tags Obserwator `v3.5.1`, Hydrolog `v0.11.1` and Kartograf `v0.10.1` of Nogat's release set candidate-20, the release round of 2026-12-03 (REL-5.3, REL-6.4); during the patch's work its branch pinned Hydrolog's commit `20b3f67`. Hydrograf 0.8.0 pinned the tags Obserwator `v3.5.0`, Hydrolog `v0.11.0` and Kartograf `v0.10.0` of Nogat's release set candidate-19, the release round of 2026-12-01 (REL-5.2, REL-5.3, REL-6.4). Hydrograf 0.7.3 pinned the tags Obserwator `v3.3.2` and Hydrolog `v0.10.2` of Nogat's release set candidate-18, the release round of 2026-11-29, with Kartograf's tag `v0.9.0`, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.2 pinned Hydrolog's tag `v0.10.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags Obserwator `v3.3.1` and Kartograf `v0.9.0` (REL-5.3, REL-6.4). Hydrograf 0.7.1 pinned Obserwator's tag `v3.3.1` of Nogat's release set candidate-17, the release round of 2026-11-28, with the tags of Kartograf and Hydrolog, which the round keeps (REL-5.3, REL-6.4). Hydrograf 0.7.0 pinned the tags of the release round of 2026-11-25, with Kartograf's tag, which the round keeps (REL-5.2, REL-5.3, REL-5.6); during the round it pinned the commits Obserwator `2637350` and Hydrolog `d65472b` (Nogat's release set candidate-16). Hydrograf 0.6.1 pinned the tags Hydrolog `v0.9.1` (range `>=0.9.0,<0.10`), Kartograf `v0.9.0` and Obserwator `v3.2.1` of the release round of 2026-11-24; during the round it pinned the commits Kartograf `05052b3`, Obserwator `1ffe40d` and Hydrolog `1b25a91` (Nogat's release set candidate-13). Hydrograf 0.6.0 pinned the tags Hydrolog `v0.9.0`, Kartograf `v0.8.2` and Obserwator `v3.1.0`; during its round it pinned the commits Hydrolog `64f6e21` (0.9.0.dev6) and Obserwator `4bf0ce3` (3.1.0.dev0) of their `develop`; Hydrograf 0.5.2 pinned Kartograf `v0.8.2`, Obserwator `v3.0.1` and Hydrolog `v0.8.1`
@@ -972,13 +973,14 @@ PHASE 3: Hydrograph generation
 
 ---
 
-**Document version:** 1.38
-**Date of the last update:** 2026-12-13
-**Current version:** v0.8.4 (`backend/pyproject.toml`): the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13, with Hydrolog `v0.14.2` and Kartograf `v0.12.0`, and a project's Kartograf store without `root` read as this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)); before it v0.8.3: the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers ([ADR-093](decisions/0093-english-identifiers.md): the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)), Nogat's kit 1.4.2
+**Document version:** 1.39
+**Date of the last update:** 2026-12-24
+**Current version:** v0.10.0 (`backend/pyproject.toml`): the tags Obserwator `v3.12.0`, Hydrolog `v0.16.0` and Kartograf `v0.14.0` of Nogat's release set v0.11.0; before it v0.9.0: the tags Obserwator `v3.11.1`, Hydrolog `v0.15.0` and Kartograf `v0.13.0`; before it v0.8.4: the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13, with Hydrolog `v0.14.2` and Kartograf `v0.12.0`, and a project's Kartograf store without `root` read as this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)); before it v0.8.3: the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers ([ADR-093](decisions/0093-english-identifiers.md): the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)), Nogat's kit 1.4.2
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
+- 1.39 (2026-12-24): the current version v0.10.0 with its pins and ranges in 3.1.1, 3.1.2, 3.1.4, 3.1.5 and 5.1; the header and the footer 1.39
 - 1.38 (2026-12-13): Kartograf 0.12.0, the pinned tag, in place of 0.8.2 in the sources of 3.1.1, 3.1.2 and 3.1.5; the header and the footer 1.38
 - 1.37 (2026-12-13): the release of Hydrograf 0.8.4: the current version v0.8.4; the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), with Hydrolog `v0.14.2` and Kartograf `v0.12.0` and within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.37
 - 1.36 (2026-12-11): the release of Hydrograf 0.8.3: the current version v0.8.3; the tags Obserwator `v3.9.8` and Hydrolog `v0.14.2` of Nogat's release set v0.8.0 (candidate-23), with Kartograf `v0.12.0` and within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.36
