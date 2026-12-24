@@ -31,6 +31,7 @@ from core.attribution import DRAINAGE, ProviderLines, instance_lines
 from core.catchment_graph import CatchmentGraph, loaded_catchment_graph
 from core.config import get_settings
 from core.constants import DEFAULT_THRESHOLD_M2, HYDROGRAPH_AREA_LIMIT_KM2
+from core.data_sources import instance_vertical_crs
 from core.divide_flow_path import NO_FLOW_PATHS
 from core.errors import (
     CalculationError,
@@ -163,6 +164,9 @@ def _build_watershed_response(
         outlet_idx=outlet_idx_for_stats,
     )
 
+    vertical_crs = instance_vertical_crs(get_settings().frontend_data_dir)
+    morph_dict["vertical_crs"] = vertical_crs
+
     # Override area from precise raster stats if different
     morph_dict["area_km2"] = round(area_km2, 4)
 
@@ -219,6 +223,7 @@ def _build_watershed_response(
             latitude=outlet_lat,
             longitude=outlet_lon,
             elevation_m=outlet_elevation,
+            vertical_crs=vertical_crs,
         ),
         area_km2=round(area_km2, 2),
         hydrograph_available=hydrograph_available,

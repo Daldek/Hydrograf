@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from api.envelope import Outcome
 from core.attribution import ELEVATION, instance_lines
 from core.config import get_settings
+from core.data_sources import instance_vertical_crs
 from core.errors import (
     HydrografError,
     InternalError,
@@ -43,7 +44,7 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
     Samples N equally spaced points along the input LineString and
     reads elevation values directly from the DEM raster file. A sample where
     the DEM has no data is a gap: ``dem_gaps`` marks it and ``elevations_m``
-    holds 0.0 there.
+    holds null there (Nogat DAT-6.3).
 
     Parameters
     ----------
@@ -112,7 +113,7 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
             logger.error("No DEM raster found in %s", settings.dem_dir)
             raise StoreUnavailableError("dem_unavailable", reason="dem_unavailable")
 
-        elevations: list[float] = []
+        elevations: list[float | None] = []
         dem_gaps: list[bool] = []
         with rasterio.open(dem_path) as dataset:
             for val in dataset.sample(sample_points):
@@ -120,7 +121,7 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
                 gap = dataset.nodata is not None and math.isclose(
                     elev, float(dataset.nodata), rel_tol=1e-6
                 )
-                elevations.append(0.0 if gap else elev)
+                elevations.append(None if gap else elev)
                 dem_gaps.append(gap)
 
         if not elevations or all(dem_gaps):
@@ -133,6 +134,7 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
             TerrainProfileResponse(
                 distances_m=distances,
                 elevations_m=elevations,
+                vertical_crs=instance_vertical_crs(settings.frontend_data_dir),
                 dem_gaps=dem_gaps,
                 total_length_m=total_length_m,
                 attribution=list(lines.attribution),

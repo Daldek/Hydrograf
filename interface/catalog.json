@@ -474,7 +474,7 @@
           "type": "number"
         },
         {
-          "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it)",
+          "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it). The names of Nogat's data model are read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, `divide_slope_m_per_km`",
           "name": "morphometry",
           "required": false,
           "type": "object"

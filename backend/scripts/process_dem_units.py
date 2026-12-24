@@ -61,6 +61,7 @@ from core.db_bulk import (
     load_bdot_streams_from_gpkg,
     update_stream_real_flags_all,
 )
+from core.height_systems import horizontal_crs
 from core.hydrology import (
     STREAM_BURNING_MODES,
     burn_streams_into_dem,
@@ -648,7 +649,7 @@ def process_dem_units(
                     "nrows": source.height,
                     "ncols": source.width,
                     "transform": list(source.transform)[:6],
-                    "crs": source.crs.to_string(),
+                    "crs": horizontal_crs(source.crs).to_string(),
                 }
                 metadata: dict[str, Any] = {
                     "cellsize": cellsize,

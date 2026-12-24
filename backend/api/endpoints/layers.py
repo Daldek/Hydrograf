@@ -31,6 +31,7 @@ from core.attribution import (
     instance_lines,
 )
 from core.config import get_settings
+from core.data_sources import instance_vertical_crs
 from core.errors import NoDataError
 from models.schemas import (
     LayerAttribution,
@@ -199,7 +200,11 @@ def describe_layers(options: NoOptions, db: Session) -> Outcome:
     image = map_files.raster(directory, map_files.IMAGES["terrain"])
     terrain = tiles or image
     if terrain is not None:
-        layers["terrain"] = {**terrain, "image": image is not None}
+        layers["terrain"] = {
+            "vertical_crs": instance_vertical_crs(directory),
+            **terrain,
+            "image": image is not None,
+        }
         if tiles is not None:
             layers["terrain"] |= _tiles_of(collections["hydrograf-terrain"])
     depressions = map_files.raster(directory, map_files.IMAGES["depressions"])

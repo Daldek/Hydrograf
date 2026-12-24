@@ -28,6 +28,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
 
+from core.height_systems import segment_vertical_crs
+
 logger = logging.getLogger(__name__)
 
 # The file of the instance's description in the directory nginx serves as /data
@@ -110,6 +112,14 @@ def parse_sources(member: object) -> dict[str, ProductDates] | None:
     return dates
 
 
+def _stamp(path: Path) -> int | None:
+    """Return when the file last changed, None without it: the key of the caches."""
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 @lru_cache(maxsize=4)
 def _read(path: Path, stamp: int | None) -> dict[str, ProductDates] | None:
     """Parse the member ``sources`` of the file as it is at ``stamp`` (its mtime)."""
@@ -158,6 +168,35 @@ def read_instance(frontend_data_dir: str) -> dict[str, Any] | None:
     return document
 
 
+@lru_cache(maxsize=4)
+def _heights(path: Path, stamp: int | None) -> str | None:
+    """Return the system of the NMT of the file as it is at ``stamp`` (its mtime)."""
+    document = read_instance(str(path.parent)) if stamp is not None else None
+    nmt = (document or {}).get("nmt")
+    if not isinstance(nmt, dict):
+        return None
+    # A file written before the member names the system in the segment alone
+    return nmt.get("vertical_crs") or segment_vertical_crs(nmt.get("segment"))
+
+
+def instance_vertical_crs(frontend_data_dir: str) -> str | None:
+    """Return the system of the heights of the instance's data (DAT-5.2).
+
+    Parameters
+    ----------
+    frontend_data_dir : str
+        The directory served under ``/data/``, which holds ``instance.json``.
+
+    Returns
+    -------
+    str or None
+        The key ``nmt.vertical_crs``, ``EPSG:9651`` for the NMT of GUGiK; None when
+        the file does not name the system.
+    """
+    path = Path(frontend_data_dir) / INSTANCE_FILE
+    return _heights(path, _stamp(path))
+
+
 def read_data_sources(frontend_data_dir: str) -> dict[str, ProductDates] | None:
     """Return the products of the instance's data with their dates.
 
@@ -173,8 +212,4 @@ def read_data_sources(frontend_data_dir: str) -> dict[str, ProductDates] | None:
         member ``sources`` is missing or unusable (logged once per state of the file).
     """
     path = Path(frontend_data_dir) / INSTANCE_FILE
-    try:
-        stamp: int | None = path.stat().st_mtime_ns
-    except OSError:
-        stamp = None
-    return _read(path, stamp)
+    return _read(path, _stamp(path))

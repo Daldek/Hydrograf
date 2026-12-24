@@ -745,7 +745,7 @@
                 "type": "null"
               }
             ],
-            "description": "The station of the view; null without one",
+            "description": "The station of the view, `<provider>:<code>`; null without one. The fields `provider` and `station_code` are read in its place",
             "title": "Station"
           },
           "view": {
@@ -996,7 +996,7 @@
                 "type": "null"
               }
             ],
-            "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it)"
+            "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it). The names of Nogat's data model are read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, `divide_slope_m_per_km`"
           },
           "morphometry_origin": {
             "anyOf": [
@@ -1400,7 +1400,7 @@
           },
           "nmt": {
             "additionalProperties": true,
-            "description": "`resolution_m` of the NMT and the `segment` of its store",
+            "description": "`resolution_m` of the NMT, the `segment` of its store and `vertical_crs`, the system of its heights",
             "title": "Nmt",
             "type": "object"
           },
@@ -2526,7 +2526,7 @@
         "type": "object"
       },
       "MorphometricParameters": {
-        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_pct, urban_pct : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system",
+        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_pct, urban_pct : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
         "properties": {
           "area_km2": {
             "description": "Watershed area [km2]",
@@ -3006,6 +3006,18 @@
             ],
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
             "title": "Urban Pct"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -3708,10 +3720,10 @@
         "type": "object"
       },
       "OutletInfo": {
-        "description": "Information about watershed outlet point.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude in WGS84\nlongitude : float\n    Outlet longitude in WGS84\nelevation_m : float\n    Outlet elevation in meters above sea level",
+        "description": "Information about watershed outlet point.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude in WGS84\nlongitude : float\n    Outlet longitude in WGS84\nelevation_m : float\n    Outlet elevation in meters above sea level\nvertical_crs : str, optional\n    System of the elevation",
         "properties": {
           "elevation_m": {
-            "description": "Outlet elevation [m n.p.m.]",
+            "description": "Outlet elevation [m a.s.l.]",
             "title": "Elevation M",
             "type": "number"
           },
@@ -3724,6 +3736,18 @@
             "description": "Outlet longitude in WGS84",
             "title": "Longitude",
             "type": "number"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -3915,6 +3939,18 @@
             },
             "title": "Terms Notice",
             "type": "array"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           },
           "water_body": {
             "anyOf": [
@@ -4998,6 +5034,18 @@
             ],
             "description": "The first matrix with tiles",
             "title": "Min Zoom"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights; absent when unknown",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -5039,9 +5087,16 @@
             "type": "array"
           },
           "elevations_m": {
-            "description": "Elevations [m a.s.l.]; 0.0 at the samples that dem_gaps marks",
+            "description": "Elevations [m a.s.l.]; null at the samples that dem_gaps marks",
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "Elevations M",
             "type": "array"
@@ -5068,6 +5123,18 @@
             "minimum": 0.0,
             "title": "Total Length M",
             "type": "number"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [

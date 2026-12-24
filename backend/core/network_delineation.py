@@ -60,6 +60,7 @@ from core.constants import (
     M2_PER_KM2,
     M_PER_KM,
 )
+from core.data_sources import instance_vertical_crs
 from core.db_bulk import BDOT_BUFFER_M
 from core.divide_flow_path import path_coords
 from core.errors import (
@@ -1255,6 +1256,7 @@ def _element_watershed(
     soils = build_hsg_stats(
         boundary if lc_tolerance is None else boundary.simplify(lc_tolerance), db
     )
+    vertical_crs = instance_vertical_crs(get_settings().frontend_data_dir)
     morphometry = {
         "area_km2": terrain["area_km2"],
         "perimeter_km": perimeter_km,
@@ -1262,6 +1264,7 @@ def _element_watershed(
         "elevation_min_m": elev_min,
         "elevation_max_m": elev_max,
         "elevation_mean_m": elev_mean,
+        "vertical_crs": vertical_crs,
         "mean_slope_m_per_m": terrain["mean_slope_m_per_m"],
         **channel,
         "length_to_centroid_km": length_to_centroid_km,
@@ -1300,6 +1303,7 @@ def _element_watershed(
             latitude=outlet_lat,
             longitude=outlet_lon,
             elevation_m=round(float(cells.dem[outlet]), 2),
+            vertical_crs=vertical_crs,
         ),
         area_km2=round(area_km2, 2),
         hydrograph_available=area_km2 <= HYDROGRAPH_AREA_LIMIT_KM2,

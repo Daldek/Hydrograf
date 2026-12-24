@@ -963,7 +963,7 @@ class DelineateRequest(BaseModel):
   "mode": "precomputed",
   "watershed": {
     "boundary_geojson": { "type": "Feature", "geometry": {...}, "properties": {...} },
-    "outlet": { "latitude": 52.123456, "longitude": 21.123456, "elevation_m": 145.5 },
+    "outlet": { "latitude": 52.123456, "longitude": 21.123456, "elevation_m": 145.5, "vertical_crs": "EPSG:9651" },
     "area_km2": 45.3,
     "hydrograph_available": true,
     "morphometry": { "area_km2": 45.3, "perimeter_km": 38.5, "length_km": 14.2, "cn": 72.4, "flow_path_equal_area_slope_m_per_m": 0.00848, ... },

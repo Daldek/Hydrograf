@@ -68,6 +68,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import substring
 
+from core.height_systems import horizontal_crs
 from core.hydrology import (
     CONNECTOR,
     LAKE_SNAP_M,
@@ -214,7 +215,7 @@ def read_water(hydro: Path, region: BaseGeometry) -> np.ndarray:
 def read_dem(path: Path, bounds: tuple[float, ...]) -> tuple[np.ndarray, Affine, Any]:
     """Read the DEM in a window of the bounds: (values, transform, nodata)."""
     with rasterio.open(path) as src:
-        if src.crs is None or src.crs.to_epsg() != 2180:
+        if src.crs is None or horizontal_crs(src.crs).to_epsg() != 2180:
             raise ValueError(f"{path} is not in EPSG:2180")
         window = (
             from_bounds(*bounds, transform=src.transform)

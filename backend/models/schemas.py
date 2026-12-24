@@ -20,6 +20,7 @@ from pydantic import (
 )
 
 from core.constants import DEFAULT_THRESHOLD_M2
+from core.field_names import with_written_names, written_name
 from core.precipitation import MAX_DURATION_MIN, record_depth_error
 from core.version import REMOVED_IN
 
@@ -29,6 +30,11 @@ DATA_ATTRIBUTION = (
     "it, verbatim, to show with it and to carry on (Nogat DEV §20, ADR-083): G for "
     "the GUGiK products used (NMT, BDOT10k) with the years their data were created "
     "and the days they were downloaded, and SG for SoilGrids (the soil groups)"
+)
+# The system of the heights beside it (Nogat DAT-5.2, core/height_systems.py)
+VERTICAL_CRS = (
+    "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; "
+    "null when the instance does not name it"
 )
 DATA_TERMS_NOTICE = (
     "The links to the terms of the same providers (Nogat DEV-20.7), shown right after "
@@ -94,11 +100,14 @@ class OutletInfo(BaseModel):
         Outlet longitude in WGS84
     elevation_m : float
         Outlet elevation in meters above sea level
+    vertical_crs : str, optional
+        System of the elevation
     """
 
     latitude: float = Field(..., description="Outlet latitude in WGS84")
     longitude: float = Field(..., description="Outlet longitude in WGS84")
-    elevation_m: float = Field(..., description="Outlet elevation [m n.p.m.]")
+    elevation_m: float = Field(..., description="Outlet elevation [m a.s.l.]")
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
 
 
 class MorphometricParameters(BaseModel):
@@ -151,6 +160,8 @@ class MorphometricParameters(BaseModel):
         Data source identifier
     crs : str, optional
         Coordinate reference system
+    vertical_crs : str, optional
+        System of the heights
     """
 
     area_km2: float = Field(..., ge=0, description="Watershed area [km2]")
@@ -211,6 +222,7 @@ class MorphometricParameters(BaseModel):
     )
     source: str | None = Field("Hydrograf", description="Data source")
     crs: str | None = Field("EPSG:2180", description="Coordinate reference system")
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
 
     # Shape indices
     compactness_coefficient: float | None = Field(
@@ -326,6 +338,12 @@ class MorphometricParameters(BaseModel):
         gt=0,
         description="Drop along the overland segment / its length [m/m]",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def either_name(cls, data: Any) -> Any:
+        """Take the fields of a request under their old or their present names."""
+        return with_written_names(data)
 
 
 class HypsometricPoint(BaseModel):
@@ -836,6 +854,7 @@ class DelineateNetworkResponse(BaseModel):
     subcatchments: list[NetworkSubcatchmentInfo] = Field(...)
     reaches: list[NetworkReachInfo] = Field(...)
     junctions: list[NetworkJunctionInfo] = Field(...)
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     notices: list[NetworkNotice] = Field(
         ...,
         description="Subcatchments above 250 km2, reaches shorter than 200 m or of "
@@ -1075,6 +1094,7 @@ class MorphometryOrigin(BaseModel):
     @classmethod
     def morphometry_fields(cls, v: list[str]) -> list[str]:
         """Accept the names of fields of the morphometry, each once."""
+        v = [written_name(name) for name in v]
         for name in v:
             if name not in MorphometricParameters.model_fields:
                 raise ValueError(f"Nieznane pole morfometrii: {name}.")
@@ -1240,7 +1260,9 @@ class HydrographRequest(BaseModel):
         None,
         description="Pre-computed morphometry (skips watershed delineation); its "
         "area_km2 has the limit of a delineated catchment (area_limit_km2 of "
-        "`hydrograph scenarios`, 422 above it)",
+        "`hydrograph scenarios`, 422 above it). The names of Nogat's data model are "
+        "read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, "
+        "`divide_slope_m_per_km`",
     )
     amc: Literal["I", "II", "III"] = Field(
         "II",
@@ -1517,10 +1539,11 @@ class TerrainProfileResponse(BaseModel):
     """Response model for terrain profile."""
 
     distances_m: list[float] = Field(..., description="Cumulative distances [m]")
-    elevations_m: list[float] = Field(
+    elevations_m: list[float | None] = Field(
         ...,
-        description="Elevations [m a.s.l.]; 0.0 at the samples that dem_gaps marks",
+        description="Elevations [m a.s.l.]; null at the samples that dem_gaps marks",
     )
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     dem_gaps: list[bool] = Field(
         ...,
         description="True at each sample where the DEM has no data (off its extent): "
@@ -1702,6 +1725,7 @@ class IdentifyPointResponse(BaseModel):
     elevation_m: float = Field(
         ..., description="Terrain elevation of the DEM [m a.s.l.]"
     )
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     slope_percent: float | None = Field(
         None, description="Terrain slope of the DEM [%]"
     )
@@ -1757,13 +1781,27 @@ class FeedbackContext(BaseModel):
         "`select`, `network`, `profile` or `identify`",
     )
     station: str | None = Field(
-        None, max_length=200, description="The station of the view; null without one"
+        None,
+        max_length=200,
+        description="The station of the view, `<provider>:<code>`; null without one. "
+        "The fields `provider` and `station_code` are read in its place",
     )
     parameters: dict[str, Any] = Field(
         default_factory=dict,
         description="The view's parameters: the map, the selected point, the "
         "catchment and the hydrograph settings",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def station_of_code(cls, data: Any) -> Any:
+        """Take a station given as its provider and code (Nogat DAT-2.1)."""
+        if not isinstance(data, dict) or "station_code" not in data:
+            return data
+        rest = {k: v for k, v in data.items() if k not in ("station_code", "provider")}
+        parts = [data.get("provider"), data["station_code"]]
+        station = ":".join(str(part) for part in parts if part is not None)
+        return {**rest, "station": station or None}
 
 
 class FeedbackRequest(BaseModel):
@@ -2007,6 +2045,9 @@ class TerrainLayer(RasterLayer):
     color_max_m: float = Field(..., description="Height of the last colour [m a.s.l.]")
     elevation_min_m: float = Field(..., description="Lowest height [m a.s.l.]")
     elevation_max_m: float = Field(..., description="Highest height [m a.s.l.]")
+    vertical_crs: str | None = Field(
+        None, description="The system of the heights; absent when unknown"
+    )
     image: bool = Field(..., description="Whether `layers image` has it")
     collection: str | None = Field(
         None, description="Its id in `/ogcapi/collections`; absent without tiles"
@@ -2096,7 +2137,9 @@ class InstanceDescription(BaseModel):
         ..., description="TERYT codes of the BDOT10k packages; null when unknown"
     )
     nmt: dict[str, Any] = Field(
-        ..., description="`resolution_m` of the NMT and the `segment` of its store"
+        ...,
+        description="`resolution_m` of the NMT, the `segment` of its store and "
+        "`vertical_crs`, the system of its heights",
     )
     hsg: dict[str, Any] | None = Field(
         ..., description="`depth_rule` of the soil groups and the `segment`"

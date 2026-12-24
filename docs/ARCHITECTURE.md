@@ -206,6 +206,8 @@ backend/
 │   ├── db_bulk.py                 # Bulk INSERT via COPY, timeout mgmt
 │   ├── divide_flow_path.py        # The longest flow paths of a watershed from its farthest cell and from its boundary, on the saved rasters (ADR-048, ADR-070); the equal-area slope of the longest one's profile on the filled DEM, Lutz's Jg (ADR-088)
 │   ├── errors.py                  # HydrografError and its subclasses, one code of the registry each (ERR-1, ERR-4)
+│   ├── field_names.py             # The fields renamed by Nogat's data model (DAT-10.2): what a request may name either way
+│   ├── height_systems.py          # The system of the heights (`vertical_crs`, DAT-5.2) and the two parts of a compound CRS of a raster
 │   ├── formula_versions.py        # The formula_version of each of Hydrolog's formulas a hydrograph or a delineated watershed depends on, read from Hydrolog's specs (Nogat CMP-2.8)
 │   ├── handoff.py                 # The hand-off nogat-handoff/1 to Hydrolog's GUI: build_handoff (a watershed, ADR-068), build_network_handoff (a network, ADR-080)
 │   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one warnings.showwarning hook (api/main.py, after the log starts), a collector per request in a context variable (E5b-06)
@@ -842,7 +844,8 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain 
 {
   "schema": "hydrograf-terrain-profile/1",
   "distances_m": [0.0, 10.5, ...],
-  "elevations_m": [150.0, 151.2, ..., 0.0],
+  "elevations_m": [150.0, 151.2, ..., null],
+  "vertical_crs": "EPSG:9651",
   "dem_gaps": [false, false, ..., true],
   "total_length_m": 1050.0,
   "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono …, pozyskano …); dane przetworzone"],
@@ -851,7 +854,9 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain 
 Response: 404 no_data (no_elevation_data) when no sample has DEM data
 ```
 
-`dem_gaps` marks the samples where the DEM has no data (off its extent, e.g. past the boundary of the clipped data); `elevations_m` holds 0.0 there, so a client must read the mask, not the value (the frontend draws a gap, B5).
+`dem_gaps` marks the samples where the DEM has no data (off its extent, e.g. past the boundary of the clipped data); `elevations_m` holds null there (Nogat DAT-6.3; 0.0 before; the frontend draws a gap, B5).
+
+**The system of heights (DAT-5.2):** every document with a height has `vertical_crs`: this profile, `point identify`, the outlet and the morphometry of a watershed, `network delineate` and the terrain of `layers describe`. It is `nmt.vertical_crs` of `instance.json`, `EPSG:9651` (PL-EVRF2007-NH) for the NMT of GUGiK; an older file names it by the segment of its store, and null means that the file does not say (run `scripts.write_instance_info` again).
 
 `attribution` and `terms_notice` are G of the NMT of the elevations ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)), once, and no terms line. The water of the analysis results was withdrawn with them ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)).
 

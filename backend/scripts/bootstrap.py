@@ -51,6 +51,7 @@ from core.active_run import active_run_raster
 from core.cn_tables import HSG_GROUPS
 from core.data_sources import BDOT10K, NMT, SOILGRIDS
 from core.errors import NoDataError
+from core.height_systems import NMT_VERTICAL_CRS
 from scripts._cli import (
     Parser,
     Remark,
@@ -2038,6 +2039,7 @@ def write_instance(
             boundary_layer=None if inputs is not None else args.layer,
             set_identity=inputs.identity() if inputs is not None else None,
             nmt_resolution_m=resolution_m(args.resolution),
+            nmt_vertical_crs=NMT_VERTICAL_CRS,
             hsg_depth_rule=hsg_depth_rule,
             sources=merged_sources(
                 read_sources(frontend_data), data_sources(used or {})
