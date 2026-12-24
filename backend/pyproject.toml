@@ -59,11 +59,10 @@ dependencies = [
     # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
     # the calculations of Hydrolog. Each range starts at the release pinned in
     # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
-    # 3.12.0 (one below 3.11.1 fails against IMGW-PIB's hydro-back or spends hours on
-    # FMI's refusals), Kartograf 0.14 and Hydrolog 0.16 of Nogat's release set
-    # candidate-27.
-    "obserwator>=3.12.0,<4",
-    "kartograf>=0.14.0,<0.15",
+    # 3.12.1 (one below it takes PMAXTP from the former atlas of 1986-2015), Kartograf
+    # 0.14.1 and Hydrolog 0.16, whose next release is pending.
+    "obserwator>=3.12.1,<4",
+    "kartograf>=0.14.1,<0.15",
     "hydrolog>=0.16.0,<0.17",
     "requests>=2.31",
     # Process monitoring, utilities, caching
@@ -88,6 +87,8 @@ dev = [
     "mypy>=1.13",
     "pytest-benchmark>=4.0",
     "jsonschema>=4.23",
+    # The whole OpenAPI document (tests/contract/test_openapi.py, AGI-6.6)
+    "openapi-spec-validator>=0.7",
     # The browser tests of tests/e2e (Chromium: `uv run playwright install chromium`)
     "playwright>=1.50,<2",
 ]
@@ -99,14 +100,17 @@ Repository = "https://github.com/Daldek/Hydrograf"
 # An application: uv installs the dependencies, not the code (Docker copies it, the
 # tests and scripts import it from this directory).
 package = false
+# The build backends' versions of Nogat's current release set candidate (DEV-6.3).
+build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-27 (REL-5.3, REL-6.4): Obserwator by its tag v3.12.0,
-# Kartograf v0.14.0 and Hydrolog v0.16.0, with Hydrolog's git dependencies Szkarpawa and
-# Statystyk at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.0" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.16.0" }
+# Nogat's release set candidate-29 (REL-5.3, REL-6.4): Obserwator and Kartograf by their
+# release tags, Hydrolog at its commit in the set while its release is pending, with its
+# git dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
+# The release pull request puts Hydrolog's tag back (REL-2.1).
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.1" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
 
 [tool.ruff]
 target-version = "py312"

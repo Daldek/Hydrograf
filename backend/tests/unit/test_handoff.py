@@ -18,8 +18,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-from hydrolog.morphometry import WatershedParameters
-from hydrolog.operations import hydrograph_generate, uh_nash
+from hydrolog import WatershedParameters, hydrograph_generate, uh_nash
 from jsonschema import Draft202012Validator
 
 from api.endpoints.watershed import _watershed_handoff

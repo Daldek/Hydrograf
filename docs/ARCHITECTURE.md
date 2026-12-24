@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.44
-**Date:** 2026-12-15
+**Version:** 2.47
+**Date:** 2026-12-24
 **Status:** Approved
 
 ---
@@ -137,6 +137,7 @@ Summary of the key ADRs:
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses withdrawn | The results manifest, its rows in „Warstwy” and the water of `terrain profile` and `point identify` removed until they return with their own plan; [ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part (decision 4) |
+| [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number | The CN of every BDOT10k class from Hydrolog's table; a gap of the soil data takes the nearest group and its share is reported (`soil_hsg.assumed`, `hsg_assumed_pct`); without soil data no CN and no default 75, a group from `soil.default_hsg`; the CN from Kartograf's data by the same rule |
 
 ---
 
@@ -188,8 +189,8 @@ backend/
 │   ├── basemaps.py                # The base maps of the deployment (Nogat DEV-15.15, DEV-18.1; ADR-089): the kit's catalogue frontend/nogat/nogat-basemaps.json and the settings basemaps, basemap_mirrors, basemap_extra (deployment_basemaps, current_basemaps once per process), the regulamin's blocks they name (basemap_blocks); InvalidSettingError stops the API at start
 │   ├── catchment_graph.py         # In-memory sub-catchment graph (~87-285k nodes, scipy CSR + BFS), reloaded when the network in the database changes
 │   ├── cell_parameters.py         # Parameters measured from the cells of a watershed on the saved rasters (area, elevations, flow paths, overland segment, main channel): the export of catchment parameters, process_dem's overland segments
-│   ├── cn_calculator.py           # Kartograf HSG-based CN calculation
-│   ├── cn_tables.py               # CN lookup tables (HSG × land cover)
+│   ├── cn_calculator.py           # The land cover and CN of a watershed from Kartograf's data in memory (ADR-097)
+│   ├── cn_tables.py               # The BDOT10k class of each land cover source, its CN from Hydrolog's table (ADR-097)
 │   ├── config.py                  # YAML config loading (load_config(), get_settings(), resolve_dem_path() — DEM auto-discovery ADR-049), gui_table() of HYDROGRAF_GUI or of nogat.toml (ADR-082, ADR-084), the request limit, the data_dir of the statistics, state_dir() of the logs (Nogat DEV-18.1, DEV-18.2), the base maps' environment variables and KIT_DIR, the kit's directory
 │   ├── constants.py               # Project-wide constants (CRS, unit conversions, limits)
 │   ├── data_sources.py            # The products of the instance's data and when they were made and downloaded: `sources` of frontend/data/instance.json (ADR-085)
@@ -266,7 +267,7 @@ backend/
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
 │
 ├── migrations/
-│   └── versions/                  # 001–007: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084)
+│   └── versions/                  # 001–008: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097)
 │
 ├── utils/
 │   ├── __init__.py
@@ -275,6 +276,7 @@ backend/
 │   ├── geometry.py                # Geometric operations, CRS transforms
 │   ├── kartograf_store.py         # Where Kartograf writes (store, metadata cache), this host's store of a project without root (host_store_root(), ADR-095), describe_error(), download_bdot10k() (ADR-061), the HSG rules of soil.hsg_depth_rule (ADR-079)
 │   ├── kartograf_set.py           # The Kartograf inputs of the bootstrap taken from a set of an Archiwista project (ADR-067)
+│   ├── soil_groups.py             # The soil groups of an area as polygons, a gap with the nearest group (ADR-097)
 │   ├── raster_utils.py            # Raster tools: VRT mosaic, CRS normalisation, alignment to the cell size, resampling
 │   ├── nmt_coverage.py            # NMT sheets that leave the area or a hole of their mosaic uncovered (ADR-076)
 │   └── sheet_lookup.py            # NMT sheet lookup, thin wrapper over kartograf.find_sheets_for_bbox (ADR-057)
@@ -323,7 +325,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.4",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.10.0",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -339,7 +341,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.4",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.10.0",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -357,7 +359,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.4",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.10.0",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -386,7 +388,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.8.4", "api": {"1": "/api/v1"},
+ "services": [{"tool": "hydrograf", "version": "0.10.0", "api": {"1": "/api/v1"},
                "capabilities": ["watershed", "network", "hydrograph", "precipitation", "terrain", "point",
                                 "depressions", "layers", "catalog", "jobs"],
                "gui": "/",                                            // the entry hydrograf of the deployment's GUIs (§2.2.1a), else /
@@ -448,14 +450,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.8.4"
+  "version": "0.10.0"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.8.4",
+  "version": "0.10.0",
   "reason": "database_unavailable"
 }
 ```
@@ -1048,7 +1050,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.14.2` (0.14.2, Nogat's release set v0.8.0, candidate-23, Hydrograf 0.8.3; kept in Nogat's release set v0.9.0, candidate-24, Hydrograf 0.8.4) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.15`, REL-5.2; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.16.0` (0.16.0, Nogat's release set v0.11.0, Hydrograf 0.10.0) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.16.0,<0.17`, REL-5.2; Hydrograf 0.9.0 pinned its tag `v0.15.0`; Hydrograf 0.8.3 and 0.8.4 pinned its tag `v0.14.2` within `>=0.11.0,<0.15`; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block, Euler II)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
@@ -1058,9 +1060,7 @@ Details: `core/watershed_service.py`
 
 Hydrograf calls Hydrolog through the endpoint `api/endpoints/hydrograph.py`:
 ```python
-from hydrolog.precipitation import BetaHyetograph
-from hydrolog.runoff import HydrographGenerator
-from hydrolog.morphometry import WatershedParameters
+from hydrolog import BetaHyetograph, HydrographGenerator, WatershedParameters
 ```
 
 #### 2.4.8 `core/precipitation.py`
@@ -1090,12 +1090,14 @@ def point_depth(point, duration, probability, db) -> DesignDepth | None:
 ```python
 def get_land_cover_for_boundary(boundary: Polygon | MultiPolygon, db: Session) -> dict | None:
     """The land cover of the watershed and the area-weighted CN of its soil-cover
-    complexes (ADR-075): categories, total_area_m2, weighted_cn, weighted_imperviousness,
-    forest_pct, urban_pct, hsg_assumed_pct, complexes; None without land cover."""
+    complexes (ADR-075, ADR-097): categories, total_area_m2, weighted_cn (None without soil
+    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes;
+    None without land cover."""
 
-def determine_cn(boundary, db, config_cn=None, default_cn=75, use_kartograf=True,
-                 boundary_wgs84=None, cache_dir=None, teryt=None) -> tuple[float, str, dict | None]:
-    """CN by the hierarchy configuration → database → Kartograf → default (scripts/analyze_watershed.py)."""
+def determine_cn(boundary, db, config_cn=None, use_kartograf=True, cache_dir=None,
+                 teryt=None) -> tuple[float, str, dict | None]:
+    """The CN of a watershed: the explicit one, else the database's, else Kartograf's data
+    by the same rule; NoDataError (cn_not_determined) without them (ADR-097)."""
 ```
 
 #### 2.4.10 Network delineation: `core/network_tree.py`, `core/network_delineation.py`, `core/network_preview.py`, `core/handoff.py` (ADR-080, ADR-081)
@@ -1142,7 +1144,7 @@ Inclusion of the storm-sewer network in the hydrological model. The network topo
   - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`)
   - **Step 4c — FA propagation:** propagation of the modified FA down the stream network (`propagate_fa_downstream()`)
 
-Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/v1/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 100 MB, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
+Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/v1/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
 
 ---
 
@@ -1370,8 +1372,8 @@ WHERE duration = :duration
 #### Compute the CN for a Watershed
 ```sql
 -- The pieces of the soil-cover complexes (core/land_cover.py, _COMPLEXES_SQL, which
--- also returns the land cover whole); the CN of a piece is the TR-55 value of its
--- category or source on its soil group (core/cn_tables.py, ADR-075)
+-- also returns the land cover whole and the assumed groups); the CN of a piece is the
+-- one of its source on its soil group in Hydrolog's table (core/cn_tables.py, ADR-097)
 WITH soils AS (
     SELECT hsg_group, ST_Intersection(geom, ST_GeomFromGeoJSON($1)) AS geom
     FROM soil_hsg
@@ -1507,7 +1509,7 @@ frontend/
 │   ├── maplibre-gl-6.14.0/   # maplibre-gl.mjs, maplibre-gl-worker.mjs, maplibre-gl.css, LICENSE.txt: Obserwator's files byte for byte (ADR-092), the map of the main page and the area map of /admin/
 │   └── openmaptiles-fonts-2.0/ # noto-sans-regular/: the glyph ranges 0-255, 256-511, 512-767, 1024-1279, 8192-8447 (.pbf) of openmaptiles/fonts v2.0 with LICENSE (OFL-1.1), the names of the kit's grey style
 ├── css/
-│   ├── tokens.css            # Copy of Nogat's design/tokens.css (commit 7786271) — do NOT edit, copy it again
+│   ├── tokens.css            # Copy of Nogat's design/tokens.css — do NOT edit, copy it again
 │   ├── chrome.css            # Shared shell: top bar, rail, panels, buttons (index, guide)
 │   └── app.css               # Main page: map, Warstwy/Zlewnia panels, profile drawer, phone layout
 └── js/
@@ -2270,8 +2272,8 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 
 ### 5.3 Environments
 
-- **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
-- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database password only from the secret `db_password` (`HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
+- **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only; the compose files do not publish its port, so the host does not reach it) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
+- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database password only from the secret `db_password` (`HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
 - **Production:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the full preprocessing data, one uvicorn process, `LOG_LEVEL=WARNING`, the admin key and the database password from Docker secrets, nginx on `127.0.0.1:${HYDROGRAF_PORT:-8080}` behind the Cloudflare Tunnel, which serves HTTPS (TLS in nginx itself: `docker/nginx-ssl.conf.template`, commented out in `docker-compose.prod.yml`); backups as in §9.
 
 ---
@@ -2449,39 +2451,13 @@ The healthcheck of the `api` container calls it, and in production that of nginx
 
 ### 9.1 Backup Strategy
 
-**Database backups:**
-```bash
-# Cron job: every day at 2 AM
-0 2 * * * docker exec hydro_db pg_dump -U hydro_user hydro_db | gzip > /backups/hydro_db_$(date +\%Y\%m\%d).sql.gz
-
-# Retention: 7 days local, 30 days remote (rsync to a remote store)
-```
-
-**Application code:**
-- Git repository (GitHub/GitLab)
-- Tagged releases
-
-**Preprocessing data:**
-- Export `stream_network`, `stream_catchments`, `precipitation_data`, `land_cover` once after preprocessing
-- Stored on an external disk
+The database (a dump every day) and the statistics `<data_dir>/hydrograf/stats.jsonl` hold what cannot be computed again: the reports of „Zgłoś uwagę”, the uploaded sewer network and the daily totals. The preprocessing data is computed again by a bootstrap, in hours for a large area, unless it is copied too. The code is the tagged release of the Git repository. What to copy and how to restore it: [USAGE „Backups”](USAGE.md#backups).
 
 ---
 
-### 9.2 Recovery Procedures
+### 9.2 Recovery
 
-**Scenario 1: Database corruption**
-1. Stop the API and nginx: `docker compose stop api nginx` (the database container stays up for the restore)
-2. Restore from the backup: `gunzip -c backup.sql.gz | docker exec -i hydro_db psql -U hydro_user hydro_db`
-3. Restart: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
-4. Verify: Check `/health` endpoint
-
-**Scenario 2: Server failure**
-1. Provision a new server
-2. Install Docker
-3. Clone repo: `git clone ...`
-4. Restore the database from the backup
-5. Deploy: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` (with `.env`, the secret `secrets/db_password.txt` and the admin key file `~/.config/nogat/keys/hydrograf-admin.key` of `ADMIN_API_KEY_HOST_FILE`)
-6. Update DNS (if applicable)
+A database is restored with the API and nginx stopped and the database container running; a new server needs Docker, the checkout of the release tag, `.env`, the secret files and the last copy of the database.
 
 **RTO (Recovery Time Objective):** < 4 hours  
 **RPO (Recovery Point Objective):** < 24 hours (daily backups)
@@ -2637,11 +2613,14 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.44
-**Date of the last update:** 2026-12-15
+**Document version:** 2.47
+**Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.47 (2026-12-24): §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.10.0; §2.4.7 Hydrolog's tag `v0.16.0`; the limit of a sewer upload through nginx, 50 MB; §5.3 the port of `db` not published; the header and the footer 2.47
+- 2.46 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §1.2 ADR-097; §2.1 `core/cn_tables.py`, `core/cn_calculator.py`, `utils/soil_groups.py` and migration 008; the header 2.46
+- 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44
 - 2.43 (2026-12-13): the release of Hydrograf 0.8.4: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.4; §2.4.7 Hydrolog's tag `v0.14.2` kept in Nogat's release set v0.9.0 (candidate-24); the header and the footer 2.43
 - 2.42 (2026-12-12): a project's Kartograf store without `root` is this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md), Nogat DEV-18.7): §1.2 ADR-095 ([ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) and [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) amended); §2.1 `utils/archiwista_project.py` and `utils/kartograf_store.py` (`host_store_root()`); the header and the footer 2.42

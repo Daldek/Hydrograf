@@ -4,22 +4,22 @@ Land cover of a watershed and its curve number (CN) for the SCS-CN method.
 The CN of a watershed is the area-weighted mean of the CN of its hydrologic
 soil-cover complexes (USDA-NRCS NEH 630, chapters 9 and 10; ADR-075): the pieces where
 a land cover row of ``land_cover`` lies on a soil group of ``soil_hsg``, intersected in
-PostGIS. The CN of a complex is the TR-55 value of Hydrolog for its cover and soil
-group (``core/cn_tables.py``).
+PostGIS. The CN of a complex is the one of Hydrolog's table of the BDOT10k classes for
+its soil group (``core/cn_tables.py``, ADR-097).
 """
 
 import logging
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 
-from hydrolog.runoff import calculate_weighted_cn
+from hydrolog import calculate_weighted_cn
 from shapely.geometry import MultiPolygon, Polygon
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from core.cn_tables import DEFAULT_HSG, HSG_GROUPS, complex_cn
-from core.constants import DEFAULT_CN
+from core.cn_tables import BDOT10K_CLASS, HSG_GROUPS, complex_cn
+from core.errors import NoDataError
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,24 @@ URBAN_CATEGORIES: Final = frozenset(
     {"zabudowa_mieszkaniowa", "zabudowa_przemysłowa", "droga"}
 )
 
+
+class ComplexRow(NamedTuple):
+    """A row of ``summarize_complexes``: a land cover, or its part on a soil group.
+
+    ``hsg_group`` None is the whole area of the land cover of that category, source and
+    imperviousness in the watershed. ``hsg_assumed`` tells whether the soil group was
+    taken from the nearest soil with data (or given by the operator): None when the
+    database does not record it.
+    """
+
+    category: str
+    bdot_class: str | None
+    imperviousness: float | None
+    hsg_group: str | None
+    hsg_assumed: bool | None
+    area_m2: float
+
+
 # The land cover of a watershed, once whole (hsg_group NULL) and once in its pieces on
 # each soil group. The watershed and the soil polygons clipped to it are subdivided
 # first, so each land cover polygon is cut by pieces of at most 256 vertices instead
@@ -65,6 +83,7 @@ _COMPLEXES_SQL = text("""
     soils AS (
         SELECT
             sh.hsg_group,
+            sh.assumed,
             ST_Subdivide(
                 ST_CollectionExtract(ST_Intersection(sh.geom, w.geom), 3), 256
             ) AS geom
@@ -77,6 +96,7 @@ _COMPLEXES_SQL = text("""
         lc.bdot_class,
         lc.imperviousness,
         NULL::varchar AS hsg_group,
+        NULL::boolean AS hsg_assumed,
         SUM(ST_Area(ST_Intersection(lc.geom, w.geom))) AS area_m2
     FROM watershed_parts w
     JOIN land_cover lc ON ST_Intersects(lc.geom, w.geom)
@@ -87,10 +107,11 @@ _COMPLEXES_SQL = text("""
         lc.bdot_class,
         lc.imperviousness,
         s.hsg_group,
+        s.assumed AS hsg_assumed,
         SUM(ST_Area(ST_Intersection(lc.geom, s.geom))) AS area_m2
     FROM soils s
     JOIN land_cover lc ON ST_Intersects(lc.geom, s.geom)
-    GROUP BY lc.category, lc.bdot_class, lc.imperviousness, s.hsg_group
+    GROUP BY lc.category, lc.bdot_class, lc.imperviousness, s.hsg_group, s.assumed
 """)
 
 
@@ -131,99 +152,125 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
     """
     Summarize the land cover of a watershed and its weighted CN from its pieces.
 
-    Each row has ``category``, ``bdot_class``, ``imperviousness``, ``hsg_group`` and
-    ``area_m2``: with ``hsg_group`` None the whole area of the land cover of that
-    category, source and imperviousness in the watershed, otherwise its part on that
-    soil group. The part of a land cover outside ``soil_hsg`` takes the soil groups of
-    the land cover of the watershed that lies on ``soil_hsg``, in their shares; without
-    any, group ``DEFAULT_HSG`` (ADR-075). The CN of the watershed and of each category
-    is the area-weighted mean of the CN of the complexes (NEH 630, chapter 10, the
-    weighted CN; Hydrolog's ``calculate_weighted_cn``).
+    Each row has the fields of ``ComplexRow``. The CN of the watershed and of each
+    category is the area-weighted mean of the CN of the complexes (NEH 630, chapter 10,
+    the weighted CN; Hydrolog's ``calculate_weighted_cn``).
+
+    Nothing is assumed for what is not known (ADR-097). A gap of the soil data has the
+    nearest soil group in ``soil_hsg`` already, marked as assumed; a sliver of the land
+    cover outside ``soil_hsg`` takes the soil groups of the land cover of the watershed
+    that lies on it, in their shares, and counts as assumed too. Without any soil group
+    there is no CN, and neither for a land cover whose source is no class of BDOT10k.
 
     Parameters
     ----------
     rows : Iterable
-        Rows of the land cover query.
+        Rows of the land cover query, or of ``core.cn_calculator``.
 
     Returns
     -------
     dict | None
         - categories: one entry per category, largest first: ``category``,
-          ``area_m2``, ``percentage`` and ``cn_value`` (its weighted CN, to 0.1)
+          ``area_m2``, ``percentage`` and ``cn_value`` (its weighted CN, to 0.1; None
+          when it cannot be determined)
         - total_area_m2: area of the land cover [m2]
-        - weighted_cn: CN of the watershed for AMC II, to 0.1
+        - weighted_cn: CN of the watershed for AMC II, to 0.1; None when that of a
+          part cannot be determined
         - weighted_imperviousness: area-weighted imperviousness (0-1), to 0.001
         - forest_pct, urban_pct: Lutz's W and U [%] (``FOREST_CATEGORIES``,
           ``URBAN_CATEGORIES``), to 0.1
-        - hsg_assumed_pct: share of the land cover outside ``soil_hsg``, whose soil
-          group was assumed [%], to 0.1
+        - hsg_assumed_pct: share of the land cover whose soil group was assumed [%],
+          to 0.1; None without soil groups and where the database does not record it
         - complexes: the soil-cover complexes of the watershed as (CN, area [m2]),
-          one pair per CN, by ascending CN; their weighted mean is ``weighted_cn``
+          one pair per CN, by ascending CN; their weighted mean is ``weighted_cn``;
+          empty without it
 
         None when the land cover has no area.
     """
     totals: dict[tuple[str, str | None, float | None], float] = {}
     parts: dict[tuple[str, str | None, float | None], dict[str, float]] = {}
+    assumed_parts: dict[tuple[str, str | None, float | None], float] = {}
+    assumed_recorded = True
     for row in rows:
         key = (row.category, row.bdot_class, row.imperviousness)
         area_m2 = float(row.area_m2 or 0.0)
         if row.hsg_group is None:
             totals[key] = totals.get(key, 0.0) + area_m2
-        else:
+        elif area_m2 > 0:
             groups = parts.setdefault(key, {})
             groups[row.hsg_group] = groups.get(row.hsg_group, 0.0) + area_m2
+            if row.hsg_assumed is None:
+                assumed_recorded = False
+            elif row.hsg_assumed:
+                assumed_parts[key] = assumed_parts.get(key, 0.0) + area_m2
 
     totals = {key: area for key, area in totals.items() if area > 0}
     total_area = sum(totals.values())
     if total_area <= 0:
         return None
 
+    unknown = sorted({str(key[1]) for key in totals if key[1] not in BDOT10K_CLASS})
+    if unknown:
+        logger.error(
+            "Land cover sources that are no class of BDOT10k, so without a CN: %s; "
+            "import the land cover again (bootstrap step 4)",
+            ", ".join(unknown),
+        )
+
     on_soil = {
         group: sum(groups.get(group, 0.0) for groups in parts.values())
         for group in HSG_GROUPS
     }
     known_area = sum(on_soil.values())
-    if known_area > 0:
-        soil_shares = {g: a / known_area for g, a in on_soil.items() if a > 0}
-    else:
-        soil_shares = {DEFAULT_HSG: 1.0}
+    soil_shares = {g: a / known_area for g, a in on_soil.items() if a > 0}
 
+    category_area: dict[str, float] = {}
     pairs: dict[str, list[tuple[int, float]]] = {}
+    without_cn: set[str] = set()
     assumed_area = 0.0
     for key, area in totals.items():
         category, bdot_class, _ = key
-        groups = {g: a for g, a in parts.get(key, {}).items() if a > 0}
+        category_area[category] = category_area.get(category, 0.0) + area
+        groups = dict(parts.get(key, {}))
         known = sum(groups.values())
+        assumed = assumed_parts.get(key, 0.0)
         if known > area:
             # Overlapping soil polygons: the pieces cannot exceed the land cover
             groups = {g: a * area / known for g, a in groups.items()}
+            assumed *= area / known
             known = area
         missing = area - known
-        assumed_area += missing
+        assumed_area += assumed + missing
         for group, share in soil_shares.items():
             groups[group] = groups.get(group, 0.0) + missing * share
-        pairs.setdefault(category, []).extend(
-            (complex_cn(category, bdot_class, group), group_area)
-            for group, group_area in groups.items()
-            if group_area > 0
-        )
+        cat_pairs = pairs.setdefault(category, [])
+        for group, group_area in groups.items():
+            cn = complex_cn(bdot_class, group)
+            if cn is not None and group_area > 0:
+                cat_pairs.append((cn, group_area))
+        if not groups or bdot_class not in BDOT10K_CLASS:
+            without_cn.add(category)
 
-    category_area = {
-        category: sum(area for _, area in cat_pairs)
-        for category, cat_pairs in pairs.items()
-    }
     categories = [
         {
             "category": category,
-            "area_m2": round(category_area[category], 1),
-            "percentage": round(category_area[category] / total_area * 100, 1),
-            "cn_value": round(calculate_weighted_cn(cat_pairs), 1),
+            "area_m2": round(area, 1),
+            "percentage": round(area / total_area * 100, 1),
+            "cn_value": (
+                None
+                if category in without_cn
+                else round(calculate_weighted_cn(pairs[category]), 1)
+            ),
         }
-        for category, cat_pairs in sorted(
-            pairs.items(), key=lambda item: (-category_area[item[0]], item[0])
+        for category, area in sorted(
+            category_area.items(), key=lambda item: (-item[1], item[0])
         )
     ]
-    all_pairs = [pair for cat_pairs in pairs.values() for pair in cat_pairs]
+    all_pairs = (
+        []
+        if without_cn
+        else [pair for cat_pairs in pairs.values() for pair in cat_pairs]
+    )
     area_by_cn: dict[int, float] = {}
     for cn, area in all_pairs:
         area_by_cn[cn] = area_by_cn.get(cn, 0.0) + area
@@ -234,11 +281,17 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
     return {
         "categories": categories,
         "total_area_m2": round(total_area, 1),
-        "weighted_cn": round(calculate_weighted_cn(all_pairs), 1),
+        "weighted_cn": round(calculate_weighted_cn(all_pairs), 1)
+        if all_pairs
+        else None,
         "weighted_imperviousness": round(imperviousness, 3),
         "forest_pct": _share_pct(category_area, FOREST_CATEGORIES, total_area),
         "urban_pct": _share_pct(category_area, URBAN_CATEGORIES, total_area),
-        "hsg_assumed_pct": round(assumed_area / total_area * 100, 1),
+        "hsg_assumed_pct": (
+            round(assumed_area / total_area * 100, 1)
+            if soil_shares and assumed_recorded
+            else None
+        ),
         "complexes": sorted(area_by_cn.items()),
     }
 
@@ -270,9 +323,7 @@ def determine_cn(
     boundary: Polygon | MultiPolygon,
     db: Session,
     config_cn: float | None = None,
-    default_cn: int = DEFAULT_CN,
     use_kartograf: bool = True,
-    boundary_wgs84: list[list[float]] | None = None,
     cache_dir: Path | None = None,
     teryt: str | None = None,
 ) -> tuple[float, str, dict[str, Any] | None]:
@@ -282,8 +333,9 @@ def determine_cn(
     Hierarchia:
     1. Jawnie podana wartosc w konfiguracji (config_cn)
     2. Z tabel land_cover i soil_hsg w bazie danych (``get_land_cover_for_boundary``)
-    3. Z Kartografa (HSG + land cover) - jesli use_kartograf=True
-    4. Wartosc domyslna (default_cn)
+    3. Z Kartografa ta sama regula (``core.cn_calculator``) - jesli use_kartograf=True
+
+    Bez danych nie ma wartosci domyslnej (ADR-097).
 
     Parameters
     ----------
@@ -293,23 +345,27 @@ def determine_cn(
         Sesja bazy danych
     config_cn : float, optional
         Wartosc CN z konfiguracji (najwyzszy priorytet)
-    default_cn : int, optional
-        Domyslna wartosc CN, domyslnie 75
     use_kartograf : bool, optional
         Czy uzywac Kartografa, domyslnie True
-    boundary_wgs84 : List[List[float]], optional
-        Granica w WGS84 (wymagana dla Kartografa)
     cache_dir : Path, optional
         Katalog cache pobranych danych (wymagany dla Kartografa): jego magazyn to
         ``<cache_dir>/kartograf`` (ADR-061)
+    teryt : str, optional
+        Kod TERYT powiatu dla Kartografa (4 cyfry); bez niego powiaty granicy
 
     Returns
     -------
     Tuple[float, str, Optional[Dict[str, Any]]]
         (cn_value, source, details)
         - cn_value: wartosc CN (0-100, wartosci wazone zaokraglone do 0.1)
-        - source: zrodlo ('config', 'database_land_cover', 'kartograf_hsg', 'default')
-        - details: dodatkowe informacje (udzialy kategorii z bazy; dane Kartografa)
+        - source: zrodlo ('config', 'database_land_cover', 'kartograf_hsg')
+        - details: udzialy kategorii pokrycia (``stats``) i udzial pokrycia z przyjeta
+          grupa gleby (``hsg_assumed_pct``); None dla CN z konfiguracji
+
+    Raises
+    ------
+    NoDataError
+        ``cn_not_determined``: brak pokrycia terenu albo grup glebowych.
 
     Examples
     --------
@@ -323,41 +379,28 @@ def determine_cn(
         return (config_cn, "config", None)
 
     # 2. Z tabel land_cover i soil_hsg w DB
-    lc_data = get_land_cover_for_boundary(boundary, db)
-    if lc_data:
-        logger.info(
-            "CN z bazy danych (land_cover, soil_hsg): %s", lc_data["weighted_cn"]
-        )
-        return (
-            lc_data["weighted_cn"],
-            "database_land_cover",
-            {
-                "stats": {
-                    c["category"]: c["percentage"] for c in lc_data["categories"]
-                },
-                "hsg_assumed_pct": lc_data["hsg_assumed_pct"],
-            },
-        )
+    source = "database_land_cover"
+    land_cover = get_land_cover_for_boundary(boundary, db)
 
     # 3. Z Kartografa
-    if use_kartograf and boundary_wgs84 and cache_dir:
-        from core.cn_calculator import calculate_cn_from_kartograf
+    if (
+        (land_cover is None or land_cover["weighted_cn"] is None)
+        and use_kartograf
+        and cache_dir
+    ):
+        from core.cn_calculator import land_cover_from_kartograf
 
-        result = calculate_cn_from_kartograf(boundary_wgs84, cache_dir, teryt=teryt)
+        source = "kartograf_hsg"
+        land_cover = land_cover_from_kartograf(boundary, cache_dir, teryt=teryt)
 
-        if result and result.cn:
-            logger.info(f"CN z Kartografa (HSG={result.dominant_hsg}): {result.cn}")
-            return (
-                result.cn,
-                "kartograf_hsg",
-                {
-                    "dominant_hsg": result.dominant_hsg,
-                    "hsg_stats": result.hsg_stats,
-                    "land_cover_stats": result.land_cover_stats,
-                    "cn_details": result.cn_details,
-                },
-            )
-
-    # 4. Wartosc domyslna
-    logger.warning(f"Brak danych CN, uzyto wartosci domyslnej: {default_cn}")
-    return (default_cn, "default", None)
+    if land_cover is None or land_cover["weighted_cn"] is None:
+        raise NoDataError("cn_not_determined", reason="cn_not_determined")
+    logger.info("CN (%s): %s", source, land_cover["weighted_cn"])
+    return (
+        land_cover["weighted_cn"],
+        source,
+        {
+            "stats": {c["category"]: c["percentage"] for c in land_cover["categories"]},
+            "hsg_assumed_pct": land_cover["hsg_assumed_pct"],
+        },
+    )

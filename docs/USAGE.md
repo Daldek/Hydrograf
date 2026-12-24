@@ -49,7 +49,7 @@ In `.env`, give `POSTGRES_PASSWORD` a nonempty secret and, for a local admin pan
 [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.8.4 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD (and ADMIN_API_KEY for the local panel)
 docker compose up -d --build   # PostGIS, API and web server
@@ -75,6 +75,9 @@ uv sync --locked
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 ```
 
+The compose files do not publish the port of `db`: run on the host, this command does not reach
+the database of the stack.
+
 The pipeline downloads the DEM from GUGiK, land cover from the topographic database BDOT10k,
 soil data from SoilGrids and precipitation from IMGW, and writes
 `frontend/data/instance.json`, from which the welcome dialog and the guide name the data area
@@ -90,6 +93,9 @@ cd backend
 uv run alembic upgrade head
 uv run uvicorn api.main:app --reload   # API on :8000, OpenAPI at /api/v1/openapi.json, its page /api/v1/docs/
 ```
+
+The same holds here: the port of `db` is not published, so the migration and the API on the host
+do not reach that database.
 
 ### First request
 
@@ -318,7 +324,7 @@ A second instance runs beside the first on the same Docker host from its own che
 its own compose project and env file:
 
 ```bash
-docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in the README for production
+docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in "Deploy" for production
 ```
 
 `NAME.env` holds the instance's settings (`SECRETS_DIR` with its own `db_password.txt` in
@@ -395,16 +401,9 @@ it would name the client in an error of a request at every level, and the static
 serves need none. uvicorn runs with `--no-access-log --log-level warning`. Every container
 logs with Docker's `local` driver, at most 3 files of 1 MiB.
 
-Behind a Cloudflare Tunnel, give testers the address that starts with `https://`: a
-Cloudflare redirect from HTTP returns 301, so a `POST` sent straight to HTTP can be
-repeated as a `GET`. When a tester reports an error, ask for the approximate time and look
-for the `app` records and the 5xx answers around it.
-
 A change of the logging options needs the containers to be recreated
 (`docker compose up -d --force-recreate api nginx db`); a restart does not update the log
-driver. The logs hold paths and query parameters: do not share them with testers. A
-container outside this Compose project (such as Obserwator's REST server, formerly
-IMGWTools) is not covered by these settings.
+driver. The logs hold paths and query parameters: do not share them.
 
 ## Deploy
 
@@ -419,6 +418,23 @@ Tunnel. See [Configuration](#configuration), [The admin key](#the-admin-key),
 [Base maps](#base-maps), [A second instance](#a-second-instance) and
 [Service logs](#service-logs). Secrets come from files outside the checkout; `.env` is not
 committed.
+
+### Backups
+
+Two things cannot be computed again: in the database the reports of „Zgłoś uwagę” and the
+sewer network an operator uploaded (the tables `feedback`, `sewer_nodes` and
+`sewer_network`), and the daily statistics `hydrograf/stats.jsonl` under
+`HYDROGRAF_DATA_PATH`. Copy them every day, with `.env`, `nogat.toml` and the secret files
+kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
+Hydrograf runs; the copy holds the reports, so keep it as private as they are.
+
+Everything else, the terrain, its catchments, the land cover, the rainfall depths and the
+tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
+database and of `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
+`HYDROGRAF_FRONTEND_TILES_PATH` made at the same time saves those hours. Restore a database
+into an empty one of the same PostGIS image while the API is stopped; the API migrates it
+when it starts, and `/health` answers `200` once the database answers. A copy nobody has
+restored is not yet a backup: try one.
 
 ### Public service
 
@@ -627,8 +643,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.8.4, with Hydrolog v0.14.2,
-Obserwator v3.10.0 and Kartograf v0.12.0, is in Nogat's release set v0.9.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.10.0, with Hydrolog v0.16.0,
+Obserwator v3.12.0 and Kartograf v0.14.0, is in Nogat's release set v0.11.0.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).

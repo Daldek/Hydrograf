@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
-from hydrolog.morphometry import WatershedParameters
+from hydrolog import WatershedParameters
 from pydantic import ValidationError
 
 from api.main import app

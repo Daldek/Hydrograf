@@ -525,6 +525,11 @@ def test_watershed_charts_bars_in_map_colours_and_curve_reads_elevation(
         open_section(page, section)
     land_cover = watershed["land_cover_stats"]["categories"]
     soil_groups = watershed["hsg_stats"]["categories"]
+    # The share of the soil that was assumed stands under its chart (ADR-097)
+    assumed = watershed["land_cover_stats"]["hsg_assumed_pct"]
+    row = page.locator("#params-hsg tr").inner_text()
+    assert "Luki w danych o glebie" in row
+    assert assumed > 0 and re.search(rf"\b{assumed:.0f}\s%", row), row
     cases = (
         (
             LAND_COVER_CHART,

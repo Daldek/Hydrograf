@@ -18,6 +18,7 @@ GATE_CHECK_AUTHOR=0 scripts/gate.sh
 The gate runs the tests that need no database. The tests marked `db` need PostGIS: start
 the database (`docker compose up -d db`), run `uv run alembic upgrade head` and
 `uv run pytest tests -m "db and not benchmark"` in `backend/`; CI runs them too.
+The compose files do not publish the port of `db`, so commands on the host do not reach it.
 
 [`CLAUDE.md`](CLAUDE.md) lists the rules of the project for people and agents who develop
 it.

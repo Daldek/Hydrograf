@@ -209,7 +209,9 @@
         if (lc) {
             var label = LAND_COVER[lc.category] || lc.category;
             rows.push(['Pokrycie terenu', label + (lc.bdot_class ? ' (' + lc.bdot_class + ')' : '')]);
-            rows.push(['CN (AMC I / II / III)', lc.cn_amc_i + ' / ' + lc.cn + ' / ' + lc.cn_amc_iii, '', 'hydro-amc']);
+            rows.push(lc.cn === null
+                ? ['CN (AMC I / II / III)', 'brak (nieznana grupa glebowa)', '', 'hydro-amc']
+                : ['CN (AMC I / II / III)', lc.cn_amc_i + ' / ' + lc.cn + ' / ' + lc.cn_amc_iii, '', 'hydro-amc']);
             if (lc.imperviousness !== null) {
                 rows.push(['Nieprzepuszczalność', num(lc.imperviousness * 100, 0), '%']);
             }

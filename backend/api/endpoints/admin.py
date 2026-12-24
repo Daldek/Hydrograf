@@ -881,7 +881,7 @@ def bootstrap_status() -> BootstrapStatusResponse:
         (
             "forbidden",
             "shared_store_read_only",
-            {"reason": "shared_store_read_only", "root": "/data/kartograf"},
+            {"reason": "shared_store_read_only", "root": "/srv/data/kartograf"},
         ),
         (
             "not_found",

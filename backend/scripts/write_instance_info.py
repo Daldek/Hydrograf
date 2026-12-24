@@ -7,7 +7,7 @@ bootstrap writes it at the end of a run; this script (re)writes it for an instan
 whose data already exist, without a bootstrap run::
 
     python -m scripts.write_instance_info --area-name "zlewnia Kaczawy do Legnicy" \
-        --boundary-file /data/boundary/zlewnia_kaczawy_790km2_przyciecie.gpkg \
+        --boundary-file /data/boundary/area.gpkg \
         --nmt /cache/nmt/pl_1992_5m_evrf2007 --nmt-sheets /data/boundary/sheets.txt \
         --bdot10k /cache/bdot10k/bdot10k_teryt_0207.gpkg \
         --soilgrids /cache/soil_hsg/hsg_poland.tif

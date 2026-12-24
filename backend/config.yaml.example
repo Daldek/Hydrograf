@@ -27,6 +27,10 @@ soil:
   #                     (hsg/global_soilgrids_0-5cm_mean)
   # A run from a set needs the HSG raster of this segment among its pins.
   hsg_depth_rule: least-permeable
+  # The soil group (A, B, C or D) of an area where the soil data have none at all;
+  # null - no group: its watersheds have no CN until one is given (ADR-097). A gap
+  # inside the soil data always takes the group of the nearest cell with data.
+  default_hsg: null
 
 # Paths (relative to project root)
 paths:

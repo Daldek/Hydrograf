@@ -1782,11 +1782,18 @@
             "type": "string"
           },
           "cn_value": {
-            "description": "CN of the category for AMC II: area-weighted over its soil-cover complexes, its pieces on each hydrologic soil group (to 0.1)",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Cn Value",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CN of the category for AMC II: area-weighted over its soil-cover complexes, its pieces on each hydrologic soil group (to 0.1); null without soil groups",
+            "title": "Cn Value"
           },
           "percentage": {
             "description": "Area percentage [%]",
@@ -1799,8 +1806,7 @@
         "required": [
           "category",
           "percentage",
-          "area_m2",
-          "cn_value"
+          "area_m2"
         ],
         "title": "LandCoverCategory",
         "type": "object"
@@ -1824,11 +1830,18 @@
             "type": "number"
           },
           "hsg_assumed_pct": {
-            "description": "Share of the land cover outside the soil groups [%]: its soil groups follow the shares of the rest of the watershed, group B without any",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Hsg Assumed Pct",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the land cover whose soil group is assumed [%]: the soil data have a gap there, filled with the nearest group (or with the operator's group). Null without soil groups or when the database does not record it",
+            "title": "Hsg Assumed Pct"
           },
           "urban_pct": {
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
@@ -1838,11 +1851,18 @@
             "type": "number"
           },
           "weighted_cn": {
-            "description": "CN of the watershed for AMC II: area-weighted CN of the soil-cover complexes, land cover x hydrologic soil group (TR-55; to 0.1)",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Weighted Cn",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CN of the watershed for AMC II: area-weighted CN of the soil-cover complexes, land cover x hydrologic soil group (TR-55; to 0.1); null without soil groups: there is no default",
+            "title": "Weighted Cn"
           },
           "weighted_imperviousness": {
             "description": "Area-weighted imperviousness fraction",
@@ -1854,11 +1874,9 @@
         },
         "required": [
           "categories",
-          "weighted_cn",
           "weighted_imperviousness",
           "forest_pct",
-          "urban_pct",
-          "hsg_assumed_pct"
+          "urban_pct"
         ],
         "title": "LandCoverStats",
         "type": "object"
@@ -3251,7 +3269,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.catalog.NOTICES)",
+            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
             "title": "Code",
             "type": "string"
           },
@@ -3702,19 +3720,40 @@
             "type": "string"
           },
           "cn": {
-            "description": "CN for AMC II (average) of the category on the soil group of the point (group B without one), as in the catchment CN",
-            "title": "Cn",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CN for AMC II (average) of the land cover on the soil group of the point, as in the catchment CN; null without a soil group",
+            "title": "Cn"
           },
           "cn_amc_i": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "CN for AMC I (dry), converted from cn by Hydrolog",
-            "title": "Cn Amc I",
-            "type": "integer"
+            "title": "Cn Amc I"
           },
           "cn_amc_iii": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "CN for AMC III (wet), converted from cn by Hydrolog",
-            "title": "Cn Amc Iii",
-            "type": "integer"
+            "title": "Cn Amc Iii"
           },
           "imperviousness": {
             "anyOf": [
@@ -3730,10 +3769,7 @@
           }
         },
         "required": [
-          "category",
-          "cn",
-          "cn_amc_i",
-          "cn_amc_iii"
+          "category"
         ],
         "title": "PointLandCover",
         "type": "object"
@@ -5650,10 +5686,10 @@
               "application/problem+json": {
                 "example": {
                   "code": "forbidden",
-                  "detail": "The Kartograf store /data/kartograf is shared with Archiwista and Hydrograf only reads it: nothing is downloaded into it.",
+                  "detail": "The Kartograf store /srv/data/kartograf is shared with Archiwista and Hydrograf only reads it: nothing is downloaded into it.",
                   "details": {
                     "reason": "shared_store_read_only",
-                    "root": "/data/kartograf"
+                    "root": "/srv/data/kartograf"
                   },
                   "hint": "Bootstrap from a set of an Archiwista project (--project and --set), or unset HYDROGRAF_KARTOGRAF_ROOT to download into <cache_dir>/kartograf.",
                   "instance": "/api/v1/example",

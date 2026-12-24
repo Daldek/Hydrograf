@@ -15,7 +15,6 @@ M_PER_KM = 1000.0
 M2_PER_KM2 = 1_000_000.0
 
 # Hydrological defaults
-DEFAULT_CN = 75
 HYDROGRAPH_AREA_LIMIT_KM2 = 250.0
 
 # Default flow accumulation threshold (finest resolution)
