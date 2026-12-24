@@ -1278,7 +1278,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy NMT zamiast --buffer-km", "NMT sheet codes, not --buffer-km"),
-        old=("--tiles",),
         metavar="CODE",
     )
     parser.option(
@@ -1302,7 +1301,6 @@ def build_parser() -> Parser:
     parser.option(
         "--duration-min",
         tr("czas trwania opadu", "duration of the storm"),
-        old=("--duration", "-d"),
         kind=int,
         default=60,
         unit="min",
@@ -1310,7 +1308,6 @@ def build_parser() -> Parser:
     parser.option(
         "--timestep-min",
         tr("krok czasowy; dzieli --duration-min", "time step; divides --duration-min"),
-        old=("--timestep",),
         kind=float,
         default=5.0,
         unit="min",
@@ -1359,7 +1356,6 @@ def build_parser() -> Parser:
     parser.option(
         "--resolution-m",
         tr("rozdzielczość NMT; 1.0: oryginalna", "resolution of the DEM; 1.0: its own"),
-        old=("--resolution",),
         kind=float,
         default=1.0,
         unit="m",
@@ -1368,7 +1364,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog wyników", "directory of the results"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=Path("../data/results"),
@@ -1378,7 +1373,6 @@ def build_parser() -> Parser:
         "--save-json",
         tr("zapisz wyniki jako analysis_results.json", "save analysis_results.json"),
         default=True,
-        old={"--no-json": "--no-save-json"},
     )
     parser.switch(
         "--save-qgis",

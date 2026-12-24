@@ -1306,17 +1306,12 @@ def _option(
 
 
 def options_of(command: Command) -> list[dict[str, Any]]:
-    """Return the options of ``command``, the fields of its model in their order.
-
-    A former name, ``deprecated`` in the model, is left out: the OpenAPI document
-    alone shows it (AGI-3.20).
-    """
+    """Return the options of ``command``, the fields of its model in their order."""
     schema = command.options.model_json_schema()
     required = set(schema.get("required", ()))
     return [
         _option(name, prop, name in required, command.meanings.get(name))
         for name, prop in schema.get("properties", {}).items()
-        if not prop.get("deprecated")
     ]
 
 

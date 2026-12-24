@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking: the names that 0.14.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
 - **Breaking: PMAXTP** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)). Hydrograf holds, downloads and offers no rainfall data; the design depth or the series is the user's.
   - API: the command `precipitation depth` (`POST /api/v1/precipitation/depth`); of `hydrograph generate` the options `duration`, `probability` and `pmaxtp_grid`, the hyetograph `euler_ii`, `custom_precipitation.derived_from` `pmaxtp`, and in the answer `probability_percent`, `pmaxtp_depth_mm`, `interpolation` and `pmaxtp_points`; `pmaxtp_grid` of a delineation; `durations` and `probabilities` of `hydrograph scenarios`. A request with one of them gets 400 that names the field: send `precipitation_mm` with `duration_min`, or an own series, also for an Euler II storm.
   - Panel: the source „PMAXTP”, the rainfall distribution „Euler II” and the export „Punkty PMAXTP (GeoJSON)”.

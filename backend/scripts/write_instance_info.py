@@ -429,14 +429,12 @@ def build_parser() -> Parser:
             "granica obszaru (domyślnie obszar projektu zestawu)",
             "boundary of the area (default: the area of the set's project)",
         ),
-        old=("--boundary-file",),
         kind=Path,
         exists=True,
     )
     parser.option(
         "--layer",
         tr("warstwa pliku granicy", "layer of the boundary file"),
-        old=("--boundary-layer",),
     )
     parser.option(
         "--resolution",

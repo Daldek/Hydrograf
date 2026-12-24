@@ -530,7 +530,6 @@ def build_parser() -> Parser:
             "nowy plik CSV z podsumowaniem (domyślnie obok --output)",
             "the new CSV of the summary (default: beside --output)",
         ),
-        old=("--csv",),
         kind=Path,
     )
     parser.option(

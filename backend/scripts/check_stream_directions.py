@@ -1352,7 +1352,6 @@ def build_parser() -> Parser:
             "GeoPackage BDOT10k z OT_SWRS_L, OT_SWKN_L, OT_SWRM_L i OT_PTWP_A",
             "BDOT10k GeoPackage with OT_SWRS_L, OT_SWKN_L, OT_SWRM_L and OT_PTWP_A",
         ),
-        old=("--hydro",),
         kind=Path,
         required=True,
         exists=True,
@@ -1360,7 +1359,6 @@ def build_parser() -> Parser:
     parser.option(
         "--dem-file",
         tr("NMT w EPSG:2180 (VRT, GeoTIFF)", "DEM in EPSG:2180 (VRT, GeoTIFF)"),
-        old=("--dem",),
         kind=Path,
         required=True,
         exists=True,
@@ -1371,7 +1369,6 @@ def build_parser() -> Parser:
             "obszar: GPKG, z warstwą po dwukropku albo w --layer",
             "the area: a GPKG, its layer after a colon or in --layer",
         ),
-        old=("--area",),
         required=True,
         metavar="FILE",
     )
@@ -1388,7 +1385,6 @@ def build_parser() -> Parser:
             f"zlewnie MPHP z polem {CATCHMENT_CODE}: GPKG[:warstwa]",
             f"MPHP catchments with {CATCHMENT_CODE}: GPKG[:layer]",
         ),
-        old=("--catchments",),
         metavar="FILE",
     )
     parser.option(
@@ -1406,7 +1402,6 @@ def build_parser() -> Parser:
             "nowy GeoPackage na dysku lokalnym",
             "the new GeoPackage, on a local disk",
         ),
-        old=("--out",),
         kind=Path,
         required=True,
     )

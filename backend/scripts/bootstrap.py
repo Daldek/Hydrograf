@@ -1566,7 +1566,6 @@ def build_parser() -> Parser:
             "sprawdź dane i pokaż plan; niczego nie pobieraj ani nie zapisuj",
             "check the inputs and show the plan; download and write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(
         tr("obszar (jedna z czterech opcji)", "the area (one of the four options)")
@@ -1583,7 +1582,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy, np. N-34-131-C-c-2-1", "sheet codes, N-34-131-C-c-2-1"),
-        old=("--sheets",),
         metavar="CODE",
     )
     parser.option(
@@ -1592,7 +1590,6 @@ def build_parser() -> Parser:
             "plik granicy (SHP/ZIP, GPKG, GeoJSON)",
             "boundary file (SHP/ZIP, GPKG, GeoJSON)",
         ),
-        old=("--boundary-file",),
         kind=Path,
     )
     parser.option(
@@ -1623,7 +1620,6 @@ def build_parser() -> Parser:
             "warstwa pliku granicy (domyślnie pierwsza)",
             "layer of the boundary file (default: the first)",
         ),
-        old=("--boundary-layer",),
     )
     parser.option(
         "--area-name",
@@ -1654,7 +1650,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog danych", "directory of the data"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=DEFAULT_DATA_DIR,
@@ -1672,7 +1667,6 @@ def build_parser() -> Parser:
     parser.option(
         "--config-file",
         tr("plik konfiguracji YAML", "the YAML configuration file"),
-        old=("--config",),
         default="config.yaml",
         metavar="FILE",
     )
@@ -1692,9 +1686,7 @@ def build_parser() -> Parser:
         ("overlays", tr("krok 8: obrazy PNG", "step 8: PNG images")),
         ("serve", tr("krok 9: start serwera", "step 9: start of the server")),
     ):
-        parser.switch(
-            f"--{name}", text, default=True, old={f"--skip-{name}": f"--no-{name}"}
-        )
+        parser.switch(f"--{name}", text, default=True)
     add_waterbodies(parser)
     parser.section(tr("kanalizacja deszczowa", "storm sewer"))
     parser.switch(
@@ -1711,7 +1703,6 @@ def build_parser() -> Parser:
             "plik sieci (GPKG, SHP, GeoJSON)",
             "file of the network (GPKG, SHP, GeoJSON)",
         ),
-        old=("--sewer-source",),
     )
     parser.option(
         "--sewer-layer",

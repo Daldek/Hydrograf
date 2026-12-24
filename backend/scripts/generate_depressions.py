@@ -783,7 +783,6 @@ def build_parser() -> Parser:
     parser.option(
         "--dem-file",
         tr("NMT przed wypełnieniem", "the DEM before the fill"),
-        old=("--dem",),
         kind=Path,
         required=True,
         exists=True,
@@ -791,7 +790,6 @@ def build_parser() -> Parser:
     parser.option(
         "--filled-file",
         tr("NMT z wypełnionymi zagłębieniami", "the DEM with its depressions filled"),
-        old=("--filled",),
         kind=Path,
         required=True,
         exists=True,
@@ -799,7 +797,6 @@ def build_parser() -> Parser:
     parser.option(
         "--min-depth-m",
         tr("najmniejsza głębokość zagłębienia", "smallest depth of a depression"),
-        old=("--min-depth",),
         kind=float,
         default=0.001,
         unit="m",
@@ -807,13 +804,11 @@ def build_parser() -> Parser:
     parser.option(
         "--output",
         tr("obraz PNG zagłębień dla mapy", "PNG of the depressions for the map"),
-        old=("--output-png",),
         kind=Path,
     )
     parser.option(
         "--meta-output",
         tr("plik JSON z metadanymi obrazu", "JSON file of the image's metadata"),
-        old=("--output-meta",),
         kind=Path,
     )
     add_max_size(parser)
@@ -821,7 +816,6 @@ def build_parser() -> Parser:
         "--database",
         tr("wpisz zagłębienia do bazy", "store the depressions in the database"),
         default=True,
-        old={"--dry-run": "--no-database"},
     )
     parser.flag(
         "--force",
@@ -829,7 +823,6 @@ def build_parser() -> Parser:
             "najpierw usuń zagłębienia, które są w bazie",
             "first delete the depressions of the database",
         ),
-        old=("--clear-existing",),
     )
     return parser
 

@@ -881,7 +881,6 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
           features, the largest volume first, each with id, volume_m3, area_m2, max_depth_m
           and mean_depth_m; bbox optional, in WGS84
 ```
-`min_volume`, `max_volume`, `min_area` and `max_area`, the former names, work until 0.15.0 with the notice `deprecated`.
 
 #### 2.2.7 MVT Tiles
 ```

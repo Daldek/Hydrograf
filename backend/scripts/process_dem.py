@@ -1662,7 +1662,6 @@ def build_parser() -> Parser:
     parser.option(
         "--input-file",
         tr("raster NMT (.asc, .vrt, .tif)", "the DEM (.asc, .vrt, .tif)"),
-        old=("--input", "-i"),
         kind=Path,
         required=True,
     )
@@ -1672,7 +1671,6 @@ def build_parser() -> Parser:
             "przelicz NMT na tę rozdzielczość przed obliczeniami, by oszczędzić pamięć",
             "downsample the DEM to this resolution first, to save memory",
         ),
-        old=("--hydro-resolution",),
         kind=float,
         unit="m",
     )
@@ -1684,7 +1682,6 @@ def build_parser() -> Parser:
             "accumulation thresholds of the stream networks (default: "
             f"{','.join(map(str, PIPELINE_THRESHOLDS_M2))})",
         ),
-        old=("--thresholds",),
         kind=int,
         unit="m2",
     )
@@ -1704,13 +1701,11 @@ def build_parser() -> Parser:
             "GeoPackage/Shapefile z ciekami do wypalenia w NMT",
             "GeoPackage/Shapefile of the streams to burn into the DEM",
         ),
-        old=("--burn-streams",),
         kind=Path,
     )
     parser.option(
         "--burn-depth-m",
         tr("głębokość wypalania cieków", "depth of the burned streams"),
-        old=("--burn-depth",),
         kind=float,
         default=2.0,
         unit="m",
@@ -1727,13 +1722,11 @@ def build_parser() -> Parser:
         "--streams-vectorize",
         tr("zamień cieki na linie", "turn the streams into lines"),
         default=True,
-        old={"--skip-streams-vectorize": "--no-streams-vectorize"},
     )
     parser.switch(
         "--catchments",
         tr("wyznacz zlewnie cząstkowe", "delineate the sub-catchments"),
         default=True,
-        old={"--skip-catchments": "--no-catchments"},
     )
     add_waterbodies(parser)
     add_units_options(
@@ -1752,7 +1745,6 @@ def build_parser() -> Parser:
             "plik obszaru analizy, do którego jednostki są przycinane",
             "file of the analysis area, to which the units are clipped",
         ),
-        old=("--units-area",),
         kind=Path,
         exists=True,
     )
@@ -1770,7 +1762,6 @@ def build_parser() -> Parser:
         "--database",
         tr("wpisz wyniki do bazy", "store the results in the database"),
         default=True,
-        old={"--dry-run": "--no-database"},
     )
     parser.flag(
         "--force",
@@ -1778,12 +1769,10 @@ def build_parser() -> Parser:
             "najpierw usuń z bazy cieki i zlewnie wyznaczone z NMT",
             "first delete the streams and sub-catchments derived from a DEM",
         ),
-        old=("--clear-existing",),
     )
     parser.switch(
         "--save-intermediates",
         tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
-        old={"-s": "--save-intermediates"},
     )
     parser.option(
         "--output-dir",

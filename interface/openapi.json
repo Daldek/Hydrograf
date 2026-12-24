@@ -3692,7 +3692,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
+            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
             "title": "Code",
             "type": "string"
           },
@@ -6849,90 +6849,6 @@
                 "16.9,52.3,17.4,52.6"
               ],
               "title": "Bbox"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "min_volume",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
-              "title": "Min Volume"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "max_volume",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
-              "title": "Max Volume"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "min_area",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
-              "title": "Min Area"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "max_area",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
-              "title": "Max Area"
             }
           }
         ],

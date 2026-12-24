@@ -376,7 +376,6 @@ def build_parser() -> Parser:
             "pokaż arkusze i kroki; niczego nie pobieraj ani nie zapisuj",
             "show the sheets and the steps; download and write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(tr("obszar", "the area"))
     add_point(parser, required=True)
@@ -388,12 +387,10 @@ def build_parser() -> Parser:
             "pobierz cieki BDOT10k i wypal je w NMT",
             "download the BDOT10k streams and burn them into the DEM",
         ),
-        old={"--with-hydro": "--hydro"},
     )
     parser.option(
         "--burn-depth-m",
         tr("głębokość wypalania cieków", "depth of the burned streams"),
-        old=("--burn-depth",),
         kind=float,
         default=2.0,
         unit="m",
@@ -404,7 +401,6 @@ def build_parser() -> Parser:
             "pobierz też pokrycie terenu i wczytaj je do bazy",
             "download the land cover too and import it into the database",
         ),
-        old={"--with-landcover": "--landcover"},
     )
     parser.option(
         "--batch-size",
@@ -425,7 +421,6 @@ def build_parser() -> Parser:
             "directory of the run, with the Kartograf store in kartograf/ (default: "
             "../data/nmt)",
         ),
-        old=("--output",),
         short="-o",
         kind=Path,
     )
@@ -437,7 +432,6 @@ def build_parser() -> Parser:
     parser.switch(
         "--save-intermediates",
         tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
-        old={"-s": "--save-intermediates"},
     )
     return parser
 

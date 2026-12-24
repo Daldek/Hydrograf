@@ -894,12 +894,10 @@ def build_parser() -> Parser:
             "policz, co zostałoby wczytane; niczego nie zapisuj",
             "count what would be imported; write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.option(
         "--input-file",
         tr("paczka powiatu (.gpkg)", "the county package (.gpkg)"),
-        old=("--input", "-i"),
         kind=Path,
         required=True,
         exists=True,
@@ -916,7 +914,6 @@ def build_parser() -> Parser:
             "najpierw usuń pokrycie terenu wszystkich powiatów",
             "first delete the land cover of every county",
         ),
-        old=("--clear-existing",),
     )
     return parser
 
