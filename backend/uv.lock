@@ -1078,7 +1078,7 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=47ad935756cd74dec14c41d557e046c39c2b2112" },
     { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.14.1" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
@@ -1122,7 +1122,7 @@ dev = [
 [[package]]
 name = "hydrolog"
 version = "0.16.0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?rev=00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0#00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" }
+source = { git = "https://github.com/Daldek/Hydrolog.git?rev=47ad935756cd74dec14c41d557e046c39c2b2112#47ad935756cd74dec14c41d557e046c39c2b2112" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3072,7 +3072,7 @@ wheels = [
 [[package]]
 name = "statystyk"
 version = "0.3.0"
-source = { git = "https://github.com/Daldek/Statystyk?rev=5af5d041a0281df53e07a1ad61c41345c9621c41#5af5d041a0281df53e07a1ad61c41345c9621c41" }
+source = { git = "https://github.com/Daldek/Statystyk?rev=b10d3b33f1651366e8c82f8f8726dde3944b0377#b10d3b33f1651366e8c82f8f8726dde3944b0377" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
@@ -3082,7 +3082,7 @@ dependencies = [
 [[package]]
 name = "szkarpawa"
 version = "0.6.0"
-source = { git = "https://github.com/Daldek/Szkarpawa?rev=783857e0d5419bad8da8d17c48b12d6de1e98059#783857e0d5419bad8da8d17c48b12d6de1e98059" }
+source = { git = "https://github.com/Daldek/Szkarpawa?rev=bd5552bba8dbd21abbf0c119f75377147864fb91#bd5552bba8dbd21abbf0c119f75377147864fb91" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3092,7 +3092,7 @@ dependencies = [
 [[package]]
 name = "tuga"
 version = "0.1.0.dev0"
-source = { git = "https://github.com/Daldek/Tuga.git?rev=285d93f3077059b1f0ae81e812105654d8a7106b#285d93f3077059b1f0ae81e812105654d8a7106b" }
+source = { git = "https://github.com/Daldek/Tuga.git?rev=a79cb409e767606b1e65252dd1103fbc8c8a3433#a79cb409e767606b1e65252dd1103fbc8c8a3433" }
 
 [[package]]
 name = "typing-extensions"
