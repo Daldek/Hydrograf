@@ -8,8 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
-- **Breaking: the admin key and the database's password come only from files** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat DEV-13.1). `ADMIN_API_KEY` and `ADMIN_API_KEY_FILE` are **no longer read: without the new setting the admin panel refuses every key**.
 
+- **Breaking: the admin key and the database's password come only from files** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat DEV-13.1). `ADMIN_API_KEY` and `ADMIN_API_KEY_FILE` are **no longer read: without the new setting the admin panel refuses every key**.
   | Before | Now |
   |---|---|
   | `ADMIN_API_KEY=<key>` in `.env` | the key in a file, mode 0600 (0640 with a group for Docker), and `ADMIN_API_KEY_HOST_FILE=<file>` in `.env` |
@@ -18,7 +18,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `POSTGRES_PASSWORD`, or a password in `DATABASE_URL`, of an API or a script run without Compose | the password in the file `POSTGRES_PASSWORD_FILE` names; the variable stops the start |
   | `POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD` in `.env` of the development stack | unchanged |
   | `DATABASE_URL_OVERRIDE` | gone: `DATABASE_URL` |
-
   A key file that others may read, or that is empty, stops the start.
 - **Breaking: Hydrograf answers only under the names it knows**: `localhost`, the loopback addresses, its own address in the table `gui` and the new `HYDROGRAF_ALLOWED_HOSTS`. Under another name every page and route answers 403 `invalid_host`. A write that a page of another site sends is refused too.
 - **Breaking: no other origin reads the API** (`CORS_ORIGINS` is empty; it was four local addresses). An origin named there may read, not write.
@@ -29,17 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every image is named by its digest, `uv` in the Dockerfile and the databases of CI included.
 
 ### Added
+
 - **Hydrograf behind a front such as Latarnik** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat AGI-6.13; [USAGE „Behind a front”](USAGE.md#behind-a-front)): with a file of its clients' keys the server answers only requests with one of them (`HYDROGRAF_FRONT_KEY_FILE`, `docker-compose.front.yml`). Each key is one client of the limits, for which there are the new settings `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` beside `HYDROGRAF_REQUEST_LIMIT`. Without the file nobody is asked for a key.
 - Two commands for a front that shows Hydrograf's map (Nogat ECO-120): `instance describe` (`GET /api/v1/instance/describe`) gives the description of the instance's data, `/data/instance.json` member for member, and `layers attribution` (`GET /api/v1/layers/attribution`) the providers' lines of the map's layers, those of `GET /api/v1/terms`. Both former addresses stay.
 - **The map's layers for a page of another server** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md), Nogat ECO-120): `layers describe` (`GET /api/v1/layers/describe`) names the layers the instance has and where each is read, `layers image` gives the terrain or the depressions as one PNG with its bounds, `layers export` the BDOT10k water bodies and streams or the soil groups as GeoJSON. The terrain's tiles are the collection `hydrograf-terrain` of `/ogcapi/`. The files under `/data/` stay for Hydrograf's own map.
 - The OpenAPI document names the keys an operation needs: `ClientKey` and, for the admin routes, `X-Admin-Key`.
 - **The user's own design depth** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): `hydrograph generate` takes `precipitation_mm` for `duration_min`, up to 72 h, in the Beta or the block hyetograph, and „Źródło opadu” of the panel has „Opad projektowy” with the field „Opad projektowy P [mm]”. The hand-off names the user as its source. A depth above the envelope of the world's greatest rainfalls (422 mm in 1 h, 1909 mm in 24 h) is refused as a slip of units. The hint says where a depth may come from and asks for the mean over a catchment above about 10 km².
 - **The map's layers by OGC API** ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)): `/ogcapi/` has the landing page, `conformance` and the collections of the map's layers, the streams from 1 ha, 10 ha, 1 km² and 10 km² and the land cover, each with GUGiK's line and terms, and their tiles, those of the map ([USAGE „In QGIS”](USAGE.md#in-qgis)). `GET /api/v1/server` names it. **A deployment with its own copy of `nginx.conf`** needs the location `/ogcapi/` and the `map` above it. New setting `HYDROGRAF_PROXY_PREFIX`: `true` when a proxy serves Hydrograf under a path and sets `X-Forwarded-Prefix`.
-- The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
-- The setting `soil.default_hsg` (`A` to `D`, by default `null`): the soil group of an area without any soil data.
-- A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
 
 ### Removed
+
 - **Breaking: PMAXTP** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)). Hydrograf holds, downloads and offers no rainfall data; the design depth or the series is the user's.
   - API: the command `precipitation depth` (`POST /api/v1/precipitation/depth`); of `hydrograph generate` the options `duration`, `probability` and `pmaxtp_grid`, the hyetograph `euler_ii`, `custom_precipitation.derived_from` `pmaxtp`, and in the answer `probability_percent`, `pmaxtp_depth_mm`, `interpolation` and `pmaxtp_points`; `pmaxtp_grid` of a delineation; `durations` and `probabilities` of `hydrograph scenarios`. A request with one of them gets 400 that names the field: send `precipitation_mm` with `duration_min`, or an own series, also for an Euler II storm.
   - Panel: the source „PMAXTP”, the rainfall distribution „Euler II” and the export „Punkty PMAXTP (GeoJSON)”.
@@ -49,13 +47,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+
 - **Breaking for a deployment with storm sewers: others see them only when the operator says so** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)). The layer „Kanalizacja deszczowa” of the map and `/api/tiles/sewer/` (now 404) need **`HYDROGRAF_SEWER_PUBLIC=true`** in `.env`; set it when the terms of the network's owner allow it. With it the network is also the collection `hydrograf-sewer` of `/ogcapi/`, and no shared cache keeps its tiles. The delineation and the admin panel use the network either way.
 - `/ogcapi/collections` no longer reads whole tables: the extents are computed at the start of the API and again, beside the requests, when the data change. The extent of a wide area reaches its northern edge.
 - More than about 40 simultaneous requests no longer stand still for 30 s and end as 503: a route gives its database connection back before its answer is written.
 - `scripts/analyze_watershed.py` refuses a design depth above the greatest rainfalls on earth, as the API does, and `POST /api/admin/bootstrap/start` an unknown option, such as the removed `skip_precipitation` (it passed over it).
 - The tiles of `/ogcapi/` with data may be kept for an hour (`Cache-Control: public, max-age=3600`).
 - **Breaking for scripts and for a gate in front of the panel: the operator's routes moved from `/api/v1/admin/` to `/api/admin/`** ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), Nogat DEV-15.22). The former addresses answer 404 (401 without the admin key); the methods, bodies and answers are the same.
-
   | Before | Now |
   |---|---|
   | `GET /api/v1/admin/resources` | `GET /api/admin/resources` |
@@ -70,7 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `POST /api/v1/admin/sewer/upload` | `POST /api/admin/sewer/upload` |
   | `PUT /api/v1/admin/sewer/config` | `PUT /api/admin/sewer/config` |
   | `DELETE /api/v1/admin/sewer` | `DELETE /api/admin/sewer` |
-
   `/api/v1/admin/feedback`, `/stats` and `/status` stay. **A deployment** adds `/api/admin/*` to what Cloudflare Access or another gate protects, and the three locations of `/api/admin` to its own copy of `nginx.conf`. The operator's routes are no longer in the OpenAPI document of `/api/v1`.
 - `GET /api/v1/server` gives its addresses relative to itself (`api` `../v1`, `ogcapi` `../../ogcapi/`, `gui` `../../`), so that they read right behind any prefix; they were `/api/v1`, `/ogcapi/` and `/`.
 - The request limit counts the last 60 s instead of a window that starts with the first request, and a refused request no longer counts. An IPv6 network of one subscriber (/64) is one client.
@@ -78,16 +75,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `analyze_watershed` takes the design depth with `--precipitation-mm`; it no longer asks a provider for one, and `--probability` is gone.
 - **Breaking: `hydrograph generate` refuses a field it does not have** with 400 `validation_error` that names the field; until now it was ignored, and the hydrograph was that of the defaults.
 - affine 3 and pyflwdir 0.6 ([ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md)): Hydrograf and Archiwista install in one environment again. A pipeline run gives the same rasters, streams and sub-catchments; the distance to the outlet differs in the last bits of a float32.
-- **Breaking: there is no CN without data** ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). A watershed without soil groups has null in `morphometry.cn`, `weighted_cn` and `cn_value` (it was group B), a point without one null in `cn`, `cn_amc_i` and `cn_amc_iii`, and a hydrograph without a CN is refused with 404 `no_data`, reason `cn_missing` (it used CN 75). Give the CN in the request (`morphometry.cn`, the advanced mode) or the group in `soil.default_hsg`; `analyze_watershed` stops with the same reason and takes `--cn`.
-- The TR-55 cover of every BDOT10k class comes from Hydrolog's table (`cover_curve_number`), the one Hydraulik uses, and `cover_cn` stands in `formula_versions`. The CN of the panel, the hydrograph and the export does not change. It needs the Hydrolog that has the table.
-- The CN that `analyze_watershed` computes from Kartograf's data without a database follows the rule of the pipeline: the land cover by kind, on the soil under it, with the wetlands as group D. It was that of whole layers on the soil shares of the bounding box; on 11 catchments of 33 to 283 km² it changes by −4.8 to +3.5 (the Wilga 70.8 → 66.0, the Rawa 69.6 → 73.1).
 - The documents say what an operator must know about the origin of two optional files, the MPHP10k catchments and a sewer network, before a service shows them ([USAGE „Data and licensing”](USAGE.md#data-and-licensing)).
-- With the Hydrolog this version needs, a hydrograph shows two more warnings „powyżej zakresu stosowania” or „poniżej zakresu stosowania” of its time of concentration: for FAA when the slope is outside 0.5 to 2.5 %, for Kerby–Kirpich when the overland slope is above 1 %. No number changes.
 - Kartograf is pinned at its tag `v0.14.1` within `>=0.14.1,<0.15` (REL-5.3); nothing Hydrograf uses changes in it.
+
+## [0.11.0] - 2026-12-24
+
+A minor release from `develop`: no curve number without data, the design rainfall of IMGW-PIB's new atlas and Hydrolog 0.17.0. The curve numbers of the API may be null (Changed, below).
+
+### Added
+- The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
+- The setting `soil.default_hsg` (`A` to `D`, by default `null`): the soil group of an area without any soil data.
+- A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
+
+### Changed
+- **The design rainfall of PMAXTP comes from IMGW-PIB's atlas of 1996–2025** (Obserwator 3.12.1): up to 3.12.0 it came from the former one, of 1986–2015, and the depths differ. The depths a database holds stay those it was filled with: run `python -m scripts.preprocess_precipitation` again for its area after the upgrade, and compute again what was designed with the former ones. Pinned by their tags (REL-5.3): Obserwator `v3.12.1` within `>=3.12.1,<4`, Kartograf `v0.14.1` within `>=0.14.1,<0.15`; nothing Hydrograf uses changes in Kartograf.
+- **Breaking: there is no CN without data** ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). A watershed without soil groups has null in `morphometry.cn`, `weighted_cn` and `cn_value` (it was group B), a point without one null in `cn`, `cn_amc_i` and `cn_amc_iii`, and a hydrograph without a CN is refused with 404 `no_data`, reason `cn_missing` (it used CN 75). Give the CN in the request (`morphometry.cn`, the advanced mode) or the group in `soil.default_hsg`; `analyze_watershed` stops with the same reason and takes `--cn`.
+- The TR-55 cover of every BDOT10k class comes from Hydrolog's table (`cover_curve_number`), the one Hydraulik uses, and `cover_cn` stands in `formula_versions`. The CN of the panel, the hydrograph and the export does not change. It needs Hydrolog 0.17.0, the first with the table.
+- The CN that `analyze_watershed` computes from Kartograf's data without a database follows the rule of the pipeline: the land cover by kind, on the soil under it, with the wetlands as group D. It was that of whole layers on the soil shares of the bounding box; on 11 catchments of 33 to 283 km² it changes by −4.8 to +3.5 (the Wilga 70.8 → 66.0, the Rawa 69.6 → 73.1).
+- With Hydrolog 0.17.0 a hydrograph shows two more warnings „powyżej zakresu stosowania” or „poniżej zakresu stosowania” of its time of concentration: for FAA when the slope is outside 0.5 to 2.5 %, for Kerby–Kirpich when the overland slope is above 1 %. No number changes.
 - The documents say what a deployment must back up and what it needs to recover ([USAGE „Backups”](USAGE.md#backups)); the ready-made cron line, the dump commands and the step-by-step recovery of `ARCHITECTURE.md` and `DATA_MODEL.md` are removed, with USAGE's advice for one deployment's testers. The Compose files, nginx and the staging script are unchanged.
-- Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs the Hydrolog that exports `read_network` and the operations. One name of the tests, `SkorowidzRecord`, comes from its module until the pinned Kartograf exports it.
+- Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs Hydrolog 0.17.0, which exports `read_network` and the operations. One name of the tests, `SkorowidzRecord`, comes from its module until the pinned Kartograf exports it.
 - The copies of Nogat's files are those of standard 1.12, synced with `ecosystem.py sync` (DEV-15.6): the schemas and the error registry in `schemas/nogat/`, whose README is now the list that `sync` writes, `nogat_logging.py`, `nogat_interface.py` and `tokens.css` (colours of five more tools). The examples of the API and the scripts name neutral paths (DOC-1.9).
 - `scripts/staging-compose.sh` refuses a `HYDROGRAF_STAGING_PROJECT` whose containers, volume or network would be those of production or of `hydrograf-staging` (`hydro`, `hydrograf`, `hydro-staging`, `hydrograf_staging`), so that its `down -v` cannot remove them.
+- Hydrolog is pinned at its release tag `v0.17.0` (was `v0.16.0`) within `>=0.17.0,<0.18` (was `>=0.16.0,<0.17`; REL-5.3, REL-5.6).
+
+### Deployment
+Per instance, in this order: the new image, whose API container applies migration 008 at its start (outside a container `alembic upgrade head`), bootstrap step 5 once (it fills `soil_hsg.assumed`), and `python -m scripts.preprocess_precipitation` for the area of the database, whose depths are of the former atlas. A client of the API must take a null CN.
 
 ## [0.10.0] - 2026-12-24
 
@@ -1514,7 +1527,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...v0.8.4
