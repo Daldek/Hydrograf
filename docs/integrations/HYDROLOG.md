@@ -214,7 +214,8 @@ Muskingum-Cunge reach its section (Manning's n, width) before the network is rou
 lays the network out from its structure. The hand-offs of `delineate-watershed` and
 `generate-hydrograph` do not change: one subcatchment `Z1` into the outlet `OUT`.
 
-The pin: Hydrograf 0.10.0 pins the tag `v0.16.0` (0.16.0, Nogat's release set v0.11.0), within the range
+The pin: Hydrograf 0.11.0 pins the tag `v0.17.0` (0.17.0), within the range `>=0.17.0,<0.18`: the first release with the
+table `cover_cn`, which the curve numbers need; Hydrograf 0.10.0 pinned the tag `v0.16.0` (0.16.0, Nogat's release set v0.11.0), within the range
 `>=0.16.0,<0.17`; Hydrograf 0.9.0 pinned `v0.15.0`, within `>=0.15.0,<0.16`; Hydrograf 0.8.3 and 0.8.4 pinned the tag `v0.14.2` (0.14.2, Nogat's release sets candidate-23 of the
 release round v0.8.0 and v0.9.0, candidate-24; against `v0.14.1` only the Obserwator pin of its extras moves
 to `v3.9.8`, while Hydrograf 0.8.4 pinned Obserwator `v3.10.0` itself; 0.14.2 validates a hand-off against the
