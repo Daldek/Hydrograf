@@ -120,9 +120,7 @@ def watershed_name(latitude: float, longitude: float) -> str:
     return f"Zlewnia {degrees(latitude, 'N', 'S')}, {degrees(longitude, 'E', 'W')}"
 
 
-def watershed_parameters(
-    morphometry: Mapping[str, Any], name: str, cn: float | None = None
-) -> dict[str, Any]:
+def watershed_parameters(morphometry: Mapping[str, Any], name: str) -> dict[str, Any]:
     """Return the ``watershed`` of the subcatchment: the morphometry in Hydrolog's keys.
 
     Parameters
@@ -133,9 +131,6 @@ def watershed_parameters(
         ``manning_n`` when Lutz's method estimated Nash's n and K.
     name : str
         Name of the watershed.
-    cn : float, optional
-        The CN the computation used in place of the morphometry's (the default CN of a
-        watershed without land cover).
 
     Returns
     -------
@@ -149,7 +144,7 @@ def watershed_parameters(
     """
     parameters: dict[str, Any] = {"name": name}
     for key, target in _WATERSHED_KEYS.items():
-        value = cn if key == "cn" and cn is not None else morphometry.get(key)
+        value = morphometry.get(key)
         if value is not None:
             parameters[target] = value
     return parameters

@@ -5,6 +5,9 @@
 **Amends:** [ADR-075](0075-cn-of-soil-cover-complexes.md) (the HSG data of `soil_hsg`: the 0–5 cm layer), [ADR-067](0067-archiwista-sets-as-the-only-kartograf-input.md) (decision 3:
 the segment of the HSG pin of a set)
 
+> **Amended by [ADR-097](0097-one-rule-of-soil-group-and-curve-number.md) (2026-12-24):** `get_hsg_from_soilgrids` (decision 5) is
+> `core.cn_calculator.soil_groups`, with the gaps filled and the wetlands as step 5 does.
+
 ## Context
 
 [ADR-075](0075-cn-of-soil-cover-complexes.md) took the hydrologic soil groups of `soil_hsg` from Kartograf's

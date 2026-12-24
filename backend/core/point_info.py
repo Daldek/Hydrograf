@@ -34,7 +34,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from core.catchment_graph import loaded_catchment_graph
-from core.cn_tables import DEFAULT_HSG, complex_cn
+from core.cn_tables import complex_cn
 
 logger = logging.getLogger(__name__)
 
@@ -84,9 +84,9 @@ def land_cover_at(
     """Land cover polygon containing the point (the smallest where they overlap).
 
     The CN is that of the complex of the land cover and the soil group of the point
-    (``core/cn_tables.py``), the AMC II value the catchment CN averages, with group
-    ``DEFAULT_HSG`` where the point has none; Hydrolog converts it to AMC I and III
-    with the conversion the hydrograph uses.
+    (``core/cn_tables.py``), the AMC II value the catchment CN averages; Hydrolog
+    converts it to AMC I and III with the conversion the hydrograph uses. A point
+    without a soil group has no CN (ADR-097).
 
     Parameters
     ----------
@@ -100,9 +100,9 @@ def land_cover_at(
     Returns
     -------
     dict | None
-        ``category``, ``cn`` (AMC II), ``cn_amc_i`` and ``cn_amc_iii``,
-        ``imperviousness`` (0–1 or None) and ``bdot_class`` (the source of the row
-        or None)
+        ``category``, ``cn`` (AMC II), ``cn_amc_i`` and ``cn_amc_iii`` (None without a
+        soil group), ``imperviousness`` (0–1 or None) and ``bdot_class`` (the source
+        of the row or None)
     """
     row = db.execute(
         text("""
@@ -116,13 +116,13 @@ def land_cover_at(
     ).fetchone()
     if row is None:
         return None
-    cn = complex_cn(row.category, row.bdot_class, hsg or DEFAULT_HSG)
-    scs = SCSCN(cn=cn)
+    cn = None if hsg is None else complex_cn(row.bdot_class, hsg)
+    scs = None if cn is None else SCSCN(cn=cn)
     return {
         "category": row.category,
         "cn": cn,
-        "cn_amc_i": scs.adjust_cn_for_amc(AMC.I),
-        "cn_amc_iii": scs.adjust_cn_for_amc(AMC.III),
+        "cn_amc_i": None if scs is None else scs.adjust_cn_for_amc(AMC.I),
+        "cn_amc_iii": None if scs is None else scs.adjust_cn_for_amc(AMC.III),
         "imperviousness": row.imperviousness,
         "bdot_class": row.bdot_class,
     }

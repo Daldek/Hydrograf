@@ -645,7 +645,7 @@
   <div class="explain" id="o-cn">
     <h4>Parametr CN (krzywa odpływu)</h4>
     <p>W&nbsp;literaturze CN zależy od pokrycia terenu, grupy hydrologicznej gleby (HSG) i&nbsp;uwilgotnienia. Kompleks glebowo-roślinny to część zlewni, w&nbsp;której klasa pokrycia terenu BDOT10k leży na jednej grupie HSG. CN wyznacza retencję <math><mrow><mi>S</mi></mrow></math> i&nbsp;straty początkowe <span class="nowrap"><math><mrow><msub><mi>I</mi><mi>a</mi></msub></mrow></math>,</span> a&nbsp;przez nie objętość i&nbsp;kulminację fali.</p>
-    <p>W&nbsp;Hydrografie CN wchodzi do strat SCS-CN (po przeliczeniu według wybranego AMC) i&nbsp;do metody Tc NRCS (CN dla AMC II). Współczynnika spływu <math><mrow><mi>C</mi></mrow></math> metody FAA Hydrograf z&nbsp;CN nie wylicza. Bez danych o&nbsp;pokryciu terenu hydrogram jest liczony z&nbsp;CN = 75.</p>
+    <p>W&nbsp;Hydrografie CN wchodzi do strat SCS-CN (po przeliczeniu według wybranego AMC) i&nbsp;do metody Tc NRCS (CN dla AMC II). Współczynnika spływu <math><mrow><mi>C</mi></mrow></math> metody FAA Hydrograf z&nbsp;CN nie wylicza. Zlewnia bez pokrycia terenu albo bez grup glebowych nie ma CN ani hydrogramu, dopóki nie podasz CN w&nbsp;trybie zaawansowanym.</p>
     <p>Typy pokrycia TR-55&nbsp;przypisane klasom pokrycia terenu:</p>
     <ul>
       <li>las – las w&nbsp;dobrym stanie;</li>
@@ -660,7 +660,7 @@
       <li>place nieutwardzone – drogi gruntowe;</li>
       <li>wyrobiska i&nbsp;zwałowiska – grunt odsłonięty.</li>
     </ul>
-    <p>Część pokrycia poza mapą HSG dostaje grupy reszty zlewni w&nbsp;ich udziałach, a&nbsp;gdy w&nbsp;zlewni nie ma żadnej – grupę B. Mapa HSG (SoilGrids 250&nbsp;m, grupa najmniej przepuszczalnej warstwy do głębokości 100&nbsp;cm) jest zgrubna; pod mokradłami z&nbsp;BDOT10k gleba ma grupę D&nbsp;(podmokła, nieodwodniona). Przy dużym zróżnicowaniu CN w&nbsp;zlewni średnia ważona może zaniżać lub zawyżać odpływ.</p>
+    <p>Gdzie SoilGrids nie ma danych (miasta, wody), komórka dostaje grupę HSG najbliższej komórki z&nbsp;danymi, a&nbsp;udział takich miejsc w&nbsp;zlewni jest pokazany w&nbsp;sekcji „Grupy glebowe (HSG)”. Obszar bez żadnych danych o&nbsp;glebie nie ma CN, dopóki operator nie poda dla niego grupy. Typ pokrycia każdej klasy BDOT10k pochodzi z&nbsp;jednej tablicy Hydrologa, tej samej w&nbsp;innych narzędziach. Mapa HSG (SoilGrids 250&nbsp;m, grupa najmniej przepuszczalnej warstwy do głębokości 100&nbsp;cm) jest zgrubna; pod mokradłami z&nbsp;BDOT10k gleba ma grupę D&nbsp;(podmokła, nieodwodniona). Przy dużym zróżnicowaniu CN w&nbsp;zlewni średnia ważona może zaniżać lub zawyżać odpływ.</p>
     <p class="explain-src">Źródła: USDA-SCS 1986&nbsp;(TR-55); USDA-NRCS 2004&nbsp;(NEH 630-9, NEH 630-10); USDA-NRCS 2009&nbsp;(NEH 630-7); Ponce i&nbsp;Hawkins 1996</p>
   </div>
 </section>

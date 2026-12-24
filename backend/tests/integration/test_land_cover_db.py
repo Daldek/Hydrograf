@@ -28,13 +28,18 @@ def _land_cover(db, category, bdot_class, geometry):
     )
 
 
-def _soil(db, group, geometry):
+def _soil(db, group, geometry, assumed=False):
     db.execute(
         text(
-            "INSERT INTO soil_hsg (geom, hsg_group, area_m2) "
-            "VALUES (ST_Multi(ST_GeomFromText(:wkt, 2180)), :group, :area)"
+            "INSERT INTO soil_hsg (geom, hsg_group, area_m2, assumed) "
+            "VALUES (ST_Multi(ST_GeomFromText(:wkt, 2180)), :group, :area, :assumed)"
         ),
-        {"wkt": geometry.wkt, "group": group, "area": geometry.area},
+        {
+            "wkt": geometry.wkt,
+            "group": group,
+            "area": geometry.area,
+            "assumed": assumed,
+        },
     )
 
 
@@ -86,7 +91,19 @@ class TestComplexesOfAWatershed:
         assert result["total_area_m2"] == pytest.approx(6_000.0)
         assert result["hsg_assumed_pct"] == 0.0
 
-    def test_a_watershed_without_soil_groups_takes_group_b(self, db_session):
+    def test_the_share_of_the_assumed_soil_groups(self, db_session):
+        """A quarter of the forest lies where the soil data have a gap."""
+        _land_cover(db_session, "las", "PTLZ", box(X0, Y0, X0 + 100, Y0 + 100))
+        _soil(db_session, "A", box(X0, Y0, X0 + 75, Y0 + 100))
+        _soil(db_session, "A", box(X0 + 75, Y0, X0 + 100, Y0 + 100), assumed=True)
+
+        result = get_land_cover_for_boundary(
+            box(X0, Y0, X0 + 100, Y0 + 100), db_session
+        )
+
+        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (30.0, 25.0)
+
+    def test_a_watershed_without_soil_groups_has_no_cn(self, db_session):
         _land_cover(
             db_session,
             "zabudowa_przemysłowa",
@@ -98,8 +115,9 @@ class TestComplexesOfAWatershed:
             box(X0, Y0, X0 + 100, Y0 + 100), db_session
         )
 
-        assert result["weighted_cn"] == 92.0  # commercial and business, B
-        assert result["hsg_assumed_pct"] == 100.0
+        assert result["weighted_cn"] is None
+        assert result["hsg_assumed_pct"] is None
+        assert result["categories"][0]["percentage"] == 100.0
 
     def test_no_land_cover_is_none(self, db_session):
         _soil(db_session, "A", box(X0, Y0, X0 + 60, Y0 + 100))

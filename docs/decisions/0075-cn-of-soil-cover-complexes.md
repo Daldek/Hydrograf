@@ -1,5 +1,10 @@
 # ADR-075: The CN is that of the soil-cover complexes, from Hydrolog's TR-55 table
 
+> **Amended by [ADR-097](0097-one-rule-of-soil-group-and-curve-number.md) (2026-12-24):** the TR-55 cover of each source is Hydrolog's
+> table of the BDOT10k classes, not a map of this repository (decision 2, the numbers
+> unchanged); a watershed without soil groups has no CN instead of group B, and the CN
+> from Kartograf's data follows the same complexes (decision 6).
+
 > **Amended by [ADR-078](0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md) (2026-11-10):** `soil_hsg` has group D under the wetlands of
 > BDOT10k (`OT_OIMK_A`), the water-table criterion that the consequences below ask for,
 > for the wet land that BDOT10k maps; and the lawns of the sports and recreation

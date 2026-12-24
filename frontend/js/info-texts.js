@@ -284,11 +284,18 @@
             formula: f`CN = \frac{∑ A_i CN_i}{∑ A_i}`,
             variables: [
                 ['A_i', 'powierzchnia i-tego kompleksu (klasa pokrycia terenu na grupie HSG) w zlewni', 'm²'],
-                ['CN_i', 'CN kompleksu: wartość tablic TR-55 dla typu pokrycia przypisanego klasie i dla grupy HSG', '–'],
+                ['CN_i', 'CN kompleksu: wartość tablic TR-55 dla typu pokrycia przypisanego klasie (tablica Hydrologa) i dla grupy HSG', '–'],
             ],
             unit: '–',
             reading: 'Wyższy CN – mniejsze straty i większy odpływ; wynik metody SCS-CN jest bardzo wrażliwy na CN.',
             sources: 'USDA-SCS 1986 (TR-55); USDA-NRCS 2004 (NEH 630-9, NEH 630-10); USDA-NRCS 2009 (NEH 630-7); Ponce i Hawkins 1996',
+            guide: 'o-cn',
+        },
+        hsg_assumed_pct: {
+            title: 'Luki w danych o glebie',
+            definition: 'Udział pokrycia terenu zlewni, pod którym SoilGrids nie ma danych (miasta, wody): komórka bez danych dostaje grupę HSG najbliższej komórki z danymi.',
+            unit: '%',
+            reading: 'Im większy udział, tym więcej CN zlewni zależy od grupy przyjętej, a nie odczytanej: sprawdź ją i w razie potrzeby podaj CN w trybie zaawansowanym.',
             guide: 'o-cn',
         },
         latitude: {
@@ -701,7 +708,7 @@
             symbol: 'CN',
             definition: 'Wartość CN, z której policzono retencję $S$ i straty $I_a$, a więc opad efektywny i cały hydrogram: CN zlewni (AMC II) albo – przy AMC I lub III – wartość przeliczona i zaokrąglona do liczby całkowitej.',
             unit: '–',
-            reading: 'Różnica wobec CN zlewni pokazuje wpływ przyjętego uwilgotnienia (w przykładzie NEH 630 odpływ wynosi od 36 % do 165 % wartości dla AMC II). Gdy zlewnia nie ma CN z pokrycia terenu, użyto CN = 75.',
+            reading: 'Różnica wobec CN zlewni pokazuje wpływ przyjętego uwilgotnienia (w przykładzie NEH 630 odpływ wynosi od 36 % do 165 % wartości dla AMC II). Zlewnia bez CN (bez pokrycia terenu albo grup glebowych) nie ma hydrogramu, dopóki nie podasz CN w trybie zaawansowanym.',
             sources: 'USDA-NRCS 2004 (NEH 630-10)',
         },
         retention_mm: {

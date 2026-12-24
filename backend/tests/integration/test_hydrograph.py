@@ -8,7 +8,7 @@ The full path (no ``morphometry``) delineates the watershed with the code of
 - merge_catchment_boundaries() -> MultiPolygon boundary
 - get_segment_outlet() -> outlet coordinates
 - build_morph_dict_from_graph() -> morphometric dict for Hydrolog
-- get_land_cover_for_boundary() -> None (default CN=75)
+- get_land_cover_for_boundary() -> None (the CN of the morphometry)
 - build_hsg_stats() -> None (no soil groups)
 - DB session for precipitation query (IDW interpolation)
 """
@@ -53,7 +53,7 @@ def _make_boundary() -> MultiPolygon:
     return MultiPolygon([poly])
 
 
-def _make_morph_dict(cn: int = 75) -> dict[str, Any]:
+def _make_morph_dict(cn: int | None = 75) -> dict[str, Any]:
     """
     Build a morph dict compatible with WatershedParameters.from_dict()
     and MorphometricParameters schema.
@@ -163,7 +163,7 @@ def client():
 # ---------------------------------------------------------------------------
 
 
-def _patch_happy_path(cn: int = 75):
+def _patch_happy_path(cn: int | None = 75):
     """
     Return a stack of patches for a successful hydrograph generation.
 
@@ -193,7 +193,7 @@ def _patch_happy_path(cn: int = 75):
 class _HappyPathContext:
     """Context manager that activates all happy-path patches at once."""
 
-    def __init__(self, cn: int = 75):
+    def __init__(self, cn: int | None = 75):
         self._patches = _patch_happy_path(cn)
         self._mocks: dict[str, MagicMock] = {}
 
@@ -331,7 +331,7 @@ class TestGenerateHydrographEndpoint:
             assert "retention_mm" in wb
             assert "initial_abstraction_mm" in wb
 
-            assert wb["cn_used"] == 75  # DEFAULT_CN
+            assert wb["cn_used"] == 75  # of the morphometry
             assert 0 <= wb["runoff_coefficient"] <= 1
         finally:
             app.dependency_overrides.clear()
@@ -383,6 +383,20 @@ class TestGenerateHydrographEndpoint:
             assert morph["elevation_min_m"] < morph["elevation_max_m"]
             assert morph["source"] == "Hydrograf"
             assert morph["crs"] == "EPSG:2180"
+        finally:
+            app.dependency_overrides.clear()
+
+    def test_a_watershed_without_a_cn_is_refused(self, client):
+        """No land cover or no soil groups: no curve number is assumed (ADR-097)."""
+        mock_db = _make_precip_db_mock()
+        app.dependency_overrides[get_db] = lambda: mock_db
+        try:
+            with _HappyPathContext(cn=None):
+                response = self._post(client)
+
+            assert response.status_code == 404, response.text
+            assert response.json()["code"] == "no_data"
+            assert response.json()["details"]["reason"] == "cn_missing"
         finally:
             app.dependency_overrides.clear()
 

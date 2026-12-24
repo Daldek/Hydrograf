@@ -29,7 +29,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 - **Klucze obce:** `nazwa_tabeli_id` (np. `downstream_segment_idx`)
 - **Geometrie:** zawsze z SRID (Spatial Reference ID)
 - **Jednostki:** zawsze w metrycznych (m, km, mm, m³/s)
-- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds column comments only on `feedback` (migration 007).
+- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds column comments only on `feedback` (migration 007) and `soil_hsg.assumed` (008).
 
 ---
 
@@ -281,7 +281,7 @@ The urban imperviousness is the average of the TR-55 districts (USDA-SCS 1986, t
 attribute or with another value: it takes the layer's first category
 (`zabudowa_mieszkaniowa`, `grunt_orny`, `inny`, `droga`). The `KUPG`, `KUSK` and `KUKO`
 kinds are listed in `backend/scripts/README.md`. The table holds no CN: the CN of a row
-is that of its soil-cover complex, the TR-55 cover of its category or of its source
+is that of its soil-cover complex, the TR-55 cover of its source in Hydrolog's table
 (`core/cn_tables.py`) on its soil group of `soil_hsg` ([ADR-075](decisions/0075-cn-of-soil-cover-complexes.md)); migration 006 dropped
 the column `cn_value`, one CN per category.
 
@@ -527,6 +527,7 @@ CREATE TABLE soil_hsg (
     geom GEOMETRY(MULTIPOLYGON, 2180) NOT NULL,
     hsg_group VARCHAR(1) NOT NULL,           -- 'A', 'B', 'C', 'D'
     area_m2 DOUBLE PRECISION NOT NULL,
+    assumed BOOLEAN,                         -- migration 008
 
     CONSTRAINT valid_hsg_group CHECK (hsg_group IN ('A', 'B', 'C', 'D'))
 );
@@ -539,6 +540,7 @@ CREATE INDEX idx_soil_hsg_group ON soil_hsg(hsg_group);
 COMMENT ON TABLE soil_hsg IS 'Grupy glebowe HSG z SoilGrids/Kartograf';
 COMMENT ON COLUMN soil_hsg.hsg_group IS 'Grupa hydrologiczna gleby: A (piaszczyste), B (lessowe), C (gliniaste), D (ilaste)';
 COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
+COMMENT ON COLUMN soil_hsg.assumed IS 'True: no soil data there, the group is the nearest one or the operator''s; NULL: imported before revision 008.';
 ```
 
 **Kolumny - szczegóły:**
@@ -549,6 +551,7 @@ COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
 | `geom` | GEOMETRY | NO | - | Poligon grupy glebowej | EPSG:2180 |
 | `hsg_group` | VARCHAR(1) | NO | - | Grupa HSG | 'A', 'B', 'C', 'D' |
 | `area_m2` | DOUBLE PRECISION | NO | - | Powierzchnia [m2] | > 0 |
+| `assumed` | BOOLEAN | YES | NULL | true where SoilGrids has no data: the group is the nearest one with data, or the one of `soil.default_hsg` ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)); NULL for the rows imported before migration 008 | true, false, NULL |
 
 ---
 
@@ -1211,7 +1214,8 @@ migrations/
     ├── 004_flow_path_heads.py                      # flow path heads and overland segments (ADR-070)
     ├── 005_processing_runs.py                      # processing_runs, processing_units (ADR-071)
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
-    └── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
+    ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
+    └── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
 ```
 
 The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006) and [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) are the files above.
@@ -1326,7 +1330,7 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 ### 12.1 Kluczowe Punkty
 
 - **12 tables:** precipitation_data, land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17))
-- **7 Alembic migrations** (001–007; 001 is the squashed initial schema)
+- **8 Alembic migrations** (001–008; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
 - **Walidacja** przez CHECK constraints

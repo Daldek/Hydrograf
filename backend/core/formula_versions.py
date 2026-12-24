@@ -21,6 +21,7 @@ from hydrolog import (
     cn_lookup,
     concentration,
     convolution,
+    cover_cn,
     hyetograph,
     interpolation,
     nash_iuh,
@@ -52,8 +53,10 @@ CONCENTRATION_TIMES: Final[Mapping[str, FormulaSpec]] = {
     "kerby_kirpich": concentration.KERBY_KIRPICH,
 }
 
-# The CN of a soil-cover complex from the TR-55 table (core.cn_tables)
+# The CN of a soil-cover complex: the TR-55 table and the cover of each BDOT10k class
+# (core.cn_tables)
 TR55_CN: Final = cn_lookup.TR55_CN
+COVER_CN: Final = cover_cn.COVER_CN
 
 # The equal-area slope of the profile of the longest flow path (Lutz's Jg)
 FLOW_PATH_EQUAL_AREA_SLOPE: Final = EQUAL_AREA_SLOPE
@@ -140,18 +143,18 @@ def watershed_specs(
     ----------
     cn_from_land_cover : bool
         The CN is the area-weighted CN of the soil-cover complexes of its land cover,
-        each from the TR-55 table.
+        each from Hydrolog's table of the BDOT10k classes and the TR-55 table.
     equal_area_slope : bool
         The equal-area slope of its longest flow path was measured.
 
     Returns
     -------
     list[FormulaSpec]
-        ``tr55_cn`` and ``equal_area_slope`` where they gave a value.
+        ``cover_cn``, ``tr55_cn`` and ``equal_area_slope`` where they gave a value.
     """
     specs = []
     if cn_from_land_cover:
-        specs.append(TR55_CN)
+        specs += [COVER_CN, TR55_CN]
     if equal_area_slope:
         specs.append(FLOW_PATH_EQUAL_AREA_SLOPE)
     return specs

@@ -387,12 +387,12 @@ builders of `hydrolog.testing`.
 | `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
 | `core/hydrolog_notices.py` | `NOTICES` | Hydrolog's warnings of a hydrograph as the `notices` of its response, in Polish (E5b-06): a warning of Hydrolog is a `Warning` with `code()` and `details` whose code `NOTICES` lists, since its class `HydrologWarning` is only in the private `hydrolog._warnings` |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals of a formula's inputs as problem documents by the standard's reasons (`refusal`) |
-| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
+| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `cover_cn`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
 | `core/divide_flow_path.py` | `equal_area_slope`, `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
 | `core/precipitation.py` | `Station`, `thiessen_polygons`, `inverse_distance_weighting` | The PMAXTP design depth: the watershed mean, IDW at a point ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)) |
 | `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHyetograph`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | Skrypt CLI pełnej analizy |
-| `core/cn_tables.py` | `AMC`, `SCSCN`, `HydrologicCondition`, `LandCover`, `get_cn` | The CN of the land cover rows from Hydrolog's TR-55 table, the AMC conversion |
-| `core/land_cover.py`, `core/cn_calculator.py` | `calculate_weighted_cn` | The area-weighted CN of a watershed |
+| `core/cn_tables.py` | `AMC`, `SCSCN`, `cover_curve_number` | The CN of the land cover rows from Hydrolog's table of the BDOT10k classes ([ADR-097](../decisions/0097-one-rule-of-soil-group-and-curve-number.md)), the AMC conversion |
+| `core/land_cover.py` | `calculate_weighted_cn` | The area-weighted CN of a watershed |
 | `core/point_info.py` | `AMC`, `SCSCN` | The CN of a point at AMC I and III |
 | `scripts/export_catchment_parameters.py` | `AMC` | The export of the catchment parameters |
 

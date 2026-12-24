@@ -52,7 +52,7 @@ class TestPointQueries:
             )
 
         # Water surfaces CN 98 (NEH 630, chapter 9), the same on every soil group
-        assert land_cover_at(db_session, X0 + 50, Y0 + 50, None) == {
+        assert land_cover_at(db_session, X0 + 50, Y0 + 50, "B") == {
             "category": "woda",
             "cn": 98,
             "cn_amc_i": 96,

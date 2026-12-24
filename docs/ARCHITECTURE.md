@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.45
+**Version:** 2.46
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -137,6 +137,7 @@ Summary of the key ADRs:
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses withdrawn | The results manifest, its rows in „Warstwy” and the water of `terrain profile` and `point identify` removed until they return with their own plan; [ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part (decision 4) |
+| [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number | The CN of every BDOT10k class from Hydrolog's table; a gap of the soil data takes the nearest group and its share is reported (`soil_hsg.assumed`, `hsg_assumed_pct`); without soil data no CN and no default 75, a group from `soil.default_hsg`; the CN from Kartograf's data by the same rule |
 
 ---
 
@@ -188,8 +189,8 @@ backend/
 │   ├── basemaps.py                # The base maps of the deployment (Nogat DEV-15.15, DEV-18.1; ADR-089): the kit's catalogue frontend/nogat/nogat-basemaps.json and the settings basemaps, basemap_mirrors, basemap_extra (deployment_basemaps, current_basemaps once per process), the regulamin's blocks they name (basemap_blocks); InvalidSettingError stops the API at start
 │   ├── catchment_graph.py         # In-memory sub-catchment graph (~87-285k nodes, scipy CSR + BFS), reloaded when the network in the database changes
 │   ├── cell_parameters.py         # Parameters measured from the cells of a watershed on the saved rasters (area, elevations, flow paths, overland segment, main channel): the export of catchment parameters, process_dem's overland segments
-│   ├── cn_calculator.py           # Kartograf HSG-based CN calculation
-│   ├── cn_tables.py               # CN lookup tables (HSG × land cover)
+│   ├── cn_calculator.py           # The land cover and CN of a watershed from Kartograf's data in memory (ADR-097)
+│   ├── cn_tables.py               # The BDOT10k class of each land cover source, its CN from Hydrolog's table (ADR-097)
 │   ├── config.py                  # YAML config loading (load_config(), get_settings(), resolve_dem_path() — DEM auto-discovery ADR-049), gui_table() of HYDROGRAF_GUI or of nogat.toml (ADR-082, ADR-084), the request limit, the data_dir of the statistics, state_dir() of the logs (Nogat DEV-18.1, DEV-18.2), the base maps' environment variables and KIT_DIR, the kit's directory
 │   ├── constants.py               # Project-wide constants (CRS, unit conversions, limits)
 │   ├── data_sources.py            # The products of the instance's data and when they were made and downloaded: `sources` of frontend/data/instance.json (ADR-085)
@@ -266,7 +267,7 @@ backend/
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
 │
 ├── migrations/
-│   └── versions/                  # 001–007: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084)
+│   └── versions/                  # 001–008: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097)
 │
 ├── utils/
 │   ├── __init__.py
@@ -275,6 +276,7 @@ backend/
 │   ├── geometry.py                # Geometric operations, CRS transforms
 │   ├── kartograf_store.py         # Where Kartograf writes (store, metadata cache), this host's store of a project without root (host_store_root(), ADR-095), describe_error(), download_bdot10k() (ADR-061), the HSG rules of soil.hsg_depth_rule (ADR-079)
 │   ├── kartograf_set.py           # The Kartograf inputs of the bootstrap taken from a set of an Archiwista project (ADR-067)
+│   ├── soil_groups.py             # The soil groups of an area as polygons, a gap with the nearest group (ADR-097)
 │   ├── raster_utils.py            # Raster tools: VRT mosaic, CRS normalisation, alignment to the cell size, resampling
 │   ├── nmt_coverage.py            # NMT sheets that leave the area or a hole of their mosaic uncovered (ADR-076)
 │   └── sheet_lookup.py            # NMT sheet lookup, thin wrapper over kartograf.find_sheets_for_bbox (ADR-057)
@@ -1088,12 +1090,14 @@ def point_depth(point, duration, probability, db) -> DesignDepth | None:
 ```python
 def get_land_cover_for_boundary(boundary: Polygon | MultiPolygon, db: Session) -> dict | None:
     """The land cover of the watershed and the area-weighted CN of its soil-cover
-    complexes (ADR-075): categories, total_area_m2, weighted_cn, weighted_imperviousness,
-    forest_pct, urban_pct, hsg_assumed_pct, complexes; None without land cover."""
+    complexes (ADR-075, ADR-097): categories, total_area_m2, weighted_cn (None without soil
+    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes;
+    None without land cover."""
 
-def determine_cn(boundary, db, config_cn=None, default_cn=75, use_kartograf=True,
-                 boundary_wgs84=None, cache_dir=None, teryt=None) -> tuple[float, str, dict | None]:
-    """CN by the hierarchy configuration → database → Kartograf → default (scripts/analyze_watershed.py)."""
+def determine_cn(boundary, db, config_cn=None, use_kartograf=True, cache_dir=None,
+                 teryt=None) -> tuple[float, str, dict | None]:
+    """The CN of a watershed: the explicit one, else the database's, else Kartograf's data
+    by the same rule; NoDataError (cn_not_determined) without them (ADR-097)."""
 ```
 
 #### 2.4.10 Network delineation: `core/network_tree.py`, `core/network_delineation.py`, `core/network_preview.py`, `core/handoff.py` (ADR-080, ADR-081)
@@ -1368,8 +1372,8 @@ WHERE duration = :duration
 #### Compute the CN for a Watershed
 ```sql
 -- The pieces of the soil-cover complexes (core/land_cover.py, _COMPLEXES_SQL, which
--- also returns the land cover whole); the CN of a piece is the TR-55 value of its
--- category or source on its soil group (core/cn_tables.py, ADR-075)
+-- also returns the land cover whole and the assumed groups); the CN of a piece is the
+-- one of its source on its soil group in Hydrolog's table (core/cn_tables.py, ADR-097)
 WITH soils AS (
     SELECT hsg_group, ST_Intersection(geom, ST_GeomFromGeoJSON($1)) AS geom
     FROM soil_hsg
@@ -2609,11 +2613,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.45
+**Document version:** 2.46
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.46 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §1.2 ADR-097; §2.1 `core/cn_tables.py`, `core/cn_calculator.py`, `utils/soil_groups.py` and migration 008; the header 2.46
 - 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44
 - 2.43 (2026-12-13): the release of Hydrograf 0.8.4: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.4; §2.4.7 Hydrolog's tag `v0.14.2` kept in Nogat's release set v0.9.0 (candidate-24); the header and the footer 2.43

@@ -581,6 +581,26 @@ MESSAGES: Final[dict[str, Message]] = {
         "Contact the administrator.",
         "Skontaktuj się z administratorem.",
     ),
+    "cn_missing": Message(
+        "The watershed has no curve number (CN): its land cover or its soil groups "
+        "are missing.",
+        "Zlewnia nie ma parametru CN: brakuje pokrycia terenu albo grup glebowych.",
+        "Give the CN (morphometry.cn), or ask the operator to load the land cover and "
+        "the soil groups (soil.default_hsg for an area without soil data).",
+        "Podaj CN (morphometry.cn, w trybie zaawansowanym) albo poproś operatora o "
+        "wczytanie pokrycia terenu i grup glebowych (soil.default_hsg dla obszaru bez "
+        "danych o glebie).",
+    ),
+    "cn_not_determined": Message(
+        "The CN of the watershed cannot be determined: neither the database nor "
+        "Kartograf's data have its land cover with soil groups.",
+        "Nie można wyznaczyć CN zlewni: ani baza, ani dane Kartografa nie mają jej "
+        "pokrycia terenu z grupami glebowymi.",
+        "Give the CN with --cn, or load the data with scripts.bootstrap (steps 4 and "
+        "5; soil.default_hsg for an area without soil data).",
+        "Podaj CN opcją --cn albo wczytaj dane przez scripts.bootstrap (kroki 4 i 5; "
+        "soil.default_hsg dla obszaru bez danych o glebie).",
+    ),
     "no_elevation_data": Message(
         "There is no elevation data for the line.",
         "Brak danych wysokościowych dla podanej linii.",

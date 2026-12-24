@@ -237,6 +237,11 @@
         if (w.hsg_stats && w.hsg_stats.categories && w.hsg_stats.categories.length > 0) {
             if (accHsg) accHsg.classList.remove('d-none');
             Hydrograf.charts.renderHsgChart('chart-hsg', w.hsg_stats.categories, source);
+            // The gaps of the soil data: their group is the nearest one, not a read one
+            var assumed = (w.land_cover_stats || {}).hsg_assumed_pct;
+            fillTable(els.paramsHsg, [
+                ['Luki w danych o glebie, grupa przyjęta z sąsiedztwa', formatValue(assumed, '%', 0), 'hsg_assumed_pct'],
+            ]);
         } else {
             if (accHsg) accHsg.classList.add('d-none');
             Hydrograf.charts.destroyChart('chart-hsg');
@@ -723,6 +728,7 @@
 
         // Clear relief table
         if (els.paramsRelief) els.paramsRelief.innerHTML = '';
+        if (els.paramsHsg) els.paramsHsg.innerHTML = '';
     }
 
     var MODE_HINTS = {
@@ -819,6 +825,7 @@
             paramsBasic: document.getElementById('params-basic'),
             paramsShape: document.getElementById('params-shape'),
             paramsRelief: document.getElementById('params-relief'),
+            paramsHsg: document.getElementById('params-hsg'),
             paramsDrainage: document.getElementById('params-drainage'),
             hydrographInfo: document.getElementById('hydrograph-info'),
             crumb: document.getElementById('crumb-context'),
