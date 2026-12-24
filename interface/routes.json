@@ -471,6 +471,38 @@
         {
           "kind": "http",
           "methods": [
+            "GET"
+          ],
+          "name": "landing",
+          "path": "/ogcapi/"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "collections",
+          "path": "/ogcapi/collections"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "one_collection",
+          "path": "/ogcapi/collections/{collection_id}"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "conformance",
+          "path": "/ogcapi/conformance"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "GET",
             "HEAD"
           ],

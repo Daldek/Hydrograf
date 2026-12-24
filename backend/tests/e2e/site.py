@@ -622,7 +622,7 @@ class _PagesHandler(BaseHTTPRequestHandler):
 
     def _route(self) -> None:
         path = urlsplit(self.path).path
-        if path.startswith("/api/") or path == "/health":
+        if path.startswith(("/api/", "/ogcapi/")) or path == "/health":
             status, headers, body = self._proxy(self.path)
             self._send(status, headers + self._server_headers(), body)
         elif path == "/admin":

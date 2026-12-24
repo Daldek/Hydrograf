@@ -45,6 +45,10 @@
       "default": "",
       "secret": false
     },
+    "hydrograf_proxy_prefix": {
+      "default": false,
+      "secret": false
+    },
     "hydrograf_request_limit": {
       "default": 300,
       "secret": false

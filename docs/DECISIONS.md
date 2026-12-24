@@ -105,6 +105,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number: Hydrolog's table, the nearest group in a gap, no CN without soil data | accepted | 2026-12-24 |
 | [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, and an API that is no administrator of the database | accepted | 2026-12-24 |
 | [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | accepted | 2026-12-24 |
+| [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | The map's layers as collections of OGC API – Tiles: a collection per threshold, no sewer network | proposed | 2026-12-24 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were
