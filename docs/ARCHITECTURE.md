@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.46
+**Version:** 2.47
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -325,7 +325,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.8.4",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.10.0",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -341,7 +341,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.8.4",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.10.0",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -359,7 +359,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.8.4",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.10.0",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -388,7 +388,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.8.4", "api": {"1": "/api/v1"},
+ "services": [{"tool": "hydrograf", "version": "0.10.0", "api": {"1": "/api/v1"},
                "capabilities": ["watershed", "network", "hydrograph", "precipitation", "terrain", "point",
                                 "depressions", "layers", "catalog", "jobs"],
                "gui": "/",                                            // the entry hydrograf of the deployment's GUIs (§2.2.1a), else /
@@ -450,14 +450,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.8.4"
+  "version": "0.10.0"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.8.4",
+  "version": "0.10.0",
   "reason": "database_unavailable"
 }
 ```
@@ -1050,7 +1050,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.14.2` (0.14.2, Nogat's release set v0.8.0, candidate-23, Hydrograf 0.8.3; kept in Nogat's release set v0.9.0, candidate-24, Hydrograf 0.8.4) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.11.0,<0.15`, REL-5.2; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.16.0` (0.16.0, Nogat's release set v0.11.0, Hydrograf 0.10.0) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.16.0,<0.17`, REL-5.2; Hydrograf 0.9.0 pinned its tag `v0.15.0`; Hydrograf 0.8.3 and 0.8.4 pinned its tag `v0.14.2` within `>=0.11.0,<0.15`; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block, Euler II)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
@@ -1144,7 +1144,7 @@ Inclusion of the storm-sewer network in the hydrological model. The network topo
   - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`)
   - **Step 4c — FA propagation:** propagation of the modified FA down the stream network (`propagate_fa_downstream()`)
 
-Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/v1/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 100 MB, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
+Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/v1/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
 
 ---
 
@@ -2272,7 +2272,7 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 
 ### 5.3 Environments
 
-- **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
+- **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only; the compose files do not publish its port, so the host does not reach it) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
 - **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database password only from the secret `db_password` (`HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
 - **Production:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the full preprocessing data, one uvicorn process, `LOG_LEVEL=WARNING`, the admin key and the database password from Docker secrets, nginx on `127.0.0.1:${HYDROGRAF_PORT:-8080}` behind the Cloudflare Tunnel, which serves HTTPS (TLS in nginx itself: `docker/nginx-ssl.conf.template`, commented out in `docker-compose.prod.yml`); backups as in §9.
 
@@ -2613,11 +2613,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.46
+**Document version:** 2.47
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.47 (2026-12-24): §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.10.0; §2.4.7 Hydrolog's tag `v0.16.0`; the limit of a sewer upload through nginx, 50 MB; §5.3 the port of `db` not published; the header and the footer 2.47
 - 2.46 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §1.2 ADR-097; §2.1 `core/cn_tables.py`, `core/cn_calculator.py`, `utils/soil_groups.py` and migration 008; the header 2.46
 - 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44
