@@ -1306,6 +1306,219 @@
         "title": "HypsometricPoint",
         "type": "object"
       },
+      "InstanceArea": {
+        "description": "The area the data of an instance cover.",
+        "properties": {
+          "area_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its area [km2]",
+            "title": "Area Km2"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of its boundary file",
+            "title": "Boundary"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its name, given by the operator",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "name",
+          "area_km2"
+        ],
+        "title": "InstanceArea",
+        "type": "object"
+      },
+      "InstanceDescribeDocument": {
+        "description": "What the data of an instance cover and were made from.\n\nThe domain document `hydrograf-instance/1`.",
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/InstanceArea"
+          },
+          "counties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "TERYT codes of the BDOT10k packages; null when unknown",
+            "title": "Counties"
+          },
+          "generated_at": {
+            "description": "When it was written (RFC 3339)",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "hsg": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`depth_rule` of the soil groups and the `segment`",
+            "title": "Hsg"
+          },
+          "nmt": {
+            "additionalProperties": true,
+            "description": "`resolution_m` of the NMT and the `segment` of its store",
+            "title": "Nmt",
+            "type": "object"
+          },
+          "schema": {
+            "default": "hydrograf-instance/1",
+            "description": "`hydrograf-instance/1`",
+            "examples": [
+              "hydrograf-instance/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "set": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`project`, `name` and `closed_at` of the set of data; null for data downloaded by area",
+            "title": "Set"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Per product (`NMT`, `BDOT10k`, `SoilGrids`) the years its data were `created` and the days its files were `acquired`",
+            "title": "Sources"
+          }
+        },
+        "required": [
+          "area",
+          "counties",
+          "nmt",
+          "hsg",
+          "set",
+          "sources",
+          "generated_at"
+        ],
+        "title": "InstanceDescribeDocument",
+        "type": "object"
+      },
+      "InstanceDescribeResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstanceDescribeDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "InstanceDescribeResult",
+        "type": "object"
+      },
       "JobDocument": {
         "description": "A job of a long command, ``nogat-job/1`` (AGI-6.10).",
         "properties": {
@@ -1548,6 +1761,124 @@
           "terms_notice"
         ],
         "title": "LayerLines",
+        "type": "object"
+      },
+      "LayersAttributionDocument": {
+        "description": "The lines of the providers of the service's data (Nogat DEV §20).\n\nThe domain document `hydrograf-layer-attribution/1`.",
+        "properties": {
+          "attribution": {
+            "description": "Every attribution line of the service's data (Nogat DEV §20), in the order of DEV-20.4: G of the GUGiK products of the instance's data with their dates, and SG for its soil groups",
+            "items": {
+              "type": "string"
+            },
+            "title": "Attribution",
+            "type": "array"
+          },
+          "layers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LayerLines"
+            },
+            "description": "The lines of each kind of data of the map's layers, for the strip of the view while a layer of the kind is shown: `elevation` (the NMT layer, the depressions), `drainage` (the streams and catchments of the flow analysis, the NMT burned with the BDOT10k watercourses), `topography` (BDOT10k land cover, water bodies and stream lines) and `soils` (the soil groups); empty lines for a kind the instance has no data of",
+            "title": "Layers",
+            "type": "object"
+          },
+          "schema": {
+            "default": "hydrograf-layer-attribution/1",
+            "description": "`hydrograf-layer-attribution/1`",
+            "examples": [
+              "hydrograf-layer-attribution/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "terms_notice": {
+            "description": "The terms-of-use lines of the same data (Nogat DEV-20.7), after `attribution`",
+            "items": {
+              "type": "string"
+            },
+            "title": "Terms Notice",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attribution",
+          "terms_notice",
+          "layers"
+        ],
+        "title": "LayersAttributionDocument",
+        "type": "object"
+      },
+      "LayersAttributionResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayersAttributionDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "LayersAttributionResult",
         "type": "object"
       },
       "LayersAvailabilityDocument": {
@@ -4053,11 +4384,11 @@
           }
         },
         "required": [
-          "url",
-          "operator_email",
           "attribution",
           "terms_notice",
-          "layers"
+          "layers",
+          "url",
+          "operator_email"
         ],
         "title": "TermsInfo",
         "type": "object"
@@ -6440,6 +6771,104 @@
         ]
       }
     },
+    "/instance/describe": {
+      "get": {
+        "description": "The area with its name and size, the counties, the resolution of the NMT, the rule of the soil groups, the set of data and the dates of each provider's product. When to use: to tell a person where this server has data, before a delineation. Limit: an instance whose operator wrote no description answers 404 no_data.\n\n**Rules**\n\n- Expect null in any member the operator's data do not tell.\n\n**Example**\n\n- `GET /api/v1/instance/describe`",
+        "operationId": "hydrograf_instance_describe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceDescribeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "There is no elevation data for the line.",
+                  "details": {
+                    "reason": "no_elevation_data"
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No data"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "Describe what the data of this server cover: the area, the counties, the NMT and the dates of the sources.",
+        "tags": [
+          "instance"
+        ]
+      }
+    },
     "/jobs": {
       "post": {
         "description": "Starts `hydrograph generate` or `network delineate` with its options, as its synchronous route takes them in its body, and answers at once with the job's document and `Location: jobs/<id>`. Follow the job with `GET jobs/<id>` until it ends, then read `GET jobs/<id>/result`. A client holds at most 2 active jobs, or as many as the deployment sets.",
@@ -7007,6 +7436,83 @@
         "summary": "Read a job's result once it has ended.",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/layers/attribution": {
+      "get": {
+        "description": "`attribution` and `terms_notice` hold every line of the instance's data, `layers` those of each kind of data: elevation, drainage, topography and soils. When to use: to credit the providers beside a map of the layers. When not: a result of another command carries its own lines.\n\n**Rules**\n\n- Show every line of attribution and terms_notice as it is.\n\n**Example**\n\n- `GET /api/v1/layers/attribution`",
+        "operationId": "hydrograf_layers_attribution",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayersAttributionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "Give the providers' lines of the data that the map's layers show.",
+        "tags": [
+          "layers"
         ]
       }
     },

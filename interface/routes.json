@@ -347,6 +347,14 @@
         {
           "kind": "http",
           "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_instance_describe",
+          "path": "/api/v1/instance/describe"
+        },
+        {
+          "kind": "http",
+          "methods": [
             "POST"
           ],
           "name": "start_job",
@@ -375,6 +383,14 @@
           ],
           "name": "job_result",
           "path": "/api/v1/jobs/{job_id}/result"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
+          "name": "hydrograf_layers_attribution",
+          "path": "/api/v1/layers/attribution"
         },
         {
           "kind": "http",

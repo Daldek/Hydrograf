@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.50
+**Version:** 2.51
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -131,7 +131,7 @@ Summary of the key ADRs:
 | [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines, own files and the logs of ECO-066 | G and SG with the dates of `instance.json` on every product of their data, the GUGiK orthophoto, no remote scripts, the logs `nogat-log/1` of `<state_dir>/hydrograf/logs` |
 | [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, its key from a file ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)) |
 | [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit | The kit's catalogue and `<nogat-basemaps>` fed by `GET /api/v1/basemaps` (settings `basemaps`, `basemap_mirrors`, `basemap_extra`), drawn by the kit's `maplibreBasemap` ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)); OpenFreeMap in the kit's grey style with vendored glyphs; the choice kept in the browser; a static nginx CSP checked against the catalogue |
-| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): the commands of `api/catalog.py` at `/api/v1/<group>/<verb>` (13 since ADR-099 removed `precipitation depth`), `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
+| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): the commands of `api/catalog.py` at `/api/v1/<group>/<verb>` (15), `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
@@ -154,7 +154,7 @@ Summary of the key ADRs:
 backend/
 ├── api/
 │   ├── __init__.py                # API_BASE = "/api/v1", the base of the API (ADR-091)
-│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 13 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
+│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 15 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
 │   ├── envelope.py                # The result envelope hydrograf-result/1 of every command: Outcome (document, notices, Cache-Control), envelope(), the OpenAPI models of each answer (ADR-091)
 │   ├── errors.py                  # Problem responses application/problem+json (RFC 9457) of every error, with `command` on a command's route and in a job's result; the OpenAPI document at /api/v1/openapi.json, its paths relative to the base and `servers` ../v1, a command's operationId from the catalog (hydrograf_<group>_<verb>), another's the route function's name (ADR-059, ADR-091)
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
@@ -178,7 +178,8 @@ backend/
 │       ├── hydrograph.py          # The commands hydrograph generate (long: a job) and hydrograph scenarios
 │       ├── identify.py            # The command point identify (core/point_info.py)
 │       ├── jobs.py                # /api/v1/jobs: POST starts a job of a long command; GET jobs/<id>, GET jobs/<id>/result, POST jobs/<id>/cancel (ADR-091)
-│       ├── layers.py              # The commands layers availability and layers thresholds (ADR-091)
+│       ├── layers.py              # The commands layers availability, layers thresholds and layers attribution (ADR-091)
+│       ├── instance.py            # The command instance describe: instance.json as the API gives it (ADR-091)
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
@@ -324,6 +325,8 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `depressions list` | `GET /api/v1/depressions/list` | `hydrograf-depressions/1` | 2.2.6 |
 | `layers availability` | `GET /api/v1/layers/availability` | `hydrograf-layers/1` | 2.2.3a |
 | `layers thresholds` | `GET /api/v1/layers/thresholds` | `hydrograf-thresholds/1` | 2.2.7 |
+| `layers attribution` | `GET /api/v1/layers/attribution` | `hydrograf-layer-attribution/1` | the lines of `GET /terms` (2.2.1b) |
+| `instance describe` | `GET /api/v1/instance/describe` | `hydrograf-instance/1` | `/data/instance.json`; 404 `no_data`, `instance_not_described`, without it |
 | `commands list` | `GET /api/v1/commands/list` | `hydrograf-command-list/1` | 2.2.0a |
 | `commands schema` | `GET /api/v1/commands/schema` | `hydrograf-commands/1` | 2.2.0a |
 
@@ -385,7 +388,7 @@ Response: 200 OK; the envelope of `commands schema`, its result:
 Errors: 400 validation_error (unknown_command): `command` names no command of the catalog
 ```
 
-`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 13 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
+`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 15 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
 
 #### 2.2.0b The Server Document
 ```
@@ -2130,11 +2133,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.50
+**Document version:** 2.51
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a
 - 2.50 (2026-12-24): the operator's routes at `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)): §1.2, §2.1, §2.2.8, §5.2
 - 2.49 (2026-12-24): the server behind a front ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): §1.2, §2.1 `front.py` and `credentials.py`, §2.2.1b, §2.2.8, §5.2 without the copy of `nginx.conf`, §6.2
 - 2.48 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §1.1 no precipitation data, §1.2 ADR-099, §2.1 the modules removed, §2.2 without `precipitation depth`, §2.2.1b the lines of GUGiK and ISRIC only, §2.2.3 `precipitation_mm` and `duration_min`, §2.4.8 the bound of the depth, §3 without `precipitation_data`, §4.2.0 the rainfall sources

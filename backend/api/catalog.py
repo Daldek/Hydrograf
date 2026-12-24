@@ -30,12 +30,14 @@ from api.endpoints import (
     depressions,
     hydrograph,
     identify,
+    instance,
     layers,
     network,
     profile,
     watershed,
 )
 from api.envelope import TOOL, Outcome
+from core.data_sources import INSTANCE_SCHEMA
 from core.errors import InvalidRequestError
 from core.version import get_version
 from models.schemas import (
@@ -53,6 +55,8 @@ from models.schemas import (
     HydrographResponse,
     IdentifyPointRequest,
     IdentifyPointResponse,
+    InstanceDescription,
+    LayerAttribution,
     LayerAvailability,
     LayerThresholds,
     NoOptions,
@@ -867,6 +871,92 @@ COMMANDS: Final[tuple[Command, ...]] = (
             "wyznaczania, jednego z `catchments`."
         ),
         rules_pl=("Bierz threshold_m2 wyznaczania z catchments.",),
+    ),
+    Command(
+        name="layers attribution",
+        run=layers.layer_attribution,
+        options=NoOptions,
+        result="hydrograf-layer-attribution/1",
+        document=LayerAttribution,
+        method="GET",
+        summary="Give the providers' lines of the data that the map's layers show.",
+        description=(
+            "`attribution` and `terms_notice` hold every line of the instance's data, "
+            "`layers` those of each kind of data: elevation, drainage, topography and "
+            "soils. When to use: to credit the providers beside a map of the layers. "
+            "When not: a result of another command carries its own lines."
+        ),
+        rules=("Show every line of attribution and terms_notice as it is.",),
+        examples=(
+            Example(
+                "GET /api/v1/layers/attribution",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": "hydrograf-layer-attribution/1",
+                        "attribution": [
+                            "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, "
+                            "NMT, BDOT10k (wytworzono 2020, 2026, pozyskano "
+                            "2026-10-29); dane przetworzone"
+                        ],
+                        "terms_notice": [],
+                    },
+                },
+            ),
+        ),
+        errors=(),
+        summary_pl="Podaj wiersze dostawców danych, które pokazują warstwy mapy.",
+        description_pl=(
+            "`attribution` i `terms_notice` mają wszystkie wiersze danych instancji, "
+            "`layers` wiersze każdego rodzaju danych: elevation, drainage, topography "
+            "i soils. Kiedy: do podania źródeł przy mapie warstw. Kiedy nie: wynik "
+            "innego polecenia ma własne wiersze."
+        ),
+        rules_pl=("Pokaż każdy wiersz attribution i terms_notice bez zmian.",),
+    ),
+    Command(
+        name="instance describe",
+        run=instance.describe_instance,
+        options=NoOptions,
+        result=INSTANCE_SCHEMA,
+        document=InstanceDescription,
+        method="GET",
+        summary="Describe what the data of this server cover: the area, the counties, "
+        "the NMT and the dates of the sources.",
+        description=(
+            "The area with its name and size, the counties, the resolution of the NMT, "
+            "the rule of the soil groups, the set of data and the dates of each "
+            "provider's product. When to use: to tell a person where this server has "
+            "data, before a delineation. Limit: an instance whose operator wrote no "
+            "description answers 404 no_data."
+        ),
+        rules=("Expect null in any member the operator's data do not tell.",),
+        examples=(
+            Example(
+                "GET /api/v1/instance/describe",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": INSTANCE_SCHEMA,
+                        "area": {
+                            "name": "zlewnia Kaczawy do Legnicy",
+                            "area_km2": 790.1,
+                        },
+                        "counties": ["0207"],
+                    },
+                },
+            ),
+        ),
+        errors=("no_data",),
+        summary_pl="Opisz, co obejmują dane tego serwera: obszar, powiaty, NMT i daty "
+        "źródeł.",
+        description_pl=(
+            "Obszar z nazwą i powierzchnią, powiaty, rozdzielczość NMT, reguła grup "
+            "glebowych, zestaw danych i daty każdego produktu dostawców. Kiedy: żeby "
+            "powiedzieć, gdzie serwer ma dane, przed wyznaczeniem zlewni. "
+            "Ograniczenie: instancja bez opisu odpowiada 404 no_data."
+        ),
+        rules_pl=("W każdym polu może być null, gdy dane operatora go nie podają.",),
     ),
     Command(
         name="commands list",

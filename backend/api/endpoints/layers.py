@@ -1,18 +1,28 @@
 """
-The commands ``layers availability`` and ``layers thresholds`` (ADR-091).
+The commands of the group ``layers`` (ADR-091).
 
 What the layers panel of the map needs to know of the server's data: which optional
-layers hold any, and the thresholds of the precomputed stream network and
-sub-catchments, from which a delineation's ``threshold_m2`` is chosen.
+layers hold any, the thresholds of the precomputed stream network and sub-catchments,
+from which a delineation's ``threshold_m2`` is chosen, and the providers' lines of what
+the layers show.
 """
 
 import logging
+from collections.abc import Iterable
+from dataclasses import asdict
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from api.envelope import Outcome
-from models.schemas import LayerAvailability, LayerThresholds, NoOptions
+from core.attribution import CATCHMENT, LAYER_KINDS, instance_lines
+from core.config import get_settings
+from models.schemas import (
+    LayerAttribution,
+    LayerAvailability,
+    LayerThresholds,
+    NoOptions,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,3 +86,31 @@ def layer_thresholds(options: NoOptions, db: Session) -> Outcome:
         catchments = []
 
     return Outcome(LayerThresholds(streams=streams, catchments=catchments))
+
+
+def lines_of_layers() -> LayerAttribution:
+    """Return the lines of the service's data and of each kind of the map's layers."""
+    directory = get_settings().frontend_data_dir
+
+    def lines(uses: Iterable[str]) -> dict[str, tuple[str, ...]]:
+        return asdict(instance_lines(uses, directory))
+
+    return LayerAttribution.model_validate(
+        {
+            **lines(CATCHMENT),
+            "layers": {kind: lines(uses) for kind, uses in LAYER_KINDS.items()},
+        }
+    )
+
+
+def layer_attribution(options: NoOptions, db: Session) -> Outcome:
+    """
+    Give the providers' lines of the map's layers: ``layers attribution``.
+
+    Returns
+    -------
+    Outcome
+        ``LayerAttribution``: every line of the service's data, and those of each kind
+        of data the layers show.
+    """
+    return Outcome(lines_of_layers())

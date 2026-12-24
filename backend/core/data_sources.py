@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 # The file of the instance's description in the directory nginx serves as /data
 INSTANCE_FILE: Final = "instance.json"
+INSTANCE_SCHEMA: Final = "hydrograf-instance/1"
 
 # The products of the data, by the names the source lines use
 NMT: Final = "NMT"
@@ -136,6 +137,25 @@ def _read(path: Path, stamp: int | None) -> dict[str, ProductDates] | None:
     if dates is None:
         logger.warning("%s: sources is not an object", path)
     return dates
+
+
+def read_instance(frontend_data_dir: str) -> dict[str, Any] | None:
+    """Return the document of ``instance.json`` as it is now, None without one.
+
+    None too for a file that cannot be read or is of another schema.
+    """
+    path = Path(frontend_data_dir) / INSTANCE_FILE
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as error:
+        logger.warning("%s cannot be read: %s", path, error)
+        return None
+    if not isinstance(document, dict) or document.get("schema") != INSTANCE_SCHEMA:
+        logger.warning("%s is no %s", path, INSTANCE_SCHEMA)
+        return None
+    return document
 
 
 def read_data_sources(frontend_data_dir: str) -> dict[str, ProductDates] | None:

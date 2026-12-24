@@ -230,6 +230,13 @@ MESSAGES: Final[dict[str, Message]] = {
         "The feedback could not be deleted.",
         "Nie udało się usunąć zgłoszenia.",
     ),
+    # --- The instance ---
+    "instance_not_described": Message(
+        "This instance has no description of its data.",
+        "Ta instancja nie ma opisu swoich danych.",
+        "Write it with scripts.write_instance_info on the server.",
+        "Zapisz go na serwerze skryptem scripts.write_instance_info.",
+    ),
     # --- The public service (ADR-084) ---
     "request_limit": Message(
         "Too many requests. Try again in {retry_after_s} s.",

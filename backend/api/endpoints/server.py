@@ -16,9 +16,9 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from api.catalog import COMMANDS
-from api.endpoints.site import service_lines
 from api.envelope import TOOL
 from api.front import front_keys
+from core.attribution import CATCHMENT, instance_lines
 from core.config import deployment_gui, get_settings
 from core.terms import URL, current_terms
 from core.version import get_version
@@ -83,7 +83,7 @@ class ServerDocument(BaseModel):
 
 def server_document() -> dict[str, Any]:
     """Return the document ``nogat-server/1`` of this server."""
-    lines = service_lines()
+    lines = instance_lines(CATCHMENT, get_settings().frontend_data_dir)
     service: dict[str, Any] = {
         "tool": TOOL,
         "version": get_version(),

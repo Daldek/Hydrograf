@@ -9,8 +9,8 @@ import geopandas as gpd
 import pytest
 from shapely.geometry import box
 
+from core.data_sources import INSTANCE_SCHEMA
 from scripts.write_instance_info import (
-    INSTANCE_INFO_SCHEMA,
     build_instance_info,
     main,
 )
@@ -67,7 +67,7 @@ def test_a_run_from_a_set_names_the_project_its_counties_and_its_nmt(boundary):
     )
 
     assert info == {
-        "schema": INSTANCE_INFO_SCHEMA,
+        "schema": INSTANCE_SCHEMA,
         "area": {"name": "h07", "area_km2": 6.0, "boundary": "zlewnia_testowa.gpkg"},
         "counties": ["0403", "3001", "3002"],
         "nmt": {"resolution_m": 5.0, "segment": "nmt/pl_1992_5m_evrf2007"},
