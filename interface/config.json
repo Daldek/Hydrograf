@@ -82,6 +82,10 @@
       "default": 60,
       "secret": false
     },
+    "hydrograf_sewer_public": {
+      "default": false,
+      "secret": false
+    },
     "hydrograf_state_dir": {
       "default": "",
       "secret": false

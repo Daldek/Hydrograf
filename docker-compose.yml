@@ -128,6 +128,8 @@ services:
       HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
       HYDROGRAF_FEEDBACK_LIMIT: ${HYDROGRAF_FEEDBACK_LIMIT:-5}
       HYDROGRAF_JOB_LIMIT: ${HYDROGRAF_JOB_LIMIT:-2}
+      # Whether others may see the storm sewer network (ADR-103)
+      HYDROGRAF_SEWER_PUBLIC: ${HYDROGRAF_SEWER_PUBLIC:-false}
       # The one trusted proxy (Nogat AGI-6.9): nginx, on the network `default` below,
       # whose gateway is the host's side of the published port
       HYDROGRAF_TRUSTED_PROXIES: ${HYDROGRAF_SUBNET:-10.87.80.0/24}

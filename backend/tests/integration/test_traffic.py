@@ -345,6 +345,7 @@ class TestTotals:
     [
         ("/api/tiles/streams/10/560/330.pbf", True),
         ("/ogcapi/collections/x/tiles/WebMercatorQuad/10/330/560", True),
+        ("/ogcapi/collections/x/map/tiles/WebMercatorQuad/10/330/560", True),
         ("/ogcapi/collections/x/tiles/WebMercatorQuad", False),
         ("/ogcapi/collections", False),
     ],

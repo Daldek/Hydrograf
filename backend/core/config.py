@@ -247,6 +247,10 @@ class Settings(BaseSettings):
     # Stream distance raster path (for flow path point sampling)
     stream_distance_path: str = ""
 
+    # Whether the operator may show the storm sewer network he loaded to others
+    # (docs/USAGE.md "Data and licensing"); without it no public answer holds it
+    hydrograf_sewer_public: bool = False
+
     # Frontend data served by nginx under /data/ (mounted in the API container);
     # holds instance.json and the BDOT10k water bodies the API reads
     frontend_data_dir: str = "/frontend/data"

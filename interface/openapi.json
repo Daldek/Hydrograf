@@ -821,6 +821,12 @@
         "title": "FeedbackUpdate",
         "type": "object"
       },
+      "FileLayer": {
+        "description": "A layer that ``layers export`` gives.",
+        "properties": {},
+        "title": "FileLayer",
+        "type": "object"
+      },
       "HsgCategory": {
         "description": "Single HSG category.",
         "properties": {
@@ -1894,7 +1900,7 @@
             "type": "string"
           },
           "sewer": {
-            "description": "The sewer network or its nodes hold at least one row",
+            "description": "The operator offers the sewer network to others and it holds at least one row",
             "title": "Sewer",
             "type": "boolean"
           }
@@ -1976,6 +1982,438 @@
           "result"
         ],
         "title": "LayersAvailabilityResult",
+        "type": "object"
+      },
+      "LayersDescribeDocument": {
+        "description": "The layers of the map; one the instance does not have is absent.\n\nThe domain document `hydrograf-map-layers/1`.",
+        "properties": {
+          "bdot_streams": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "See `layers export`"
+          },
+          "depressions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RasterLayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "See `layers image`"
+          },
+          "lakes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "See `layers export`"
+          },
+          "land_cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TiledLayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema": {
+            "default": "hydrograf-map-layers/1",
+            "description": "`hydrograf-map-layers/1`",
+            "examples": [
+              "hydrograf-map-layers/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "sewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TiledLayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only where the operator offers the network to others"
+          },
+          "soils": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileLayer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "See `layers export`"
+          },
+          "streams": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StreamsLayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "terrain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TerrainLayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "LayersDescribeDocument",
+        "type": "object"
+      },
+      "LayersDescribeResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayersDescribeDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "LayersDescribeResult",
+        "type": "object"
+      },
+      "LayersExportDocument": {
+        "description": "The features of a layer of the map.\n\nThe domain document `hydrograf-layer-export/1`.",
+        "properties": {
+          "attribution": {
+            "description": "Source lines of its data, to show (Nogat DEV-20.1)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Attribution",
+            "type": "array"
+          },
+          "geojson": {
+            "additionalProperties": true,
+            "description": "A GeoJSON FeatureCollection, WGS84",
+            "title": "Geojson",
+            "type": "object"
+          },
+          "layer": {
+            "description": "The layer asked for",
+            "title": "Layer",
+            "type": "string"
+          },
+          "schema": {
+            "default": "hydrograf-layer-export/1",
+            "description": "`hydrograf-layer-export/1`",
+            "examples": [
+              "hydrograf-layer-export/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "terms_notice": {
+            "description": "Texts a provider requires in full (DEV-20.6)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Terms Notice",
+            "type": "array"
+          }
+        },
+        "required": [
+          "layer",
+          "geojson",
+          "attribution",
+          "terms_notice"
+        ],
+        "title": "LayersExportDocument",
+        "type": "object"
+      },
+      "LayersExportResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayersExportDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "LayersExportResult",
+        "type": "object"
+      },
+      "LayersImageDocument": {
+        "description": "A layer of the map that is one image.\n\nThe domain document `hydrograf-layer-image/1`.",
+        "properties": {
+          "attribution": {
+            "description": "Source lines of its data, to show (Nogat DEV-20.1)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Attribution",
+            "type": "array"
+          },
+          "bounds": {
+            "description": "West, south, east and north of the image, WGS84 degrees",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bounds",
+            "type": "array"
+          },
+          "data_base64": {
+            "description": "The PNG file in base64",
+            "title": "Data Base64",
+            "type": "string"
+          },
+          "layer": {
+            "description": "The layer asked for",
+            "title": "Layer",
+            "type": "string"
+          },
+          "media_type": {
+            "const": "image/png",
+            "title": "Media Type",
+            "type": "string"
+          },
+          "schema": {
+            "default": "hydrograf-layer-image/1",
+            "description": "`hydrograf-layer-image/1`",
+            "examples": [
+              "hydrograf-layer-image/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "terms_notice": {
+            "description": "Texts a provider requires in full (DEV-20.6)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Terms Notice",
+            "type": "array"
+          }
+        },
+        "required": [
+          "layer",
+          "media_type",
+          "bounds",
+          "data_base64",
+          "attribution",
+          "terms_notice"
+        ],
+        "title": "LayersImageDocument",
+        "type": "object"
+      },
+      "LayersImageResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayersImageDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "LayersImageResult",
         "type": "object"
       },
       "LayersThresholdsDocument": {
@@ -3973,6 +4411,36 @@
         "title": "ProblemError",
         "type": "object"
       },
+      "RasterLayer": {
+        "description": "What the pipeline tells of a layer it drew.",
+        "properties": {
+          "bounds": {
+            "description": "West, south, east and north, WGS84 degrees",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bounds",
+            "type": "array"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it was drawn (RFC 3339)",
+            "title": "Generated At"
+          }
+        },
+        "required": [
+          "bounds"
+        ],
+        "title": "RasterLayer",
+        "type": "object"
+      },
       "ServerDocument": {
         "description": "What this server serves, ``nogat-server/1`` (AGI-6.7).",
         "properties": {
@@ -4331,6 +4799,60 @@
         "title": "StreamInfo",
         "type": "object"
       },
+      "StreamsLayer": {
+        "description": "The stream network, a collection of tiles for each threshold.",
+        "properties": {
+          "bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "West, south, east and north, WGS84 degrees",
+            "title": "Bounds"
+          },
+          "collections": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The collection's id by the least drained area [m2]",
+            "title": "Collections",
+            "type": "object"
+          },
+          "max_zoom": {
+            "description": "The last matrix with tiles",
+            "title": "Max Zoom",
+            "type": "integer"
+          },
+          "min_zoom": {
+            "description": "The first matrix with tiles",
+            "title": "Min Zoom",
+            "type": "integer"
+          },
+          "threshold_min_zoom": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "By threshold, the first matrix worth asking; may be empty",
+            "title": "Threshold Min Zoom",
+            "type": "object"
+          }
+        },
+        "required": [
+          "collections",
+          "min_zoom",
+          "max_zoom",
+          "threshold_min_zoom"
+        ],
+        "title": "StreamsLayer",
+        "type": "object"
+      },
       "TermsInfo": {
         "description": "The regulamin of the deployment and the lines of the service's data (ADR-084).\n\nNogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the\nwelcome window of the front end shows in full on the first visit, and the strip\nof the map while a layer of the data is shown.",
         "properties": {
@@ -4391,6 +4913,102 @@
           "operator_email"
         ],
         "title": "TermsInfo",
+        "type": "object"
+      },
+      "TerrainLayer": {
+        "description": "The terrain in colours, as tiles, as one image or as both.",
+        "properties": {
+          "bounds": {
+            "description": "West, south, east and north, WGS84 degrees",
+            "items": {
+              "type": "number"
+            },
+            "title": "Bounds",
+            "type": "array"
+          },
+          "collection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its id in `/ogcapi/collections`; absent without tiles",
+            "title": "Collection"
+          },
+          "color_max_m": {
+            "description": "Height of the last colour [m a.s.l.]",
+            "title": "Color Max M",
+            "type": "number"
+          },
+          "color_min_m": {
+            "description": "Height of the first colour [m a.s.l.]",
+            "title": "Color Min M",
+            "type": "number"
+          },
+          "elevation_max_m": {
+            "description": "Highest height [m a.s.l.]",
+            "title": "Elevation Max M",
+            "type": "number"
+          },
+          "elevation_min_m": {
+            "description": "Lowest height [m a.s.l.]",
+            "title": "Elevation Min M",
+            "type": "number"
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it was drawn (RFC 3339)",
+            "title": "Generated At"
+          },
+          "image": {
+            "description": "Whether `layers image` has it",
+            "title": "Image",
+            "type": "boolean"
+          },
+          "max_zoom": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last matrix with tiles",
+            "title": "Max Zoom"
+          },
+          "min_zoom": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first matrix with tiles",
+            "title": "Min Zoom"
+          }
+        },
+        "required": [
+          "bounds",
+          "color_min_m",
+          "color_max_m",
+          "elevation_min_m",
+          "elevation_max_m",
+          "image"
+        ],
+        "title": "TerrainLayer",
         "type": "object"
       },
       "TerrainProfileDocument": {
@@ -4558,6 +5176,33 @@
           "result"
         ],
         "title": "TerrainProfileResult",
+        "type": "object"
+      },
+      "TiledLayer": {
+        "description": "A layer of the map that is a collection of ``/ogcapi/``.",
+        "properties": {
+          "collection": {
+            "description": "Its id in `/ogcapi/collections`",
+            "title": "Collection",
+            "type": "string"
+          },
+          "max_zoom": {
+            "description": "The last matrix with tiles",
+            "title": "Max Zoom",
+            "type": "integer"
+          },
+          "min_zoom": {
+            "description": "The first matrix with tiles",
+            "title": "Min Zoom",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collection",
+          "min_zoom",
+          "max_zoom"
+        ],
+        "title": "TiledLayer",
         "type": "object"
       },
       "WatershedDelineateDocument": {
@@ -7518,7 +8163,7 @@
     },
     "/layers/availability": {
       "get": {
-        "description": "`sewer` is true when the server holds a sewer network. When to use: to hide the layers whose tiles would be empty. It computes nothing.\n\n**Rules**\n\n- Hide a layer whose member is false.\n\n**Example**\n\n- `GET /api/v1/layers/availability`",
+        "description": "`sewer` is true when the server holds a sewer network its operator offers to others. When to use: to hide the layers whose tiles would be empty. It computes nothing.\n\n**Rules**\n\n- Hide a layer whose member is false.\n\n**Example**\n\n- `GET /api/v1/layers/availability`",
         "operationId": "hydrograf_layers_availability",
         "responses": {
           "200": {
@@ -7588,6 +8233,364 @@
           }
         ],
         "summary": "Report which optional map layers hold data on this server.",
+        "tags": [
+          "layers"
+        ]
+      }
+    },
+    "/layers/describe": {
+      "get": {
+        "description": "A layer with `collection` is a tile set below /ogcapi/collections; the depressions, and the terrain with `image`, come from layers image; lakes, bdot_streams and soils from layers export. A layer the server does not have is absent. When to use: to draw the server's map elsewhere. When not: to compute anything; the other commands read the data itself.\n\n**Rules**\n\n- Show the lines of layers attribution beside the layers.\n\n**Example**\n\n- `GET /api/v1/layers/describe`",
+        "operationId": "hydrograf_layers_describe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayersDescribeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "Describe the map's layers this server has and where each is read.",
+        "tags": [
+          "layers"
+        ]
+      }
+    },
+    "/layers/export": {
+      "get": {
+        "description": "The whole layer as the map draws it, WGS84. When to use: to draw it elsewhere. When not: for one point use point identify. Limit: the geometry is made for a map, and the answer can have several megabytes.\n\n**Rules**\n\n- Show every line of attribution beside the layer.\n\n**Example**\n\n- `GET /api/v1/layers/export?layer=lakes`",
+        "operationId": "hydrograf_layers_export",
+        "parameters": [
+          {
+            "description": "The layer",
+            "in": "query",
+            "name": "layer",
+            "required": true,
+            "schema": {
+              "description": "The layer",
+              "enum": [
+                "lakes",
+                "bdot_streams",
+                "soils"
+              ],
+              "title": "Layer",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayersExportResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "validation_error",
+                  "detail": "The request has invalid values: /body/latitude.",
+                  "details": {
+                    "fields": [
+                      "/body/latitude"
+                    ],
+                    "reason": "invalid_request"
+                  },
+                  "hint": "See errors[] for each value.",
+                  "instance": "/api/v1/example",
+                  "status": 400,
+                  "title": "Invalid input",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "There is no elevation data for the line.",
+                  "details": {
+                    "reason": "no_elevation_data"
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No data"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "Give the features of a layer of the map as GeoJSON.",
+        "tags": [
+          "layers"
+        ]
+      }
+    },
+    "/layers/image": {
+      "get": {
+        "description": "The PNG in base64 with the WGS84 bounds it covers. When to use: to lay it over a map. When not: for heights use terrain profile or point identify, for the depressions themselves depressions list. Limit: the answer can have several megabytes.\n\n**Rules**\n\n- Show every line of attribution beside the image.\n\n**Example**\n\n- `GET /api/v1/layers/image?layer=depressions`",
+        "operationId": "hydrograf_layers_image",
+        "parameters": [
+          {
+            "description": "The layer",
+            "in": "query",
+            "name": "layer",
+            "required": true,
+            "schema": {
+              "description": "The layer",
+              "enum": [
+                "terrain",
+                "depressions"
+              ],
+              "title": "Layer",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayersImageResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "validation_error",
+                  "detail": "The request has invalid values: /body/latitude.",
+                  "details": {
+                    "fields": [
+                      "/body/latitude"
+                    ],
+                    "reason": "invalid_request"
+                  },
+                  "hint": "See errors[] for each value.",
+                  "instance": "/api/v1/example",
+                  "status": 400,
+                  "title": "Invalid input",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "no_data",
+                  "detail": "There is no elevation data for the line.",
+                  "details": {
+                    "reason": "no_elevation_data"
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 404,
+                  "title": "No data",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "No data"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "Give a layer of the map that is one image: the terrain or the depressions.",
         "tags": [
           "layers"
         ]

@@ -6,9 +6,12 @@ The landing page, ``conformance``, ``collections`` and the one tile matrix set,
 ``collections/<id>/tiles/WebMercatorQuad/<z>/<y>/<x>``, the row before the column, and
 byte for byte the one the map gets: that of ``/tiles/`` where
 ``scripts/generate_tiles.py`` wrote the threshold, else that of ``/api/tiles/``
-(``api/endpoints/tiles.py``). A client of the standard sends no parameter of Hydrograf's
-own, so the threshold of the streams is part of the collection's id; every id is unique
-in the ecosystem.
+(``api/endpoints/tiles.py``). The terrain is an image, so its tiles are PNG, at
+``collections/<id>/map/tiles/...``, those of ``/data/dem_tiles/``. A collection the
+instance does not have, the terrain before its tiles are made and the sewers without the
+operator's word, is in no document. A client of the standard sends no parameter of
+Hydrograf's own, so the threshold of the streams is part of the collection's id; every
+id is unique in the ecosystem.
 
 The links are absolute, since QGIS and GDAL follow an ``href`` as it comes: the scheme
 and ``Host`` of the request, and before ``/ogcapi/`` the prefix a client with a key or a
@@ -18,7 +21,7 @@ trusted proxy sends (``api.front``).
 import json
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
@@ -30,7 +33,8 @@ from tuga import absolute_link
 
 from api import API_BASE
 from api.endpoints import tiles
-from core.attribution import DRAINAGE, TOPOGRAPHY, instance_lines
+from core import map_files
+from core.attribution import DRAINAGE, ELEVATION, TOPOGRAPHY, instance_lines
 from core.config import get_settings
 from core.constants import PIPELINE_THRESHOLDS_M2
 from core.database import get_db
@@ -48,6 +52,7 @@ CONFORMANCE: Final = (
     "http://www.opengis.net/spec/ogcapi-tiles-1/1.0/conf/tilesets-list",
     "http://www.opengis.net/spec/ogcapi-tiles-1/1.0/conf/geodata-tilesets",
     "http://www.opengis.net/spec/ogcapi-tiles-1/1.0/conf/mvt",
+    "http://www.opengis.net/spec/ogcapi-tiles-1/1.0/conf/png",
     "http://www.opengis.net/spec/tms/2.0/conf/tilematrixset",
     "http://www.opengis.net/spec/tms/2.0/conf/json-tilematrixset",
 )
@@ -58,6 +63,9 @@ TMS: Final = "WebMercatorQuad"
 TMS_URI: Final = f"http://www.opengis.net/def/tilematrixset/OGC/1.0/{TMS}"
 JSON: Final = "application/json"
 MVT: Final = "application/vnd.mapbox-vector-tile"
+PNG: Final = "image/png"
+# A tile of open data: a new run of the pipeline is seen within the hour
+OPEN: Final = "public, max-age=3600"
 # The matrices the tile sets name, those of the pre-generated tiles
 MIN_ZOOM: Final = 7
 MAX_ZOOM: Final = 18
@@ -79,32 +87,55 @@ class Collection:
         Unique in the ecosystem, registered in its ``ecosystem.yaml``.
     title, description : str
         What the layer shows, in English.
-    layer : str
-        The layer's name inside the tiles.
-    geometry_dimension : int
-        1 for lines, 2 for polygons.
-    properties : dict[str, dict[str, str]]
-        The JSON Schema of the features' properties.
+    tile : Callable[[int, int, int, Session], bytes]
+        The tile of z, x and y, empty where there is nothing.
+    layers : dict[str, tuple[int, dict[str, dict[str, str]]]]
+        The layers inside the tiles: the dimension of their geometry, 0 for points, 1
+        for lines and 2 for polygons, and the JSON Schema of the features' properties;
+        none for an image.
     uses : tuple[str, ...]
         The providers' products it is made of (``core.attribution``).
-    table : str
+    table : str or None
         The table whose extent is the collection's.
-    tile : Callable[[int, int, int, Session], Response]
-        The answer of ``/api/tiles/`` for z, x and y.
+    bounds : tuple[float, ...] or None
+        The extent of a collection without a table.
     threshold_m2 : int or None
         The streams' threshold, by which the pre-generated tiles are known.
+    min_zoom, max_zoom : int
+        The first and the last matrix with tiles.
+    cache_control : str
+        Of a tile that is not empty.
     """
 
     id: str
     title: str
     description: str
-    layer: str
-    geometry_dimension: int
-    properties: dict[str, dict[str, str]]
-    uses: tuple[str, ...]
-    table: str
-    tile: Callable[[int, int, int, Session], Response]
+    tile: Callable[[int, int, int, Session], bytes]
+    layers: dict[str, tuple[int, dict[str, dict[str, str]]]] = field(
+        default_factory=dict
+    )
+    uses: tuple[str, ...] = ()
+    table: str | None = None
+    bounds: tuple[float, ...] | None = None
     threshold_m2: int | None = None
+    min_zoom: int = MIN_ZOOM
+    max_zoom: int = MAX_ZOOM
+    cache_control: str = OPEN
+
+    @property
+    def path(self) -> str:
+        """str: Where its tile sets are, below the collection."""
+        return "tiles" if self.layers else "map/tiles"
+
+    @property
+    def data_type(self) -> str:
+        """str: ``vector``, or ``map`` for an image."""
+        return "vector" if self.layers else "map"
+
+    @property
+    def media_type(self) -> str:
+        """str: That of its tiles."""
+        return MVT if self.layers else PNG
 
 
 def _area(threshold_m2: int) -> str:
@@ -114,8 +145,8 @@ def _area(threshold_m2: int) -> str:
 
 
 def _streams(threshold_m2: int) -> Collection:
-    def tile(z: int, x: int, y: int, db: Session) -> Response:
-        return tiles.get_streams_mvt(z, x, y, threshold_m2, db)
+    def tile(z: int, x: int, y: int, db: Session) -> bytes:
+        return bytes(tiles.get_streams_mvt(z, x, y, threshold_m2, db).body)
 
     return Collection(
         id=f"hydrograf-streams-{threshold_m2}",
@@ -125,12 +156,18 @@ def _streams(threshold_m2: int) -> Collection:
             f"drain at least {_area(threshold_m2)}. Computed, not surveyed: a line "
             "may be dry, or a ditch."
         ),
-        layer="streams",
-        geometry_dimension=1,
-        properties={
-            "strahler_order": {"type": "integer", "title": "Strahler order"},
-            "length_m": {"type": "number", "title": "Length [m]"},
-            "upstream_area_km2": {"type": "number", "title": "Drained area [km²]"},
+        layers={
+            "streams": (
+                1,
+                {
+                    "strahler_order": {"type": "integer", "title": "Strahler order"},
+                    "length_m": {"type": "number", "title": "Length [m]"},
+                    "upstream_area_km2": {
+                        "type": "number",
+                        "title": "Drained area [km²]",
+                    },
+                },
+            )
         },
         uses=tuple(DRAINAGE),
         table="stream_network",
@@ -150,18 +187,72 @@ COLLECTIONS: Final = {
                 "The land cover of BDOT10k in the classes Hydrograf takes the curve "
                 "number from."
             ),
-            layer="landcover",
-            geometry_dimension=2,
-            properties={
-                "category": {"type": "string", "title": "Class"},
-                "bdot_class": {"type": "string", "title": "BDOT10k class"},
+            layers={
+                "landcover": (
+                    2,
+                    {
+                        "category": {"type": "string", "title": "Class"},
+                        "bdot_class": {"type": "string", "title": "BDOT10k class"},
+                    },
+                )
             },
             uses=tuple(TOPOGRAPHY),
             table="land_cover",
-            tile=tiles.get_landcover_tile,
+            tile=lambda z, x, y, db: bytes(tiles.get_landcover_tile(z, x, y, db).body),
         ),
     )
 }
+# The network an operator loaded, which he alone may offer to others (ADR-103)
+SEWER: Final = Collection(
+    id="hydrograf-sewer",
+    title="Storm sewers",
+    description=(
+        "The storm sewer network the operator of this server loaded: its pipes and "
+        "nodes. Ask the operator for the terms of its owner."
+    ),
+    layers={
+        "sewer_lines": (1, {}),
+        "sewer_nodes": (0, {"node_type": {"type": "string", "title": "Role"}}),
+    },
+    table="sewer_network",
+    tile=lambda z, x, y, db: bytes(tiles.get_sewer_mvt(z, x, y, db).body),
+    min_zoom=9,
+    max_zoom=20,
+    cache_control="private, no-store",
+)
+
+
+def terrain() -> Collection | None:
+    """Return the collection of the terrain's image, None before its tiles are made."""
+    directory = get_settings().frontend_data_dir
+    meta = map_files.raster(directory, map_files.TERRAIN_TILES)
+    if meta is None:
+        return None
+    return Collection(
+        id="hydrograf-terrain",
+        title="Terrain",
+        description=(
+            "The terrain model as an image: heights in colours from "
+            f"{meta['color_min_m']} to {meta['color_max_m']} m above sea level, with "
+            "hill shading."
+        ),
+        uses=tuple(ELEVATION),
+        bounds=tuple(meta["bounds"]),
+        tile=lambda z, x, y, db: map_files.terrain_tile(directory, z, x, y),
+        min_zoom=meta["min_zoom"],
+        max_zoom=meta["max_zoom"],
+    )
+
+
+def served() -> dict[str, Collection]:
+    """Return the collections of this instance by their ids."""
+    collections = dict(COLLECTIONS)
+    raster = terrain()
+    if raster is not None:
+        collections[raster.id] = raster
+    if get_settings().hydrograf_sewer_public:
+        collections[SEWER.id] = SEWER
+    return collections
 
 
 def link_base(request: Request) -> str:
@@ -176,11 +267,23 @@ def _link(
 
 
 def _collection(collection_id: str) -> Collection:
-    if collection_id not in COLLECTIONS:
+    collection = served().get(collection_id)
+    if collection is None:
         raise NotFoundError(
             "unknown_collection", reason="unknown_collection", collection=collection_id
         )
-    return COLLECTIONS[collection_id]
+    return collection
+
+
+def _tiled(collection_id: str, request: Request) -> Collection:
+    """Return the collection of a route of tiles, where that kind of tiles is."""
+    collection = _collection(collection_id)
+    here = f"/collections/{collection_id}/{collection.path}"
+    if here not in request.url.path:
+        raise NotFoundError(
+            "route_not_found", reason="route_not_found", path=request.url.path
+        )
+    return collection
 
 
 def _check_tms(tms: str) -> None:
@@ -193,8 +296,10 @@ def _check_tms(tms: str) -> None:
         )
 
 
-def _extent(collection: Collection, db: Session) -> list[float] | None:
-    """Return the WGS84 bounding box of the collection's table, None without rows."""
+def extent(collection: Collection, db: Session) -> list[float] | None:
+    """Return the WGS84 bounding box of the collection's data, None without any."""
+    if collection.table is None:
+        return list(collection.bounds or ()) or None
     row = db.execute(
         text(
             "SELECT ST_XMin(b), ST_YMin(b), ST_XMax(b), ST_YMax(b) FROM (SELECT "
@@ -206,7 +311,7 @@ def _extent(collection: Collection, db: Session) -> list[float] | None:
 
 
 def _describe(
-    collection: Collection, base: str, extent: list[float] | None
+    collection: Collection, base: str, box: list[float] | None
 ) -> dict[str, Any]:
     here = f"{base}/collections/{collection.id}"
     lines = instance_lines(collection.uses, get_settings().frontend_data_dir)
@@ -215,16 +320,23 @@ def _describe(
         "title": collection.title,
         "description": " ".join([collection.description, *lines.attribution]),
         "attribution": " · ".join(lines.attribution),
-        "dataType": "vector",
+        "dataType": collection.data_type,
         "crs": [CRS84, WEB_MERCATOR],
         "links": [
             _link(here, "self", "This collection"),
-            _link(f"{here}/tiles", f"{REL}tilesets-vector", "Its tile sets"),
-            _link(GUGIK_TERMS, "license", "GUGiK's conditions of reuse", "text/html"),
+            _link(
+                f"{here}/{collection.path}",
+                f"{REL}tilesets-{collection.data_type}",
+                "Its tile sets",
+            ),
         ],
     }
-    if extent is not None:
-        document["extent"] = {"spatial": {"bbox": [extent], "crs": CRS84}}
+    if collection.uses:
+        document["links"].append(
+            _link(GUGIK_TERMS, "license", "GUGiK's conditions of reuse", "text/html")
+        )
+    if box is not None:
+        document["extent"] = {"spatial": {"bbox": [box], "crs": CRS84}}
     return document
 
 
@@ -235,8 +347,8 @@ def landing(request: Request) -> dict[str, Any]:
     root = base.removesuffix("/ogcapi")
     return {
         "title": "Hydrograf",
-        "description": "Streams and land cover of the area this server has data of, "
-        "as vector tiles.",
+        "description": "Streams, land cover and terrain of the area this server has "
+        "data of, as map tiles.",
         "links": [
             _link(f"{base}/", "self", "This document"),
             _link(
@@ -264,11 +376,11 @@ def conformance() -> dict[str, Any]:
 def collections(request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
     """List the collections."""
     base = link_base(request)
-    extents: dict[str, list[float] | None] = {}
+    extents: dict[str | None, list[float] | None] = {}
     listed = []
-    for collection in COLLECTIONS.values():
+    for collection in served().values():
         if collection.table not in extents:
-            extents[collection.table] = _extent(collection, db)
+            extents[collection.table] = extent(collection, db)
         listed.append(_describe(collection, base, extents[collection.table]))
     return {
         "links": [_link(f"{base}/collections", "self", "This document")],
@@ -282,12 +394,12 @@ def one_collection(
 ) -> dict[str, Any]:
     """Describe one collection."""
     collection = _collection(collection_id)
-    return _describe(collection, link_base(request), _extent(collection, db))
+    return _describe(collection, link_base(request), extent(collection, db))
 
 
-def _tile_range(extent: list[float], z: int) -> dict[str, Any]:
-    """Return the rows and columns of matrix ``z`` that ``extent`` touches."""
-    west, south, east, north = extent
+def _tile_range(box: list[float], z: int) -> dict[str, Any]:
+    """Return the rows and columns of matrix ``z`` that ``box`` touches."""
+    west, south, east, north = box
     size = 1 << z
 
     def column(lon: float) -> int:
@@ -307,10 +419,10 @@ def _tile_range(extent: list[float], z: int) -> dict[str, Any]:
 
 
 def _tileset(collection: Collection, base: str) -> dict[str, Any]:
-    here = f"{base}/collections/{collection.id}/tiles/{TMS}"
+    here = f"{base}/collections/{collection.id}/{collection.path}/{TMS}"
     return {
         "title": collection.title,
-        "dataType": "vector",
+        "dataType": collection.data_type,
         "crs": WEB_MERCATOR,
         "tileMatrixSetURI": TMS_URI,
         "links": [
@@ -320,7 +432,7 @@ def _tileset(collection: Collection, base: str) -> dict[str, Any]:
                 f"{here}/{{tileMatrix}}/{{tileRow}}/{{tileCol}}",
                 "item",
                 "The tiles",
-                MVT,
+                collection.media_type,
                 templated=True,
             ),
         ],
@@ -328,65 +440,70 @@ def _tileset(collection: Collection, base: str) -> dict[str, Any]:
 
 
 @router.get("/collections/{collection_id}/tiles")
-def tilesets(collection_id: str, request: Request) -> dict[str, Any]:
+@router.get("/collections/{collection_id}/map/tiles")
+def tilesets(
+    request: Request, collection: Collection = Depends(_tiled)
+) -> dict[str, Any]:
     """List the tile sets of a collection: one."""
-    collection, base = _collection(collection_id), link_base(request)
+    base = link_base(request)
+    here = f"{base}/collections/{collection.id}/{collection.path}"
     return {
-        "links": [
-            _link(f"{base}/collections/{collection.id}/tiles", "self", "This document")
-        ],
+        "links": [_link(here, "self", "This document")],
         "tilesets": [_tileset(collection, base)],
     }
 
 
 @router.get("/collections/{collection_id}/tiles/{tms}")
+@router.get("/collections/{collection_id}/map/tiles/{tms}")
 def tileset(
-    collection_id: str, tms: str, request: Request, db: Session = Depends(get_db)
+    tms: str,
+    request: Request,
+    collection: Collection = Depends(_tiled),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Describe a tile set, with the tiles its data touch.
 
     GDAL asks for every tile of the limits, so they are those of the data.
     """
-    collection = _collection(collection_id)
     _check_tms(tms)
-    extent = _extent(collection, db)
+    box = extent(collection, db)
     document = _tileset(collection, link_base(request))
-    document["layers"] = [
-        {
-            "id": collection.layer,
-            "dataType": "vector",
-            "geometryDimension": collection.geometry_dimension,
-            "minTileMatrix": str(MIN_ZOOM),
-            "maxTileMatrix": str(MAX_ZOOM),
-            "propertiesSchema": {
-                "type": "object",
-                "properties": collection.properties,
-            },
-        }
-    ]
-    if extent is not None:
+    if collection.layers:
+        document["layers"] = [
+            {
+                "id": layer,
+                "dataType": "vector",
+                "geometryDimension": dimension,
+                "minTileMatrix": str(collection.min_zoom),
+                "maxTileMatrix": str(collection.max_zoom),
+                "propertiesSchema": {"type": "object", "properties": properties},
+            }
+            for layer, (dimension, properties) in collection.layers.items()
+        ]
+    if box is not None:
         document["boundingBox"] = {
-            "lowerLeft": extent[:2],
-            "upperRight": extent[2:],
+            "lowerLeft": box[:2],
+            "upperRight": box[2:],
             "crs": CRS84,
         }
         document["tileMatrixSetLimits"] = [
-            _tile_range(extent, z) for z in range(MIN_ZOOM, MAX_ZOOM + 1)
+            _tile_range(box, z)
+            for z in range(collection.min_zoom, collection.max_zoom + 1)
         ]
     return document
 
 
 @router.get("/collections/{collection_id}/tiles/{tms}/{z}/{row}/{col}")
+@router.get("/collections/{collection_id}/map/tiles/{tms}/{z}/{row}/{col}")
 def tile(
-    collection_id: str,
     tms: str,
     z: int,
     row: int,
     col: int,
+    collection: Collection = Depends(_tiled),
     db: Session = Depends(get_db),
 ) -> Response:
     """Answer a tile; 204 where the collection has nothing."""
-    collection = _collection(collection_id)
     _check_tms(tms)
     if not (0 <= z <= LAST_ZOOM and 0 <= row < 2**z and 0 <= col < 2**z):
         raise NotFoundError(
@@ -397,18 +514,12 @@ def tile(
         path = static / str(z) / str(col) / f"{row}.pbf"
         content = path.read_bytes() if path.is_file() else b""
     else:
-        content = bytes(collection.tile(z, col, row, db).body)
+        content = collection.tile(z, col, row, db)
     return Response(
         content=content or None,
         status_code=200 if content else 204,
-        media_type=MVT if content else None,
-        # A new run of the pipeline replaces the pre-generated tiles, which the map
-        # never caches either
-        headers={
-            "Cache-Control": "no-store"
-            if not content or static is not None
-            else "public, max-age=86400"
-        },
+        media_type=collection.media_type if content else None,
+        headers={"Cache-Control": collection.cache_control if content else "no-store"},
     )
 
 

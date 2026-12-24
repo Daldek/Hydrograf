@@ -129,7 +129,9 @@ http://localhost:8080/ogcapi/collections/hydrograf-streams-10000/tiles/WebMercat
 ```
 
 The row `{y}` stands before the column `{x}`. `/ogcapi/collections` lists the ids; the
-number of a streams' id is the least drained area in m². The layer needs GUGiK's line, the
+number of a streams' id is the least drained area in m². The terrain, once its tiles are made, is
+an XYZ raster layer with the address
+`http://localhost:8080/ogcapi/collections/hydrograf-terrain/map/tiles/WebMercatorQuad/{z}/{y}/{x}`. Each layer needs GUGiK's line, the
 `attribution` of its collection, wherever you show or publish it.
 
 ### API
@@ -616,10 +618,13 @@ but `visitors`.
 | Design hydrograph and water balance, with AMC I to III, from a design depth or a rainfall series | `POST /jobs` with `hydrograph generate`, `GET /hydrograph/scenarios` | the depth or series you give |
 | Terrain profile along a line | `POST /terrain/profile` | DEM (GUGiK) |
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
-| Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
+| Optional layers that hold data (storm sewer, with `HYDROGRAF_SEWER_PUBLIC`) | `GET /layers/availability` | database |
 | Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
-| The streams and the land cover for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API, five collections | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
+| The map's layers for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API: the streams of four thresholds, the land cover, the terrain once its tiles are made, the storm sewers with `HYDROGRAF_SEWER_PUBLIC` | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
 | The lines of the providers of the map's layers | `GET /layers/attribution` | the dates of `instance.json` |
+| The map's layers this server has, and where each is read | `GET /layers/describe` | preprocessed data |
+| The terrain or the depressions as one image | `GET /layers/image` | DEM (GUGiK) |
+| The water bodies and streams of BDOT10k or the soil groups as GeoJSON | `GET /layers/export` | BDOT10k (GUGiK), SoilGrids |
 | What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | Feedback: a text and the context of the view | `POST /feedback` | none |
@@ -705,7 +710,7 @@ project, the shared store) exits with the code of the registry, listed in the
 | GUGiK | DEM (NMT), BDOT10k land cover and hydrography; the orthophoto (WMTS) and the grey OSM basemap of geoportal.gov.pl | GUGiK's conditions of reuse (https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego): every response, view, export, image and hand-off with NMT or BDOT10k data carries G, „Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone”, dated from the Kartograf metadata of the files the instance used (`sources` of `frontend/data/instance.json`); the orthophoto is credited „Ortofotomapa © GUGiK” on the map |
 | ISRIC SoilGrids | soil texture, input of the HSG groups | CC BY 4.0: the products with soil groups carry SG, „Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (…); dane przetworzone” |
 | The user | the design rainfall depth or series of a hydrograph | none held: Hydrograf has no rainfall data, and the right to use a value or a file is that of the person who gives it. A series exported by Obserwator keeps the lines of its data, IMGW-PIB's or ČHMÚ's, in every product ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)); the lines are its attribution, not a licence |
-| The operator | the catchments of `--units-catchments` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
+| The operator | the catchments of `--units-catchments` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it. The delineation uses the sewers; others see them, on the map and as tiles, only with `HYDROGRAF_SEWER_PUBLIC=true` in `.env`, which you set when the owner's terms allow it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
 | Wody Polskie (KZGW, ISOK) | flood hazard map (MZP, 2020 update): water depth of river floods, as a WMS overlay | CC BY 4.0, „MZP © Wody Polskie / ISOK (CC BY 4.0)” on the map |
 | OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
 

@@ -97,7 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     try:
         layer(app)
-        admin_key(settings.credential_environ())
+        admin_key(get_settings().credential_environ())
         current_basemaps()
     except HydrografError as error:
         log.stop()

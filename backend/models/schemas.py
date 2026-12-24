@@ -1957,7 +1957,9 @@ class LayerAvailability(BaseModel):
     """Which optional layers of the map hold data on this server."""
 
     sewer: bool = Field(
-        ..., description="The sewer network or its nodes hold at least one row"
+        ...,
+        description="The operator offers the sewer network to others and it holds "
+        "at least one row",
     )
 
 
@@ -1971,6 +1973,119 @@ class LayerThresholds(BaseModel):
         ...,
         description="Thresholds of the sub-catchments [m2], smallest first: the "
         "values of `threshold_m2` of a precomputed delineation",
+    )
+
+
+class TiledLayer(BaseModel):
+    """A layer of the map that is a collection of ``/ogcapi/``."""
+
+    collection: str = Field(..., description="Its id in `/ogcapi/collections`")
+    min_zoom: int = Field(..., description="The first matrix with tiles")
+    max_zoom: int = Field(..., description="The last matrix with tiles")
+
+
+class StreamsLayer(BaseModel):
+    """The stream network, a collection of tiles for each threshold."""
+
+    collections: dict[str, str] = Field(
+        ..., description="The collection's id by the least drained area [m2]"
+    )
+    bounds: list[float] | None = Field(
+        None, description="West, south, east and north, WGS84 degrees"
+    )
+    min_zoom: int = Field(..., description="The first matrix with tiles")
+    max_zoom: int = Field(..., description="The last matrix with tiles")
+    threshold_min_zoom: dict[str, int] = Field(
+        ..., description="By threshold, the first matrix worth asking; may be empty"
+    )
+
+
+class RasterLayer(BaseModel):
+    """What the pipeline tells of a layer it drew."""
+
+    bounds: list[float] = Field(
+        ..., description="West, south, east and north, WGS84 degrees"
+    )
+    generated_at: str | None = Field(None, description="When it was drawn (RFC 3339)")
+
+
+class TerrainLayer(RasterLayer):
+    """The terrain in colours, as tiles, as one image or as both."""
+
+    color_min_m: float = Field(..., description="Height of the first colour [m a.s.l.]")
+    color_max_m: float = Field(..., description="Height of the last colour [m a.s.l.]")
+    elevation_min_m: float = Field(..., description="Lowest height [m a.s.l.]")
+    elevation_max_m: float = Field(..., description="Highest height [m a.s.l.]")
+    image: bool = Field(..., description="Whether `layers image` has it")
+    collection: str | None = Field(
+        None, description="Its id in `/ogcapi/collections`; absent without tiles"
+    )
+    min_zoom: int | None = Field(None, description="The first matrix with tiles")
+    max_zoom: int | None = Field(None, description="The last matrix with tiles")
+
+
+class FileLayer(BaseModel):
+    """A layer that ``layers export`` gives."""
+
+
+class MapLayers(BaseModel):
+    """The layers of the map; one the instance does not have is absent."""
+
+    streams: StreamsLayer | None = None
+    land_cover: TiledLayer | None = None
+    terrain: TerrainLayer | None = None
+    depressions: RasterLayer | None = Field(None, description="See `layers image`")
+    lakes: FileLayer | None = Field(None, description="See `layers export`")
+    bdot_streams: FileLayer | None = Field(None, description="See `layers export`")
+    soils: FileLayer | None = Field(None, description="See `layers export`")
+    sewer: TiledLayer | None = Field(
+        None, description="Only where the operator offers the network to others"
+    )
+
+
+class LayerImageQuery(BaseModel):
+    """The options of ``layers image``, in the query of its GET route."""
+
+    layer: Literal["terrain", "depressions"] = Field(..., description="The layer")
+
+
+class LayerImage(BaseModel):
+    """A layer of the map that is one image."""
+
+    layer: str = Field(..., description="The layer asked for")
+    media_type: Literal["image/png"]
+    bounds: list[float] = Field(
+        ..., description="West, south, east and north of the image, WGS84 degrees"
+    )
+    data_base64: str = Field(..., description="The PNG file in base64")
+    attribution: list[str] = Field(
+        ..., description="Source lines of its data, to show (Nogat DEV-20.1)"
+    )
+    terms_notice: list[str] = Field(
+        ..., description="Texts a provider requires in full (DEV-20.6)"
+    )
+
+
+class LayerExportQuery(BaseModel):
+    """The options of ``layers export``, in the query of its GET route."""
+
+    layer: Literal["lakes", "bdot_streams", "soils"] = Field(
+        ..., description="The layer"
+    )
+
+
+class LayerGeoJson(BaseModel):
+    """The features of a layer of the map."""
+
+    layer: str = Field(..., description="The layer asked for")
+    geojson: dict[str, Any] = Field(
+        ..., description="A GeoJSON FeatureCollection, WGS84"
+    )
+    attribution: list[str] = Field(
+        ..., description="Source lines of its data, to show (Nogat DEV-20.1)"
+    )
+    terms_notice: list[str] = Field(
+        ..., description="Texts a provider requires in full (DEV-20.6)"
     )
 
 

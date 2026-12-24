@@ -480,6 +480,7 @@ def _api(url: str, root: Path) -> Iterator[str]:
         "HYDROGRAF_STATE_DIR": str(root / "state"),
         "HYDROGRAF_ADMIN_API_KEY_FILE": str(key_path),
         "HYDROGRAF_REQUEST_LIMIT": "1000000",
+        "HYDROGRAF_SEWER_PUBLIC": "true",
         "HYDROGRAF_GUI": "",
         "NOGAT_CONFIG": "",
         "PYTHONUNBUFFERED": "1",

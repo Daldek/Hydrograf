@@ -342,8 +342,8 @@ class TestPreGeneratedTiles:
 
         assert response.content == b"\x1a\x04made"
         assert response.headers["content-type"] == "application/vnd.mapbox-vector-tile"
-        # A new run replaces the file
-        assert response.headers["cache-control"] == "no-store"
+        # A new run replaces the file, so it is not kept for long
+        assert response.headers["cache-control"] == "public, max-age=3600"
 
     def test_no_file_is_no_content_and_never_the_database_s_tile(
         self, client, tiles_dir

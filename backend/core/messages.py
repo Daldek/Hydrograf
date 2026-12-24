@@ -231,6 +231,12 @@ MESSAGES: Final[dict[str, Message]] = {
         "Nie udało się usunąć zgłoszenia.",
     ),
     # --- The instance ---
+    "layer_missing": Message(
+        "This instance has no layer {layer}.",
+        "Ta instancja nie ma warstwy {layer}.",
+        "The layers it has are those of layers describe.",
+        "Warstwy, które ma, podaje layers describe.",
+    ),
     "instance_not_described": Message(
         "This instance has no description of its data.",
         "Ta instancja nie ma opisu swoich danych.",

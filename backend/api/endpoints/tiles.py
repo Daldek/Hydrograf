@@ -19,7 +19,9 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from core.config import get_settings
 from core.database import get_db
+from core.errors import NoDataError
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -31,6 +33,8 @@ _EMPTY_MVT = b""
 # and caching empty responses blocks tiles for up to 24 hours.
 _CACHE_HIT = {"Cache-Control": "public, max-age=86400"}
 _CACHE_MISS = {"Cache-Control": "no-store"}
+# The network of an owner's own terms: no shared cache keeps it
+_CACHE_SEWER = {"Cache-Control": "private, no-store"}
 
 
 def _tile_to_bbox_3857(z: int, x: int, y: int) -> tuple[float, float, float, float]:
@@ -243,9 +247,12 @@ def get_sewer_mvt(
 ) -> Response:
     """Sewer network MVT tiles (lines + nodes in separate layers).
 
-    Public endpoint — only geometry and node_type are served
+    Served only where the operator says that others may see the network
+    (HYDROGRAF_SEWER_PUBLIC), else 404; and then only geometry and node_type
     (no diameter, slope, FA values).
     """
+    if not get_settings().hydrograf_sewer_public:
+        raise NoDataError("layer_missing", reason="layer_missing", layer="sewer")
     # SEC-013: Server-side zoom level restriction. A 512-px tile of the map at level 9
     # holds what four 256-px tiles at level 10 held, so the bound still limits one
     # screen's worth (ADR-092)
@@ -306,10 +313,9 @@ def get_sewer_mvt(
     ).fetchone()
 
     tile_data = row[0] if row and row[0] else _EMPTY_MVT
-    has_data = tile_data != _EMPTY_MVT
 
     return Response(
         content=bytes(tile_data),
         media_type="application/x-protobuf",
-        headers=_CACHE_HIT if has_data else _CACHE_MISS,
+        headers=_CACHE_SEWER,
     )
