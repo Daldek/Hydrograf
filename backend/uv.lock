@@ -1083,7 +1083,7 @@ requires-dist = [
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
     { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.17.0" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.14.1" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?rev=171b63020fbf20711d7a092aa56278fb876b3a73" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
@@ -1199,7 +1199,7 @@ wheels = [
 [[package]]
 name = "kartograf"
 version = "0.14.1"
-source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.14.1#b965b8e761a6fe40993d615c7a2a1f39d03705e1" }
+source = { git = "https://github.com/Daldek/Kartograf.git?rev=171b63020fbf20711d7a092aa56278fb876b3a73#171b63020fbf20711d7a092aa56278fb876b3a73" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1210,6 +1210,7 @@ dependencies = [
     { name = "rasterio" },
     { name = "requests" },
     { name = "shapely" },
+    { name = "tuga" },
 ]
 
 [[package]]
