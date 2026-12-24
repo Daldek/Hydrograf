@@ -16,28 +16,28 @@ Usage
 -----
     cd backend
     python -m scripts.process_dem --help
-    python -m scripts.process_dem --input ../data/nmt/N-33-131-D-a-3-2.asc
+    python -m scripts.process_dem --input-file ../data/nmt/N-33-131-D-a-3-2.asc
 
 Examples
 --------
     # Process single DEM tile
     python -m scripts.process_dem \
-        --input ../data/nmt/N-33-131-D-a-3-2.asc
+        --input-file ../data/nmt/N-33-131-D-a-3-2.asc
 
     # Process VRT mosaic (multiple tiles)
     python -m scripts.process_dem \
-        --input ../data/nmt/mosaic.vrt
+        --input-file ../data/nmt/mosaic.vrt
 
-    # Dry run (only show statistics)
+    # Only show the statistics, write nothing
     python -m scripts.process_dem \
-        --input ../data/nmt/N-33-131-D-a-3-2.asc \
-        --dry-run
+        --input-file ../data/nmt/N-33-131-D-a-3-2.asc \
+        --check
 """
 
 import argparse
 import logging
-import sys
 import time
+from collections.abc import Sequence
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
@@ -96,14 +96,18 @@ from core.stream_extraction import (
     polygonize_subcatchments,
     vectorize_streams,
 )
+from scripts._cli import (
+    Parser,
+    Result,
+    missing_option,
+    refused,
+    require_path,
+    run,
+    tr,
+)
+from scripts._options import add_units_options, add_waterbodies
 from scripts.download_sewer import load_sewer_data
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 # Catchments only for thresholds >= 1000 m² (ADR-026)
@@ -929,7 +933,7 @@ def process_dem_from_intermediates(
         if present:
             raise ValueError(
                 f"Thresholds already in the database: {present} m². "
-                "Run the full pipeline (--clear-existing) to compute them again."
+                "Run the full pipeline (--force) to compute them again."
             )
 
     rasters, metadata = load_hydrology_intermediates(input_path, directory)
@@ -975,7 +979,7 @@ def process_dem_from_intermediates(
     del rasters, filled_dem, flw
 
     if dry_run:
-        logger.info("Dry run - skipping database insert")
+        logger.info("No database insert")
         return stats
 
     with get_db_session() as db:
@@ -1132,7 +1136,7 @@ def process_dem(
         if not dry_run and not clear_existing:
             raise ValueError(
                 "A run by PGW units replaces the DEM-derived stream network and "
-                "sub-catchments: pass clear_existing (--clear-existing) to confirm"
+                "sub-catchments: pass clear_existing (--force) to confirm"
             )
         units_stats = process_dem_units(
             input_path=input_path,
@@ -1627,254 +1631,242 @@ def process_dem(
                 stats["sewer_records_inserted"] = sewer_count
         _log_api_reload_hint()
     else:
-        logger.info("Dry run - skipping database insert")
+        logger.info("No database insert")
 
     return stats
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Process DEM and extract stream network",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    mosaic = "--input-file ../data/nmt/dem_mosaic.vrt"
+    parser = Parser(
+        "process_dem",
+        tr(
+            "Wyznacza z NMT sieć cieków i zlewnie cząstkowe i wpisuje je do bazy.",
+            "Derives the stream network and the sub-catchments from a DEM and stores "
+            "them.",
+        ),
+        examples=(
+            f"{mosaic} --check",
+            f"{mosaic} --force --save-intermediates --output-dir ../data/nmt",
+            "--input-file ../data/nmt/dem_mosaic.tif --from-intermediates "
+            "--thresholds-m2 1000000,10000000",
+        ),
+        check=tr(
+            "policz i pokaż wynik bez zapisu w bazie i w plikach; z --units-file "
+            "sprawdź tylko opcje i pliki",
+            "compute and show the result, without the database and the files; with "
+            "--units-file check only the options and the files",
+        ),
     )
-    parser.add_argument(
-        "--input",
-        "-i",
-        type=str,
+    parser.option(
+        "--input-file",
+        tr("raster NMT (.asc, .vrt, .tif)", "the DEM (.asc, .vrt, .tif)"),
+        old=("--input", "-i"),
+        kind=Path,
         required=True,
-        help="Path to input ASCII GRID (.asc) file",
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Only compute statistics without database insert",
-    )
-    parser.add_argument(
-        "--save-intermediates",
-        "-s",
-        action="store_true",
-        help="Save intermediate rasters as GeoTIFF (for QGIS verification)",
-    )
-    parser.add_argument(
-        "--output-dir",
-        "-o",
-        type=str,
-        default=None,
-        help="Output directory for intermediate files (default: same as input)",
-    )
-    parser.add_argument(
-        "--units",
-        type=Path,
-        metavar="PGW.gpkg",
-        help=(
-            "Process the DEM by the PGW owners of this Kartograf GeoPackage "
-            "(layers zlewnie_jcwp_rzecznych, pozostale_obszary_jcwp; ADR-071): the "
-            "same results with the memory of one buffered owner. Replaces the "
-            "DEM-derived network (needs --clear-existing, unless --dry-run) and writes "
-            "the unit rasters and VRT mosaics to <output-dir>/unit_runs/"
+    parser.option(
+        "--hydro-resolution-m",
+        tr(
+            "przelicz NMT na tę rozdzielczość przed obliczeniami, by oszczędzić pamięć",
+            "downsample the DEM to this resolution first, to save memory",
         ),
+        old=("--hydro-resolution",),
+        kind=float,
+        unit="m",
     )
-    parser.add_argument(
-        "--units-area",
-        type=Path,
-        metavar="AREA.gpkg",
-        help="With --units: vector file of the analysis area; owners are clipped to it",
-    )
-    parser.add_argument(
-        "--units-area-layer",
-        type=str,
-        default=None,
-        help="With --units-area: layer name (default: first layer)",
-    )
-    parser.add_argument(
-        "--units-catchments",
-        type=Path,
-        metavar="CATCHMENTS.gpkg",
-        help=(
-            "With --units: catchments grouped into the owners, each to the PGW unit "
-            "it overlaps most (e.g. the MPHP catchments of the area); their keys are "
-            "recorded with the units"
+    parser.many(
+        "--thresholds-m2",
+        tr(
+            "progi akumulacji sieci cieków (domyślnie "
+            f"{','.join(map(str, PIPELINE_THRESHOLDS_M2))})",
+            "accumulation thresholds of the stream networks (default: "
+            f"{','.join(map(str, PIPELINE_THRESHOLDS_M2))})",
         ),
+        old=("--thresholds",),
+        kind=int,
+        unit="m2",
     )
-    parser.add_argument(
-        "--units-catchments-layer",
-        type=str,
-        default=None,
-        help="With --units-catchments: layer name (default: first layer)",
-    )
-    parser.add_argument(
-        "--units-catchments-key",
-        type=str,
-        default="ID_HYD_10",
-        help="With --units-catchments: field of the unique key (default: ID_HYD_10)",
-    )
-    parser.add_argument(
-        "--units-scratch-dir",
-        type=Path,
-        default=None,
-        metavar="DIR",
-        help=(
-            "With --units: the scratch of the run (the fill of the whole grid and "
-            "the routing rasters, removed after a run) in DIR, not --output-dir"
-        ),
-    )
-    parser.add_argument(
-        "--no-resume",
-        action="store_true",
-        help=(
-            "With --units: begin a new run even when a stopped or failed run with "
-            "the same inputs and settings could be resumed"
-        ),
-    )
-    parser.add_argument(
-        "--clear-existing",
-        action="store_true",
-        help="Clear existing stream data before insert (DELETE)",
-    )
-    parser.add_argument(
-        "--burn-streams",
-        type=str,
-        default=None,
-        help="Path to GeoPackage/Shapefile with stream lines for DEM burning",
-    )
-    parser.add_argument(
-        "--burn-depth",
-        type=float,
-        default=2.0,
-        help="Burn depth in meters (default: 2.0)",
-    )
-    parser.add_argument(
-        "--no-smooth-streams",
-        action="store_true",
-        default=False,
-        help="Disable monotonic stream smoothing after burning",
-    )
-    parser.add_argument(
-        "--skip-streams-vectorize",
-        action="store_true",
-        help="Skip stream vectorization (useful without DB)",
-    )
-    parser.add_argument(
-        "--skip-catchments",
-        action="store_true",
-        help="Skip sub-catchment delineation (default: generate catchments)",
-    )
-    parser.add_argument(
-        "--thresholds",
-        type=str,
-        default=None,
-        help=(
-            "Comma-separated FA thresholds in m² for multi-density "
-            "stream networks (default: "
-            + ",".join(str(t) for t in PIPELINE_THRESHOLDS_M2)
-            + ")."
-        ),
-    )
-    parser.add_argument(
+    parser.switch(
         "--from-intermediates",
-        action="store_true",
-        help=(
-            "Add the stream networks and sub-catchments of --thresholds (new "
-            "ones only) from the hydrology rasters an earlier run saved with "
-            "--save-intermediates (<stem of --input>_02_filled.tif, _03_flowdir, "
-            "_04_flowacc, _04b_stream_distance, _05_slope in --output-dir or "
-            "next to --input) without computing the hydrology again; the "
-            "existing thresholds stay as they are."
+        tr(
+            "dodaj progi --thresholds-m2 z rastrów zapisanych przez wcześniejszy "
+            "przebieg z --save-intermediates",
+            "add the thresholds of --thresholds-m2 from the rasters an earlier run "
+            "saved with --save-intermediates",
         ),
     )
-    parser.add_argument(
-        "--hydro-resolution",
-        type=float,
-        default=None,
-        help="Downsample DEM to this resolution (meters) before hydro processing. "
-        "Reduces memory for large rasters. E.g. --hydro-resolution 2",
+    parser.section(tr("cieki i zlewnie", "streams and sub-catchments"))
+    parser.option(
+        "--streams-file",
+        tr(
+            "GeoPackage/Shapefile z ciekami do wypalenia w NMT",
+            "GeoPackage/Shapefile of the streams to burn into the DEM",
+        ),
+        old=("--burn-streams",),
+        kind=Path,
     )
-
-    # Waterbody options
-    wb_group = parser.add_argument_group("Zbiorniki wodne")
-    wb_group.add_argument(
-        "--waterbody-mode",
-        type=str,
-        default="none",
-        help='Tryb obslugi zbiornikow: "auto" (BDOT10k klasyfikacja), '
-        '"none" (pomin), lub sciezka do pliku .gpkg/.shp '
-        "(wszystkie traktowane jako endoreiczne). Default: none",
+    parser.option(
+        "--burn-depth-m",
+        tr("głębokość wypalania cieków", "depth of the burned streams"),
+        old=("--burn-depth",),
+        kind=float,
+        default=2.0,
+        unit="m",
     )
-    wb_group.add_argument(
-        "--waterbody-min-area",
-        type=float,
-        default=None,
-        help="Min. powierzchnia zbiornika (m²). Zbiorniki mniejsze sa ignorowane.",
+    parser.switch(
+        "--smooth-streams",
+        tr(
+            "wygładź NMT wzdłuż wypalonych cieków",
+            "smooth the DEM along the burned streams",
+        ),
+        default=True,
     )
-
+    parser.switch(
+        "--streams-vectorize",
+        tr("zamień cieki na linie", "turn the streams into lines"),
+        default=True,
+        old={"--skip-streams-vectorize": "--no-streams-vectorize"},
+    )
+    parser.switch(
+        "--catchments",
+        tr("wyznacz zlewnie cząstkowe", "delineate the sub-catchments"),
+        default=True,
+        old={"--skip-catchments": "--no-catchments"},
+    )
+    add_waterbodies(parser)
+    add_units_options(
+        parser,
+        tr(
+            "GeoPackage PGW Kartografa: licz jednostkami, z pamięcią jednej z nich; "
+            "wynik jest ten sam, a sieć w bazie jest zastępowana (wymaga --force)",
+            "Kartograf's PGW GeoPackage: process by units, with the memory of one; "
+            "the results are the same and replace the network of the database (needs "
+            "--force)",
+        ),
+    )
+    parser.option(
+        "--units-area-file",
+        tr(
+            "plik obszaru analizy, do którego jednostki są przycinane",
+            "file of the analysis area, to which the units are clipped",
+        ),
+        old=("--units-area",),
+        kind=Path,
+        exists=True,
+    )
+    parser.option(
+        "--units-area-layer",
+        tr(
+            "warstwa pliku obszaru (domyślnie pierwsza)",
+            "layer of the area file (default: the first)",
+        ),
+    )
+    parser.needs("--units-area-file", "--units-file")
+    parser.needs("--units-area-layer", "--units-area-file")
+    parser.section(tr("wyniki", "the results"))
+    parser.switch(
+        "--database",
+        tr("wpisz wyniki do bazy", "store the results in the database"),
+        default=True,
+        old={"--dry-run": "--no-database"},
+    )
+    parser.flag(
+        "--force",
+        tr(
+            "najpierw usuń z bazy cieki i zlewnie wyznaczone z NMT",
+            "first delete the streams and sub-catchments derived from a DEM",
+        ),
+        old=("--clear-existing",),
+    )
+    parser.switch(
+        "--save-intermediates",
+        tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
+        old={"-s": "--save-intermediates"},
+    )
+    parser.option(
+        "--output-dir",
+        tr(
+            "katalog rastrów pośrednich (domyślnie katalog --input-file)",
+            "directory of the intermediate rasters (default: that of --input-file)",
+        ),
+        short="-o",
+        kind=Path,
+    )
     return parser
 
 
-def main():
-    """Run the DEM processing script."""
-    parser = build_parser()
-
-    args = parser.parse_args()
-
-    input_path = Path(args.input)
-    output_dir = Path(args.output_dir) if args.output_dir else None
-    burn_streams_path = Path(args.burn_streams) if args.burn_streams else None
-
-    # Parse thresholds
-    threshold_list = None
-    if args.thresholds:
-        threshold_list = [int(t.strip()) for t in args.thresholds.split(",")]
-
-    if args.units is not None and args.from_intermediates:
-        parser.error("--units cannot reuse a single-raster --from-intermediates run")
-    if args.units is None and (
-        args.units_area
-        or args.units_area_layer
-        or args.units_catchments
-        or args.units_catchments_layer
-        or args.units_scratch_dir
-        or args.no_resume
-    ):
-        parser.error(
-            "--units-area, --units-catchments and their options, "
-            "--units-scratch-dir and --no-resume need --units"
+def _check_options(args: argparse.Namespace, *, stores: bool) -> None:
+    """Refuse options that do not go together."""
+    if args.units_file is not None and args.from_intermediates:
+        raise refused(
+            "--units-file cannot reuse the rasters of a run of the whole raster",
+            "--from-intermediates",
         )
-    if args.units_catchments is None and args.units_catchments_layer:
-        parser.error("--units-catchments-layer needs --units-catchments")
-    if args.units is not None and not args.dry_run and not args.clear_existing:
-        parser.error(
-            "--units replaces the DEM-derived network: add --clear-existing "
-            "(or --dry-run to compute only)"
+    if args.units_file is not None and stores and not args.force:
+        raise missing_option("--force")
+    if not args.from_intermediates:
+        require_path("--input-file", args.input_file)
+        return
+    if not args.thresholds_m2:
+        raise missing_option("--thresholds-m2")
+    if args.force or args.streams_file or args.hydro_resolution_m:
+        raise refused(
+            "saved rasters are used again: --force, --streams-file and "
+            "--hydro-resolution-m do not apply",
+            "--from-intermediates",
+        )
+
+
+def _add_thresholds(args: argparse.Namespace, *, stores: bool) -> Result:
+    """Add thresholds from the rasters of an earlier run."""
+    stats = process_dem_from_intermediates(
+        args.input_file,
+        args.thresholds_m2,
+        output_dir=args.output_dir,
+        dry_run=not stores,
+        save_intermediates=args.save_intermediates and not args.check,
+    )
+    for t, count in stats["stream_thresholds"].items():
+        logger.info(
+            f"Threshold {t} m²: {count} segments, "
+            f"{stats.get('catchment_thresholds', {}).get(t, 0)} sub-catchments"
+        )
+    return _result(stats, stores=stores)
+
+
+def _result(stats: dict[str, Any], *, stores: bool) -> Result:
+    segments = sum(stats.get("stream_thresholds", {}).values())
+    catchments = sum(stats.get("catchment_thresholds", {}).values())
+    return Result(
+        {"database": stores, **stats},
+        tr(
+            f"Odcinki cieków: {segments}, zlewnie cząstkowe: {catchments}",
+            f"Stream segments: {segments}, sub-catchments: {catchments}",
+        )
+        + ("" if stores else tr(", nie wpisane do bazy", ", not stored")),
+    )
+
+
+def _run(args: argparse.Namespace) -> Result:
+    input_path = args.input_file
+    threshold_list = args.thresholds_m2 or None
+    stores = args.database and not args.check
+    _check_options(args, stores=stores)
+    if args.check and args.units_file is not None:
+        from core.unit_ownership import check_pgw_file
+
+        check_pgw_file(args.units_file)
+        return Result(
+            {"input_file": str(input_path), "units_file": str(args.units_file)},
+            tr(
+                f"Plan (--check): {input_path} jednostkami {args.units_file}",
+                f"Plan (--check): {input_path} by the units of {args.units_file}",
+            ),
         )
     if args.from_intermediates:
-        if not threshold_list:
-            parser.error("--from-intermediates needs --thresholds")
-        if args.clear_existing or burn_streams_path or args.hydro_resolution:
-            parser.error(
-                "--from-intermediates reuses saved rasters: --clear-existing, "
-                "--burn-streams and --hydro-resolution do not apply"
-            )
-        start_time = time.time()
-        try:
-            stats = process_dem_from_intermediates(
-                input_path,
-                threshold_list,
-                output_dir=output_dir,
-                dry_run=args.dry_run,
-                save_intermediates=args.save_intermediates,
-            )
-        except (FileNotFoundError, ValueError) as e:
-            logger.error(str(e))
-            sys.exit(1)
-        for t, count in stats["stream_thresholds"].items():
-            logger.info(
-                f"Threshold {t} m²: {count} segments, "
-                f"{stats.get('catchment_thresholds', {}).get(t, 0)} sub-catchments"
-            )
-        logger.info(f"Time elapsed: {time.time() - start_time:.1f}s")
-        return
+        return _add_thresholds(args, stores=stores)
 
     logger.info("=" * 60)
     logger.info("DEM Processing Script")
@@ -1882,49 +1874,40 @@ def main():
     logger.info(f"Input: {input_path}")
     if threshold_list:
         logger.info(f"Multi-threshold FA: {threshold_list} m²")
-    logger.info(f"Dry run: {args.dry_run}")
+    logger.info(f"Store in the database: {stores}")
     logger.info(f"Save intermediates: {args.save_intermediates}")
-    logger.info(f"Clear existing: {args.clear_existing}")
-    if burn_streams_path:
-        logger.info(f"Burn streams: {burn_streams_path} (depth={args.burn_depth}m)")
-    if output_dir:
-        logger.info(f"Output dir: {output_dir}")
+    logger.info(f"Replace existing: {args.force}")
+    if args.streams_file:
+        logger.info(f"Burn streams: {args.streams_file} (depth={args.burn_depth_m}m)")
+    if args.output_dir:
+        logger.info(f"Output dir: {args.output_dir}")
     logger.info("=" * 60)
 
     start_time = time.time()
-
-    try:
-        stats = process_dem(
-            input_path,
-            dry_run=args.dry_run,
-            save_intermediates=args.save_intermediates,
-            output_dir=output_dir,
-            clear_existing=args.clear_existing,
-            burn_streams_path=burn_streams_path,
-            burn_depth_m=args.burn_depth,
-            smooth_streams=not args.no_smooth_streams,
-            skip_streams_vectorize=args.skip_streams_vectorize,
-            thresholds=threshold_list,
-            skip_catchments=args.skip_catchments,
-            hydro_resolution_m=args.hydro_resolution,
-            waterbody_mode=args.waterbody_mode,
-            waterbody_min_area_m2=args.waterbody_min_area,
-            units_path=args.units,
-            units_area_path=args.units_area,
-            units_area_layer=args.units_area_layer,
-            units_catchments_path=args.units_catchments,
-            units_catchments_layer=args.units_catchments_layer,
-            units_catchments_key=args.units_catchments_key,
-            units_scratch_dir=args.units_scratch_dir,
-            units_resume=not args.no_resume,
-        )
-    except FileNotFoundError as e:
-        logger.error(str(e))
-        sys.exit(1)
-    except Exception as e:
-        logger.error(f"Processing failed: {e}")
-        raise
-
+    stats = process_dem(
+        input_path,
+        dry_run=not stores,
+        save_intermediates=args.save_intermediates and not args.check,
+        output_dir=args.output_dir,
+        clear_existing=args.force,
+        burn_streams_path=args.streams_file,
+        burn_depth_m=args.burn_depth_m,
+        smooth_streams=args.smooth_streams,
+        skip_streams_vectorize=not args.streams_vectorize,
+        thresholds=threshold_list,
+        skip_catchments=not args.catchments,
+        hydro_resolution_m=args.hydro_resolution_m,
+        waterbody_mode=args.waterbody_mode,
+        waterbody_min_area_m2=args.waterbody_min_area_m2,
+        units_path=args.units_file,
+        units_area_path=args.units_area_file,
+        units_area_layer=args.units_area_layer,
+        units_catchments_path=args.units_catchments_file,
+        units_catchments_layer=args.units_catchments_layer,
+        units_catchments_key=args.units_catchments_key,
+        units_scratch_dir=args.units_scratch_dir,
+        units_resume=args.resume,
+    )
     elapsed = time.time() - start_time
 
     logger.info("=" * 60)
@@ -1964,6 +1947,12 @@ def main():
         logger.info(f"  Sub-catchments inserted: {stats['catchments_inserted']:,}")
     logger.info(f"  Time elapsed: {elapsed:.1f}s")
     logger.info("=" * 60)
+    return _result(stats, stores=stores)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the DEM processing script."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

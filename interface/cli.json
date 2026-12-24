@@ -6,10 +6,25 @@
           "name": "scripts.analyze_watershed",
           "options": [
             {
-              "default": 3.0,
+              "deprecated": true,
               "name": "--buffer",
+              "replaced_by": "--buffer-km",
               "required": false,
               "type": "number"
+            },
+            {
+              "default": 3.0,
+              "name": "--buffer-km",
+              "required": false,
+              "type": "number",
+              "unit": "km"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": null,
@@ -20,48 +35,101 @@
             {
               "default": false,
               "name": "--download",
+              "negative": "--no-download",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": 60,
+              "deprecated": true,
               "name": "--duration",
+              "replaced_by": "--duration-min",
               "required": false,
               "type": "integer"
             },
             {
+              "default": 60,
+              "name": "--duration-min",
+              "required": false,
+              "type": "integer",
+              "unit": "min"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--kartograf-cn",
+              "negative": "--no-kartograf-cn",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--lat",
-              "required": true,
+              "replaced_by": "--latitude",
+              "required": false,
               "type": "number"
             },
             {
+              "name": "--latitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
               "name": "--lon",
-              "required": true,
+              "replaced_by": "--longitude",
+              "required": false,
               "type": "number"
             },
             {
-              "default": false,
+              "name": "--longitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
               "name": "--no-json",
+              "replaced_by": "--no-save-json",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
-              "name": "--no-kartograf-cn",
+              "deprecated": true,
+              "name": "--output",
+              "replaced_by": "--output-dir",
               "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": false,
-              "name": "--no-plots",
-              "required": false,
-              "type": "boolean"
+              "type": "string"
             },
             {
               "default": "../data/results",
-              "name": "--output",
+              "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--plots",
+              "negative": "--no-plots",
+              "required": false,
+              "type": "boolean"
             },
             {
               "name": "--precipitation-mm",
@@ -72,20 +140,51 @@
             {
               "default": false,
               "name": "--process",
+              "negative": "--no-process",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": 1.0,
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--resolution",
+              "replaced_by": "--resolution-m",
               "required": false,
               "type": "number"
             },
             {
-              "default": false,
-              "name": "--save-qgis",
+              "default": 1.0,
+              "name": "--resolution-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": true,
+              "name": "--save-json",
+              "negative": "--no-save-json",
               "required": false,
               "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--save-qgis",
+              "negative": "--no-save-qgis",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": [],
+              "name": "--sheet",
+              "required": false,
+              "type": "array"
             },
             {
               "choices": [
@@ -112,22 +211,47 @@
               "unit": "m2"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--tiles",
+              "replaced_by": "--sheet",
               "required": false,
               "type": "array"
             },
             {
-              "default": 5.0,
+              "deprecated": true,
               "name": "--timestep",
+              "replaced_by": "--timestep-min",
               "required": false,
               "type": "number"
             },
             {
+              "default": 5.0,
+              "name": "--timestep-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
               "default": false,
               "name": "--use-cached",
+              "negative": "--no-use-cached",
               "required": false,
               "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-d",
+              "replaced_by": "--duration-min",
+              "required": false,
+              "type": "integer"
             }
           ]
         }
@@ -141,26 +265,83 @@
           "options": [
             {
               "default": false,
-              "name": "--dry-run",
+              "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
+              "deprecated": true,
+              "name": "--dry-run",
+              "replaced_by": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
               "default": null,
               "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
             },
             {
-              "default": null,
-              "name": "--thresholds",
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
               "required": false,
-              "type": "string"
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--thresholds",
+              "replaced_by": "--thresholds-m2",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": [],
+              "name": "--thresholds-m2",
+              "required": false,
+              "type": "array",
+              "unit": "m2"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -174,15 +355,63 @@
           "options": [
             {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dry-run",
+              "replaced_by": "--check",
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
-              "name": "--raster",
+              "name": "--input-file",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--raster",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -197,6 +426,7 @@
             {
               "default": false,
               "name": "--allow-uncovered",
+              "negative": "--no-allow-uncovered",
               "required": false,
               "type": "boolean"
             },
@@ -210,17 +440,20 @@
               "default": null,
               "name": "--bbox",
               "required": false,
-              "type": "string"
+              "type": "string",
+              "unit": "deg"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--boundary-file",
+              "replaced_by": "--geometry",
               "required": false,
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--boundary-layer",
+              "replaced_by": "--layer",
               "required": false,
               "type": "string"
             },
@@ -231,28 +464,109 @@
               "type": "string"
             },
             {
-              "default": "config.yaml",
-              "name": "--config",
-              "required": false,
-              "type": "string"
-            },
-            {
               "default": false,
-              "name": "--dry-run",
+              "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
-              "name": "--no-resume",
+              "deprecated": true,
+              "name": "--config",
+              "replaced_by": "--config-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "config.yaml",
+              "name": "--config-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--depressions",
+              "negative": "--no-depressions",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--dry-run",
+              "replaced_by": "--check",
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
-              "name": "--output",
+              "name": "--geometry",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--hsg",
+              "negative": "--no-hsg",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--infra",
+              "negative": "--no-infra",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--landcover",
+              "negative": "--no-landcover",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--output",
+              "replaced_by": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": "<repository>/data",
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--overlays",
+              "negative": "--no-overlays",
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": 8080,
@@ -267,6 +581,14 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "choices": [
                 "1m",
                 "5m"
@@ -275,6 +597,13 @@
               "name": "--resolution",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--resume",
+              "negative": "--no-resume",
+              "required": false,
+              "type": "boolean"
             },
             {
               "choices": [
@@ -289,6 +618,13 @@
               "type": "string"
             },
             {
+              "default": true,
+              "name": "--serve",
+              "negative": "--no-serve",
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--set",
               "required": false,
@@ -297,8 +633,15 @@
             {
               "default": null,
               "name": "--sewer-enabled",
+              "negative": "--no-sewer-enabled",
               "required": false,
               "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--sewer-file",
+              "required": false,
+              "type": "string"
             },
             {
               "default": null,
@@ -307,68 +650,98 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--sewer-source",
+              "replaced_by": "--sewer-file",
               "required": false,
               "type": "string"
             },
             {
-              "default": null,
-              "name": "--sheets",
+              "default": [],
+              "name": "--sheet",
               "required": false,
               "type": "array"
             },
             {
-              "default": false,
+              "deprecated": true,
+              "name": "--sheets",
+              "replaced_by": "--sheet",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
               "name": "--skip-depressions",
+              "replaced_by": "--no-depressions",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-hsg",
+              "replaced_by": "--no-hsg",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-infra",
+              "replaced_by": "--no-infra",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-landcover",
+              "replaced_by": "--no-landcover",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-overlays",
+              "replaced_by": "--no-overlays",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-serve",
+              "replaced_by": "--no-serve",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-tiles",
+              "replaced_by": "--no-tiles",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "default": true,
+              "name": "--tiles",
+              "negative": "--no-tiles",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--units",
+              "replaced_by": "--units-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--units-catchments",
+              "replaced_by": "--units-catchments-file",
               "required": false,
               "type": "string"
             },
             {
               "default": null,
-              "name": "--units-catchments",
+              "name": "--units-catchments-file",
               "required": false,
               "type": "string"
             },
@@ -386,15 +759,37 @@
             },
             {
               "default": null,
-              "name": "--units-scratch-dir",
+              "name": "--units-file",
               "required": false,
               "type": "string"
             },
             {
               "default": null,
+              "name": "--units-scratch-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--waterbody-min-area",
+              "replaced_by": "--waterbody-min-area-m2",
               "required": false,
               "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area-m2",
+              "required": false,
+              "type": "number",
+              "unit": "m2"
             },
             {
               "default": "none",
@@ -413,8 +808,10 @@
           "name": "scripts.check_stream_directions",
           "options": [
             {
+              "deprecated": true,
               "name": "--area",
-              "required": true,
+              "replaced_by": "--geometry",
+              "required": false,
               "type": "string"
             },
             {
@@ -428,25 +825,104 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--catchments",
+              "replaced_by": "--catchments-file",
               "required": false,
               "type": "string"
             },
             {
+              "default": null,
+              "name": "--catchments-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dem",
+              "replaced_by": "--dem-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--dem-file",
               "required": true,
               "type": "string"
             },
             {
+              "name": "--geometry",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--hydro",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--out",
+              "replaced_by": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--output",
               "required": true,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -461,32 +937,60 @@
             {
               "default": false,
               "name": "--all",
+              "negative": "--no-all",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "default": "<repository>/cache",
               "name": "--cache-dir",
               "required": false,
               "type": "string"
             },
             {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dry-run",
+              "replaced_by": "--check",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--include-cache",
+              "negative": "--no-include-cache",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--include-db",
+              "negative": "--no-include-db",
               "required": false,
               "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
             },
             {
               "choices": [
@@ -499,20 +1003,52 @@
                 "rasters",
                 "tiles"
               ],
-              "default": null,
+              "default": [],
               "name": "--only",
               "required": false,
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--output",
+              "replaced_by": "--output-dir",
               "required": false,
               "type": "string"
             },
             {
+              "default": "<repository>/data",
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
               "default": false,
               "name": "--yes",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-y",
+              "replaced_by": "--yes",
               "required": false,
               "type": "boolean"
             }
@@ -527,8 +1063,22 @@
           "name": "scripts.diagnose_catchment_exits",
           "options": [
             {
-              "default": null,
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--csv",
+              "replaced_by": "--csv-output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--csv-output",
               "required": false,
               "type": "string"
             },
@@ -539,19 +1089,43 @@
               "type": "string"
             },
             {
-              "default": "",
+              "default": [],
               "name": "--ids",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "--input",
+              "replaced_by": "--input-file",
               "required": false,
               "type": "string"
             },
             {
-              "name": "--input",
+              "name": "--input-file",
               "required": true,
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "name": "--key",
               "required": true,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -571,6 +1145,22 @@
               "name": "--output",
               "required": true,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -583,14 +1173,37 @@
           "name": "scripts.download_dem",
           "options": [
             {
-              "default": 5.0,
+              "deprecated": true,
               "name": "--buffer",
+              "replaced_by": "--buffer-km",
               "required": false,
               "type": "number"
             },
             {
+              "default": 5.0,
+              "name": "--buffer-km",
+              "required": false,
+              "type": "number",
+              "unit": "km"
+            },
+            {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dry-run",
+              "replaced_by": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
@@ -601,10 +1214,35 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
               "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--lat",
+              "replaced_by": "--latitude",
               "required": false,
               "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "number",
+              "unit": "deg"
             },
             {
               "default": null,
@@ -613,21 +1251,45 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--lon",
+              "replaced_by": "--longitude",
               "required": false,
               "type": "number"
             },
             {
               "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
               "name": "--metadata-cache",
+              "replaced_by": "--metadata-cache-file",
               "required": false,
               "type": "string"
             },
             {
-              "default": false,
-              "name": "--no-skip-existing",
+              "default": null,
+              "name": "--metadata-cache-file",
               "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--no-skip-existing",
+              "replaced_by": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
               "type": "boolean"
             },
             {
@@ -649,10 +1311,25 @@
               "type": "string"
             },
             {
-              "default": null,
-              "name": "--sheets",
+              "default": [],
+              "name": "--sheet",
               "required": false,
               "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "--sheets",
+              "replaced_by": "--sheet",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -665,44 +1342,109 @@
           "name": "scripts.download_landcover",
           "options": [
             {
-              "default": 5.0,
+              "deprecated": true,
               "name": "--buffer",
+              "replaced_by": "--buffer-km",
               "required": false,
               "type": "number"
             },
             {
+              "default": 5.0,
+              "name": "--buffer-km",
+              "required": false,
+              "type": "number",
+              "unit": "km"
+            },
+            {
               "default": false,
-              "name": "--dry-run",
+              "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
+              "name": "--dry-run",
+              "replaced_by": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--godlo",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": null,
-              "name": "--lat",
-              "required": false,
-              "type": "number"
-            },
-            {
-              "default": null,
-              "name": "--lon",
-              "required": false,
-              "type": "number"
-            },
-            {
-              "default": null,
-              "name": "--metadata-cache",
+              "replaced_by": "--sheet",
               "required": false,
               "type": "string"
             },
             {
               "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--lat",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--latitude",
+              "required": false,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "replaced_by": "--longitude",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--longitude",
+              "required": false,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--metadata-cache",
+              "replaced_by": "--metadata-cache-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--metadata-cache-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--no-skip-existing",
+              "replaced_by": "--force",
               "required": false,
               "type": "boolean"
             },
@@ -717,8 +1459,22 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "default": "../cache/kartograf",
               "name": "--root",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--sheet",
               "required": false,
               "type": "string"
             },
@@ -727,6 +1483,14 @@
               "name": "--teryt",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             },
             {
               "choices": [
@@ -740,6 +1504,13 @@
               "name": "--year",
               "required": false,
               "type": "integer"
+            },
+            {
+              "deprecated": true,
+              "name": "-p",
+              "replaced_by": "--provider",
+              "required": false,
+              "type": "string"
             }
           ]
         }
@@ -752,25 +1523,56 @@
           "name": "scripts.export_catchment_parameters",
           "options": [
             {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--dem-dir",
               "required": false,
               "type": "string"
             },
             {
+              "deprecated": true,
               "name": "--input",
-              "required": true,
-              "type": "string"
-            },
-            {
-              "default": "",
-              "name": "--keep",
+              "replaced_by": "--input-file",
               "required": false,
               "type": "string"
             },
             {
+              "name": "--input-file",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": [],
+              "name": "--keep",
+              "required": false,
+              "type": "array"
+            },
+            {
               "name": "--key",
               "required": true,
+              "type": "string"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -791,11 +1593,27 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "default": 100000,
               "name": "--threshold-m2",
               "required": false,
               "type": "integer",
               "unit": "m2"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -808,8 +1626,46 @@
           "name": "scripts.generate_dem_overlay",
           "options": [
             {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--hillshade",
+              "negative": "--no-hillshade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -819,15 +1675,16 @@
               "type": "integer"
             },
             {
+              "deprecated": true,
               "name": "--meta",
-              "required": true,
+              "replaced_by": "--meta-output",
+              "required": false,
               "type": "string"
             },
             {
-              "default": false,
-              "name": "--no-hillshade",
-              "required": false,
-              "type": "boolean"
+              "name": "--meta-output",
+              "required": true,
+              "type": "string"
             },
             {
               "name": "--output",
@@ -835,10 +1692,26 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--source-crs",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -851,8 +1724,46 @@
           "name": "scripts.generate_dem_tiles",
           "options": [
             {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--hillshade",
+              "negative": "--no-hillshade",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -862,7 +1773,14 @@
               "type": "integer"
             },
             {
+              "deprecated": true,
               "name": "--meta",
+              "replaced_by": "--meta-output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--meta-output",
               "required": true,
               "type": "string"
             },
@@ -873,21 +1791,25 @@
               "type": "integer"
             },
             {
-              "default": false,
-              "name": "--no-hillshade",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "name": "--output-dir",
               "required": true,
+              "short": "-o",
               "type": "string"
             },
             {
-              "default": 4,
+              "deprecated": true,
               "name": "--processes",
+              "replaced_by": "--workers",
               "required": false,
               "type": "integer"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
             },
             {
               "default": "near",
@@ -902,10 +1824,24 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--work-dir",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": 4,
+              "name": "--workers",
+              "required": false,
+              "type": "integer"
             }
           ]
         }
@@ -919,24 +1855,78 @@
           "options": [
             {
               "default": false,
-              "name": "--clear-existing",
+              "name": "--check",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
+              "deprecated": true,
+              "name": "--clear-existing",
+              "replaced_by": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--database",
+              "negative": "--no-database",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dem",
+              "replaced_by": "--dem-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--dem-file",
+              "required": true,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--dry-run",
+              "replaced_by": "--no-database",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--filled",
+              "replaced_by": "--filled-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--filled-file",
               "required": true,
               "type": "string"
             },
             {
               "default": false,
-              "name": "--dry-run",
+              "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "name": "--filled",
-              "required": true,
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -946,22 +1936,60 @@
               "type": "integer"
             },
             {
-              "default": 0.001,
+              "default": null,
+              "name": "--meta-output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
               "name": "--min-depth",
+              "replaced_by": "--min-depth-m",
               "required": false,
               "type": "number"
             },
             {
+              "default": 0.001,
+              "name": "--min-depth-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
               "default": null,
-              "name": "--output-meta",
+              "name": "--output",
               "required": false,
               "type": "string"
             },
             {
-              "default": null,
-              "name": "--output-png",
+              "deprecated": true,
+              "name": "--output-meta",
+              "replaced_by": "--meta-output",
               "required": false,
               "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--output-png",
+              "replaced_by": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -976,7 +2004,41 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
               "type": "boolean"
             }
           ]
@@ -992,7 +2054,41 @@
             {
               "default": false,
               "name": "--check",
+              "negative": null,
               "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
               "type": "boolean"
             }
           ]
@@ -1006,8 +2102,39 @@
           "name": "scripts.generate_streams_overlay",
           "options": [
             {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
               "type": "string"
             },
             {
@@ -1017,7 +2144,14 @@
               "type": "integer"
             },
             {
+              "deprecated": true,
               "name": "--meta",
+              "replaced_by": "--meta-output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--meta-output",
               "required": true,
               "type": "string"
             },
@@ -1027,10 +2161,26 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "default": null,
               "name": "--source-crs",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -1043,16 +2193,65 @@
           "name": "scripts.generate_tiles",
           "options": [
             {
-              "default": "../frontend/tiles",
-              "name": "--output-dir",
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
               "required": false,
               "type": "string"
             },
             {
-              "default": null,
-              "name": "--thresholds",
+              "default": "../frontend/tiles",
+              "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--thresholds",
+              "replaced_by": "--thresholds-m2",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": [],
+              "name": "--thresholds-m2",
+              "required": false,
+              "type": "array",
+              "unit": "m2"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }
@@ -1072,19 +2271,82 @@
             },
             {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--clear-existing",
+              "replaced_by": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--dry-run",
+              "replaced_by": "--check",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
-              "name": "--dry-run",
+              "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-i",
+              "replaced_by": "--input-file",
+              "required": false,
               "type": "string"
             }
           ]
@@ -1096,7 +2358,48 @@
       "commands": [
         {
           "name": "scripts.migrate_database",
-          "options": []
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
         }
       ],
       "name": "scripts.migrate_database"
@@ -1113,54 +2416,137 @@
               "type": "integer"
             },
             {
-              "default": 5.0,
+              "deprecated": true,
               "name": "--buffer",
+              "replaced_by": "--buffer-km",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": 5.0,
+              "name": "--buffer-km",
+              "required": false,
+              "type": "number",
+              "unit": "km"
+            },
+            {
+              "deprecated": true,
+              "name": "--burn-depth",
+              "replaced_by": "--burn-depth-m",
               "required": false,
               "type": "number"
             },
             {
               "default": 2.0,
-              "name": "--burn-depth",
+              "name": "--burn-depth-m",
               "required": false,
-              "type": "number"
+              "type": "number",
+              "unit": "m"
             },
             {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dry-run",
+              "replaced_by": "--check",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--hydro",
+              "negative": "--no-hydro",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": true,
               "name": "--keep-downloads",
+              "negative": "--no-keep-downloads",
               "required": false,
               "type": "boolean"
             },
             {
-              "name": "--lat",
-              "required": true,
-              "type": "number"
-            },
-            {
-              "name": "--lon",
-              "required": true,
-              "type": "number"
-            },
-            {
-              "default": true,
-              "name": "--no-keep-downloads",
+              "default": false,
+              "name": "--landcover",
+              "negative": "--no-landcover",
               "required": false,
               "type": "boolean"
             },
             {
+              "choices": [
+                "en",
+                "pl"
+              ],
               "default": null,
-              "name": "--output",
+              "name": "--lang",
               "required": false,
               "type": "string"
             },
             {
+              "deprecated": true,
+              "name": "--lat",
+              "replaced_by": "--latitude",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "name": "--latitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--lon",
+              "replaced_by": "--longitude",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "name": "--longitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "deprecated": true,
+              "name": "--output",
+              "replaced_by": "--output-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "default": false,
               "name": "--save-intermediates",
+              "negative": "--no-save-intermediates",
               "required": false,
               "type": "boolean"
             },
@@ -1177,10 +2563,26 @@
               "type": "string"
             },
             {
-              "default": null,
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--waterbody-min-area",
+              "replaced_by": "--waterbody-min-area-m2",
               "required": false,
               "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area-m2",
+              "required": false,
+              "type": "number",
+              "unit": "m2"
             },
             {
               "default": "none",
@@ -1189,14 +2591,23 @@
               "type": "string"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--with-hydro",
+              "replaced_by": "--hydro",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--with-landcover",
+              "replaced_by": "--landcover",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "replaced_by": "--save-intermediates",
               "required": false,
               "type": "boolean"
             }
@@ -1211,97 +2622,212 @@
           "name": "scripts.process_dem",
           "options": [
             {
-              "default": 2.0,
+              "deprecated": true,
               "name": "--burn-depth",
+              "replaced_by": "--burn-depth-m",
               "required": false,
               "type": "number"
             },
             {
-              "default": null,
+              "default": 2.0,
+              "name": "--burn-depth-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "deprecated": true,
               "name": "--burn-streams",
+              "replaced_by": "--streams-file",
               "required": false,
               "type": "string"
             },
             {
-              "default": false,
-              "name": "--clear-existing",
+              "default": true,
+              "name": "--catchments",
+              "negative": "--no-catchments",
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--clear-existing",
+              "replaced_by": "--force",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--database",
+              "negative": "--no-database",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--dry-run",
+              "replaced_by": "--no-database",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--force",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
               "default": false,
               "name": "--from-intermediates",
+              "negative": "--no-from-intermediates",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--hydro-resolution",
+              "replaced_by": "--hydro-resolution-m",
               "required": false,
               "type": "number"
             },
             {
+              "default": null,
+              "name": "--hydro-resolution-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "deprecated": true,
               "name": "--input",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--input-file",
               "required": true,
               "type": "string"
             },
             {
               "default": false,
-              "name": "--no-resume",
+              "name": "--json",
+              "negative": null,
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
-              "name": "--no-smooth-streams",
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
               "required": false,
-              "type": "boolean"
+              "type": "string"
             },
             {
               "default": null,
               "name": "--output-dir",
               "required": false,
+              "short": "-o",
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--resume",
+              "negative": "--no-resume",
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": false,
               "name": "--save-intermediates",
+              "negative": "--no-save-intermediates",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-catchments",
+              "replaced_by": "--no-catchments",
               "required": false,
               "type": "boolean"
             },
             {
-              "default": false,
+              "deprecated": true,
               "name": "--skip-streams-vectorize",
+              "replaced_by": "--no-streams-vectorize",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": true,
+              "name": "--smooth-streams",
+              "negative": "--no-smooth-streams",
               "required": false,
               "type": "boolean"
             },
             {
               "default": null,
+              "name": "--streams-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": true,
+              "name": "--streams-vectorize",
+              "negative": "--no-streams-vectorize",
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--thresholds",
+              "replaced_by": "--thresholds-m2",
               "required": false,
-              "type": "string"
+              "type": "array"
             },
             {
-              "default": null,
+              "default": [],
+              "name": "--thresholds-m2",
+              "required": false,
+              "type": "array",
+              "unit": "m2"
+            },
+            {
+              "deprecated": true,
               "name": "--units",
+              "replaced_by": "--units-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--units-area",
+              "replaced_by": "--units-area-file",
               "required": false,
               "type": "string"
             },
             {
               "default": null,
-              "name": "--units-area",
+              "name": "--units-area-file",
               "required": false,
               "type": "string"
             },
@@ -1312,8 +2838,15 @@
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--units-catchments",
+              "replaced_by": "--units-catchments-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--units-catchments-file",
               "required": false,
               "type": "string"
             },
@@ -1331,21 +2864,57 @@
             },
             {
               "default": null,
-              "name": "--units-scratch-dir",
+              "name": "--units-file",
               "required": false,
               "type": "string"
             },
             {
               "default": null,
+              "name": "--units-scratch-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
               "name": "--waterbody-min-area",
+              "replaced_by": "--waterbody-min-area-m2",
               "required": false,
               "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--waterbody-min-area-m2",
+              "required": false,
+              "type": "number",
+              "unit": "m2"
             },
             {
               "default": "none",
               "name": "--waterbody-mode",
               "required": false,
               "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-i",
+              "replaced_by": "--input-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "-s",
+              "replaced_by": "--save-intermediates",
+              "required": false,
+              "type": "boolean"
             }
           ]
         }
@@ -1370,16 +2939,25 @@
               "type": "array"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--boundary-file",
+              "replaced_by": "--geometry",
               "required": false,
               "type": "string"
             },
             {
-              "default": null,
+              "deprecated": true,
               "name": "--boundary-layer",
+              "replaced_by": "--layer",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
             },
             {
               "default": "<repository>/data",
@@ -1394,12 +2972,41 @@
               "type": "string"
             },
             {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
               "choices": [
                 "least-permeable",
                 "topsoil"
               ],
               "default": null,
               "name": "--hsg-depth-rule",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--layer",
               "required": false,
               "type": "string"
             },
@@ -1416,6 +3023,14 @@
               "type": "string"
             },
             {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
               "choices": [
                 "1m",
                 "5m"
@@ -1430,6 +3045,14 @@
               "name": "--soilgrids",
               "required": false,
               "type": "array"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
             }
           ]
         }

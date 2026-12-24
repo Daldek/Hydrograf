@@ -5,7 +5,7 @@ that the area covers and one beside them, plus a second version of one of them),
 BDOT10k packages of two counties and two HSG rasters, one covering the mosaic and one
 inside it, each by both rules of ``soil.hsg_depth_rule`` (ADR-079), with their
 SoilGrids inputs. Each test writes an ``archiwista-project/1`` file that pins versions
-of that store as Archiwista does and runs the bootstrap with ``--dry-run``: every
+of that store as Archiwista does and runs the bootstrap with ``--check``: every
 check runs, nothing is processed, and a refusal ends with the error document as the
 last line of standard error.
 """
@@ -284,7 +284,7 @@ def bootstrap(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> Callable[..., Run]:
-    """Run the bootstrap with ``--dry-run``; PRG answers ``counties``."""
+    """Run the bootstrap with ``--check``; PRG answers ``counties``."""
 
     def run(*args: str, counties: Counties | None = None) -> Run:
         monkeypatch.setattr(
@@ -293,11 +293,11 @@ def bootstrap(
             [
                 "bootstrap",
                 *args,
-                "--output",
+                "--output-dir",
                 str(tmp_path / "data"),
                 "--cache-dir",
                 str(tmp_path / "cache"),
-                "--dry-run",
+                "--check",
             ],
         )
         with bdot10k_counties(counties or Counties(COUNTIES)):
@@ -373,7 +373,7 @@ class TestClosedSet:
     def test_a_skipped_step_needs_nothing_from_the_set(self, project, bootstrap):
         project.drop("hsg/")
 
-        run = bootstrap("--project", str(project.write()), "--set", SET, "--skip-hsg")
+        run = bootstrap("--project", str(project.write()), "--set", SET, "--no-hsg")
 
         assert run.code == 0, run.err
         assert "raster z zestawu -" in run.out
@@ -600,7 +600,7 @@ class TestRefusals:
         assert run.document["details"]["reason"] == reason
         assert run.document["exit_code"] == exit_code
         assert run.document["hint"]
-        assert "BŁĄD: " in run.err
+        assert "Błąd: " in run.err
 
     def test_no_project_file(self, bootstrap, tmp_path):
         run = bootstrap("--project", str(tmp_path), "--set", SET)
@@ -616,11 +616,16 @@ class TestRefusals:
         config.write_text('dem:\n  fill_enclosed_nodata: "false"\n', encoding="utf-8")
 
         run = bootstrap(
-            "--project", str(project.write()), "--set", SET, "--config", str(config)
+            "--project",
+            str(project.write()),
+            "--set",
+            SET,
+            "--config-file",
+            str(config),
         )
 
         assert run.code == 2
-        assert run.document["details"]["reason"] == "invalid_arguments"
+        assert run.document["details"]["reason"] == "invalid_input"
         assert "dem.fill_enclosed_nodata" in run.err
 
     def test_a_soil_group_rule_that_is_not_known(self, project, bootstrap, tmp_path):
@@ -628,11 +633,16 @@ class TestRefusals:
         config.write_text("soil:\n  hsg_depth_rule: 0-5cm\n", encoding="utf-8")
 
         run = bootstrap(
-            "--project", str(project.write()), "--set", SET, "--config", str(config)
+            "--project",
+            str(project.write()),
+            "--set",
+            SET,
+            "--config-file",
+            str(config),
         )
 
         assert run.code == 2
-        assert run.document["details"]["reason"] == "invalid_arguments"
+        assert run.document["details"]["reason"] == "invalid_input"
         assert "soil.hsg_depth_rule" in run.err
 
     def test_the_missing_sheets_are_named(self, project, bootstrap):
@@ -835,7 +845,12 @@ class TestSoilGroupRule:
             config.write_text(f"soil:\n  hsg_depth_rule: {rule}\n", encoding="utf-8")
 
         run = bootstrap(
-            "--project", str(project.write()), "--set", SET, "--config", str(config)
+            "--project",
+            str(project.write()),
+            "--set",
+            SET,
+            "--config-file",
+            str(config),
         )
 
         assert run.code == 0, run.err
@@ -900,8 +915,8 @@ class TestAreaOptionsAgainstASharedStore:
         "area",
         [
             ["--bbox", "16.89,52.40,16.92,52.41"],
-            ["--sheets", AREA_SHEETS[0]],
-            ["--boundary-file", "obszar.gpkg"],
+            ["--sheet", AREA_SHEETS[0]],
+            ["--geometry", "obszar.gpkg"],
         ],
     )
     def test_an_area_option_is_refused_before_anything_is_written(
@@ -924,7 +939,7 @@ class TestAreaOptionsAgainstASharedStore:
 
         assert run.code == 2
         assert run.document["code"] == "validation_error"
-        assert run.document["details"]["reason"] == "invalid_arguments"
+        assert run.document["details"]["reason"] == "missing_option"
 
 
 def test_the_digest_is_the_one_archiwista_writes_on_close():

@@ -8,7 +8,8 @@ the bootstrap pipeline.
 Usage:
     cd backend
 
-    # Standard clean (processed data only, keeps caches)
+    # The plan of a standard clean (processed data only, keeps caches), then the clean
+    python -m scripts.clean --check
     python -m scripts.clean
 
     # Full clean (including the download caches: the big products of the Kartograf
@@ -19,12 +20,9 @@ Usage:
     python -m scripts.clean --all
 
     # Clean specific components only
-    python -m scripts.clean --only rasters tiles overlays
+    python -m scripts.clean --only rasters,tiles,overlays
 
-    # Dry run (show what would be removed)
-    python -m scripts.clean --dry-run
-
-    # Skip confirmation prompt
+    # Without a question, as without a terminal
     python -m scripts.clean --yes
 """
 
@@ -35,16 +33,13 @@ import shutil
 import stat
 import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from scripts._cli import Parser, Remark, Result, confirm, run, tr
 from utils.kartograf_store import METADATA_CACHE_NAME, shared_store_root, store_dir
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -277,7 +272,7 @@ def clean_cache(cache_dir: Path, dry_run: bool) -> tuple[int, int]:
             total_files += n
             total_size += s
 
-    # Kartograf MetadataCache (SQLite + WAL/SHM) — opisuje usuniete wyzej pliki
+    # Kartograf's MetadataCache (SQLite, WAL, SHM): it describes the files removed above
     n, s = remove_files_by_glob(cache_dir, KARTOGRAF_META_GLOB, dry_run)
     total_files += n
     total_size += s
@@ -289,10 +284,10 @@ def clean_cache(cache_dir: Path, dry_run: bool) -> tuple[int, int]:
         total_size += s
 
     if shared_store_root() is not None:
-        logger.info(f"  (magazyn wspolny {store} bez zmian, ADR-066)")
+        logger.info(f"  (the shared store {store} stays as it is, ADR-066)")
     # HSG intentionally NOT removed (small, Poland-wide, reusable)
     elif any((store / product).exists() for product in STORE_PRODUCTS_KEPT):
-        logger.info("  (zachowano cache/kartograf/hsg i soil — male, ogolnopolskie)")
+        logger.info("  (hsg/ and soil/ of the store stay: small, Poland-wide)")
 
     return total_files, total_size
 
@@ -304,7 +299,7 @@ def clean_db(dry_run: bool) -> int:
     try:
         from core.database import get_engine
     except Exception as e:
-        logger.warning(f"Brak polaczenia z baza danych: {e}")
+        logger.warning(f"No connection to the database: {e}")
         return 0
 
     try:
@@ -320,14 +315,14 @@ def clean_db(dry_run: bool) -> int:
                     )
                     count = result.scalar()
                     if count == 0:
-                        logger.info(f"  {table}: pusta, pomijam")
+                        logger.info(f"  {table}: empty")
                         continue
 
                     if not dry_run:
                         conn.execute(text(f"TRUNCATE TABLE {table} CASCADE"))  # noqa: S608 — table names from hardcoded DB_TABLES, not user input
                     logger.info(
-                        f"  {table}: {count} rekordow "
-                        f"{'usunietych' if not dry_run else '(dry run)'}"
+                        f"  {table}: {count} rows "
+                        f"{'removed' if not dry_run else '(not removed)'}"
                     )
                     cleaned += 1
                 except Exception as e:
@@ -338,7 +333,7 @@ def clean_db(dry_run: bool) -> int:
 
         return cleaned
     except Exception as e:
-        logger.warning(f"Czyszczenie bazy nie powiodlo sie: {e}")
+        logger.warning(f"The database was not cleaned: {e}")
         return 0
 
 
@@ -354,7 +349,7 @@ def build_plan(
         nmt_dir = data_dir / "nmt"
         plan.append(
             {
-                "name": "Rastry NMT",
+                "name": tr("Rastry NMT", "NMT rasters"),
                 "component": "rasters",
                 "path": str(nmt_dir),
                 "files": count_files(nmt_dir) if nmt_dir.exists() else 0,
@@ -366,7 +361,7 @@ def build_plan(
         hydro_dir = data_dir / "hydro"
         plan.append(
             {
-                "name": "Dane hydro BDOT10k",
+                "name": tr("Dane hydro BDOT10k", "BDOT10k hydro data"),
                 "component": "hydro",
                 "path": str(hydro_dir),
                 "files": count_files(hydro_dir) if hydro_dir.exists() else 0,
@@ -378,7 +373,7 @@ def build_plan(
         boundary_dir = data_dir / "boundary"
         plan.append(
             {
-                "name": "Pliki boundary",
+                "name": tr("Pliki granic", "Boundary files"),
                 "component": "boundary",
                 "path": str(boundary_dir),
                 "files": count_files(boundary_dir) if boundary_dir.exists() else 0,
@@ -398,7 +393,7 @@ def build_plan(
             n += count_files(dem_tiles)
         plan.append(
             {
-                "name": "Overlay PNG/JSON + DEM tiles",
+                "name": tr("Obrazy PNG/JSON i kafelki NMT", "Images and DEM tiles"),
                 "component": "overlays",
                 "path": str(overlay_dir),
                 "files": n,
@@ -413,7 +408,7 @@ def build_plan(
         )
         plan.append(
             {
-                "name": "Eksporty GeoJSON",
+                "name": tr("Eksporty GeoJSON", "GeoJSON exports"),
                 "component": "geojson",
                 "path": str(data_dir_fe),
                 "files": len(geojson_files),
@@ -425,7 +420,7 @@ def build_plan(
         tiles_dir = FRONTEND_DIR / "tiles"
         plan.append(
             {
-                "name": "Kafelki MVT",
+                "name": tr("Kafelki MVT", "MVT tiles"),
                 "component": "tiles",
                 "path": str(tiles_dir),
                 "files": count_files(tiles_dir) if tiles_dir.exists() else 0,
@@ -436,7 +431,7 @@ def build_plan(
     if "db" in components:
         plan.append(
             {
-                "name": "Tabele bazy danych",
+                "name": tr("Tabele bazy danych", "Tables of the database"),
                 "component": "db",
                 "path": "PostgreSQL",
                 "files": len(DB_TABLES),
@@ -454,7 +449,7 @@ def build_plan(
         n = sum(count_files(p) for p in removed) + len(meta_files)
         plan.append(
             {
-                "name": "Cache pobran (NMT + BDOT10k)",
+                "name": tr("Cache pobrań (NMT, BDOT10k)", "Downloads (NMT, BDOT10k)"),
                 "component": "cache",
                 "path": str(cache_dir),
                 "files": n,
@@ -481,54 +476,54 @@ def execute_clean(
         results["rasters"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Rastry NMT: {n} plikow, {fmt_size(s)}")
+        logger.info(f"NMT rasters: {n} files, {fmt_size(s)}")
 
     if "hydro" in components:
         n, s = clean_hydro(data_dir, dry_run)
         results["hydro"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Dane hydro: {n} plikow, {fmt_size(s)}")
+        logger.info(f"Hydro data: {n} files, {fmt_size(s)}")
 
     if "boundary" in components:
         n, s = clean_boundary(data_dir, dry_run)
         results["boundary"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Pliki boundary: {n} plikow, {fmt_size(s)}")
+        logger.info(f"Boundary files: {n} files, {fmt_size(s)}")
 
     if "overlays" in components:
         n, s = clean_overlays(dry_run)
         results["overlays"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Overlays: {n} plikow, {fmt_size(s)}")
+        logger.info(f"Overlays: {n} files, {fmt_size(s)}")
 
     if "geojson" in components:
         n, s = clean_geojson(dry_run)
         results["geojson"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"GeoJSON: {n} plikow, {fmt_size(s)}")
+        logger.info(f"GeoJSON: {n} files, {fmt_size(s)}")
 
     if "tiles" in components:
         n, s = clean_tiles(dry_run)
         results["tiles"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Kafelki MVT: {n} plikow, {fmt_size(s)}")
+        logger.info(f"MVT tiles: {n} files, {fmt_size(s)}")
 
     if "db" in components:
         cleaned = clean_db(dry_run)
         results["db"] = (cleaned, 0)
-        logger.info(f"Baza danych: {cleaned} tabel wyczyszczonych")
+        logger.info(f"Database: {cleaned} tables emptied")
 
     if "cache" in components:
         n, s = clean_cache(cache_dir, dry_run)
         results["cache"] = (n, s)
         total_files += n
         total_size += s
-        logger.info(f"Cache pobran: {n} plikow, {fmt_size(s)}")
+        logger.info(f"Downloads: {n} files, {fmt_size(s)}")
 
     return {
         "results": results,
@@ -537,150 +532,159 @@ def execute_clean(
     }
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Build the command line parser."""
-    parser = argparse.ArgumentParser(
-        description="Czyszczenie wygenerowanych danych Hydrograf",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    parser = Parser(
+        "clean",
+        tr(
+            "Usuwa wygenerowane dane przed nowym uruchomieniem scripts.bootstrap.",
+            "Removes the generated data before a new run of scripts.bootstrap.",
+        ),
+        more=tr(
+            "Bez opcji zakresu usuwa rastry, dane hydro, granice, obrazy, GeoJSON i "
+            "kafelki; cache i baza zostają.",
+            "Without an option of the scope it removes the rasters, the hydro data, "
+            "the boundaries, the images, the GeoJSON exports and the tiles; the "
+            "downloads and the database stay.",
+        ),
+        examples=("--check", "--only rasters,tiles", "--all --yes"),
+        check=tr(
+            "pokaż, co zostałoby usunięte; niczego nie usuwaj",
+            "show what would be removed; remove nothing",
+        ),
+        old_check=("--dry-run",),
     )
-
-    # Scope presets
-    scope_group = parser.add_argument_group("Zakres czyszczenia")
-    scope_group.add_argument(
+    parser.section(tr("zakres", "scope"))
+    parser.switch(
         "--all",
-        action="store_true",
-        help="Usun wszystko: dane, cache, tabele DB",
+        tr("wszystko: dane, cache i tabele bazy", "all: data, downloads and tables"),
     )
-    scope_group.add_argument(
+    parser.switch(
         "--include-cache",
-        action="store_true",
-        help="Usun rowniez cache pobran (NMT, BDOT10k; takze stare cache/nmt, "
-        "cache/bdot10k i cache/soil_hsg z Kartografa 0.7.0)",
+        tr(
+            "także cache pobrań (NMT, BDOT10k)",
+            "the cached downloads too (NMT, BDOT10k)",
+        ),
     )
-    scope_group.add_argument(
+    parser.switch(
         "--include-db",
-        action="store_true",
-        help="Wyczysc tabele bazy danych (TRUNCATE)",
+        tr("także tabele bazy (TRUNCATE)", "the tables of the database too (TRUNCATE)"),
     )
-    scope_group.add_argument(
+    parser.many(
         "--only",
-        nargs="+",
+        tr(
+            "tylko te części: rasters (rastry NMT), hydro (dane BDOT10k), boundary "
+            "(granice), overlays (obrazy i kafelki NMT), tiles (kafelki MVT), geojson "
+            "(eksporty), db (tabele), cache (pobrania)",
+            "these parts alone: rasters (NMT), hydro (BDOT10k), boundary (the area), "
+            "overlays (images and DEM tiles), tiles (MVT), geojson (exports), db "
+            "(tables), cache (downloads)",
+        ),
         choices=COMPONENTS,
-        metavar="COMPONENT",
-        help=f"Czysc tylko wybrane komponenty: {', '.join(COMPONENTS)}",
+        metavar="PART",
     )
-
-    # Options
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=None,
-        help=f"Katalog danych (default: {DEFAULT_DATA_DIR})",
+    parser.section(tr("miejsca", "places"))
+    parser.option(
+        "--output-dir",
+        tr("katalog danych", "directory of the data"),
+        old=("--output",),
+        short="-o",
+        kind=Path,
+        default=DEFAULT_DATA_DIR,
     )
-    parser.add_argument(
+    parser.option(
         "--cache-dir",
-        type=Path,
-        default=None,
-        help=f"Katalog cache (default: {DEFAULT_CACHE_DIR})",
+        tr("katalog cache", "directory of the downloads"),
+        kind=Path,
+        default=DEFAULT_CACHE_DIR,
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Tylko pokaz co zostanie usuniete",
-    )
-    parser.add_argument(
+    parser.flag(
         "--yes",
-        "-y",
-        action="store_true",
-        help="Pomin potwierdzenie",
+        tr("nie pytaj o potwierdzenie", "do not ask for a confirmation"),
+        old=("-y",),
     )
-
     return parser
 
 
-def main():
-    """Run the cleanup."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    data_dir = args.output or DEFAULT_DATA_DIR
-    cache_dir = args.cache_dir or DEFAULT_CACHE_DIR
-
-    # Determine components to clean
+def _components(args: argparse.Namespace) -> list[str]:
     if args.only:
-        components = args.only
-    elif args.all:
-        components = list(COMPONENTS)
-    else:
-        # Default: processed data only (no cache, no db)
-        components = ["rasters", "hydro", "boundary", "overlays", "geojson", "tiles"]
-        if args.include_cache:
-            components.append("cache")
-        if args.include_db:
-            components.append("db")
+        return list(args.only)
+    if args.all:
+        return list(COMPONENTS)
+    # Default: processed data only (no cache, no db)
+    components = ["rasters", "hydro", "boundary", "overlays", "geojson", "tiles"]
+    if args.include_cache:
+        components.append("cache")
+    if args.include_db:
+        components.append("db")
+    return components
 
-    # Build and display plan
+
+def _plan_lines(plan: list[dict[str, Any]]) -> list[str]:
+    lines = [
+        f"  {item['name']:<30} {item['files']:>6}  "
+        f"{fmt_size(item['size']) if item['size'] > 0 else '—':>10}"
+        for item in plan
+        if item["files"] > 0
+    ]
+    files, size = sum(i["files"] for i in plan), sum(i["size"] for i in plan)
+    total = tr(f"Razem plików: {files}", f"Files in all: {files}")
+    return [*lines, f"  {total}, {fmt_size(size)}"]
+
+
+def _run(args: argparse.Namespace) -> Result:
+    data_dir, cache_dir = args.output_dir, args.cache_dir
+    components = _components(args)
     plan = build_plan(components, data_dir, cache_dir)
-    total_size = sum(item["size"] for item in plan)
-    total_files = sum(item["files"] for item in plan)
-
-    mode = "DRY RUN" if args.dry_run else "CZYSZCZENIE"
-    print(f"\n{'=' * 58}")
-    print(f"  Hydrograf — {mode}")
-    print(f"{'=' * 58}\n")
-
-    if not plan or total_files == 0:
-        print("  Brak danych do wyczyszczenia.\n")
-        return
-
-    for item in plan:
-        if item["files"] > 0 or item["component"] == "db":
-            marker = "*" if item["size"] > 100 * 1024 * 1024 else " "  # >100MB
-            size_str = fmt_size(item["size"]) if item["size"] > 0 else "—"
-            print(
-                f"  {marker} {item['name']:<30} {item['files']:>6} plikow  "
-                f"{size_str:>10}"
+    parts = [
+        {
+            "part": item["component"],
+            "path": item["path"],
+            "files": item["files"],
+            "size_bytes": item["size"],
+        }
+        for item in plan
+    ]
+    if sum(item["files"] for item in plan) == 0:
+        return Result(
+            {"parts": parts, "removed": []},
+            tr("Nie ma nic do usunięcia.", "There is nothing to remove."),
+        )
+    lines = "\n".join(_plan_lines(plan))
+    remarks = []
+    if "cache" not in components and (kept := dir_size(cache_dir)) > 0:
+        size = fmt_size(kept)
+        remarks.append(
+            Remark(
+                "downloads_kept",
+                f"cache pobrań zostaje ({size}); usuwa go --include-cache",
+                f"the downloads stay ({size}); --include-cache removes them",
             )
+        )
+    if args.check:
+        title = tr("Plan (--check), do usunięcia:", "Plan (--check), to remove:")
+        return Result({"parts": parts, "removed": []}, f"{title}\n{lines}", remarks)
 
-    print(f"\n  RAZEM: {total_files} plikow, {fmt_size(total_size)}")
-
-    if "cache" not in components:
-        cache_size = dir_size(cache_dir)
-        if cache_size > 0:
-            print(
-                f"  (cache zachowany: {fmt_size(cache_size)} — "
-                "uzyj --include-cache aby usunac)"
-            )
-
-    print()
-
-    # Confirm
-    if not args.dry_run and not args.yes:
-        answer = input("  Kontynuowac? [t/N] ").strip().lower()
-        if answer not in ("t", "tak", "y", "yes"):
-            print("  Przerwano.\n")
-            return
-
-    # Execute
+    print(f"{tr('Do usunięcia:', 'To remove:')}\n{lines}")
+    if not confirm(tr("Kontynuować? [t/N]", "Continue? [y/N]"), yes=args.yes):
+        return Result(
+            {"parts": parts, "removed": []},
+            tr("Przerwano, nic nie usunięto.", "Stopped, nothing was removed."),
+        )
     t0 = time.time()
-    summary = execute_clean(components, data_dir, cache_dir, args.dry_run)
-    elapsed = time.time() - t0
-
-    verb = "zostaloby usuniete" if args.dry_run else "usunieto"
-    print(f"\n{'=' * 58}")
-    print(
-        f"  {verb.upper()}: {summary['total_files']} plikow, "
-        f"{fmt_size(summary['total_size'])}"
+    summary = execute_clean(components, data_dir, cache_dir, dry_run=False)
+    logger.info("Done in %.1fs", time.time() - t0)
+    files, size = summary["total_files"], fmt_size(summary["total_size"])
+    return Result(
+        {"parts": parts, "removed": sorted(summary["results"])},
+        tr(f"Usunięto plików: {files}, {size}", f"Files removed: {files}, {size}"),
+        remarks,
     )
-    print(f"  Czas: {elapsed:.1f}s")
 
-    if not args.dry_run:
-        print("\n  Gotowe do regeneracji:")
-        print("    cd backend")
-        print('    python -m scripts.bootstrap --bbox "..."')
 
-    print(f"{'=' * 58}\n")
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the cleanup."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

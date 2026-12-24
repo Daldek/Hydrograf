@@ -727,7 +727,7 @@ The admin list (`GET /api/v1/admin/feedback`) gives each report `context` and `l
 
 ### 3.12 Tables: `processing_runs` and `processing_units` (migration 005, ADR-071)
 
-One row of `processing_runs` per `process_dem --units` run: `status` (`staging`, `active`, `superseded`, `failed`),
+One row of `processing_runs` per `process_dem --units-file` run: `status` (`staging`, `active`, `superseded`, `failed`),
 `input_fingerprint` (SHA-256 of the parameters, the text of the input VRTs and the path, size and mtime of the other input
 files), `source_raster`, `pgw_path`, `config` (JSONB: thresholds, halo, window limit, grid, owners, catchment layer and key,
 `run_dir`), `created_at`, `activated_at`, `superseded_at`, `failed_at`, `error` and `published_counts` (JSONB). The partial

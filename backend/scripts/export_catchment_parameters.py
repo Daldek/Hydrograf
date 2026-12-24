@@ -30,7 +30,7 @@ factor, lemniscate) are left out.
 Usage
 -----
     cd backend
-    python -m scripts.export_catchment_parameters --input zlewnie.gpkg \
+    python -m scripts.export_catchment_parameters --input-file zlewnie.gpkg \
         --layer zlew_h_07 --key ID_HYD_10 --keep ID_HYD_50,NAZ_ZLEWNI \
         --output parametry.gpkg
 """
@@ -38,7 +38,6 @@ Usage
 import argparse
 import json
 import logging
-import sys
 import time
 import warnings
 from collections.abc import Iterator, Sequence
@@ -81,10 +80,10 @@ from core.land_cover import get_land_cover_for_boundary
 from core.morphometry import area_perimeter_indices
 from core.version import get_version
 from core.watershed_service import build_hsg_stats
-from scripts._options import declare_unit
+from scripts._cli import Parser, Result, files_result, run, tr
+from scripts._options import add_dem_dir, add_polygons
 from utils.geometry import transform_pl1992_to_wgs84
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 # Threshold [m²] of the main channel, the overland segment and the BDOT10k length:
@@ -952,7 +951,7 @@ def export(
             row = polygon_parameters(geometry, rasters, db)
             rows.append(row)
             logger.info(
-                "%d/%d %s=%s: %s km2, %d cells, %s (%.1f s)",
+                "[%d/%d] %s=%s: %s km2, %d cells, %s (%.1f s)",
                 i,
                 len(polygons),
                 key,
@@ -984,76 +983,81 @@ def export(
     return len(rows)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Export the parameters of the watershed panel (basic parameters, shape "
-            "indices, land cover) for the polygons of a GeoPackage"
-        )
-    )
-    parser.add_argument("--input", required=True, help="GeoPackage of the polygons")
-    parser.add_argument(
-        "--layer", default=None, help="Layer of the polygons (default: the only one)"
-    )
-    parser.add_argument(
-        "--key", required=True, help="Field with a unique value per polygon"
-    )
-    parser.add_argument(
-        "--keep",
-        default="",
-        help="Comma-separated fields to keep besides the key (ID_HYD_50,NAZ_ZLEWNI)",
-    )
-    parser.add_argument("--output", required=True, help="New GeoPackage")
-    parser.add_argument(
-        "--output-layer",
-        default=DEFAULT_OUTPUT_LAYER,
-        help=f"Layer of the output (default: {DEFAULT_OUTPUT_LAYER})",
-    )
-    threshold = parser.add_argument(
-        "--threshold-m2",
-        type=int,
-        default=PANEL_THRESHOLD_M2,
-        help=(
-            "Flow accumulation threshold of the stream network [m²] for the main "
-            f"channel and the overland segment (default: {PANEL_THRESHOLD_M2}, the "
-            "default of the panel)"
+    parser = Parser(
+        "export_catchment_parameters",
+        tr(
+            "Liczy parametry panelu „Zlewnia” dla podanych wielokątów.",
+            "Computes the parameters of the watershed panel for given polygons.",
+        ),
+        examples=(
+            "--input-file zlewnie.gpkg --layer zlew_h_07 --key ID_HYD_10 "
+            "--keep ID_HYD_50,NAZ_ZLEWNI --output parametry.gpkg",
+        ),
+        check=tr(
+            "sprawdź wielokąty i pliki; niczego nie zapisuj",
+            "check the polygons and the files; write nothing",
         ),
     )
-    declare_unit(threshold, "m2")
-    parser.add_argument(
-        "--dem-dir",
-        default=None,
-        help="Directory of the rasters of the pipeline (default: DEM_DIR)",
+    add_polygons(parser)
+    parser.many(
+        "--keep",
+        tr("pola do zachowania obok klucza", "fields to keep besides the key"),
+        metavar="FIELD",
     )
+    parser.option(
+        "--output",
+        tr("nowy GeoPackage", "the new GeoPackage"),
+        kind=Path,
+        required=True,
+    )
+    parser.option(
+        "--output-layer",
+        tr("warstwa wyniku", "layer of the output"),
+        default=DEFAULT_OUTPUT_LAYER,
+    )
+    parser.option(
+        "--threshold-m2",
+        tr(
+            "próg akumulacji sieci cieków dla cieku głównego i spływu po stoku",
+            "accumulation threshold of the stream network for the main channel and "
+            "the overland segment",
+        ),
+        kind=int,
+        default=PANEL_THRESHOLD_M2,
+        unit="m2",
+    )
+    add_dem_dir(parser)
     return parser
+
+
+def _run(args: argparse.Namespace) -> Result:
+    if args.check:
+        if args.output.exists():
+            raise ValueError(f"{args.output} exists; choose another --output")
+        polygons = read_polygons(args.input_file, args.layer, args.key, args.keep)
+        return files_result([args.output], check=True, polygons=len(polygons))
+    t0 = time.time()
+    with get_db_session() as db:
+        count = export(
+            args.input_file,
+            args.layer,
+            args.key,
+            args.keep,
+            args.output,
+            args.output_layer,
+            args.dem_dir or Path(get_settings().dem_dir),
+            args.threshold_m2,
+            db,
+        )
+    logger.info("%d polygons in %.1f s", count, time.time() - t0)
+    return files_result([args.output], check=False, polygons=count)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the export."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    t0 = time.time()
-    try:
-        with get_db_session() as db:
-            count = export(
-                Path(args.input),
-                args.layer,
-                args.key,
-                [field for field in args.keep.split(",") if field],
-                Path(args.output),
-                args.output_layer,
-                Path(args.dem_dir or get_settings().dem_dir),
-                args.threshold_m2,
-                db,
-            )
-    except (FileNotFoundError, ValueError) as e:
-        logger.error("%s", e)
-        sys.exit(1)
-    logger.info(
-        "%d polygons written to %s in %.1f s", count, args.output, time.time() - t0
-    )
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

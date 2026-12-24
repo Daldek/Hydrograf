@@ -48,6 +48,9 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   catalogue `core/messages.py` (English and Polish text) and a `reason`; never an
   `HTTPException`, never a code outside the registry (ERR-1). `core/_errors.py` is generated:
   `uv run python -m scripts.generate_errors` after the registry in `schemas/nogat/` changes.
+- A script of `backend/scripts/` declares its options on `scripts/_cli.Parser`, its help with `tr(pl, en)`, and
+  runs through `scripts/_cli.run` (Nogat AGI §3). A renamed option keeps its former name in `old=` until
+  `REMOVED_IN`; `tests/unit/test_scripts_cli.py` checks every script.
 - Names carry units: `area_km2`, `elevation_m`, `discharge_m3s`, `time_concentration_min`,
   `slope_percent`, `precipitation_mm`, `length_km` (DEV-8.2).
 - Front end: colours, fonts, radii and shadows come only from the variables of

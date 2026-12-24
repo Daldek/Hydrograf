@@ -1,6 +1,7 @@
 """Tests for admin bootstrap endpoints."""
 
 import time
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -14,6 +15,17 @@ from api.endpoints.admin import (
     router,
 )
 from api.errors import install_error_handlers
+from scripts.bootstrap import build_parser
+
+STEPS = ("infra", "landcover", "hsg", "depressions", "tiles", "overlays", "serve")
+
+
+def _read(command: list[str]) -> tuple[dict[str, Any], dict[str, str]]:
+    """Return the options of a started bootstrap and the former names it used."""
+    parser = build_parser()
+    options, unknown = parser.parse_known_args(command[3:])
+    assert unknown == []
+    return vars(options), parser.renamed
 
 
 def _noop_auth():
@@ -177,6 +189,9 @@ class TestBootstrapStart:
         data = response.json()
         assert data["status"] == "running"
         assert data["pid"] == 99999
+        [command] = mock_popen.call_args.args
+        assert command[1:3] == ["-m", "scripts.bootstrap"]
+        assert _read(command)[1] == {}
 
         # Wait for background thread to finish
         time.sleep(0.2)
@@ -194,11 +209,51 @@ class TestBootstrapStart:
         client = TestClient(app)
         response = client.post(
             "/api/admin/bootstrap/start",
-            json={"sheets": ["N-34-131-C-c-2-1"]},
+            json={
+                "sheets": ["N-34-131-C-c-2-1", "N-34-131-C-c-2-2"],
+                "skip_tiles": True,
+                "skip_overlays": True,
+                "waterbody_mode": "auto",
+                "resolution": "1m",
+                "sewer_enabled": True,
+                "sewer_source": "data/sewer.gpkg",
+                "sewer_layer": "lines",
+            },
         )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "running"
+        options, renamed = _read(mock_popen.call_args.args[0])
+        assert renamed == {}
+        assert options["sheet"] == ["N-34-131-C-c-2-1", "N-34-131-C-c-2-2"]
+        left_out = [name for name in STEPS if options[name] is False]
+        assert left_out == ["infra", "tiles", "overlays", "serve"]
+        assert options["waterbody_mode"] == "auto"
+        assert options["resolution"] == "1m"
+        assert options["sewer_enabled"] is True
+        assert options["sewer_file"].endswith("/data/sewer.gpkg")
+        assert options["sewer_layer"] == "lines"
+
+        time.sleep(0.2)
+
+    @patch("api.endpoints.admin.subprocess.Popen")
+    def test_start_with_an_uploaded_boundary(
+        self, mock_popen, app, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr("api.endpoints.admin.BOUNDARY_DIR", tmp_path)
+        (tmp_path / "area.gpkg").touch()
+        mock_popen.return_value = MagicMock(pid=1, stdout=iter([]), returncode=0)
+
+        response = TestClient(app).post(
+            "/api/admin/bootstrap/start",
+            json={"boundary_file": "area.gpkg", "boundary_layer": "area"},
+        )
+
+        assert response.status_code == 200
+        options, renamed = _read(mock_popen.call_args.args[0])
+        assert renamed == {}
+        assert options["geometry"] == tmp_path / "area.gpkg"
+        assert options["layer"] == "area"
 
         time.sleep(0.2)
 

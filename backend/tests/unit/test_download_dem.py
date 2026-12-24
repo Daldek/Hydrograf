@@ -4,7 +4,7 @@ Regression tests for scripts/download_dem.py --geometry path handling.
 Kartograf's find_sheets_for_geometry() (and the SHP/GPKG readers it calls,
 _read_shp_bboxes/_read_gpkg_bboxes) require a pathlib.Path and call
 filepath.suffix on it. Passing a plain str crashes with AttributeError.
-Both the real download path (download_for_geometry) and the --dry-run
+Both the real download path (download_for_geometry) and the --check
 branch in main() must pass a Path, never str(...).
 """
 
@@ -60,7 +60,7 @@ class TestDownloadForGeometryPassesPath:
         geometry_path = tmp_path / "test.gpkg"
         geometry_path.touch()
 
-        with pytest.raises(NmtDownloadError, match="Brak arkuszy"):
+        with pytest.raises(NmtDownloadError, match="no sheets"):
             download_for_geometry(
                 geometry_path,
                 root=tmp_path / "out",
@@ -72,7 +72,7 @@ class TestDownloadForGeometryPassesPath:
 
 
 class TestMainDryRunPassesPath:
-    """main() --dry-run --geometry branch must also call with a Path."""
+    """main() --check --geometry branch must also call with a Path."""
 
     @patch("kartograf.find_sheets_for_geometry")
     def test_dry_run_calls_find_sheets_for_geometry_with_path_instance(
@@ -85,7 +85,7 @@ class TestMainDryRunPassesPath:
         monkeypatch.setattr(
             sys,
             "argv",
-            ["download_dem.py", "--geometry", str(geometry_path), "--dry-run"],
+            ["download_dem.py", "--geometry", str(geometry_path), "--check"],
         )
 
         main()

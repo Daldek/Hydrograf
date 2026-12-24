@@ -14,19 +14,20 @@ Workflow:
 Użycie:
     cd backend
     python -m scripts.analyze_watershed --help
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --precipitation-mm 40
+    python -m scripts.analyze_watershed --latitude 52.45 --longitude 17.31 \
+        --precipitation-mm 40 --check
 
 Przykłady:
     # Analiza dla punktu: opad projektowy 40 mm w 60 min (domyślny czas trwania)
-    python -m scripts.analyze_watershed --lat 52.454937 --lon 17.312501 \
+    python -m scripts.analyze_watershed --latitude 52.454937 --longitude 17.312501 \
         --precipitation-mm 40
 
     # Z niestandardowym CN i opadem 55 mm w 120 min
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 --cn 80 \
-        --precipitation-mm 55 --duration 120
+    python -m scripts.analyze_watershed --latitude 52.45 --longitude 17.31 --cn 80 \
+        --precipitation-mm 55 --duration-min 120
 
     # Pełny pipeline z pobieraniem danych
-    python -m scripts.analyze_watershed --lat 52.45 --lon 17.31 \
+    python -m scripts.analyze_watershed --latitude 52.45 --longitude 17.31 \
         --precipitation-mm 40 --download --process
 """
 
@@ -38,6 +39,7 @@ import math
 import sys
 import textwrap
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -52,15 +54,11 @@ from core.attribution import (
     merge,
 )
 from core.constants import DEFAULT_THRESHOLD_M2
-from scripts._options import declare_unit
+from core.errors import InvalidRequestError
+from scripts._cli import Parser, Result, run, tr
+from scripts._options import add_point
 from utils.kartograf_store import metadata_cache_path, store_dir
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 # The starts of the lines Nogat's ECO-065 dropped or renamed (H, N and the terms
@@ -77,26 +75,46 @@ RETIRED_LINES = (
 WHOLE_STEPS_TOLERANCE = 1e-9
 
 
-def storm_step_error(duration_min: int, timestep_min: float) -> str | None:
-    """Return why the time step cannot cut the run's storm, or None when it can.
+def check_storm(
+    precipitation_mm: float, duration_min: int, timestep_min: float
+) -> None:
+    """Refuse a storm the run cannot compute.
 
     Hydrolog builds a hyetograph only of whole steps (ADR-0046), so the step must
-    divide the storm's duration. The message is Polish, as the script's help and logs.
+    divide the storm's duration.
+
+    Raises
+    ------
+    InvalidRequestError
+        ``out_of_range`` for a value not above zero, ``step_not_whole`` for a step
+        that does not divide the duration.
     """
-    if not math.isfinite(timestep_min) or timestep_min <= 0:
-        return f"Krok czasowy --timestep musi być dodatni, podano {timestep_min:g} min."
-    if duration_min <= 0:
-        return f"Czas trwania --duration musi być dodatni, podano {duration_min} min."
+    for option, value in (
+        ("precipitation_mm", precipitation_mm),
+        ("timestep_min", timestep_min),
+        ("duration_min", duration_min),
+    ):
+        if not math.isfinite(value) or value <= 0:
+            raise InvalidRequestError(
+                "cli_not_positive",
+                reason="out_of_range",
+                option=option,
+                flag=f"--{option.replace('_', '-')}",
+                value=f"{value:g}",
+            )
     steps = max(round(duration_min / timestep_min), 1)
     if abs(steps * timestep_min - duration_min) <= WHOLE_STEPS_TOLERANCE * duration_min:
-        return None
+        return
     divisors = [d for d in range(1, duration_min + 1) if duration_min % d == 0]
     suggested = max((d for d in divisors if d <= timestep_min), default=1)
-    return (
-        f"Czas trwania opadu {duration_min} min nie jest wielokrotnością kroku "
-        f"czasowego --timestep {timestep_min:g} min: hietogram składa się z całych "
-        "kroków, więc czas trwania musi być całkowitą liczbą kroków. Wybierz krok, "
-        f"który dzieli {duration_min} min, np. --timestep {suggested}."
+    raise InvalidRequestError(
+        "storm_step_not_whole",
+        reason="step_not_whole",
+        option="timestep_min",
+        flag="--timestep-min",
+        duration_min=duration_min,
+        timestep_min=float(f"{timestep_min:g}"),
+        suggested=suggested,
     )
 
 
@@ -275,8 +293,8 @@ def find_existing_nmt_files(cache_dir: Path, resolution: str = "5m") -> list[Pat
     )
     if not files:
         raise FileNotFoundError(
-            f"Brak plików NMT {resolution} w {root}/nmt/pl_*_{resolution}_evrf2007/ "
-            "— uruchom z --download"
+            f"no NMT {resolution} files in {root}/nmt/pl_*_{resolution}_evrf2007/, "
+            "run with --download"
         )
     return files
 
@@ -497,7 +515,7 @@ def generate_hydrograph(
     """
     P_design = config.precipitation_mm
     if P_design is None:
-        raise ValueError("Brak opadu projektowego: podaj --precipitation-mm [mm].")
+        raise ValueError("there is no design depth: give --precipitation-mm")
     duration_min = config.duration_min
 
     logger.info("=" * 60)
@@ -1051,8 +1069,8 @@ def load_cached_results(
 
     if not json_path.exists():
         raise FileNotFoundError(
-            f"Brak pliku cache: {json_path}. "
-            "Uruchom najpierw pełną analizę bez --use-cached."
+            f"no cached results {json_path}: run the whole analysis first, without "
+            "--use-cached"
         )
 
     logger.info(f"Ładowanie cache z: {json_path}")
@@ -1067,16 +1085,15 @@ def load_cached_results(
 
     if cached_lat != config.latitude or cached_lon != config.longitude:
         raise ValueError(
-            f"Punkt w cache ({cached_lat}, {cached_lon}) nie zgadza się "
-            f"z żądanym ({config.latitude}, {config.longitude}). "
-            "Uruchom pełną analizę bez --use-cached."
+            f"the cached results are of the point ({cached_lat}, {cached_lon}), not "
+            f"({config.latitude}, {config.longitude}): run without --use-cached"
         )
 
     watershed = data.get("watershed", {})
     morphometry = data.get("morphometry", {})
 
     if not watershed or not morphometry:
-        raise ValueError("Cache nie zawiera danych watershed lub morphometry.")
+        raise ValueError("the cached results have no watershed or no morphometry")
 
     # Odtwórz boundary_wgs84 z GeoJSON (potrzebne do save_results)
     boundary_geojson = watershed.get("boundary_geojson", {})
@@ -1224,166 +1241,213 @@ def analyze_watershed(config: AnalysisConfig) -> dict[str, Any]:
 # =============================================================================
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Analiza hydrologiczna zlewni",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
-    )
-
-    # Lokalizacja
-    loc = parser.add_argument_group("Lokalizacja")
-    loc.add_argument(
-        "--lat", type=float, required=True, help="Szerokość geograficzna (WGS84)"
-    )
-    loc.add_argument(
-        "--lon", type=float, required=True, help="Długość geograficzna (WGS84)"
-    )
-    loc.add_argument(
-        "--buffer", type=float, default=3.0, help="Bufor dla NMT [km] (default: 3)"
-    )
-    loc.add_argument(
-        "--tiles", type=str, nargs="+", help="Lista godeł kafli NMT (zamiast --buffer)"
-    )
-    threshold = loc.add_argument(
-        "--threshold-m2",
-        type=int,
-        default=DEFAULT_THRESHOLD_M2,
-        help=(
-            "Próg akumulacji zlewni cząstkowych [m²], jak w API "
-            f"(default: {DEFAULT_THRESHOLD_M2})"
+    point = "--latitude 52.454937 --longitude 17.312501 --precipitation-mm 40"
+    parser = Parser(
+        "analyze_watershed",
+        tr(
+            "Liczy zlewnię punktu, jej parametry i hydrogram opadu projektowego.",
+            "Computes the watershed of a point, its parameters and the hydrograph of a "
+            "design storm.",
+        ),
+        examples=(
+            f"{point} --check",
+            f"{point} --cn 80 --duration-min 120",
+            f"{point} --download --process",
         ),
     )
-    declare_unit(threshold, "m2")
-
-    # Parametry hydrologiczne
-    hydro = parser.add_argument_group("Parametry hydrologiczne")
-    hydro.add_argument(
-        "--cn", type=int, help="Wartość CN (default: z pokrycia terenu i gleby)"
+    parser.section(tr("miejsce", "the place"))
+    add_point(parser, required=True, buffer_km=3.0)
+    parser.many(
+        "--sheet",
+        tr("godła arkuszy NMT zamiast --buffer-km", "NMT sheet codes, not --buffer-km"),
+        old=("--tiles",),
+        metavar="CODE",
     )
-    hydro.add_argument(
-        "--teryt", type=str, help="Kod TERYT powiatu dla BDOT10k (4 cyfry, np. 3021)"
+    parser.option(
+        "--threshold-m2",
+        tr(
+            "próg akumulacji zlewni cząstkowych, jak w API",
+            "accumulation threshold of the sub-catchments, as in the API",
+        ),
+        kind=int,
+        default=DEFAULT_THRESHOLD_M2,
+        unit="m2",
     )
-    precipitation = hydro.add_argument(
+    parser.section(tr("hydrologia", "the hydrology"))
+    parser.option(
         "--precipitation-mm",
-        type=float,
+        tr("opad projektowy P w czasie --duration-min", "design depth P"),
+        kind=float,
         required=True,
-        help="Opad projektowy P [mm] w czasie trwania --duration (wymagany)",
+        unit="mm",
     )
-    declare_unit(precipitation, "mm")
-    hydro.add_argument(
-        "--duration",
-        "-d",
-        type=int,
+    parser.option(
+        "--duration-min",
+        tr("czas trwania opadu", "duration of the storm"),
+        old=("--duration", "-d"),
+        kind=int,
         default=60,
-        help="Czas trwania opadu [min] (default: 60)",
+        unit="min",
     )
-    hydro.add_argument(
-        "--tc-method",
-        choices=["kirpich", "nrcs", "giandotti"],
-        default="kirpich",
-        help="Metoda czasu koncentracji",
-    )
-    hydro.add_argument(
-        "--timestep",
-        type=float,
+    parser.option(
+        "--timestep-min",
+        tr("krok czasowy; dzieli --duration-min", "time step; divides --duration-min"),
+        old=("--timestep",),
+        kind=float,
         default=5.0,
-        help="Krok czasowy hydrogramu [min] (default: 5)",
+        unit="min",
     )
-
-    # Przetwarzanie
-    proc = parser.add_argument_group("Przetwarzanie danych")
-    proc.add_argument(
-        "--download", action="store_true", help="Pobierz dane NMT z GUGiK"
+    parser.option(
+        "--cn",
+        tr(
+            "wartość CN (domyślnie z pokrycia terenu i gleb)",
+            "the CN (default: from the land cover and the soils)",
+        ),
+        kind=int,
     )
-    proc.add_argument(
-        "--process", action="store_true", help="Przetwórz NMT i zaimportuj do DB"
+    parser.option(
+        "--teryt",
+        tr(
+            "4-cyfrowy kod powiatu dla BDOT10k, np. 3021",
+            "4-digit code of the county for BDOT10k, 3021",
+        ),
+        metavar="CODE",
     )
-    proc.add_argument(
-        "--resolution",
-        type=float,
+    parser.option(
+        "--tc-method",
+        tr(
+            "wzór na czas koncentracji: Kirpicha, NRCS albo Giandottiego",
+            "formula of the time of concentration: Kirpich, NRCS or Giandotti",
+        ),
+        choices=("kirpich", "nrcs", "giandotti"),
+        default="kirpich",
+    )
+    parser.switch(
+        "--kartograf-cn",
+        tr("weź CN z danych Kartografa (HSG)", "take the CN from Kartograf's data"),
+        default=True,
+    )
+    parser.section(tr("dane NMT", "the NMT"))
+    parser.switch(
+        "--download", tr("pobierz NMT z GUGiK", "download the NMT from GUGiK")
+    )
+    parser.switch(
+        "--process",
+        tr(
+            "przetwórz NMT i wczytaj go do bazy",
+            "process the NMT and load it into the database",
+        ),
+    )
+    parser.option(
+        "--resolution-m",
+        tr("rozdzielczość NMT; 1.0: oryginalna", "resolution of the DEM; 1.0: its own"),
+        old=("--resolution",),
+        kind=float,
         default=1.0,
-        help="Rozdzielczość DEM [m] (default: 1.0 = oryginalna)",
+        unit="m",
     )
-
-    # Wyjście
-    out = parser.add_argument_group("Wyjście")
-    out.add_argument(
-        "--output",
-        "-o",
-        type=str,
-        default="../data/results",
-        help="Katalog wyjściowy (default: ../data/results)",
+    parser.section(tr("wyniki", "the results"))
+    parser.option(
+        "--output-dir",
+        tr("katalog wyników", "directory of the results"),
+        old=("--output",),
+        short="-o",
+        kind=Path,
+        default=Path("../data/results"),
     )
-    out.add_argument("--no-plots", action="store_true", help="Nie generuj wykresów")
-    out.add_argument("--no-json", action="store_true", help="Nie zapisuj JSON")
-    out.add_argument(
-        "--no-kartograf-cn",
-        action="store_true",
-        help="Nie używaj Kartografa do obliczania CN (HSG)",
+    parser.switch("--plots", tr("rysuj wykresy", "draw the figures"), default=True)
+    parser.switch(
+        "--save-json",
+        tr("zapisz wyniki jako analysis_results.json", "save analysis_results.json"),
+        default=True,
+        old={"--no-json": "--no-save-json"},
     )
-    out.add_argument(
+    parser.switch(
         "--save-qgis",
-        action="store_true",
-        help="Zapisz warstwy pośrednie do QGIS (GeoPackage/GeoTIFF)",
+        tr("zapisz warstwy dla QGIS", "save the layers for QGIS"),
     )
-
-    # Cache
-    cache = parser.add_argument_group("Cache")
-    cache.add_argument(
+    parser.switch(
         "--use-cached",
-        action="store_true",
-        help="Użyj cache'owanych wyników zlewni i morfometrii (pomiń delineację)",
+        tr(
+            "weź zlewnię i morfometrię z poprzednich wyników",
+            "take the watershed and its parameters from the earlier results",
+        ),
     )
-
     return parser
 
 
-def main():
-    """Główna funkcja CLI."""
-    parser = build_parser()
-
-    args = parser.parse_args()
-    if not math.isfinite(args.precipitation_mm) or args.precipitation_mm <= 0:
-        parser.error(
-            "Opad projektowy --precipitation-mm musi być dodatni, "
-            f"podano {args.precipitation_mm:g} mm."
+def _run(args: argparse.Namespace) -> Result:
+    check_storm(args.precipitation_mm, args.duration_min, args.timestep_min)
+    if args.check:
+        steps = [
+            name
+            for name, wanted in (
+                ("download", args.download),
+                ("process", args.process),
+                ("delineate", not args.use_cached),
+                ("hydrograph", True),
+                ("qgis", args.save_qgis and not args.use_cached),
+                ("plots", args.plots and not args.use_cached),
+                ("json", args.save_json),
+            )
+            if wanted
+        ]
+        listed = ", ".join(steps)
+        return Result(
+            {"steps": steps, "output_dir": str(args.output_dir)},
+            tr(
+                f"Plan (--check): kroki {listed}; wyniki w {args.output_dir}",
+                f"Plan (--check): the steps {listed}; results in {args.output_dir}",
+            ),
         )
-    error = storm_step_error(args.duration, args.timestep)
-    if error:
-        parser.error(error)
-
-    # Utwórz konfigurację
     config = AnalysisConfig(
-        latitude=args.lat,
-        longitude=args.lon,
-        buffer_km=args.buffer,
-        tiles=args.tiles,
+        latitude=args.latitude,
+        longitude=args.longitude,
+        buffer_km=args.buffer_km,
+        tiles=args.sheet or None,
         threshold_m2=args.threshold_m2,
         cn=args.cn,
         teryt=args.teryt,
         precipitation_mm=args.precipitation_mm,
-        duration_min=args.duration,
+        duration_min=args.duration_min,
         tc_method=args.tc_method,
-        timestep_min=args.timestep,
-        dem_resolution_m=args.resolution,
+        timestep_min=args.timestep_min,
+        dem_resolution_m=args.resolution_m,
         download_dem=args.download,
         process_dem=args.process,
-        output_dir=Path(args.output),
-        generate_plots=not args.no_plots,
-        save_json=not args.no_json,
-        use_kartograf_cn=not args.no_kartograf_cn,
+        output_dir=args.output_dir,
+        generate_plots=args.plots,
+        save_json=args.save_json,
+        use_kartograf_cn=args.kartograf_cn,
         save_qgis_layers=args.save_qgis,
         use_cached=args.use_cached,
     )
+    found = analyze_watershed(config)
+    area = round(found["watershed"]["area_km2"], 4)
+    peak = found["hydrograph"]["design_storm"]["Qmax_m3s"]
+    return Result(
+        {
+            "area_km2": area,
+            "channel_length_km": found["morphometry"]["channel_length_km"],
+            "cn": found["morphometry"]["cn"],
+            "tc_min": found["hydrograph"]["tc_min"],
+            "precipitation_mm": args.precipitation_mm,
+            "peak_discharge_m3s": peak,
+            "output_dir": str(args.output_dir),
+        },
+        tr(
+            f"Zlewnia {area:.2f} km², Qmax {peak:.2f} m³/s; wyniki w {args.output_dir}",
+            f"Watershed {area:.2f} km², peak {peak:.2f} m³/s; results in "
+            f"{args.output_dir}",
+        ),
+    )
 
-    # Uruchom analizę
-    try:
-        analyze_watershed(config)
-    except Exception as e:
-        logger.error("Błąd analizy: %s", e, exc_info=True)
-        sys.exit(1)
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the analysis."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

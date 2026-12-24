@@ -919,7 +919,7 @@ def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
             ) from e
         cmd.extend(["--bbox", request.bbox])
     elif request.sheets:
-        cmd.extend(["--sheets"] + request.sheets)
+        cmd.extend(["--sheet", ",".join(request.sheets)])
     elif request.boundary_file:
         boundary_path = BOUNDARY_DIR / request.boundary_file
         if not boundary_path.exists():
@@ -930,16 +930,16 @@ def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
             )
         if not boundary_path.resolve().is_relative_to(BOUNDARY_DIR.resolve()):
             raise InvalidRequestError("invalid_filename", reason="invalid_filename")
-        cmd.extend(["--boundary-file", str(boundary_path)])
+        cmd.extend(["--geometry", str(boundary_path)])
         if request.boundary_layer:
-            cmd.extend(["--boundary-layer", request.boundary_layer])
+            cmd.extend(["--layer", request.boundary_layer])
 
-    cmd.extend(["--skip-infra", "--skip-serve"])
+    cmd.extend(["--no-infra", "--no-serve"])
 
     if request.skip_tiles:
-        cmd.append("--skip-tiles")
+        cmd.append("--no-tiles")
     if request.skip_overlays:
-        cmd.append("--skip-overlays")
+        cmd.append("--no-overlays")
     if request.waterbody_mode:
         cmd.extend(["--waterbody-mode", request.waterbody_mode])
     if request.resolution and request.resolution != "5m":
@@ -949,7 +949,7 @@ def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
         if request.sewer_source:
             # Resolve to absolute path (relative paths are relative to PROJECT_ROOT)
             sewer_abs = (PROJECT_ROOT / request.sewer_source).resolve()
-            cmd.extend(["--sewer-source", str(sewer_abs)])
+            cmd.extend(["--sewer-file", str(sewer_abs)])
         if request.sewer_layer:
             cmd.extend(["--sewer-layer", request.sewer_layer])
 

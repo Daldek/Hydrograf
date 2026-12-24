@@ -71,8 +71,8 @@ class HsgLayers:
     def command(self, box: tuple[float, float, float, float]) -> str:
         """Return the Kartograf command that computes this raster over ``box``.
 
-        ``box`` is in EPSG:2180, the default CRS of ``--bbox``; it is rounded outwards
-        to whole metres, so the box that the raster records as requested covers it.
+        ``box`` is in EPSG:2180; it is rounded outwards to whole metres, so the box
+        that the raster records as requested covers it.
         """
         layers = (
             f"--depth-rule {self.depth_rule}"
@@ -86,7 +86,8 @@ class HsgLayers:
             math.ceil(max_x),
             math.ceil(max_y),
         )
-        return f"kartograf soil hsg {layers} --bbox {','.join(map(str, corners))}"
+        bbox = ",".join(map(str, corners))
+        return f"kartograf soil hsg {layers} --bbox {bbox} --crs EPSG:2180"
 
 
 # The rules of soil.hsg_depth_rule (ADR-079). "least-permeable", the default: per cell
