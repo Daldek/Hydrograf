@@ -373,6 +373,7 @@ class FakeDatabase:
                         bdot_class=bdot_class,
                         imperviousness=imperviousness,
                         hsg_group=group,
+                        hsg_assumed=None if group is None else False,
                         area_m2=piece.area,
                     )
                     for group, piece in pieces

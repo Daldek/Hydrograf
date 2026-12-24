@@ -17,6 +17,7 @@ from scripts.import_landcover import (
     soils_with_wetlands,
     transform_to_2180,
 )
+from utils.soil_groups import SoilPiece
 
 X0, Y0 = 400_000.0, 500_000.0
 
@@ -470,8 +471,8 @@ class TestGeometries:
 def _groups(soils):
     """Area [m²] of the soil polygons by group."""
     areas = defaultdict(float)
-    for geom, group in soils:
-        areas[group] += geom.area
+    for soil in soils:
+        areas[soil.group] += soil.geom.area
     return dict(areas)
 
 
@@ -498,7 +499,10 @@ class TestWetlands:
 
     def test_the_soil_under_wetlands_becomes_group_d(self):
         """Each soil polygon splits at the wetlands; overlapping wetlands count once."""
-        soils = [(_square(0, 0), "A"), (_square(100, 0), "B")]
+        soils = [
+            SoilPiece(_square(0, 0), "A", False),
+            SoilPiece(_square(100, 0), "B", True),
+        ]
         wetlands = [
             box(X0 + 50, Y0 + 25, X0 + 150, Y0 + 75),
             box(X0 + 60, Y0, X0 + 140, Y0 + 50),
@@ -507,13 +511,17 @@ class TestWetlands:
         pieces = soils_with_wetlands(soils, wetlands)
 
         assert _groups(pieces) == pytest.approx({"A": 6_500, "B": 6_500, "D": 7_000})
-        assert shapely.union_all([geom for geom, _ in pieces]).area == pytest.approx(
-            20_000
-        )
+        assert shapely.union_all([p.geom for p in pieces]).area == pytest.approx(20_000)
+        # The map of the wetlands gives D; the rest of a gap stays assumed
+        assert {(p.group, p.assumed) for p in pieces} == {
+            ("A", False),
+            ("B", True),
+            ("D", False),
+        }
 
     def test_a_wetland_beside_the_soil_changes_nothing(self):
         """A wetland that only touches a soil polygon leaves it whole."""
-        soils = [(_square(0, 0), "B")]
+        soils = [SoilPiece(_square(0, 0), "B", False)]
 
         pieces = soils_with_wetlands(soils, [_square(100, 0)])
 

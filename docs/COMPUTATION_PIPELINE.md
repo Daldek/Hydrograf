@@ -428,13 +428,16 @@ is group D (NEH 630 chapter 7; [ADR-078](decisions/0078-wetlands-are-soil-group-
 | Priority | Source | Condition |
 |----------|--------|-----------|
 | 1 | Configuration (explicit CN) | `config_cn is not None` |
-| 2 | Database (`land_cover` with `soil_hsg`, §5.2) | the watershed has land cover |
-| 3 | Kartograf (HSG + land cover, §5.5) | `use_kartograf=True`, `boundary_wgs84` and `cache_dir` given, Kartograf importable (`calculate_cn_from_kartograf()` returns a result) |
-| 4 | Default | `default_cn = 75` |
+| 2 | Database (`land_cover` with `soil_hsg`, §5.2) | the watershed has land cover and soil groups |
+| 3 | Kartograf (the same rule in memory, §5.5) | `use_kartograf=True` and `cache_dir` given, no CN from source 2 |
+
+Without a source there is no default ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): `NoDataError`, reason `cn_not_determined`,
+exit 1 of the script; `--cn` gives the value.
 
 The panel (`land_cover_stats.weighted_cn`, `morphometry.cn`), the hydrograph, the
-export of catchment parameters and source 2 all take the CN of §5.2; without land cover
-the hydrograph uses `DEFAULT_CN = 75` (`core/constants.py`).
+export of catchment parameters and source 2 all take the CN of §5.2; a watershed without
+land cover or soil groups has no CN, and its hydrograph is refused (`no_data`, reason
+`cn_missing`) unless the request gives `morphometry.cn`.
 
 ### 5.2 CN of the soil-cover complexes of a watershed
 
@@ -450,14 +453,17 @@ index, so no land cover row is intersected with the whole boundary or a large so
 
 ```
 CN = round( Σ A_i · CN_i / Σ A_i , 1 )     # i: complex (category, source, soil group)
-CN_i = get_cn(group, TR-55 cover of (category, source))     # Hydrolog, §5.3
+CN_i = cover_curve_number(group, layer, value of the source)     # Hydrolog, §5.3
 ```
 
-- **Land cover outside `soil_hsg`** (an area without soil data, slivers left by the
-  polygonization of the HSG raster): its soil groups follow the shares of the groups of
-  the land cover of the watershed that lies on `soil_hsg`; with no soil data in the
-  watershed it is group B (`DEFAULT_HSG`, the fallback of §5.5). The share of such land
-  cover is `hsg_assumed_pct` (panel) and `lc_without_hsg_pct` (export).
+- **A gap of the soil data** has the group of the nearest cell with data in `soil_hsg`
+  already, marked `assumed` (bootstrap step 5, `utils/soil_groups.py`); a sliver of the land
+  cover outside the polygons takes the shares of the groups of the rest of the watershed.
+  The share of both is `hsg_assumed_pct` (panel) and `lc_without_hsg_pct` (export); it is
+  null when `soil_hsg` was imported before migration 008, which did not record it.
+- **Without any soil group** in the watershed, or for a source that is no class of BDOT10k,
+  there is no CN: `weighted_cn` and the `cn_value` of the category are null ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). An area
+  without soil data gets a group only from `soil.default_hsg` at step 5, then `assumed`.
 - Soil pieces that sum to more than their land cover (overlapping soil polygons) are
   scaled to it.
 - The CN of a category (`land_cover_stats.categories[].cn_value`, the export's
@@ -466,11 +472,13 @@ CN_i = get_cn(group, TR-55 cover of (category, source))     # Hydrolog, §5.3
 - The weighted CN, not the weighted runoff, is the method (NEH 630 ch. 10, p. 10-10:
   WinTR-55 and WinTR-20 use it); the difference is in [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md).
 
-### 5.3 TR-55 covers of the land cover categories
+### 5.3 TR-55 covers of the land cover classes
 
-**File:** `core/cn_tables.py` (`COVER_BY_CATEGORY`, `COVER_BY_SOURCE`). A source of
-`COVER_BY_SOURCE` overrides the cover of its category; plain layer codes (`PTZB`,
-`PTTR`, the data imported before the land cover split) take the category's cover.
+The TR-55 cover of each BDOT10k class is Hydrolog's table (`hydrolog.cover_curve_number`,
+formula `cover_cn`), the one Hydraulik uses too ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). `core/cn_tables.py`
+(`BDOT10K_CLASS`) only names the BDOT10k layer and attribute value of each source
+(`bdot_class`) that the import writes. The table below is that table by the categories of
+`land_cover`; „any” is every source of the category without a row of its own.
 
 | Category | Source (`bdot_class`) | TR-55 cover (table) | A | B | C | D |
 |---|---|---|---|---|---|---|
@@ -503,22 +511,27 @@ depth of the complexes, each from its own CN (`q_weighted_mm_p25`, `q_weighted_m
 NEH 630 ch. 10, p. 10-10), for P = 25 and 50 mm, AMC II, Ia = 0.2 S
 (`core/cn_tables.runoff_mm`, `weighted_runoff_mm`; ADR-075, amendment of 2026-11-09).
 
-### 5.5 CN from Kartograf (HSG)
+### 5.5 CN from Kartograf's data
 
-**Function:** `calculate_cn_from_kartograf(boundary_wgs84, cache_dir, use_default_land_cover=True, teryt=None)` (`core/cn_calculator.py`); only `scripts/analyze_watershed.py` calls it, through `determine_cn()`.
+**Function:** `land_cover_from_kartograf(boundary, cache_dir, teryt=None)`
+(`core/cn_calculator.py`); only `scripts/analyze_watershed.py` calls it, through
+`determine_cn()`. It is the rule of §5.2 without the database ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)):
 
-1. The boundary of the watershed is converted to a `BBox` in EPSG:2180 with a buffer of 100 m (`convert_boundary_to_bbox`).
-2. The HSG of the area (`get_hsg_from_soilgrids`): `kartograf.calculate_hsg(output_dir=<temporary directory>, bbox=, depth_rule="least-permeable", cache=False)` (the default rule of [ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); this path reads no `config.yaml`) downloads the SoilGrids clay, sand and silt rasters of the five layers of 0–100 cm, classifies the USDA texture of each layer and gives each cell the group of its least permeable layer, and writes the HSG raster as a plain file that exists only for this call; `kartograf.hsg_statistics` counts the cells per group. A failure of Kartograf (`KartografError`) or an area without data gives the group B.
-3. The land cover (`get_land_cover_stats`): `download_bdot10k` takes the BDOT10k package of every county that the bbox intersects from the Kartograf store `<cache_dir>/kartograf` (a package that is already local is used without a request); the area of every `PT*` layer clipped to the bbox gives the shares in percent per category of `land_cover` (`BDOT10K_CATEGORY_MAP`, the category the import gives a layer without its kind), each county by its part in the bbox. Without data the default land cover is used when `use_default_land_cover` is true.
-4. Without an overlay of the two, every category is taken to lie on the soil groups in their shares of the bbox: the CN is the weighted mean of the complexes category × group with the products of the two shares as weights (`weighted_cn_of_shares`).
+1. `download_bdot10k` takes the BDOT10k package of every county that the bounds of the
+   watershed intersect (or of `teryt`) from the Kartograf store `<cache_dir>/kartograf`; a
+   package that is already local is used without a request. `read_gpkg_layers` and
+   `prepare_records` of `scripts/import_landcover.py` read the features there by kind, with the
+   industrial and the open-space complexes.
+2. `kartograf.calculate_hsg(output_dir=<temporary directory>, depth_rule="least-permeable",
+   cache=False)` gives the soil groups of the bounds and 5 km around them (this path reads no
+   `config.yaml`; nothing of the raster stays, [ADR-061](decisions/0061-kartograf-data-output.md));
+   `utils/soil_groups.py` fills the gaps with the nearest group, as step 5 does, and the soil
+   under the wetlands is group D.
+3. The land cover is cut to the watershed and to the soil polygons (`overlay`), and
+   `summarize_complexes` gives the CN and the share of the assumed soil.
 
-> **Note ([ADR-061](decisions/0061-kartograf-data-output.md)):** `HSGCalculator` and `LandCoverManager` are no longer public in Kartograf, and `check_hsg_cache` and `HsgCacheStaleError` of `scripts/bootstrap.py` are gone together with `soil_hsg/hsg_poland.tif`. The HSG raster of the bootstrap (the `soil_hsg` table) is a version of the Kartograf store (`hsg/`): its sidecar records the Kartograf version and the source rasters with their hashes. The raster of this function is not kept, and `hsg_statistics` of a file without a sidecar counts the whole raster, so the cells at the edge of the bbox count in full, as in Kartograf 0.7.0 (ADR-061, erratum of 2026-10-25).
-
-### 5.6 CN at a point
-
-`GET /api/v1/point/identify` (`core/point_info.land_cover_at`) gives the CN of the complex
-of the land cover polygon and the soil group at the point (group B where `soil_hsg` has
-none), converted to AMC I and III as for the hydrograph.
+A request that Kartograf refuses or a source that does not answer is that error; without soil
+data there is no CN.
 
 ---
 
@@ -834,6 +847,7 @@ CREATE TABLE land_cover (
 ---
 
 **Change history:**
+- 1.13 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §5.1 no default CN, §5.2 the assumed soil groups and a CN only with soil data, §5.3 the covers from Hydrolog's table, §5.5 the same rule in memory
 - 1.12 (2026-11-25): the full path of the hydrograph is the precomputed delineation with its cascade above 300 sub-catchments, refused above 250 km² before the merge, with the morphometry, CN, PMAXTP cells and lines of the delineated watershed (6.1; E5b-04)
 - 1.11 (2026-11-22): the release audit of 0.6.0 against the code: Phase 4 `core/precipitation.py` has 495 lines (479 before the fix of E5b-09 in 0.5.1)
 - 1.10 (2026-11-21): Hydrolog 0.9.0.dev5: the equal-area slope `flow_path_equal_area_slope_m_per_m` of the longest flow path on the filled DEM read at request time (§3.2a, §3.7); Strahler's HI stages in 3.4; the up-front checks of a design storm in 6.1; Euler II from the PMAXTP depth–duration curve, no `peak_position` (6.3); Snyder's L and Lutz's L and Jg on the longest flow path (6.5a); `hydrolog_version` and `formula_versions` (6.8)

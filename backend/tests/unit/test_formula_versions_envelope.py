@@ -21,6 +21,7 @@ from api.main import app
 from core.database import get_db
 from core.formula_versions import (
     AREAL_DEPTHS,
+    COVER_CN,
     FLOW_PATH_EQUAL_AREA_SLOPE,
     TR55_CN,
     formula_versions,
@@ -30,7 +31,8 @@ from tests.job_runner import run_job
 
 # The steps of a hydrograph that Hydrograf computes itself, outside the command
 HYDROGRAFS_OWN = frozenset(
-    spec.name for spec in (*AREAL_DEPTHS.values(), TR55_CN, FLOW_PATH_EQUAL_AREA_SLOPE)
+    spec.name
+    for spec in (*AREAL_DEPTHS.values(), COVER_CN, TR55_CN, FLOW_PATH_EQUAL_AREA_SLOPE)
 )
 
 # The Kamiennik above its mouth into the Kaczawa, as the delineation gives it

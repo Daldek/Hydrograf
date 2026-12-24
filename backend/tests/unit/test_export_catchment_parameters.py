@@ -401,13 +401,15 @@ def _scs_runoff_mm(cn, precipitation_mm):
     return (precipitation_mm - ia) ** 2 / (precipitation_mm - ia + s)
 
 
-def test_a_polygon_without_soil_groups_takes_group_b(rasters, db):
+def test_a_polygon_without_soil_groups_has_no_cn(rasters, db):
     strip = box(X0 + 600, Y1 - 150, X0 + 900, Y1 - 50)  # arable land, no soil group
 
     row = polygon_parameters(strip, rasters, db)
 
-    assert row["cn"] == 75.0  # small grain, good, on B
-    assert row["lc_without_hsg_pct"] == 100.0
+    without_cn = ["cn", "cn_amc_i", "cn_amc_ii", "cn_amc_iii", "lc_without_hsg_pct"]
+    without_cn += ["lc_grunt_orny_cn", "q_cn_mm_p25", "q_weighted_mm_p25"]
+    assert {name: row[name] for name in without_cn} == dict.fromkeys(without_cn)
+    assert row["lc_grunt_orny_pct"] == 100.0
     assert [row[f"hsg_{g}_pct"] for g in "abcd"] == [None] * 4
 
 

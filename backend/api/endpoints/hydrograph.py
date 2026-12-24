@@ -51,7 +51,7 @@ from core.attribution import (
     unknown_series_line,
 )
 from core.config import get_settings
-from core.constants import DEFAULT_CN, DEFAULT_THRESHOLD_M2, HYDROGRAPH_AREA_LIMIT_KM2
+from core.constants import DEFAULT_THRESHOLD_M2, HYDROGRAPH_AREA_LIMIT_KM2
 from core.errors import (
     CalculationError,
     HydrografError,
@@ -455,8 +455,7 @@ def _calculate_tc(
     morph_dict : dict[str, Any]
         The morphometry of the computation.
     cn : float
-        The CN the computation uses (the default CN of a watershed without land
-        cover).
+        The CN of the watershed for AMC II.
     request : HydrographRequest
         The request, with FAA's C and Kerby's N.
 
@@ -1018,7 +1017,9 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             )
             pmaxtp_grid = watershed_resp.pmaxtp_grid
         morph_dict = morphometry.model_dump(exclude_none=True)
-        cn = morph_dict.get("cn") or DEFAULT_CN
+        cn = morphometry.cn
+        if cn is None:
+            raise NoDataError("cn_missing", reason="cn_missing")
         pmaxtp_cells = (
             None
             if pmaxtp_grid is None
@@ -1214,7 +1215,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             watershed_fields = {**watershed_fields, **_lutz_inputs(watershed_fields)}
         handoff = build_handoff(
             name=name,
-            watershed=watershed_parameters(watershed_fields, name, cn=cn),
+            watershed=watershed_parameters(watershed_fields, name),
             watershed_origin=watershed_origin,
             lines=lines,
             hydrograph=DesignHydrograph(

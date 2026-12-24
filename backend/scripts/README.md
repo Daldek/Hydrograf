@@ -150,6 +150,13 @@ rule is never taken instead. The wetlands are group D after the raster either wa
 rule, `--dry-run` names it with its segment, the record of a set keeps it (`hsg_depth_rule`, null
 with `--skip-hsg`), and so does `instance.json` (`hsg`).
 
+A cell without soil data (SoilGrids has none in towns and waters) takes the group of the nearest
+cell with data, marked `assumed` in `soil_hsg`, and the panel shows the share of such land in a
+watershed. Where the area has no soil data at all, step 5 imports no soil group and its watersheds
+have no CN, unless `soil.default_hsg` gives the group (`A` to `D`; by default `null`), marked
+`assumed` as well (ADR-097). After the migration to 008 run step 5 once: the rows imported before
+it do not say what was assumed.
+
 **Coverage of the area** (ADR-076): the sheets of the mosaic must cover the area and enclose no
 hole. The frames of the sheets (their meridians and parallels projected to EPSG:2180) are unioned;
 what lies outside them, of the area (the outline of `--project`, `--boundary-file` or `--bbox`, the
@@ -783,7 +790,7 @@ also one line per row in the table `<output layer>_attribution` and in the log):
 | Wskaźniki kształtu | `compactness_coefficient`, `circularity_ratio` |
 | Pokrycie terenu | `lc_<class>_pct` and `lc_<class>_cn` (AMC II, over the soil-cover complexes of the class) of `grunt_orny`, `las`, `laka`, `zabudowa_mieszkaniowa`, `zabudowa_przemyslowa`, `droga`, `woda`, `inny` |
 | Grupy glebowe (HSG) | `hsg_a_pct`, `hsg_b_pct`, `hsg_c_pct`, `hsg_d_pct` (of the area of the polygon with soil groups) |
-| Kontrola | `lc_without_hsg_pct` (the land cover outside the soil groups, which takes the groups of the rest of the polygon, ADR-075), `q_cn_mm_p25`, `q_weighted_mm_p25`, `q_cn_mm_p50`, `q_weighted_mm_p50` (below), `polygon_area_km2` (of the geometry), `outlet_upstream_area_km2` (the NMT watershed of the outlet), `polygon_to_upstream_area_ratio` (about 1 for a polygon that is that watershed, less with inflow from outside), `cell_count`, `quality_flag` (`under_100_cells`, `partly_outside_nmt`, `outside_nmt`) |
+| Kontrola | `lc_without_hsg_pct` (the land cover whose soil group is assumed: the soil data have a gap there, filled with the nearest group, ADR-097; empty without soil groups, and then `cn` and the columns from it are empty too), `q_cn_mm_p25`, `q_weighted_mm_p25`, `q_cn_mm_p50`, `q_weighted_mm_p50` (below), `polygon_area_km2` (of the geometry), `outlet_upstream_area_km2` (the NMT watershed of the outlet), `polygon_to_upstream_area_ratio` (about 1 for a polygon that is that watershed, less with inflow from outside), `cell_count`, `quality_flag` (`under_100_cells`, `partly_outside_nmt`, `outside_nmt`) |
 
 The runoff columns check the composite CN (ADR-075, amendment of 2026-11-09). For a storm of
 P = 25 mm and 50 mm, AMC II, `q_cn_mm_p<P>` is the SCS-CN runoff depth of `cn` and
