@@ -13,8 +13,8 @@ from core.cn_calculator import land_cover_from_kartograf, soil_groups
 from core.errors import NoDataError
 from core.land_cover import determine_cn
 from tests.kartograf_offline import (
-    LOAM,
     SANDY,
+    SANDY_LOAM,
     Counties,
     SoilRasters,
     bdot10k_counties,
@@ -71,11 +71,11 @@ class TestLandCoverFromKartograf:
     def test_the_cn_is_that_of_the_kinds_on_the_soil_with_wetlands_as_d(
         self, county, tmp_path
     ):
-        """On loam (B): meadow 58, commercial 92, road 89, open space 69; bog D 78.
+        """On sandy loam (B): meadow 58, commercial 92, road 89, open space 69; bog D 78.
 
         CN = 0.1*78 + 0.3*58 + 0.3*92 + 0.1*89 + 0.2*69 = 75.5
         """
-        with bdot10k_counties(county), soil_rasters(SoilRasters(LOAM)):
+        with bdot10k_counties(county), soil_rasters(SoilRasters(SANDY_LOAM)):
             result = land_cover_from_kartograf(WATERSHED, tmp_path / "cache")
 
         assert result["weighted_cn"] == 75.5
@@ -101,15 +101,15 @@ class TestSoilGroups:
     def test_the_group_is_that_of_the_least_permeable_layer(
         self, tmp_path, monkeypatch
     ):
-        """Loamy sand (A) over loam at 60-100 cm (B) is B (ADR-079); nothing stays."""
+        """Loamy sand (A) over sandy loam at 60-100 cm (B) is B (ADR-079)."""
         monkeypatch.chdir(tmp_path)
-        with soil_rasters(SoilRasters(SANDY, layers={"60-100cm": LOAM})):
+        with soil_rasters(SoilRasters(SANDY, layers={"60-100cm": SANDY_LOAM})):
             pieces = soil_groups(WATERSHED.bounds)
 
         assert {(piece.group, piece.assumed) for piece in pieces} == {("B", False)}
         assert list(tmp_path.iterdir()) == []
 
     def test_a_failed_download_gives_no_group(self):
-        down = {name: kartograf.DownloadError("HTTP 500") for name in LOAM}
+        down = {name: kartograf.DownloadError("HTTP 500") for name in SANDY_LOAM}
         with soil_rasters(SoilRasters(down)):
             assert soil_groups(WATERSHED.bounds) == []

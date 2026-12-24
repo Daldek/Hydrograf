@@ -67,7 +67,10 @@ The CN from Kartograf's data:
 5. **The CN from Kartograf** (`core/cn_calculator.py`) reads the packages by kind with the
    complexes, fills the gaps as step 5 does, makes the wetlands D and goes through the same
    summary. It reads the soil 5 km around the watershed to find the nearest group.
-6. The groups of the textures (loam, silt loam and silt in B) stay those of Kartograf.
+6. The groups of the textures stay those of Kartograf. *(Erratum of 2026-12-24, Hydrolog's
+   [ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md):
+   this point named loam, silt loam and silt as group B, which holds for Kartograf up to
+   0.14.x. A later Kartograf puts them in C, and step 5 must run again with it.)*
 
 ## Consequences
 
