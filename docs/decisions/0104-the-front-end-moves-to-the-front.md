@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-24
 **Status:** accepted. Supersedes [ADR-082](0082-nogat-kit-menu-and-handoff.md) (its menu), [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md), [ADR-090](0090-charts-on-the-nogat-kit.md) and
-[ADR-094](0094-social-preview-of-the-start-page.md); in part [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) (the regulamin and the pages), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the kit's
+[ADR-094](0094-social-preview-of-the-start-page.md); in part [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-084](0084-public-service-terms-limit-and-statistics.md) (all but the limits and the logs), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) (the kit's
 panel), [ADR-092](0092-the-map-on-maplibre-gl-js.md) (the map) and [ADR-093](0093-english-identifiers.md) (the pages' addresses).
 
 ## Context
@@ -40,9 +40,17 @@ The map's files, which stood in `frontend/data` and `frontend/tiles`:
 3. The regulamin and the base maps, with their settings, are the front's.
 4. The map's files are in `instance/`; the settings that name them keep their names.
 
+5. The routes only that page read are gone with it: `/api/v1/gui`, `/terms`, `/downloads`, `/feedback` and
+   `/api/v1/admin/*`, and so are the daily totals and the map's own tiles at `/api/tiles/`. The catchments' tiles
+   have no successor, since no page draws them; the other layers are the collections of `/ogcapi/`.
+6. The table `feedback` goes by migration 010, which refuses while a report is in it. Rejected: dropping it
+   unasked, since Hydrograf cannot know whether the front has the reports, and keeping it, since nobody
+   could read them any more.
+
 ## Consequences
 
 - People need a front. A person who opens Hydrograf's own address sees JSON.
-- A deployment moves two directories once (USAGE, "Upgrading").
+- A deployment moves two directories once and takes over its reports before the start (USAGE, "Upgrading").
+- Hydrograf stores nothing of its users.
 - The settings `[nogat.operator]`, `basemaps`, `basemap_mirrors` and `basemap_extra` are read by the front.
 - The sources of the page's explanations stay in `docs/INFO_TEXTS_SOURCES.md`, beside the code they cite.

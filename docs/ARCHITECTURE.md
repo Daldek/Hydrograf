@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.53
+**Version:** 2.54
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -25,7 +25,7 @@
                              │
 ┌────────────────────────────▼────────────────────────────────────┐
 │                   APPLICATION LAYER (FastAPI)                    │
-│  - /api/v1/, /ogcapi/, /api/tiles/, /api/admin/, /health         │
+│  - /api/v1/, /ogcapi/, /api/admin/, /health                      │
 │  - the operator's page at /admin/                                │
 │  - clients' keys, hosts, request limits, access log              │
 │  - validation, business logic, error handling                    │
@@ -96,7 +96,7 @@ Summary of the key ADRs:
 | [ADR-029](DECISIONS.md#adr-029-wyznaczanie-glownego-cieku-w-catchmentgraph-trace_main_channel) | trace_main_channel() | Selection of the main channel by Strahler order (for channel_slope) |
 | [ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing) | Boundary smoothing | `ST_SimplifyPreserveTopology(5.0)` + `ST_ChaikinSmoothing(3)` |
 | [ADR-033](DECISIONS.md#adr-033-podniesienie-budynkow-w-nmt-building-raising) | Building raising | `raise_buildings_in_dem()` +5 m under the BUBD footprints |
-| [ADR-034](DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny) | Admin panel | amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): `/admin/` on Nogat's kit, `/api/admin/*` and `/api/v1/admin/*` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)), bootstrap SSE |
+| [ADR-034](DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny) | Admin panel | amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): `/admin/` on Nogat's kit, `/api/admin/*` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)), bootstrap SSE |
 | [ADR-035](DECISIONS.md#adr-035-uzupelnienie-konteneryzacji-multi-stage-entrypoint-prod-override) | Multi-stage containerization | Multi-stage Dockerfile, entrypoint with wait-for-db, dev/prod override |
 | [ADR-036](DECISIONS.md#adr-036-hardening-kontenerow-docker) | Docker container hardening | Security headers, resource limits, non-root user |
 | [ADR-037](DECISIONS.md#adr-037-separacja-cachedata--kartograf-v050) | Separation of cache and data + Kartograf v0.5.0 | Separate directories for the cache and for generated data; the cache of the downloads is the Kartograf store `cache/kartograf/` since [ADR-061](decisions/0061-kartograf-data-output.md) |
@@ -160,13 +160,11 @@ backend/
 │   │   └── admin_auth.py          # Admin API key verification (X-Admin-Key header)
 │   └── endpoints/
 │       ├── __init__.py
-│       ├── admin.py               # /api/admin/*: resources, cleanup, bootstrap, sewer (ADR-102); /api/v1/admin/*: status, stats (ADR-086)
+│       ├── admin.py               # /api/admin/*: resources, cleanup, bootstrap, sewer (ADR-102)
 │       ├── api_docs.py            # The API page at /api/v1/docs/ (Nogat AGI-6.12): the kit's three files from api/nogat/, no-cache with an ETag, CSP 'self'; /api/v1/docs answers 308 to docs/
 │       ├── admin_page.py          # The operator's page at /admin/: the files of api/admin_page/ with their CSP (ADR-104)
 │       ├── commands.py            # One route per command of the catalog at /api/v1/<group>/<verb>: GET options from the query, POST from the JSON body, the envelope of the run; a long command's route answers 409 run_as_job (ADR-091)
 │       ├── depressions.py         # The command depressions list
-│       ├── feedback.py            # POST /api/v1/feedback (the text and the view's context), the admin list GET/PATCH/DELETE /api/v1/admin/feedback
-│       ├── gui.py                 # GET /api/v1/gui: the table gui of the deployment (HYDROGRAF_GUI, else [nogat] gui of NOGAT_CONFIG)
 │       ├── health.py              # GET /health
 │       ├── hydrograph.py          # The commands hydrograph generate (long: a job) and hydrograph scenarios
 │       ├── identify.py            # The command point identify (core/point_info.py)
@@ -176,9 +174,7 @@ backend/
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities and providers' lines (ADR-091)
-│       ├── site.py                # GET /api/v1/terms (the lines of layers attribution), POST /api/v1/downloads: what is left of the former front end's routes
-│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance, the collections of the map's layers and their tiles, MVT or, of the terrain, PNG, z/row/column, of instance/tiles where generated, else of tiles.py, with absolute links (ADR-100)
-│       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
+│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance, the collections of the map's layers and their tiles, MVT or, of the terrain, PNG, z/row/column, of instance/tiles where generated, else of core/map_tiles.py, with absolute links (ADR-100)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
 ├── core/
@@ -217,6 +213,7 @@ backend/
 │   ├── credentials.py             # The clients' keys, the admin key and the database's password, each from a file only (ADR-101)
 │   ├── soil_hsg.py                # HSG soil group data (SoilGrids)
 │   ├── stream_extraction.py       # Stream vectorization, subcatchments
+│   ├── map_tiles.py               # The MVT tiles of the streams, land cover and sewers, made by PostGIS for /ogcapi/ (ADR-100)
 │   ├── table_version.py           # The version of the data of a table (file node, write counters), by which the graph and the extents of /ogcapi/ are kept
 │   ├── sewer_service.py            # Storm-sewer integration (SewerGraph, burn inlets, FA routing, ADR-051/052)
 │   ├── sewer_topology.py           # Sewer topology parser and validator (ParsedTopology, parse_sewer_topology, validate_against_fdir, ADR-052)
@@ -225,7 +222,6 @@ backend/
 │   ├── unit_ownership.py          # The PGW owners (or the catchments grouped into them) rasterized on the DEM grid (ADR-071)
 │   ├── unit_rasters.py            # Per-owner GeoTIFF tiles and a whole-area VRT for every unit raster (ADR-071)
 │   ├── unit_run_store.py          # The runs and units of the unit bootstrap (processing_runs, processing_units, migration 005): a checkpoint per unit, publish all or nothing
-│   ├── usage.py                   # The daily totals (visitors by a salted HMAC, page views, analyses, downloads) and <data_dir>/hydrograf/stats.jsonl (DEV-15.11, ADR-084)
 │   ├── version.py                 # get_version(): the version of backend/pyproject.toml (REL-1.1)
 │   ├── watershed_service.py       # Shared delineation logic (CatchmentGraph-based, ADR-022, Chaikin smoothing ADR-032)
 │   ├── zonal_stats.py             # Zonal statistics: zonal_summary (numba passes, process_dem); bincount, min, max, histogram (generate_depressions)
@@ -266,7 +262,7 @@ backend/
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
 │
 ├── migrations/
-│   └── versions/                  # 001–008: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097)
+│   └── versions/                  # 001–010: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097), 009 drops precipitation_data (ADR-099), 010 drops feedback (ADR-104)
 │
 ├── utils/
 │   ├── __init__.py
@@ -300,7 +296,7 @@ backend/
 
 #### 2.2.0 The API at /api/v1 (ADR-091)
 
-The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b), the jobs of the long commands (§2.2.0c), what is left of the former front end's routes (`/gui`, `/terms`, `/downloads`, `/feedback`; §2.2.1a, §2.2.1b) and the reports, statistics and status `/api/v1/admin/*` (§2.2.8); the operator's routes are `/api/admin/*`. Outside it stay `/health` (§2.2.1), the operator's page `/admin/` (§2.2.8), the OGC API at `/ogcapi/` ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)) and the map's MVT tiles at `/api/tiles/` (§2.2.7), the one path below `/api/` that is no part of the API. The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
+The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b) and the jobs of the long commands (§2.2.0c); the operator's routes are `/api/admin/*`. Outside it stay `/health` (§2.2.1), the operator's page `/admin/` (§2.2.8) and the OGC API at `/ogcapi/` ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)). The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
 
 Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`): `GET` with its options in the query string (a list option as a repeated parameter) or `POST` with a JSON body, both checked by the command's Pydantic model (`models/schemas.py`). Every command reads only and needs no key.
 
@@ -317,7 +313,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `depressions list` | `GET /api/v1/depressions/list` | `hydrograf-depressions/1` | 2.2.6 |
 | `layers availability` | `GET /api/v1/layers/availability` | `hydrograf-layers/1` | 2.2.3a |
 | `layers thresholds` | `GET /api/v1/layers/thresholds` | `hydrograf-thresholds/1` | 2.2.7 |
-| `layers attribution` | `GET /api/v1/layers/attribution` | `hydrograf-layer-attribution/1` | the lines of `GET /terms` (2.2.1b) |
+| `layers attribution` | `GET /api/v1/layers/attribution` | `hydrograf-layer-attribution/1` | G and SG of the instance's data (`core/attribution.py`) |
 | `layers describe` | `GET /api/v1/layers/describe` | `hydrograf-map-layers/1` | [ADR-103](decisions/0103-the-maps-layers-for-another-page.md); a layer the instance lacks is absent |
 | `layers image` | `GET /api/v1/layers/image?layer=terrain\|depressions` | `hydrograf-layer-image/1` | the PNG in base64 with its bounds; 404 `no_data`, `layer_missing` |
 | `layers export` | `GET /api/v1/layers/export?layer=lakes\|bdot_streams\|soils` | `hydrograf-layer-export/1` | a FeatureCollection; 404 `no_data`, `layer_missing` |
@@ -462,41 +458,19 @@ Response, when the database does not answer: 503 Service Unavailable, Cache-Cont
   "reason": "database_unavailable"
 }
 ```
-`/health` asks PostGIS `SELECT 1` and nothing else (Nogat AGI-6.11, ECO-118): the API owns its database and cannot answer without it, so when the query fails it answers `503` `failed` with the reason `database_unavailable`, and the error goes to the application log (§7.1), never into the answer; a producer or a provider that does not answer leaves it `ok`. `version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1); the admin status (`GET /api/v1/admin/status`) reports the same. `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit and the daily totals leave it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
+`/health` asks PostGIS `SELECT 1` and nothing else (Nogat AGI-6.11, ECO-118): the API owns its database and cannot answer without it, so when the query fails it answers `503` `failed` with the reason `database_unavailable`, and the error goes to the application log (§7.1), never into the answer; a producer or a provider that does not answer leaves it `ok`. `version` is Hydrograf's version, `get_version()` of `core/version.py` (declared in `backend/pyproject.toml` only, REL-1.1). `/health` stays outside the API `/api/v1` and its OpenAPI document; the request limit leaves it out, and it is never cached, so an uptime monitor checks this path and no other (Nogat DEV-15.21).
 
 #### 2.2.1a The Addresses of the Deployment
-```
-GET /api/v1/gui
-Response: 200 OK
-{
-  "hydrolog": "http://127.0.0.1:8070/",
-  "archiwista": "http://127.0.0.1:8090/"
-}
-```
 The table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) of the deployment: `HYDROGRAF_GUI` (`docker-compose.yml`, `.env.example`), else the table `gui` of `[nogat]` in the nogat.toml of NOGAT_CONFIG (`deployment_gui()`): a registry name in lower case to an http or https URL or a path from `/` on this host; `{}` without either. The settings refuse any other value of `HYDROGRAF_GUI` when they load (`gui_table()` of `core/config.py`), so the API does not start with it; a wrong table of the file is logged and ignored. The server answers for the host of its own entry (`api/front.py`).
 
-#### 2.2.1b The Limits, the Reports and the Totals (ADR-084)
+#### 2.2.1b The Limits (ADR-084)
 ```
-GET /api/v1/terms
-Response: 200 OK
-{"url": null, "operator_email": null,                             // always: the regulamin is the front's (ADR-104)
- "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, …", …],   // G and SG of the instance's data (core/attribution.py)
- "terms_notice": [],                                                   // no data of the service has a terms line
- "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
-            "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
-
-POST /api/v1/downloads         — 204: count one file the interface saved (the daily total downloads)
-
-POST /api/v1/feedback
-{"message": "…", "context": {"view": "select", "station": null, "parameters": {...}}}
-Response: 200 {"id": 41, "status": "ok"}; any other member, at the top or in context: 400 validation_error
-
 Over a limit: 429, Retry-After: <s>, the problem
-rate_limited, details {reason: request_limit|tile_limit|feedback_limit, retry_after_s,
+rate_limited, details {reason: request_limit|tile_limit, retry_after_s,
 limit, window_s}; a third active job of a client: rate_limited, details {reason: job_limit,
 retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
-The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. Between the two stands `api/front.py` with Tuga's layer ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): with a file of its clients' keys it refuses a request without one and names the client by its key; without the file the client is its address, the right-most one of `X-Forwarded-For` that is no trusted proxy (`HYDROGRAF_TRUSTED_PROXIES`, in Compose the network of nginx), and a foreign `Host` or a write from another site's page is refused. The API's routes and the operator's page count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
+The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. Between the two stands `api/front.py` with Tuga's layer ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): with a file of its clients' keys it refuses a request without one and names the client by its key; without the file the client is its address, the right-most one of `X-Forwarded-For` that is no trusted proxy (`HYDROGRAF_TRUSTED_PROXIES`, in Compose the network of nginx), and a foreign `Host` or a write from another site's page is refused. The API's routes and the operator's page count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); the tiles of `/ogcapi/` against ten times that instead; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s) and while it holds an active job's place; nothing writes it. The use of a deployment is counted by its front.
 
 #### 2.2.2 Delineate Watershed (ADR-050)
 ```
@@ -834,16 +808,8 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
           and mean_depth_m; bbox optional, in WGS84
 ```
 
-#### 2.2.7 MVT Tiles
-```
-GET /api/tiles/streams/{z}/{x}/{y}.pbf?threshold=100000      (threshold [m²], default 100000)
-GET /api/tiles/catchments/{z}/{x}/{y}.pbf?threshold=100000
-GET /api/tiles/landcover/{z}/{x}/{y}.pbf
-GET /api/tiles/sewer/{z}/{x}/{y}.pbf
-
-Response: Mapbox Vector Tiles (PBF)
-```
-The tiles stay at `/api/tiles/` (`api/endpoints/tiles.py`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), the one path below `/api/` outside `/api/v1`: they are no command and no part of the API (no envelope, not in the OpenAPI document), the map's URLs and caches key them, and they keep their own limit (ten times the general one, §2.2.1b) and their quiet access log (§7.1). Their thresholds, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
+#### 2.2.7 Vector Tiles
+`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
 GET /api/v1/layers/thresholds
 
@@ -861,12 +827,9 @@ Response: 200 OK; the envelope of `layers thresholds`, its result:
 All endpoints require the X-Admin-Key header with the key of the admin key file (ADR-101,
 read per request); without a key on the server every one answers 401 admin_key_not_configured.
 Every answer is Cache-Control: no-store; the requests are limited, never counted (ADR-086).
-Prefix: /api/admin for the operator's routes, /api/v1/admin for the views of every panel
-(ADR-102). Any other address at or below either needs the key the same way
+Prefix: /api/admin (ADR-102). Any other address at or below it needs the key the same way
 and answers 404 not_found only with it (Nogat DEV-15.20).
 
-GET  /api/v1/admin/status             — app, version, started_at, uptime_s, data_dir, disk, checks (database, catchment_graph, data_dir) of Nogat DEV-15.13
-GET  /api/v1/admin/stats?from=&to=    — the days of stats.jsonl between two UTC days (default the last 30), the current day as counted, totals but visitors
 GET  /api/admin/resources          — CPU, RAM (psutil), DB size and pool, rows per table, catchment graph, MB of the data directories (each walked in a thread of its own, the request waiting at most 5 s: null and total_mb null until its first walk ends; E5b-02)
 GET  /api/admin/cleanup/estimate   — estimate of the space that cleanup frees (size_mb null while a directory of the target is walked for the first time)
 POST /api/admin/cleanup            — {"targets": ["all" | "cache"]}: the processing data (rasters, overlays, tiles, the tables) or the download cache, through execute_clean() of scripts/clean.py
@@ -880,10 +843,6 @@ POST   /api/admin/sewer/upload     — upload a sewer network file (ADR-051/052)
 GET    /api/admin/sewer/status     — status of the sewer data
 DELETE /api/admin/sewer            — delete the sewer data
 PUT    /api/admin/sewer/config     — enabled, source file and layers, field_mapping and role_mapping (ADR-052)
-
-GET    /api/v1/admin/feedback         — reports, newest first (limit, offset), with unread_count; each {id, created_at, message, context, is_read, legacy}: legacy the contact, page_url, user_agent and diagnostics of a report of the old form, null for new reports
-PATCH  /api/v1/admin/feedback/{id}    — {"is_read": true|false}: mark a report read or unread
-DELETE /api/v1/admin/feedback/{id}    — delete a report
 ```
 
 ---
@@ -1262,7 +1221,7 @@ Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junct
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Besides: `feedback` (migrations 002 and 007: the reports of „Zgłoś uwagę”) and `processing_runs` and `processing_units` (migration 005: the runs of the bootstrap by PGW units, [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md)); the columns of every table are in [`docs/DATA_MODEL.md`](DATA_MODEL.md).
+Besides: `processing_runs` and `processing_units` (migration 005: the runs of the bootstrap by PGW units, [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md)); the columns of every table are in [`docs/DATA_MODEL.md`](DATA_MODEL.md).
 
 ---
 
@@ -1319,28 +1278,26 @@ WHERE threshold_m2 = :threshold
 
 #### MVT Tile Query (ST_AsMVT)
 ```sql
--- api/endpoints/tiles.py, the catchments; the tile's box in EPSG:3857 comes from z/x/y
+-- core/map_tiles.py, the streams; the tile's box in EPSG:3857 comes from z/x/y
 WITH mvt_data AS (
     SELECT
         ST_AsMVTGeom(
-            ST_Transform(c.geom, 3857),
+            ST_Transform(s.geom, 3857),
             ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax, 3857),
             4096, 64, true
         ) AS geom,
-        c.strahler_order,
-        c.area_km2,
-        c.mean_elevation_m,
-        c.segment_idx
-    FROM stream_catchments c
-    WHERE c.threshold_m2 = :threshold
-      AND c.geom IS NOT NULL
-      AND ST_Area(c.geom) > :min_geom_area
+        s.strahler_order,
+        s.length_m,
+        s.upstream_area_km2
+    FROM stream_network s
+    WHERE s.threshold_m2 = :threshold
+      AND s.geom IS NOT NULL
       AND ST_Intersects(
-          c.geom,
+          s.geom,
           ST_Transform(ST_MakeEnvelope(:xmin, :ymin, :xmax, :ymax, 3857), 2180)
       )
 )
-SELECT ST_AsMVT(mvt_data, 'catchments', 4096, 'geom') AS tile
+SELECT ST_AsMVT(mvt_data, 'streams', 4096, 'geom') AS tile
 FROM mvt_data;
 ```
 
@@ -1454,7 +1411,7 @@ nginx sends the API the headers of its server level on every proxied location, `
 **Assets:**
 - Database (the NMT graph, precipitation data)
 - API endpoints
-- User data (minimal: the reports of „Zgłoś uwagę”, their text and the view's context; no account, no client address; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md))
+- User data (none is stored: no report, no account, no client address; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md))
 
 **Threats:**
 - SQL Injection
@@ -1473,7 +1430,7 @@ nginx sends the API the headers of its server level on every proxied location, `
 - ✅ Security headers of nginx (X-Frame-Options, X-Content-Type-Options, Referrer-Policy; HSTS with TLS in nginx); a CSP on each page the API serves
 - ✅ Resource limits Docker (memory: 2G db, 8G api)
 - ✅ Admin API key auth (X-Admin-Key against the key file, `keys/hydrograf-admin.key` or HYDROGRAF_ADMIN_API_KEY_FILE, read per request; no key, no access: `admin_key_not_configured`; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md))
-- ✅ No accounts: people reach the front, which has a key; Cloudflare Access in front of `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`, the only admin paths ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
+- ✅ No accounts: people reach the front, which has a key; Cloudflare Access in front of `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`, the only admin paths ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 
 ---
 
@@ -1518,7 +1475,7 @@ nginx sends the API the headers of its server level on every proxied location, `
 # api/main.py
 log = ServerLog("hydrograf", get_version(), state_dir(settings) / "hydrograf" / "logs")
 app.middleware("http")(limit_and_count)
-app.add_middleware(AccessLog, log=log, quiet=r"^/api/tiles/")   # added last: outermost
+app.add_middleware(AccessLog, log=log, quiet=TILES)   # added last: outermost
 
 async def lifespan(app):
     log.start({...})   # a summary of the settings: scalars, no secret, key, URL or operator
@@ -1532,7 +1489,7 @@ Records of the format `nogat-log/1` (`schemas/nogat/record-1.schema.json`) go to
 
 ### 7.2 Metrics
 
-No metrics are collected: the access log (§7.1) and the daily totals of `stats.jsonl` (§2.2.1b) are the records of the use, and the admin panel's „Stan” (`GET /api/v1/admin/status`) and „Zasoby” (`GET /api/admin/resources`) show the state of the server (§2.2.8).
+No metrics are collected: the access log (§7.1) is the only record of the requests, and the operator's „Zasoby” (`GET /api/admin/resources`) shows the state of the server (§2.2.8).
 
 ---
 
@@ -1622,7 +1579,7 @@ The healthcheck of the `api` container calls it, and in production that of nginx
 
 ### 9.1 Backup Strategy
 
-The database (a dump every day) and the statistics `<data_dir>/hydrograf/stats.jsonl` hold what cannot be computed again: the reports of „Zgłoś uwagę”, the uploaded sewer network and the daily totals. The preprocessing data is computed again by a bootstrap, in hours for a large area, unless it is copied too. The code is the tagged release of the Git repository. What to copy and how to restore it: [USAGE „Backups”](USAGE.md#backups).
+The database holds what cannot be computed again: the uploaded sewer network. The preprocessing data is computed again by a bootstrap, in hours for a large area, unless it is copied too. The code is the tagged release of the Git repository. What to copy and how to restore it: [USAGE „Backups”](USAGE.md#backups).
 
 ---
 
@@ -1778,11 +1735,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.53
+**Document version:** 2.54
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.54 (2026-12-24): the page's routes removed ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §1.1, §2.1 `core/map_tiles.py` instead of `api/endpoints/tiles.py`, §2.2.1a, §2.2.1b, §2.2.7, §2.2.8, §3, §7
 - 2.53 (2026-12-24): the front end removed ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §1.1, §1.2, §2.1, §2.2.0b, §2.2.1a, §2.2.1b (without §2.2.1c), §2.2.8, §4, §5.1, §5.2, §10.2, §11
 - 2.52 (2026-12-24): the map's layers for another page ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)): `layers describe`, `layers image`, `layers export`, the collections `hydrograf-terrain` and `hydrograf-sewer`, `HYDROGRAF_SEWER_PUBLIC`: §1.2, §2.1, §2.2.0a, §2.2.3a
 - 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a

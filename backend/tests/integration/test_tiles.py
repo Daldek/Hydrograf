@@ -1,5 +1,5 @@
 """
-Integration tests for tile (MVT) endpoints and the ``layers thresholds`` command.
+Integration tests for the generated tiles and the ``layers thresholds`` command.
 """
 
 import os
@@ -33,24 +33,6 @@ def mock_db_with_tile():
 
 
 @pytest.fixture
-def mock_db_empty_tile():
-    """Mock database returning empty/null tile."""
-    mock_session = MagicMock()
-    row = MagicMock()
-    row.__getitem__ = lambda self, idx: None
-    mock_session.execute.return_value.fetchone.return_value = row
-    return mock_session
-
-
-@pytest.fixture
-def mock_db_no_tile():
-    """Mock database returning no row at all."""
-    mock_session = MagicMock()
-    mock_session.execute.return_value.fetchone.return_value = None
-    return mock_session
-
-
-@pytest.fixture
 def mock_db_with_thresholds():
     """Mock database returning threshold values."""
     mock_session = MagicMock()
@@ -74,158 +56,6 @@ def mock_db_with_thresholds():
 
     mock_session.execute.side_effect = execute_side_effect
     return mock_session
-
-
-class TestStreamsMVT:
-    """Tests for GET /api/tiles/streams/{z}/{x}/{y}.pbf."""
-
-    def test_returns_200(self, client, mock_db_with_tile):
-        """Test successful tile request returns 200."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert response.status_code == 200
-        app.dependency_overrides.clear()
-
-    def test_content_type_is_protobuf(self, client, mock_db_with_tile):
-        """Test response content type is protobuf."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert response.headers["content-type"] == "application/x-protobuf"
-        app.dependency_overrides.clear()
-
-    def test_cache_control_header(self, client, mock_db_with_tile):
-        """Test response has cache control header."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert "Cache-Control" in response.headers
-        assert "max-age" in response.headers["Cache-Control"]
-        app.dependency_overrides.clear()
-
-    def test_returns_binary_content(self, client, mock_db_with_tile):
-        """Test response content is bytes."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert isinstance(response.content, bytes)
-        app.dependency_overrides.clear()
-
-    def test_empty_tile_returns_200(self, client, mock_db_empty_tile):
-        """Test empty tile still returns 200 with empty content."""
-        app.dependency_overrides[get_db] = lambda: mock_db_empty_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert response.status_code == 200
-        assert response.content == b""
-        app.dependency_overrides.clear()
-
-    def test_no_row_returns_200_empty(self, client, mock_db_no_tile):
-        """Test missing row returns 200 with empty content."""
-        app.dependency_overrides[get_db] = lambda: mock_db_no_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert response.status_code == 200
-        assert response.content == b""
-        app.dependency_overrides.clear()
-
-    def test_custom_threshold_parameter(self, client, mock_db_with_tile):
-        """Test custom threshold query parameter."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/streams/10/550/340.pbf?threshold=1000")
-
-        assert response.status_code == 200
-        app.dependency_overrides.clear()
-
-    def test_default_threshold_is_10000(self, client, mock_db_with_tile):
-        """Test that default threshold is 10000."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        # Just verify the request succeeds without explicit threshold
-        response = client.get("/api/tiles/streams/10/550/340.pbf")
-
-        assert response.status_code == 200
-        app.dependency_overrides.clear()
-
-    def test_threshold_must_be_positive(self, client):
-        """Test that threshold < 1 returns 400."""
-        response = client.get("/api/tiles/streams/10/550/340.pbf?threshold=0")
-
-        assert response.status_code == 400
-
-    def test_different_zoom_levels(self, client, mock_db_with_tile):
-        """Test various zoom levels work."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        for z in [0, 5, 10, 15, 18]:
-            response = client.get(f"/api/tiles/streams/{z}/0/0.pbf")
-            assert response.status_code == 200, f"Failed for zoom={z}"
-
-        app.dependency_overrides.clear()
-
-
-class TestCatchmentsMVT:
-    """Tests for GET /api/tiles/catchments/{z}/{x}/{y}.pbf."""
-
-    def test_returns_200(self, client, mock_db_with_tile):
-        """Test successful catchment tile returns 200."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/catchments/10/550/340.pbf")
-
-        assert response.status_code == 200
-        app.dependency_overrides.clear()
-
-    def test_content_type_is_protobuf(self, client, mock_db_with_tile):
-        """Test response content type is protobuf."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/catchments/10/550/340.pbf")
-
-        assert response.headers["content-type"] == "application/x-protobuf"
-        app.dependency_overrides.clear()
-
-    def test_cache_control_header(self, client, mock_db_with_tile):
-        """Test response has cache control header."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/catchments/10/550/340.pbf")
-
-        assert "Cache-Control" in response.headers
-        app.dependency_overrides.clear()
-
-    def test_empty_tile_returns_200(self, client, mock_db_empty_tile):
-        """Test empty catchment tile returns 200."""
-        app.dependency_overrides[get_db] = lambda: mock_db_empty_tile
-
-        response = client.get("/api/tiles/catchments/10/550/340.pbf")
-
-        assert response.status_code == 200
-        assert response.content == b""
-        app.dependency_overrides.clear()
-
-    def test_custom_threshold(self, client, mock_db_with_tile):
-        """Test custom threshold for catchment tiles."""
-        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
-
-        response = client.get("/api/tiles/catchments/10/550/340.pbf?threshold=100000")
-
-        assert response.status_code == 200
-        app.dependency_overrides.clear()
-
-    def test_threshold_must_be_positive(self, client):
-        """Test that threshold < 1 returns 400."""
-        response = client.get("/api/tiles/catchments/10/550/340.pbf?threshold=0")
-
-        assert response.status_code == 400
 
 
 class TestThresholdsEndpoint:

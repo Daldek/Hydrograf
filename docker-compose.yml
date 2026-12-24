@@ -121,11 +121,10 @@ services:
       HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
       # The deployment's nogat.toml, mounted below
       NOGAT_CONFIG: /config/nogat.toml
-      # The limits of one client (ADR-084, ADR-101): requests in a window [s], reports,
+      # The limits of one client (ADR-084, ADR-101): requests in a window [s],
       # active jobs
       HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
       HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
-      HYDROGRAF_FEEDBACK_LIMIT: ${HYDROGRAF_FEEDBACK_LIMIT:-5}
       HYDROGRAF_JOB_LIMIT: ${HYDROGRAF_JOB_LIMIT:-2}
       # Whether others may see the storm sewer network (ADR-103)
       HYDROGRAF_SEWER_PUBLIC: ${HYDROGRAF_SEWER_PUBLIC:-false}
@@ -172,7 +171,7 @@ services:
       - "${HYDROGRAF_SECRETS_GID:-999}"
     volumes:
       - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
-      # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
+      # The pipeline's rasters are in /data/nmt
       - ${HYDROGRAF_DATA_PATH:-./data}:/data
       # The files the pipeline makes for the map, and the streams' tiles (ADR-104)
       - ${HYDROGRAF_FRONTEND_DATA_PATH:-./instance/data}:/instance/data

@@ -46,14 +46,6 @@
       "default": "",
       "secret": false
     },
-    "hydrograf_data_dir": {
-      "default": "/data",
-      "secret": false
-    },
-    "hydrograf_feedback_limit": {
-      "default": 5,
-      "secret": false
-    },
     "hydrograf_front_key_file": {
       "default": null,
       "secret": false

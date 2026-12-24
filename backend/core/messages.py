@@ -127,12 +127,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wyślij skonfigurowany klucz w nagłówku X-Admin-Key.",
     ),
     # --- Admin panel ---
-    "stats_period_reversed": Message(
-        "The period ends before it begins: from {first} to {last}.",
-        "Okres kończy się przed początkiem: od {first} do {last}.",
-        "Give `from` no later than `to`.",
-        "Podaj `from` nie późniejsze niż `to`.",
-    ),
     "unknown_cleanup_target": Message(
         "Unknown cleanup target: {target}.",
         "Nieznany cel czyszczenia: {target}.",
@@ -206,29 +200,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "source_file_missing": Message(
         "File not found: {path}.",
         "Nie znaleziono pliku: {path}.",
-    ),
-    # --- Feedback ---
-    "feedback_not_found": Message(
-        "Feedback {feedback_id} not found.",
-        "Nie znaleziono zgłoszenia {feedback_id}.",
-    ),
-    "feedback_store_failed": Message(
-        "The feedback could not be stored.",
-        "Nie udało się zapisać zgłoszenia.",
-        "Try again later.",
-        "Spróbuj ponownie później.",
-    ),
-    "feedback_list_failed": Message(
-        "The feedback list could not be read.",
-        "Nie udało się odczytać listy zgłoszeń.",
-    ),
-    "feedback_update_failed": Message(
-        "The feedback could not be updated.",
-        "Nie udało się zaktualizować zgłoszenia.",
-    ),
-    "feedback_delete_failed": Message(
-        "The feedback could not be deleted.",
-        "Nie udało się usunąć zgłoszenia.",
     ),
     # --- The instance ---
     "layer_missing": Message(

@@ -21,8 +21,7 @@ its paths relative to the API's base and its ``servers`` URL relative to the
 document, so that it reads right behind a prefix (AGI-6.2). It documents the problem
 of each status an operation answers with and shows FastAPI's 422 as the 400
 ``validation_error`` that the API sends. Every operation names the client's key it
-needs on a server that has a file of them (``api.front``), an admin operation the admin
-key too.
+needs on a server that has a file of them (``api.front``).
 """
 
 import logging
@@ -492,7 +491,6 @@ _EXAMPLES: Final[dict[int, Example]] = {
         "invalid_request",
         {"reason": "invalid_request", "fields": ["/body/latitude"]},
     ),
-    401: ("unauthorized", "admin_key_missing", {"reason": "admin_key_missing"}),
     403: (
         "forbidden",
         "path_outside_project",
@@ -696,9 +694,8 @@ def _document_client_key(schema: dict[str, Any]) -> None:
     refusal = {"$ref": f"#/components/responses/{_CLIENT_REFUSAL}"}
     for operations in schema["paths"].values():
         for operation in operations.values():
-            own = operation.get("security", [{}])
-            operation["security"] = [*own, *({**o, CLIENT_KEY: []} for o in own)]
-            operation["responses"].setdefault("401", refusal)
+            operation["security"] = [{}, {CLIENT_KEY: []}]
+            operation["responses"]["401"] = refusal
 
 
 def _document_problems(schema: dict[str, Any]) -> None:

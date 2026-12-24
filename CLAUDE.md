@@ -68,7 +68,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - The REST API is `/api/v1` from the command catalog `api/catalog.py` (ADR-091): a new
   operation is a command there (its model, texts in English and Polish, examples, codes),
   answered as the envelope of `api/envelope.py`; a command that can outlast a request is
-  `long` and runs only as a job. Only the map tiles stay outside it, at `/api/tiles/`.
+  `long` and runs only as a job. Only the OGC API stays outside it, at `/ogcapi/`.
 - A change that users see ships with its `docs/CHANGELOG.md` entry in the same commit
   (DOC-7.2); the progress note is updated before the last commit of a session (DEV-17.3).
 

@@ -366,7 +366,6 @@ def serve_site(url: str, root: Path) -> Iterator[str]:
         "DEM_DIR": str(root / "nmt"),
         "FRONTEND_DATA_DIR": str(root / "frontend-data"),
         "FRONTEND_TILES_DIR": str(root / "frontend-tiles"),
-        "HYDROGRAF_DATA_DIR": str(root / "data"),
         "HYDROGRAF_STATE_DIR": str(root / "state"),
         "HYDROGRAF_ADMIN_API_KEY_FILE": str(key_path),
         "HYDROGRAF_REQUEST_LIMIT": "1000000",

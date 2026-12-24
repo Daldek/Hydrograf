@@ -11,7 +11,7 @@ Every step looks first and changes nothing that is as it should be:
 2. ``alembic upgrade head``.
 3. The API's role (``POSTGRES_API_USER``, with the password in the file
    ``POSTGRES_API_PASSWORD_FILE`` names) exists, is no superuser, owns the tables of the
-   pipeline, reads and writes ``feedback`` and reads ``alembic_version``.
+   pipeline and reads ``alembic_version``.
 
 The administrator is the role of ``POSTGRES_USER`` (or of ``DATABASE_URL``). No password
 is printed or sent as text: the role gets its SCRAM verifier.
@@ -43,7 +43,6 @@ BACKEND = Path(__file__).resolve().parent.parent
 # pipeline's: the API truncates and analyses it, which only an owner may.
 _GRANTS = {
     "alembic_version": "SELECT",
-    "feedback": "SELECT, INSERT, UPDATE, DELETE",
 }
 
 
@@ -147,9 +146,6 @@ def grant_api_role(db: Connection, role: str, password: str) -> None:
                 )
             elif owner != role:
                 cursor.execute(sql.SQL("ALTER TABLE {} OWNER TO {}").format(name, api))
-        cursor.execute(
-            sql.SQL("GRANT USAGE ON SEQUENCE feedback_id_seq TO {}").format(api)
-        )
 
 
 def migrate_database() -> None:

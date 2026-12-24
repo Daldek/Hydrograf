@@ -117,7 +117,7 @@ This document defines precisely:
 - Distribution of the 8 BDOT10k land cover categories [%] (CORINE Land Cover is not used)
 - Computation of the weighted Curve Number (CN) with the HSG (Hydrologic Soil Group) taken into account
 - CN mapping for each category (following USDA NRCS)
-- MVT thematic layer: `/api/tiles/landcover/{z}/{x}/{y}.pbf` coloured by category
+- MVT thematic layer: the collection `hydrograf-land-cover` of `/ogcapi/`, coloured by category
 
 **Terrain profile:**
 - Longitudinal profiles of a stream (POST /api/v1/terrain/profile)
@@ -127,9 +127,8 @@ This document defines precisely:
 - Showing the depressions as an overlay on the map
 
 **Vector tiles (MVT):**
-- Streams: GET `/api/tiles/streams/{z}/{x}/{y}.pbf` (filter by the FA threshold, style by Strahler order)
-- Sub-catchments: GET `/api/tiles/catchments/{z}/{x}/{y}.pbf`
-- Land cover: GET `/api/tiles/landcover/{z}/{x}/{y}.pbf`
+- Streams: the collections `hydrograf-streams-<m²>` of `/ogcapi/` (one per FA threshold, style by Strahler order)
+- Land cover: the collection `hydrograf-land-cover`
 - Available thresholds: GET `/api/v1/layers/thresholds`
 
 **DEM raster tiles:**
@@ -209,11 +208,10 @@ This document defines precisely:
 
 **✅ In scope:**
 - The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of the admin key file in the header X-Admin-Key; no key, no access
-- „Zgłoszenia”, „Statystyki” (`stats.jsonl`; the days shown saved as `hydrograf_stats_<first>_<last>.csv`, Nogat DEV-19.21) and „Stan” (status with the checks database, catchment graph, data directory) of the kit
 - „Zasoby”: CPU/RAM (psutil), DB pool and size, rows of the tables, CatchmentGraph, disk usage of the data
 - „Przetwarzanie NMT”: running the bootstrap pipeline from the panel + real-time logs (SSE), the area drawn on a map or a boundary file
 - „Czyszczenie”: tiles, overlays, dem_mosaic, TRUNCATE of tables; „Granice i kanalizacja”: the boundary and sewer uploads
-- The admin API: under `/api/v1/admin/` the core routes of every panel (feedback, stats, status), under `/api/admin/` Hydrograf's own
+- The admin API under `/api/admin/`; the reports, totals and status of every panel are the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md))
 
 ---
 
@@ -235,7 +233,7 @@ This document defines precisely:
 - Burning the inlets into the DEM (inlet burning) + reconstruction of the flow accumulation
 - FA routing through the sewer network (SewerGraph + scipy sparse)
 - Database tables: `sewer_nodes` (18 columns), `sewer_network` (16 columns), the flag `is_sewer_augmented`
-- MVT vector tiles of the sewer network: `/api/tiles/sewer/{z}/{x}/{y}.pbf`
+- MVT vector tiles of the sewer network: the collection `hydrograf-sewer`, with `HYDROGRAF_SEWER_PUBLIC`
 - A sewer overlay on the front-end map
 - Admin: management of the sewer data (upload/status/delete) — 3 `/api/admin/sewer/*` endpoints
 - A `sewer` section in the pipeline YAML configuration
@@ -395,7 +393,7 @@ This document defines precisely:
 **Preprocessing:**
 - Import into PostGIS (table `land_cover`, ~112k objects): the PT layers split by their attributes, the industrial complexes, then the sports and recreation complexes and airports cut out of the grass ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md), [ADR-078](decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)); each row keeps its source in `bdot_class`
 - No CN is stored (migration 006): the CN of every piece where a land cover row lies on a soil group is the TR-55 value of Hydrolog's table for the cover of its category and source, computed at query time (`core/cn_tables.py`, [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md))
-- Serving as MVT (`/api/tiles/landcover/`)
+- Serving as MVT (`/ogcapi/`)
 
 #### 3.1.3 Stream Network
 
@@ -418,7 +416,7 @@ This document defines precisely:
 - Splitting into segments at confluences and at changes of the Strahler order
 - Geometry simplification (`simplify_tol = 2*cellsize`)
 - Import into PostGIS with spatial indexes
-- Serving as MVT (`/api/tiles/streams/`)
+- Serving as MVT (`/ogcapi/`)
 
 #### 3.1.4 Precipitation Data
 
@@ -533,7 +531,7 @@ None for people: the map, the panels, the guide and the regulamin are the front'
 #### Infrastructure
 **Containerization:** Docker + Docker Compose (3 containers: db, api, nginx)
 **Reverse proxy:** Nginx (alpine); it passes everything to the API and sets no limit of its own
-**Service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):** a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none), anonymous daily totals in `<data_dir>/hydrograf/stats.jsonl`, „Zgłoś uwagę” with the text and the view's context only
+**Service ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):** a request limit per client address in the API (one process), logs without client addresses that the API deletes after 14 days (`<state_dir>/hydrograf/logs`, Nogat DEV-12.4 to DEV-12.9; nginx keeps none); the daily totals and „Zgłoś uwagę” are the front's
 **Server:** Own
 **CI/CD:** GitHub Actions (or GitLab CI)
 **Monitoring:** The operator's page `/admin/` („Zasoby”: CPU/RAM, DB pool, disk) + the health check `/health`
@@ -956,7 +954,7 @@ PHASE 3: Hydrograph generation
 **Status:** Approved — the project is in active development
 
 **Change history:**
-- 1.41 (2026-12-24): the front end is the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): 5.1
+- 1.41 (2026-12-24): the front end, the reports and the totals are the front's, the tiles those of `/ogcapi/` ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): 2.1, 5.1
 - 1.40 (2026-12-24): the user's design depth replaces PMAXTP (ADR-099): 1.1, the design rainfall of 2.1.3, the hyetographs without Euler II, 3.1.4 without precipitation data, 5.1 without Obserwator, the licences of 7.3, 8.1 and 9.1, the risk 1 of 10.1, F3 of 11.1 and the glossary
 - 1.39 (2026-12-24): the current version v0.10.0 with its pins and ranges in 3.1.1, 3.1.2, 3.1.4, 3.1.5 and 5.1; the header and the footer 1.39
 - 1.38 (2026-12-13): Kartograf 0.12.0, the pinned tag, in place of 0.8.2 in the sources of 3.1.1, 3.1.2 and 3.1.5; the header and the footer 1.38

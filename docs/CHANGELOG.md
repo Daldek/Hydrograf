@@ -29,10 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every image is named by its digest, `uv` in the Dockerfile and the databases of CI included.
 
 ### Added
-- **Hydrograf behind a front such as Latarnik** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat AGI-6.13; [USAGE „Behind a front”](USAGE.md#behind-a-front)): with a file of its clients' keys the server answers only requests with one of them (`HYDROGRAF_FRONT_KEY_FILE`, `docker-compose.front.yml`). Each key is one client of the limits, for which there are the new settings `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` beside `HYDROGRAF_REQUEST_LIMIT`. Without the file nobody is asked for a key.
-- Two commands for a front that shows Hydrograf's map (Nogat ECO-120): `instance describe` (`GET /api/v1/instance/describe`) gives the description of the instance's data, `/data/instance.json` member for member, and `layers attribution` (`GET /api/v1/layers/attribution`) the providers' lines of the map's layers, those of `GET /api/v1/terms`. Both former addresses stay.
+- **Hydrograf behind a front such as Latarnik** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat AGI-6.13; [USAGE „Behind a front”](USAGE.md#behind-a-front)): with a file of its clients' keys the server answers only requests with one of them (`HYDROGRAF_FRONT_KEY_FILE`, `docker-compose.front.yml`). Each key is one client of the limits, for which there are the new setting `HYDROGRAF_JOB_LIMIT` beside `HYDROGRAF_REQUEST_LIMIT`. Without the file nobody is asked for a key.
+- Two commands for a front that shows Hydrograf's map (Nogat ECO-120): `instance describe` (`GET /api/v1/instance/describe`) gives the description of the instance's data, `/data/instance.json` member for member, and `layers attribution` (`GET /api/v1/layers/attribution`) the providers' lines of the map's layers, those of the former `GET /api/v1/terms`.
 - **The map's layers for a page of another server** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md), Nogat ECO-120): `layers describe` (`GET /api/v1/layers/describe`) names the layers the instance has and where each is read, `layers image` gives the terrain or the depressions as one PNG with its bounds, `layers export` the BDOT10k water bodies and streams or the soil groups as GeoJSON. The terrain's tiles are the collection `hydrograf-terrain` of `/ogcapi/`. The files under `/data/` stay for Hydrograf's own map.
-- The OpenAPI document names the keys an operation needs: `ClientKey` and, for the admin routes, `X-Admin-Key`.
+- The OpenAPI document names the key an operation needs on a server with a file of its clients' keys, `ClientKey`.
 - **The user's own design depth** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): `hydrograph generate` takes `precipitation_mm` for `duration_min`, up to 72 h, in the Beta or the block hyetograph, and „Źródło opadu” of the panel has „Opad projektowy” with the field „Opad projektowy P [mm]”. The hand-off names the user as its source. A depth above the envelope of the world's greatest rainfalls (422 mm in 1 h, 1909 mm in 24 h) is refused as a slip of units. The hint says where a depth may come from and asks for the mean over a catchment above about 10 km².
 - **The map's layers by OGC API** ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)): `/ogcapi/` has the landing page, `conformance` and the collections of the map's layers, the streams from 1 ha, 10 ha, 1 km² and 10 km² and the land cover, each with GUGiK's line and terms, and their tiles, those of the map ([USAGE „In QGIS”](USAGE.md#in-qgis)). `GET /api/v1/server` names it. **A deployment with its own copy of `nginx.conf`** needs the location `/ogcapi/` and the `map` above it. New setting `HYDROGRAF_PROXY_PREFIX`: `true` when a proxy serves Hydrograf under a path and sets `X-Forwarded-Prefix`.
 - The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
@@ -45,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | Before | Now |
   |---|---|
   | `/`, `/index.html`, `/guide/`, `/instrukcja/` | the front's page; `/` of Hydrograf answers JSON with the addresses of the API, the others 404 |
-  | `/terms.html`, `/regulamin.html` | the front's; 404 here, and `url` and `operator_email` of `GET /api/v1/terms` are null |
+  | `/terms.html`, `/regulamin.html` | the front's; 404 here |
   | `/admin/` with seven sections | `/admin/` with „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”, for the operator's own network; „Zgłoszenia”, „Statystyki” and „Stan” are the front's |
   | `/data/…`, `/tiles/…` | `layers describe`, `layers image`, `layers export`, `instance describe` and `/ogcapi/` (Added, above) |
   | `GET /api/v1/basemaps`; `HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`; `basemaps`, `basemap_mirrors`, `basemap_extra` and `[nogat.operator]` of `nogat.toml` | read by the front; Hydrograf ignores them |
@@ -54,6 +54,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `/frontend/data`, `/frontend/tiles` in the container | `/instance/data`, `/instance/tiles`, in your own one-off commands too |
 
   A deployment's own copy of `docker/nginx.conf` is replaced by the new one, four locations that pass everything to the API. Over a limit the answer is always the problem `rate_limited`. The slides `docs/Hydrograf-prezentacja.html` are gone.
+- **Breaking: the routes of that page, the reports and the daily totals** ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md), Nogat DEV-15.22). The former addresses answer 404 `not_found`.
+
+  | Before | Now |
+  |---|---|
+  | `POST /api/v1/feedback`; `GET`, `PATCH` and `DELETE /api/v1/admin/feedback` | the front's form and panel |
+  | **the table `feedback`** | **dropped by migration 010, which stops the start while a report is in it: import the reports in the front, then empty the table** ([USAGE „Reports of the former front end”](USAGE.md#reports-of-the-former-front-end)) |
+  | `GET /api/v1/admin/stats`, `POST /api/v1/downloads`; the lines of `hydrograf/stats.jsonl` | the front's totals; the file stays where it is, unread |
+  | `GET /api/v1/admin/status` | `/health` for the database, `GET /api/admin/resources` for the catchment graph and the disk |
+  | `GET /api/v1/terms` | `GET /api/v1/layers/attribution`, the same lines |
+  | `GET /api/v1/gui` | `gui` of `nogat.toml`, which the front reads; `HYDROGRAF_GUI` still names the server's own address |
+  | `/api/tiles/streams/{z}/{x}/{y}.pbf?threshold=…` | `/ogcapi/collections/hydrograf-streams-<m²>/tiles/WebMercatorQuad/{z}/{y}/{x}` for 10000, 100000, 1000000 and 10000000 m² |
+  | `/api/tiles/landcover/…`, `/api/tiles/sewer/…` | the collections `hydrograf-land-cover` and `hydrograf-sewer` (the latter with `HYDROGRAF_SEWER_PUBLIC=true`) |
+  | `/api/tiles/catchments/…` | gone |
+  | `HYDROGRAF_FEEDBACK_LIMIT`, `HYDROGRAF_DATA_DIR` | ignored; `HYDROGRAF_DATA_PATH` stays for the rasters |
+
+  A gate in front of the operator's page needs no `/api/v1/admin/*` any more. `/ogcapi/` answers a tile outside the levels of its collection with 204.
 - **Breaking: PMAXTP** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)). Hydrograf holds, downloads and offers no rainfall data; the design depth or the series is the user's.
   - API: the command `precipitation depth` (`POST /api/v1/precipitation/depth`); of `hydrograph generate` the options `duration`, `probability` and `pmaxtp_grid`, the hyetograph `euler_ii`, `custom_precipitation.derived_from` `pmaxtp`, and in the answer `probability_percent`, `pmaxtp_depth_mm`, `interpolation` and `pmaxtp_points`; `pmaxtp_grid` of a delineation; `durations` and `probabilities` of `hydrograph scenarios`. A request with one of them gets 400 that names the field: send `precipitation_mm` with `duration_min`, or an own series, also for an Euler II storm.
   - Panel: the source „PMAXTP”, the rainfall distribution „Euler II” and the export „Punkty PMAXTP (GeoJSON)”.
@@ -63,7 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
-- **Breaking for a deployment with storm sewers: others see them only when the operator says so** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)). The layer „Kanalizacja deszczowa” of the map and `/api/tiles/sewer/` (now 404) need **`HYDROGRAF_SEWER_PUBLIC=true`** in `.env`; set it when the terms of the network's owner allow it. With it the network is also the collection `hydrograf-sewer` of `/ogcapi/`, and no shared cache keeps its tiles. The delineation and the admin panel use the network either way.
+- **Breaking for a deployment with storm sewers: others see them only when the operator says so** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)). The layer „Kanalizacja deszczowa” of a map needs **`HYDROGRAF_SEWER_PUBLIC=true`** in `.env`; set it when the terms of the network's owner allow it. With it the network is the collection `hydrograf-sewer` of `/ogcapi/`, and no shared cache keeps its tiles. The delineation and the admin panel use the network either way.
 - `/ogcapi/collections` no longer reads whole tables: the extents are computed at the start of the API and again, beside the requests, when the data change. The extent of a wide area reaches its northern edge.
 - More than about 40 simultaneous requests no longer stand still for 30 s and end as 503: a route gives its database connection back before its answer is written.
 - `scripts/analyze_watershed.py` refuses a design depth above the greatest rainfalls on earth, as the API does, and `POST /api/admin/bootstrap/start` an unknown option, such as the removed `skip_precipitation` (it passed over it).

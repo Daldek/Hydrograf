@@ -1,10 +1,11 @@
-"""What is left of the former front end's routes, and what its addresses answer now.
+"""The operator's page, and what the former addresses of the front end answer.
 
 The pages are the front's (ADR-104): Hydrograf has the operator's page at /admin/ alone,
 and every former address is the problem ``not_found``, never a page.
 """
 
 import re
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,7 +71,20 @@ def test_a_former_address_of_the_front_end_is_not_found(client, path):
 
 @pytest.mark.parametrize(
     "path",
-    ["/api/", "/api/no-such-route", "/api/delineate-watershed"],
+    [
+        "/api/",
+        "/api/no-such-route",
+        "/api/delineate-watershed",
+        "/api/v1/gui",
+        "/api/v1/terms",
+        "/api/v1/feedback",
+        "/api/v1/downloads",
+        "/api/v1/admin/feedback",
+        "/api/v1/admin/stats",
+        "/api/v1/admin/status",
+        "/api/tiles/streams/12/2240/1370.pbf",
+        "/api/tiles/sewer/12/2240/1370.pbf",
+    ],
 )
 def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
     response = client.get(path)
@@ -110,14 +124,16 @@ def test_the_module_of_the_area_map_has_a_script_s_type(client):
 
 def test_the_lines_need_no_database(client):
     # The lines are the instance's: a database that fails changes none of them
-    def failing_session():
-        raise OperationalError("SELECT", {}, Exception())
-
-    app.dependency_overrides[get_db] = failing_session
+    session = MagicMock()
+    session.execute.side_effect = OperationalError("SELECT", {}, Exception())
+    app.dependency_overrides[get_db] = lambda: session
     try:
-        response = client.get("/api/v1/terms")
+        response = client.get("/api/v1/layers/attribution")
     finally:
         app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 200
-    assert response.json() == {"url": None, "operator_email": None, **LINES}
+    assert response.json()["result"] == {
+        "schema": "hydrograf-layer-attribution/1",
+        **LINES,
+    }

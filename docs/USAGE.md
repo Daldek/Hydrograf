@@ -161,9 +161,8 @@ with `{"command": …, "options": …}` answers 202 with the job and `Location: 
 is kept one hour after it ends (then 404, reason `job_expired`); a restart of the server
 ends the running ones `interrupted`. A client runs at most 2 jobs at once.
 
-The map's vector tiles stay outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`: they
-are the map's own files, no command. The former routes under `/api/` (such as
-`/api/delineate-watershed`) are gone; the
+The map's tiles are at [`/ogcapi/`](#in-qgis), outside the commands. The former routes under
+`/api/` (such as `/api/delineate-watershed` and `/api/tiles/`) are gone; the
 [changelog](https://github.com/Daldek/Hydrograf/blob/main/docs/CHANGELOG.md) maps each to
 its command.
 
@@ -190,9 +189,8 @@ file of `NOGAT_CONFIG`; the server answers for its host),
 the path a proxy serves Hydrograf under (`HYDROGRAF_PROXY_PREFIX=true` where the proxy sets or
 clears `X-Forwarded-Prefix` itself, for the links of `/ogcapi/`), the deployment's `nogat.toml`
 (`NOGAT_CONFIG`), the limits (`HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
-requests in 60 s per client by default, `HYDROGRAF_FEEDBACK_LIMIT`, 5 reports in 5 minutes,
-and `HYDROGRAF_JOB_LIMIT`, 2 active jobs), `HYDROGRAF_DATA_DIR`, the directory of the
-daily statistics, `/data` in Docker, `HYDROGRAF_SEWER_PUBLIC` (see
+requests in 60 s per client by default, and `HYDROGRAF_JOB_LIMIT`, 2 active jobs),
+`HYDROGRAF_SEWER_PUBLIC` (see
 [Data and licensing](#data-and-licensing)), the logs (`HYDROGRAF_STATE_DIR`, then `NOGAT_STATE_DIR`,
 then `state_dir` of `[hydrograf]` or `[nogat]` in the file of `NOGAT_CONFIG`, by default
 `~/.local/state/nogat`; for Docker Compose `NOGAT_STATE_DIR` is the host's directory) and
@@ -255,7 +253,7 @@ mounts `./state/hydrograf` of the checkout, which needs the same; see
 ## Behind a proxy
 
 Without a file of its clients' keys the server knows a client by its address, which its limits
-and the visitors of the statistics need (Nogat AGI-6.9, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)).
+need (Nogat AGI-6.9, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)).
 
 - **The trusted proxy.** The API believes `X-Forwarded-For`, `X-Forwarded-Proto` and, with
   `HYDROGRAF_PROXY_PREFIX=true`, `X-Forwarded-Prefix` only from the addresses of
@@ -276,7 +274,7 @@ locations of that file: `/`, which passes everything to the API, `/api/admin/` (
 `client_max_body_size 50m` for the uploads), `= /api/admin` and `= /api/admin/bootstrap/stream`
 (unbuffered, 3600 s). Without the header every client shares one limit.
 
-The admin paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`: a Cloudflare
+The admin paths are `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`: a Cloudflare
 Access application (or another gate) in front of the operator's page names these four.
 
 ## Behind a front
@@ -303,9 +301,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compos
   and the operator's page too, which asks for the admin key after it. A network edge that sends
   requests to that page is one more client with a line of its own.
 - **The limits count each key**, and all visitors of a front are one client: raise
-  `HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
+  `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
   most 4 jobs run at once in any case.
-- **No address** of a visitor is read, and the daily totals count no visitors.
+- **No address** of a visitor is read.
 - **To change a key**, add a second line with the same name, restart the API, change the key at the
   client, then remove the first line and restart again: the file is read at the start.
 - A deployment without the file is open to whoever reaches it, as before.
@@ -385,7 +383,7 @@ method, the path with its query, a parameter that may carry personal data or a c
 keeping only its name, the status, the bytes, `duration_ms` and the class of the User-Agent:
 `browser`, `bot`, `script` or `none`), the warnings and errors of the application, and the
 start with a summary of the settings, the stop and the deletions. The map tiles
-(`/api/tiles/`) are logged only when they fail. Each record has a random `request_id` that
+(of `/ogcapi/`) are logged only when they fail. Each record has a random `request_id` that
 is never sent to the client. No log holds the client's address, a cookie, a header other
 than that class of the User-Agent, or a request body (DEV-12.5, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)).
 
@@ -400,9 +398,8 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local
 Other questions, for example the answers by status and kind of client:
 `jq -r 'select(.kind == "access") | "\(.status) \(.agent)"' ~/.local/state/nogat/hydrograf/logs/access-*.jsonl | sort | uniq -c`.
 Without jq on the host: `apt install jq` (root, once) or jq's static release
-binary in `~/.local/bin` (no root). Use is counted only from
-`<data_dir>/hydrograf/stats.jsonl` (DEV-15.11, see
-[Public service](#limits-and-statistics)), never from the logs.
+binary in `~/.local/bin` (no root). The use of a deployment is counted by its front, never
+from the logs.
 
 The containers print only what outlives the 14 days without naming a request (DEV-12.7):
 `docker logs hydro_api` shows the JSON records of the starts, stops and deletions and the
@@ -459,7 +456,9 @@ Steps 1 to 5 prepare the settings while the former release still runs; the start
 6. Stop the former release's API and nginx (`docker compose stop api nginx`) and copy the database
    (`pg_dump`, see [Backups](#backups)). The copy is the only way back: an older image starts on the
    updated database, but it lacks functions of PostGIS 3.7 the database names and sorts text by other
-   rules than its indexes.
+   rules than its indexes. Then take over the reports and the totals and empty the table `feedback`
+   ([Reports of the former front end](#reports-of-the-former-front-end)): the start in step 8 stops while
+   a report is in it.
 7. Take the stack down with the former release's files, `docker compose down` without `-v`: the
    network has to be made again, with its fixed subnet.
 8. Check out the new release and move the map's files, which left `frontend/` with the page:
@@ -478,14 +477,30 @@ Steps 1 to 5 prepare the settings while the former release still runs; the start
 To go back: stop the stack, remove the volume of the database, start the former release's
 database alone, restore the copy with `pg_restore --no-owner`, then start the rest.
 
+### Reports of the former front end
+
+„Zgłoś uwagę” and the daily totals are the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)).
+Migration 010 drops the table `feedback`, and nothing else reads `hydrograf/stats.jsonl` under
+`HYDROGRAF_DATA_PATH`. Before the upgrade:
+
+1. Stop the API (`docker compose stop api`), so that no new report comes.
+2. Write the reports out and import them with `stats.jsonl` into the front, by its own
+   instructions ([Latarnik „From a tool's own GUI”](https://github.com/Daldek/Latarnik/blob/main/docs/USAGE.md#from-a-tools-own-gui)),
+   and look at them in its panel. Skip this step when nobody needs them.
+3. Empty the table: `docker compose exec db psql -U hydro_user -d hydro_db -c 'DELETE FROM feedback'`
+   (the values of `POSTGRES_USER` and `POSTGRES_DB`).
+
+While a report is left, `migrate` stops with `The table feedback still holds … report(s)`, deletes
+nothing, and the API does not start: do the steps, then start the stack again. The reports may hold
+a contact: delete the copy of step 6 of the upgrade once the new release has proved itself, and
+`stats.jsonl` when the front has it.
+
 ### Backups
 
-Two things cannot be computed again: in the database the reports of „Zgłoś uwagę” and the
-sewer network an operator uploaded (the tables `feedback`, `sewer_nodes` and
-`sewer_network`), and the daily statistics `hydrograf/stats.jsonl` under
-`HYDROGRAF_DATA_PATH`. Copy them every day, with `.env`, `nogat.toml` and the secret files
-kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
-Hydrograf runs; the copy holds the reports, so keep it as private as they are.
+What cannot be computed again is in the database: the sewer network an operator uploaded (the tables
+`sewer_nodes` and `sewer_network`). Copy it after each upload, with `.env`, `nogat.toml` and the
+secret files kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
+Hydrograf runs.
 
 Everything else, the terrain, its catchments, the land cover and the
 tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
@@ -496,33 +511,22 @@ into an empty one of the same PostGIS image while the API is stopped (`pg_restor
 again, and `/health` answers `200` once the database answers. A copy nobody has
 restored is not yet a backup: try one.
 
-### Limits and statistics
+### Limits
 
 The page for people, the regulamin and „Zgłoś uwagę” are the front's
-([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)). What is here:
+([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)), and so are the daily totals. What is here:
 
 - **Request limit.** The API and the operator's page: 300 requests in 60 s per client
-  (`HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_REQUEST_WINDOW`). The map's vector tiles
-  (`/api/tiles/`) have a tile limit of their own instead: ten times the limit in the same
+  (`HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_REQUEST_WINDOW`). The tiles of
+  `/ogcapi/` have a tile limit of their own instead: ten times the limit in the same
   window, 3,000 requests in 60 s by default, since one map move loads dozens of tiles.
-  „Zgłoś uwagę” (`POST /api/v1/feedback`) has besides at most 5 reports in 5 minutes
-  (`HYDROGRAF_FEEDBACK_LIMIT`), and a client runs at most 2 jobs at once
+  A client runs at most 2 jobs at once
   (`HYDROGRAF_JOB_LIMIT`). `/health` is not counted. Over a limit the answer is 429 with
   `Retry-After`, the problem `rate_limited`. A client
   is its address ([Behind a proxy](#behind-a-proxy)), which stays in the API's memory for its
   window and a job's run only, or the key of a front ([Behind a front](#behind-a-front)).
-- **Statistics.** One line per UTC day in `<data_dir>/hydrograf/stats.jsonl`
-  (`HYDROGRAF_DATA_DIR`; `/data` in Docker, `HYDROGRAF_DATA_PATH` on the host), rewritten every
-  10 minutes, at 00:00 UTC and at shutdown: `date`, `visitors` (distinct pairs of address and
-  User-Agent of the day, counted as HMAC-SHA-256 hashes under a salt drawn daily and kept in
-  memory only), `page_views` and `stations_opened` (always 0: Hydrograf has no page to count and no
-  stations), `analyses_run`
-  (successful delineations of a watershed and terrain profiles, and the jobs
-  of a hydrograph or a network when they start; not the previews) and `downloads` (the
-  requests of `POST /api/v1/downloads`). Nothing
-  else is stored. The requests of the operator's page count in no total.
 
-The limit and the visitors live in the memory of one process: run the API with one uvicorn
+The limits live in the memory of one process: run the API with one uvicorn
 process (the Compose files do).
 
 ### Operator's page
@@ -531,26 +535,16 @@ The one page Hydrograf serves is at `/admin/` (`/admin` answers 308 to it): „Z
 „Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”, by which an operator runs the
 instance. It is for the operator's own network: open it on the host (`http://localhost:8080/admin/`)
 or behind the network's HTTPS edge, never on a public address. Its API is
-under `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)); reports,
-statistics and status, with no view any more, are under `/api/v1/admin/`. Every route needs the header `X-Admin-Key` with the key of
+under `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)). Every route needs the header `X-Admin-Key` with the key of
 [the admin key's file](#the-admin-key), read on every request. No key is generated or logged: without one
 every admin route answers 401 with `admin_key_not_configured`. Any other address at or
-below either needs the key as well and answers 404 `not_found` only with it, so a
+below it needs the key as well and answers 404 `not_found` only with it, so a
 caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The
-paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access
+paths are `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`, nothing else; Cloudflare Access
 protects them besides the key. Every admin answer is `Cache-Control: no-store`; the page has CSP
 `'self'` (its `img-src` and `connect-src` admit the area map's base map, GUGiK's
 OpenStreetMap) and its requests stay under
 the request limit.
-
-A GET of `/api/v1/admin/status` gives the app, its version, start and uptime, `data_dir`
-(`HYDROGRAF_DATA_DIR`) with its free disk, and three checks: `database` (PostGIS answers),
-`catchment_graph` (the graph of the delineation is in memory; `warning` while it loads and
-when it is not) and `data_dir` (`<data_dir>/hydrograf`, where the statistics are written,
-is writable).
-A GET of `/api/v1/admin/stats?from=&to=` gives the days of `stats.jsonl` between the two UTC days
-(default the last 30) with the current day as counted so far, and the sums of every total
-but `visitors`.
 
 ## Capabilities
 
@@ -564,7 +558,7 @@ but `visitors`.
 | Terrain profile along a line | `POST /terrain/profile` | DEM (GUGiK) |
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer, with `HYDROGRAF_SEWER_PUBLIC`) | `GET /layers/availability` | database |
-| Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
+| The thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
 | The map's layers for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API: the streams of four thresholds, the land cover, the terrain once its tiles are made, the storm sewers with `HYDROGRAF_SEWER_PUBLIC` | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
 | The lines of the providers of the map's layers | `GET /layers/attribution` | the dates of `instance.json` |
 | The map's layers this server has, and where each is read | `GET /layers/describe` | preprocessed data |
@@ -572,12 +566,8 @@ but `visitors`.
 | The water bodies and streams of BDOT10k or the soil groups as GeoJSON | `GET /layers/export` | BDOT10k (GUGiK), SoilGrids |
 | What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
-| Feedback: a text and the context of the view | `POST /feedback` | none |
-| The table `gui` of the deployment | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |
-| The lines of `layers attribution` under a former address | `GET /terms` | the dates of `instance.json` |
-| Count one file that a page saved, for the daily statistics | `POST /downloads` | none |
 | The command catalog, a command's options and examples, the server's description; the jobs of the long commands | `GET /commands/list`, `GET /commands/schema`, `GET /server`, `POST /jobs` | none |
-| Administration: reports, statistics, status, resources, DEM processing, cleanup, boundary and sewer upload | `/admin/*`, and `/api/admin/*` outside the prefix, with the `X-Admin-Key` header (see [Operator's page](#operators-page)) | none |
+| Administration: resources, DEM processing, cleanup, boundary and sewer upload | `/api/admin/*`, outside the prefix, with the `X-Admin-Key` header (see [Operator's page](#operators-page)) | none |
 
 Hydrograf uses
 [Hydrolog](https://github.com/Daldek/Hydrolog) for the
@@ -630,7 +620,7 @@ and `details` do not change with the language. The codes you meet most:
 | `conflict` | 409 | a long command called at its own route (`run_as_job`: start it as a job), or the result of a job that has not ended (`job_running`) |
 
 Over the request limit every route answers 429 with `Retry-After` and the problem
-`rate_limited` (`details`: `reason` `request_limit`, `tile_limit` or `feedback_limit`,
+`rate_limited` (`details`: `reason` `request_limit` or `tile_limit`,
 `retry_after_s`, `limit`, `window_s`); a third job of one client answers it with `reason`
 `job_limit`. Only the gateway errors of nginx (502, 504) are not
 problem documents. The preprocessing scripts exit with 0 on success, 1 on failure and 2

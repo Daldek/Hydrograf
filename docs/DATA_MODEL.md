@@ -1,11 +1,12 @@
 # DATA_MODEL.md - Model Danych
 ## System Analizy Hydrologicznej
 
-**Wersja:** 1.12
+**Wersja:** 1.13
 **Data:** 2026-12-24
 **Status:** Approved
 
 **History:**
+- 1.13 (2026-12-24): the table `feedback` dropped by migration 010 ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §2.1, §3.11, §4, §5, §9.2, §12.1
 - 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
 - 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
@@ -30,7 +31,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 - **Klucze obce:** `nazwa_tabeli_id` (np. `downstream_segment_idx`)
 - **Geometrie:** zawsze z SRID (Spatial Reference ID)
 - **Jednostki:** zawsze w metrycznych (m, km, mm, m³/s)
-- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds column comments only on `feedback` (migration 007) and `soil_hsg.assumed` (008).
+- **Comments:** the `COMMENT ON` lines of §3 document the columns; the database holds a column comment only on `soil_hsg.assumed` (migration 008).
 
 ---
 
@@ -132,22 +133,22 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 │ updated_at               │
 └─────────────────────────┘
 
-┌─────────────────────────┐   ┌─────────────────────────┐       ┌─────────────────────────┐
-│         feedback        │   │     processing_runs     │       │     processing_units    │
-├─────────────────────────┤   ├─────────────────────────┤       ├─────────────────────────┤
-│ id (PK)                 │   │ id (PK)                 │ ◄──── │ run_id (PK, FK)         │
-│ created_at              │   │ status                  │       │ owner_code (PK)         │
-│ message                 │   │ input_fingerprint       │       │ catchment_keys          │
-│ contact (old form)      │   │ source_raster           │       │ status                  │
-│ page_url (old form)     │   │ pgw_path                │       │ row_start, row_stop     │
-│ user_agent (old form)   │   │ config                  │       │ col_start, col_stop     │
-│ diagnostics (old form)  │   │ created_at              │       │ halo_m                  │
-│ is_read                 │   │ activated_at            │       │ outputs                 │
-│ context                 │   │ superseded_at           │       │ created_at              │
-└─────────────────────────┘   │ failed_at               │       │ routed_at               │
-                              │ error                   │       │ completed_at            │
-                              │ published_counts        │       └─────────────────────────┘
-                              └─────────────────────────┘
+┌─────────────────────────┐       ┌─────────────────────────┐
+│     processing_runs     │       │     processing_units    │
+├─────────────────────────┤       ├─────────────────────────┤
+│ id (PK)                 │ ◄──── │ run_id (PK, FK)         │
+│ status                  │       │ owner_code (PK)         │
+│ input_fingerprint       │       │ catchment_keys          │
+│ source_raster           │       │ status                  │
+│ pgw_path                │       │ row_start, row_stop     │
+│ config                  │       │ col_start, col_stop     │
+│ created_at              │       │ halo_m                  │
+│ activated_at            │       │ outputs                 │
+│ superseded_at           │       │ created_at              │
+│ failed_at               │       │ routed_at               │
+│ error                   │       │ completed_at            │
+│ published_counts        │       └─────────────────────────┘
+└─────────────────────────┘
 ```
 
 ---
@@ -685,46 +686,6 @@ COMMENT ON COLUMN sewer_network.source IS 'Źródło danych (np. plik, WFS, DB)'
 
 ---
 
-### 3.11 Tabela: `feedback`
-
-**Description:** the reports of „Zgłoś uwagę” (remarks, errors, suggestions) from the main page. Migration 002, `context` migration 007 ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)). A report holds its text and the context the interface adds (Nogat DEV-15.12): no contact, no User-Agent, no address of the client. The columns `contact`, `page_url`, `user_agent` and `diagnostics` hold only what the reports of the form before ADR-084 sent (on production ids 11–40); no new report fills them, and a later migration drops them once the operator has handled those reports.
-
-**SQL schema:**
-```sql
-CREATE TABLE feedback (
-    id SERIAL PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    message TEXT NOT NULL CHECK (length(message) BETWEEN 1 AND 5000),
-    contact TEXT CHECK (length(contact) <= 200),   -- the old form only (migration 007 comment)
-    page_url TEXT,                                 -- the old form only
-    user_agent TEXT,                               -- the old form only
-    diagnostics JSONB,                             -- the old form only
-    is_read BOOLEAN NOT NULL DEFAULT false,
-    context JSONB                                  -- migration 007
-);
-
--- Indexes
-CREATE INDEX idx_feedback_created_at ON feedback USING btree (created_at DESC);
-```
-
-**Columns:**
-
-| Column | Type | Nullable | Default | Description |
-|---------|-----|----------|---------|------|
-| `id` | SERIAL | NO | auto | Identifier |
-| `created_at` | TIMESTAMPTZ | NO | now() | Time of the report |
-| `message` | TEXT | NO | - | Text of the report (1–5000 characters) |
-| `contact` | TEXT | YES | NULL | The old form's optional contact (at most 200 characters); NULL in every new report |
-| `page_url` | TEXT | YES | NULL | The old form's page address; NULL in every new report |
-| `user_agent` | TEXT | YES | NULL | The User-Agent the server stored with the old form; NULL in every new report |
-| `diagnostics` | JSONB | YES | NULL | The old form's opt-in diagnostics (the last 50 events, the workspace, the environment; [ADR-053](DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta), superseded); NULL in every new report |
-| `is_read` | BOOLEAN | NO | false | Read in the admin panel |
-| `context` | JSONB | YES | NULL | `{view, station, parameters, app_version}`: the map mode, `null` (Hydrograf has no stations), the view's parameters (map, clicked point, watershed, hydrograph settings, profile line) and the app version the server adds; at most 100,000 bytes as JSON (`FEEDBACK_CONTEXT_MAX_BYTES`); NULL in the reports of the old form |
-
-The admin list (`GET /api/v1/admin/feedback`) gives each report `context` and `legacy`: the four old columns of a report of the old form, `null` for a new report.
-
----
-
 ### 3.12 Tables: `processing_runs` and `processing_units` (migration 005, ADR-071)
 
 One row of `processing_runs` per `process_dem --units` run: `status` (`staging`, `active`, `superseded`, `failed`),
@@ -791,10 +752,6 @@ CONSTRAINT chk_node_type CHECK (node_type IN ('inlet', 'outlet', 'junction', 'st
 CONSTRAINT chk_diameter_positive CHECK (diameter_mm IS NULL OR diameter_mm > 0)
 CONSTRAINT chk_length_positive CHECK (length_m > 0)
 CONSTRAINT chk_manning_range CHECK (manning_n IS NULL OR (manning_n > 0 AND manning_n < 1))
-
--- feedback (migration 002)
-CHECK (length(message) BETWEEN 1 AND 5000)
-CHECK (length(contact) <= 200)
 
 -- processing_runs, processing_units (migration 005): chk_processing_runs_status, _fingerprint,
 -- _config, _published, _superseded, _failed; chk_processing_units_owner, _catchments, _status,
@@ -892,8 +849,6 @@ CREATE INDEX idx_sewer_nodes_root_outlet_node_type ON sewer_nodes(root_outlet_id
 CREATE INDEX idx_sewer_network_node_from_id ON sewer_network(node_from_id);
 CREATE INDEX idx_sewer_network_node_to_id ON sewer_network(node_to_id);
 
--- feedback (migration 002)
-CREATE INDEX idx_feedback_created_at ON feedback(created_at DESC);
 
 -- processing_runs (migration 005): at most one active run
 CREATE UNIQUE INDEX idx_processing_runs_one_active ON processing_runs(status) WHERE status = 'active';
@@ -914,7 +869,6 @@ VACUUM ANALYZE soil_hsg;
 VACUUM ANALYZE bdot_streams;
 VACUUM ANALYZE sewer_nodes;
 VACUUM ANALYZE sewer_network;
-VACUUM ANALYZE feedback;
 VACUUM ANALYZE processing_runs;
 VACUUM ANALYZE processing_units;
 ```
@@ -1130,7 +1084,8 @@ migrations/
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
     ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
     ├── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
-    └── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
+    ├── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
+    └── 010_drop_feedback.py                       # drops feedback once it is empty (ADR-104)
 ```
 
 The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006), [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) and ADR-099 (008) are the files above.
@@ -1187,7 +1142,7 @@ def downgrade():
 
 ### 9.2 Backup Strategy
 
-Tylko w bazie są `feedback`, `sewer_nodes` i `sewer_network` (dane przesłane przez ludzi); pozostałe tabele odtwarza preprocessing. Co kopiować i jak odtwarzać: [USAGE „Backups”](USAGE.md#backups).
+Tylko w bazie są `sewer_nodes` i `sewer_network` (dane przesłane przez ludzi); pozostałe tabele odtwarza preprocessing. Co kopiować i jak odtwarzać: [USAGE „Backups”](USAGE.md#backups).
 
 ---
 
@@ -1237,8 +1192,8 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ### 12.1 Kluczowe Punkty
 
-- **11 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)), precipitation_data by migration 008 (ADR-099)
-- **8 Alembic migrations** (001–008; 001 is the squashed initial schema)
+- **10 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)), precipitation_data by migration 009 (ADR-099), feedback by 010 ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md))
+- **10 Alembic migrations** (001–010; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
 - **Walidacja** przez CHECK constraints

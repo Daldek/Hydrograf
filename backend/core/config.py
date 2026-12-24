@@ -262,20 +262,15 @@ class Settings(BaseSettings):
 
     # The limits of one client, its key or without the clients' keys its address
     # (AGI-6.9, ADR-084, ADR-101): requests of pages and API routes in a window, map
-    # tiles ten times as many; reports of „Zgłoś uwagę” in 5 minutes; active jobs. A
+    # tiles ten times as many; active jobs. A
     # front is one client: its deployment sets them for all its visitors
     hydrograf_request_limit: int = Field(300, ge=1)
     hydrograf_request_window: int = Field(60, ge=1)  # seconds
-    hydrograf_feedback_limit: int = Field(5, ge=1)
     hydrograf_job_limit: int = Field(2, ge=1)
 
     # Whether the proxy in front sets or clears X-Forwarded-Prefix, the path it serves
     # Hydrograf under, for the absolute links of /ogcapi/ (Nogat AGI-6.9)
     hydrograf_proxy_prefix: bool = False
-
-    # The deployment's data_dir (DEV-18.2): the daily statistics are
-    # <data_dir>/hydrograf/stats.jsonl (DEV-15.11)
-    hydrograf_data_dir: str = "/data"
 
     # The deployment's state_dir (DEV-18.1, DEV-18.2), resolved by state_dir(): the
     # server's logs are <state_dir>/hydrograf/logs (DEV-12.6)

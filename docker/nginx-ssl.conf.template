@@ -79,8 +79,7 @@ http {
         }
 
         # The routes by which an operator runs the instance (Nogat DEV-15.22, ADR-102). A
-        # deployment's gate protects /admin, /admin/*, /api/admin, /api/admin/*,
-        # /api/v1/admin and /api/v1/admin/*
+        # deployment's gate protects /admin, /admin/*, /api/admin and /api/admin/*
         location ^~ /api/admin/ {
             client_max_body_size 50m;
 

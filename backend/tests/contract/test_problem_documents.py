@@ -41,9 +41,7 @@ def client() -> Iterator[TestClient]:
 
     @app.get("/missing")
     def missing() -> None:
-        raise NotFoundError(
-            "feedback_not_found", reason="feedback_not_found", feedback_id=7
-        )
+        raise NotFoundError("job_expired", reason="job_expired", job_id="7")
 
     @app.get("/conflict")
     def conflict() -> None:

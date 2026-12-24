@@ -1733,76 +1733,6 @@ class IdentifyPointResponse(BaseModel):
     )
 
 
-# ===================== FEEDBACK MODELS =====================
-
-# Most bytes a report's context may take as JSON (Nogat DEV-15.12: 100 KB)
-FEEDBACK_CONTEXT_MAX_BYTES = 100_000
-
-
-class FeedbackContext(BaseModel):
-    """What the interface adds to a report by itself (Nogat DEV-15.12).
-
-    The view and its parameters only: never a contact, an address, the browser or the
-    page's URL. The server adds ``app_version`` when it stores the report.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    view: str = Field(
-        ...,
-        min_length=1,
-        max_length=100,
-        description="The view the report was sent from: the map mode `browse`, "
-        "`select`, `network`, `profile` or `identify`",
-    )
-    station: str | None = Field(
-        None, max_length=200, description="The station of the view; null without one"
-    )
-    parameters: dict[str, Any] = Field(
-        default_factory=dict,
-        description="The view's parameters: the map, the selected point, the "
-        "catchment and the hydrograph settings",
-    )
-
-
-class FeedbackRequest(BaseModel):
-    """A report of „Zgłoś uwagę” (Nogat DEV-15.12): the text and the view's context.
-
-    Any other member, such as the `contact`, `page_url` or `diagnostics` of the form
-    before ADR-084, is refused.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    message: str = Field(
-        ..., min_length=1, max_length=5000, description="Feedback text"
-    )
-    context: FeedbackContext = Field(..., description="The view the report comes from")
-
-    @field_validator("context")
-    @classmethod
-    def context_size_limit(cls, v: FeedbackContext) -> FeedbackContext:
-        """Reject a context larger than 100 KB as JSON."""
-        if len(v.model_dump_json().encode("utf-8")) > FEEDBACK_CONTEXT_MAX_BYTES:
-            raise ValueError("Kontekst zgłoszenia przekracza 100 KB.")
-        return v
-
-
-class FeedbackResponse(BaseModel):
-    """Response model for feedback submission."""
-
-    id: int = Field(..., description="Created feedback record id")
-    status: str = Field("ok", description="Submission status")
-
-
-class FeedbackUpdate(BaseModel):
-    """Request model for changing the read flag of a feedback submission."""
-
-    is_read: bool = Field(
-        ..., strict=True, description="Whether the submission is read"
-    )
-
-
 # ===================== PUBLIC SERVICE MODELS =====================
 
 
@@ -1836,13 +1766,6 @@ class LayerAttribution(BaseModel):
         "(BDOT10k land cover, water bodies and stream lines) and `soils` (the soil "
         "groups); empty lines for a kind the instance has no data of",
     )
-
-
-class TermsInfo(LayerAttribution):
-    """The lines of the service's data, as the former front end read them (ADR-084)."""
-
-    url: None = Field(..., description="Always null: the regulamin is the front's")
-    operator_email: None = Field(..., description="Always null: it is the front's")
 
 
 # ===================== COMMAND MODELS (ADR-091) =====================

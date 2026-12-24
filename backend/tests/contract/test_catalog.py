@@ -274,16 +274,11 @@ def test_an_instance_file_of_another_schema_is_no_description(
     assert client.get(f"{API_BASE}/instance/describe").status_code == 404
 
 
-def test_the_lines_of_the_layers_are_those_of_the_terms(client):
-    terms = client.get(f"{API_BASE}/terms").json()
-
+def test_the_lines_of_the_layers_are_an_envelope(client):
     body = client.get(f"{API_BASE}/layers/attribution").json()
 
     assert _errors(RESULT_1, body) == []
-    assert body["result"] == {
-        "schema": "hydrograf-layer-attribution/1",
-        **{key: terms[key] for key in ("attribution", "terms_notice", "layers")},
-    }
+    assert body["result"]["schema"] == "hydrograf-layer-attribution/1"
     assert body["result"]["attribution"]
 
 

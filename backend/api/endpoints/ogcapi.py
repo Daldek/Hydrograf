@@ -4,9 +4,8 @@ OGC API – Tiles of the map's layers, ``/ogcapi/`` (Nogat AGI-6.1, AGI-6.9, ADR
 The landing page, ``conformance``, ``collections`` and the one tile matrix set,
 ``WebMercatorQuad``. A tile is MVT at
 ``collections/<id>/tiles/WebMercatorQuad/<z>/<y>/<x>``, the row before the column, and
-byte for byte the one the map gets: that of ``/tiles/`` where
-``scripts/generate_tiles.py`` wrote the threshold, else that of ``/api/tiles/``
-(``api/endpoints/tiles.py``). The terrain is an image, so its tiles are PNG, at
+the file ``scripts/generate_tiles.py`` wrote for the threshold, else made by PostGIS
+(``core/map_tiles.py``). The terrain is an image, so its tiles are PNG, at
 ``collections/<id>/map/tiles/...``, those of ``/data/dem_tiles/``. A collection the
 instance does not have, the terrain before its tiles are made and the sewers without the
 operator's word, is in no document. A client of the standard sends no parameter of
@@ -22,7 +21,7 @@ import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Final
 
@@ -31,9 +30,8 @@ from sqlalchemy.orm import Session
 from tuga import absolute_link
 
 from api import API_BASE
-from api.endpoints import tiles
 from api.routing import DbRoute
-from core import map_files
+from core import map_files, map_tiles
 from core.attribution import DRAINAGE, ELEVATION, TOPOGRAPHY, instance_lines
 from core.config import get_settings
 from core.constants import PIPELINE_THRESHOLDS_M2
@@ -146,9 +144,6 @@ def _area(threshold_m2: int) -> str:
 
 
 def _streams(threshold_m2: int) -> Collection:
-    def tile(z: int, x: int, y: int, db: Session) -> bytes:
-        return bytes(tiles.get_streams_mvt(z, x, y, threshold_m2, db).body)
-
     return Collection(
         id=f"hydrograf-streams-{threshold_m2}",
         title=f"Streams from {_area(threshold_m2)}",
@@ -172,7 +167,7 @@ def _streams(threshold_m2: int) -> Collection:
         },
         uses=tuple(DRAINAGE),
         table="stream_network",
-        tile=tile,
+        tile=partial(map_tiles.streams, threshold_m2),
         threshold_m2=threshold_m2,
     )
 
@@ -199,7 +194,7 @@ COLLECTIONS: Final = {
             },
             uses=tuple(TOPOGRAPHY),
             table="land_cover",
-            tile=lambda z, x, y, db: bytes(tiles.get_landcover_tile(z, x, y, db).body),
+            tile=map_tiles.land_cover,
         ),
     )
 }
@@ -216,7 +211,7 @@ SEWER: Final = Collection(
         "sewer_nodes": (0, {"node_type": {"type": "string", "title": "Role"}}),
     },
     table="sewer_network",
-    tile=lambda z, x, y, db: bytes(tiles.get_sewer_mvt(z, x, y, db).body),
+    tile=map_tiles.sewer,
     min_zoom=9,
     max_zoom=20,
     cache_control="private, no-store",
@@ -506,7 +501,9 @@ def tile(
             "unknown_tile", reason="unknown_tile", z=z, row=row, col=col
         )
     static = _static_tiles(collection)
-    if static is not None:
+    if not collection.min_zoom <= z <= collection.max_zoom:
+        content = b""
+    elif static is not None:
         path = static / str(z) / str(col) / f"{row}.pbf"
         content = path.read_bytes() if path.is_file() else b""
     else:
