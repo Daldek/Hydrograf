@@ -254,6 +254,19 @@ The hint names the Archiwista action that fixes the set: „Zamknij zestaw”, �
 and `--sewer-layer` (the line layer of a multi-layer file); they override the `sewer` section of the
 configuration.
 
+**The origin of the files you give.** Hydrograf downloads neither the catchments of
+`--units-catchments` nor a sewer network, and it adds no source line for them. Before a run for a
+service that others use, write down for each file its owner, edition, the date and way you got it,
+and the licence or consent that lets you process and show it:
+
+- **MPHP10k catchments.** dane.gov.pl lists the map under CC BY 4.0
+  (https://dane.gov.pl/pl/dataset/2167), but Wody Polskie give its vector files on request only. A
+  copy of unknown origin does not carry that licence with it: ask for the file, or run `--units`
+  without catchments.
+- **Sewer network.** The terms are those of the file's owner, usually a municipality or a water
+  company; no general licence covers such data. The map shows the network to everyone who opens the
+  service.
+
 A failed step 2 can be run again: the sheets that are already in the store are used without a
 request and only the rest is downloaded. The accumulation thresholds of step 3 are fixed at 10000,
 100000, 1000000 and 10000000 m² (`core.constants.PIPELINE_THRESHOLDS_M2`; `docs/BACKLOG.md`: a
