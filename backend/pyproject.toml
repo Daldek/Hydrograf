@@ -110,7 +110,7 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # The release pull request puts Hydrolog's tag back (REL-2.1).
 obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.1" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "47ad935756cd74dec14c41d557e046c39c2b2112" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
 
 [tool.ruff]
 target-version = "py312"

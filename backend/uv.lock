@@ -1078,7 +1078,7 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=47ad935756cd74dec14c41d557e046c39c2b2112" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=f28bfd239091628f5d99ac0efec667a3d1e6bf4c" },
     { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.14.1" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
@@ -1122,7 +1122,7 @@ dev = [
 [[package]]
 name = "hydrolog"
 version = "0.16.0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?rev=47ad935756cd74dec14c41d557e046c39c2b2112#47ad935756cd74dec14c41d557e046c39c2b2112" }
+source = { git = "https://github.com/Daldek/Hydrolog.git?rev=f28bfd239091628f5d99ac0efec667a3d1e6bf4c#f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
