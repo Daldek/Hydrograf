@@ -237,6 +237,10 @@ class Settings(BaseSettings):
     # holds instance.json and the BDOT10k water bodies the API reads
     frontend_data_dir: str = "/frontend/data"
 
+    # The pre-generated tiles nginx serves under /tiles/ (scripts/generate_tiles.py),
+    # mounted in the API container too
+    frontend_tiles_dir: str = "/frontend/tiles"
+
     # The GUIs of the deployment that the app menu of the top bar lists (ADR-082): the
     # table `gui` of `[nogat]` in nogat.toml (DEV-15.4, DEV-18.1) as a JSON object,
     # read by gui_table(); empty, the table of NOGAT_CONFIG's file (deployment_gui())

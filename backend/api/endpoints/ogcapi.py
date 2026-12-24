@@ -4,18 +4,22 @@ OGC API – Tiles of the map's layers, ``/ogcapi/`` (Nogat AGI-6.1, AGI-6.9, ADR
 The landing page, ``conformance``, ``collections`` and the one tile matrix set,
 ``WebMercatorQuad``. A tile is MVT at
 ``collections/<id>/tiles/WebMercatorQuad/<z>/<y>/<x>``, the row before the column, and
-byte for byte that of ``/api/tiles/`` (``api/endpoints/tiles.py``). A client of the
-standard sends no parameter of Hydrograf's own, so the threshold of the streams is part
-of the collection's id; every id is unique in the ecosystem.
+byte for byte the one the map gets: that of ``/tiles/`` where
+``scripts/generate_tiles.py`` wrote the threshold, else that of ``/api/tiles/``
+(``api/endpoints/tiles.py``). A client of the standard sends no parameter of Hydrograf's
+own, so the threshold of the streams is part of the collection's id; every id is unique
+in the ecosystem.
 
 The links are absolute, since QGIS and GDAL follow an ``href`` as it comes: the scheme
 and ``Host`` of the request, and before ``/ogcapi/`` the prefix a proxy sends.
 """
 
+import json
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -86,6 +90,8 @@ class Collection:
         The table whose extent is the collection's.
     tile : Callable[[int, int, int, Session], Response]
         The answer of ``/api/tiles/`` for z, x and y.
+    threshold_m2 : int or None
+        The streams' threshold, by which the pre-generated tiles are known.
     """
 
     id: str
@@ -97,6 +103,7 @@ class Collection:
     uses: tuple[str, ...]
     table: str
     tile: Callable[[int, int, int, Session], Response]
+    threshold_m2: int | None = None
 
 
 def _area(threshold_m2: int) -> str:
@@ -127,6 +134,7 @@ def _streams(threshold_m2: int) -> Collection:
         uses=tuple(DRAINAGE),
         table="stream_network",
         tile=tile,
+        threshold_m2=threshold_m2,
     )
 
 
@@ -392,13 +400,52 @@ def tile(
         raise NotFoundError(
             "unknown_tile", reason="unknown_tile", z=z, row=row, col=col
         )
-    content = bytes(collection.tile(z, col, row, db).body)
+    static = _static_tiles(collection)
+    if static is not None:
+        path = static / str(z) / str(col) / f"{row}.pbf"
+        content = path.read_bytes() if path.is_file() else b""
+    else:
+        content = bytes(collection.tile(z, col, row, db).body)
     return Response(
         content=content or None,
         status_code=200 if content else 204,
         media_type=MVT if content else None,
-        headers={"Cache-Control": "public, max-age=86400" if content else "no-store"},
+        # A new run of the pipeline replaces the pre-generated tiles, which the map
+        # never caches either
+        headers={
+            "Cache-Control": "no-store"
+            if not content or static is not None
+            else "public, max-age=86400"
+        },
     )
+
+
+def _static_tiles(collection: Collection) -> Path | None:
+    """Return the directory of the pre-generated tiles the map takes, if any."""
+    if collection.threshold_m2 is None:
+        return None
+    directory = Path(get_settings().frontend_tiles_dir)
+    metadata = directory / "tiles_metadata.json"
+    try:
+        stamp = metadata.stat().st_mtime_ns
+    except OSError:
+        return None
+    if collection.threshold_m2 not in _static_thresholds(metadata, stamp):
+        return None
+    return directory / f"streams_{collection.threshold_m2}"
+
+
+@lru_cache(maxsize=1)
+def _static_thresholds(metadata: Path, stamp: int) -> frozenset[int]:
+    """Return the thresholds of ``tiles_metadata.json`` as it was at ``stamp``."""
+    try:
+        document = json.loads(metadata.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return frozenset()
+    # The condition of the map (js/map.js, streamsTiles)
+    if not isinstance(document, dict) or document.get("format") != "pbf":
+        return frozenset()
+    return frozenset(document.get("thresholds") or ())
 
 
 @router.get("/tileMatrixSets")
