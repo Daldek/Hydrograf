@@ -59,7 +59,11 @@ PROGRAM = Program(
     settings=False,
     waits={
         "help": "a script runs as `python -m scripts.<name>` and has no command to "
-        "leave out (AGI-3.1); test_the_help_ends_with_calls_the_script_takes"
+        "leave out (AGI-3.1); test_the_help_ends_with_calls_the_script_takes",
+        "missing_file": "scripts.clean reads no file; "
+        "test_a_missing_input_file_exits_3",
+        "box": "scripts.clean takes no box; that of scripts.bootstrap is in EPSG:4326 "
+        "alone (AGI-3.14)",
     },
 )
 
