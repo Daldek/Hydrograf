@@ -33,6 +33,10 @@
       "default": "/frontend/data",
       "secret": false
     },
+    "frontend_tiles_dir": {
+      "default": "/frontend/tiles",
+      "secret": false
+    },
     "hydrograf_basemaps": {
       "default": null,
       "secret": false

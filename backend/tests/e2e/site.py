@@ -473,6 +473,7 @@ def _api(url: str, root: Path) -> Iterator[str]:
         "DATABASE_URL": url,
         "DEM_DIR": str(root / "nmt"),
         "FRONTEND_DATA_DIR": str(root / "frontend-data"),
+        "FRONTEND_TILES_DIR": str(root / "frontend-tiles"),
         "HYDROGRAF_DATA_DIR": str(root / "data"),
         "HYDROGRAF_STATE_DIR": str(root / "state"),
         "ADMIN_API_KEY": ADMIN_KEY,

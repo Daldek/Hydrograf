@@ -180,7 +180,7 @@ backend/
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
 │       ├── site.py                # The pages answered with X-Accel-Redirect, the start page /index.html with its Open Graph tags filled (ADR-094), /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
-│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance, the collections of the map's layers and their MVT tiles, z/row/column, those of tiles.py, with absolute links (ADR-100)
+│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance, the collections of the map's layers and their MVT tiles, z/row/column, those the map gets: of frontend/tiles where generated, else of tiles.py, with absolute links (ADR-100)
 │       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
