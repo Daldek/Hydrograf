@@ -9,7 +9,7 @@ network. For every line it gathers the evidence that BDOT10k digitized it upstre
 - the DEM along it, sampled every 5 m the way it is digitized (the lowest value of
   its last quarter against the lowest of its first, as ``_rises_downstream`` of
   ``core.hydrology`` reads it);
-- with ``--catchments``, the order of the MPHP catchments of its own river at its two
+- with ``--catchments-file``, the order of the MPHP catchments of its river at its two
   ends (the codes number a river's own catchments from its source down);
 - a run of lines from a node where only lines begin, through nodes where one line
   ends and one begins, to a node where only lines end;
@@ -28,7 +28,7 @@ surface) and networks detached from the main watercourses. ``regula`` and
 (``core.hydrology._line_directions``): the rule that decides its direction and
 whether it reverses it, computed on the burned lines alone.
 
-The new GeoPackage ``--out`` gets three layers: ``odcinki`` (the lines, with the
+The new GeoPackage ``--output`` gets three layers: ``odcinki`` (the lines, with the
 evidence, the verdict, ``test_ujscia``, ``kategoria``, ``regula`` and ``odwraca``),
 ``wezly`` (the nodes, their kinds as digitized and after the lines with the verdict
 ``odwrocony`` are reversed) and ``cieki`` (the watercourses, drawn downstream). The
@@ -38,16 +38,16 @@ them.
 Usage
 -----
     cd backend
-    python -m scripts.check_stream_directions --hydro hydro_merged.gpkg \
-        --dem dem_mosaic.vrt --area obszar.gpkg:Zlewnie \
-        --catchments zlewnie.gpkg:zlew_h_07 --burning main --out kierunki.gpkg
+    python -m scripts.check_stream_directions --input-file hydro_merged.gpkg \
+        --dem-file dem_mosaic.vrt --geometry obszar.gpkg --layer Zlewnie \
+        --catchments-file zlewnie.gpkg:zlew_h_07 --burning main \
+        --output kierunki.gpkg
 """
 
 import argparse
 import heapq
 import logging
 import math
-import sys
 import time
 from collections import Counter, defaultdict, deque
 from collections.abc import Sequence
@@ -78,6 +78,7 @@ from core.hydrology import (
     _line_directions,
     _select_burned_features,
 )
+from scripts._cli import Parser, Result, files_result, run, tr
 
 logger = logging.getLogger(__name__)
 
@@ -1328,60 +1329,117 @@ def check(
     return summarize(lines)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Check the flow directions of the BDOT10k watercourse lines of an area "
-            "(a diagnostic, ADR-077)"
-        )
+    parser = Parser(
+        "check_stream_directions",
+        tr(
+            "Sprawdza kierunki cieków BDOT10k na obszarze (diagnostyka).",
+            "Checks the flow directions of the BDOT10k lines of an area (a "
+            "diagnostic).",
+        ),
+        examples=(
+            "--input-file hydro_merged.gpkg --dem-file dem_mosaic.vrt "
+            "--geometry obszar.gpkg --layer Zlewnie "
+            "--catchments-file zlewnie.gpkg:zlew_h_07 --burning main "
+            "--output kierunki.gpkg",
+        ),
     )
-    parser.add_argument(
-        "--hydro",
+    parser.option(
+        "--input-file",
+        tr(
+            "GeoPackage BDOT10k z OT_SWRS_L, OT_SWKN_L, OT_SWRM_L i OT_PTWP_A",
+            "BDOT10k GeoPackage with OT_SWRS_L, OT_SWKN_L, OT_SWRM_L and OT_PTWP_A",
+        ),
+        old=("--hydro",),
+        kind=Path,
         required=True,
-        help="BDOT10k GeoPackage with OT_SWRS_L, OT_SWKN_L, OT_SWRM_L and OT_PTWP_A",
+        exists=True,
     )
-    parser.add_argument("--dem", required=True, help="DEM in EPSG:2180 (VRT, GeoTIFF)")
-    parser.add_argument("--area", required=True, help="the area: GPKG[:layer]")
-    parser.add_argument(
-        "--catchments",
-        default=None,
-        help=f"MPHP catchments with {CATCHMENT_CODE}: GPKG[:layer] (optional)",
+    parser.option(
+        "--dem-file",
+        tr("NMT w EPSG:2180 (VRT, GeoTIFF)", "DEM in EPSG:2180 (VRT, GeoTIFF)"),
+        old=("--dem",),
+        kind=Path,
+        required=True,
+        exists=True,
     )
-    parser.add_argument(
+    parser.option(
+        "--geometry",
+        tr(
+            "obszar: GPKG, z warstwą po dwukropku albo w --layer",
+            "the area: a GPKG, its layer after a colon or in --layer",
+        ),
+        old=("--area",),
+        required=True,
+        metavar="FILE",
+    )
+    parser.option(
+        "--layer",
+        tr(
+            "warstwa obszaru (domyślnie jedyna w pliku)",
+            "layer of the area (default: the only one)",
+        ),
+    )
+    parser.option(
+        "--catchments-file",
+        tr(
+            f"zlewnie MPHP z polem {CATCHMENT_CODE}: GPKG[:warstwa]",
+            f"MPHP catchments with {CATCHMENT_CODE}: GPKG[:layer]",
+        ),
+        old=("--catchments",),
+        metavar="FILE",
+    )
+    parser.option(
         "--burning",
+        tr(
+            "linie, które wypala pipeline: all (wszystkie) albo main (główne cieki)",
+            "the lines the pipeline burns: all, or main (the main watercourses)",
+        ),
         choices=STREAM_BURNING_MODES,
         default="all",
-        help="the lines the pipeline burns, as dem.stream_burning (default: all)",
     )
-    parser.add_argument(
-        "--out", required=True, help="new GeoPackage on a local disk (not a share)"
+    parser.option(
+        "--output",
+        tr(
+            "nowy GeoPackage na dysku lokalnym",
+            "the new GeoPackage, on a local disk",
+        ),
+        old=("--out",),
+        kind=Path,
+        required=True,
     )
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    """Run the check."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-
+def _run(args: argparse.Namespace) -> Result:
+    area = f"{args.geometry}:{args.layer}" if args.layer else args.geometry
+    for spec in filter(None, (area, args.catchments_file)):
+        path, _ = parse_layer_spec(spec)
+        if not path.is_file():
+            raise FileNotFoundError(f"{path}: no such file")
+    if args.check:
+        if args.output.exists():
+            raise ValueError(f"{args.output} exists: give a new file")
+        return files_result([args.output], check=True)
     t0 = time.time()
-    try:
-        summary = check(
-            Path(args.hydro),
-            Path(args.dem),
-            args.area,
-            args.catchments,
-            args.burning,
-            Path(args.out),
-        )
-    except (FileNotFoundError, ValueError) as e:
-        logger.error("%s", e)
-        sys.exit(1)
+    summary = check(
+        args.input_file,
+        args.dem_file,
+        area,
+        args.catchments_file,
+        args.burning,
+        args.output,
+    )
     for name, value in summary.items():
         logger.info("%s: %s", name, value)
-    logger.info("Written to %s in %.1f s", args.out, time.time() - t0)
+    logger.info("Done in %.1f s", time.time() - t0)
+    return files_result([args.output], check=False, summary=summary)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the check."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

@@ -21,7 +21,7 @@ output, so the output may be on a network share; the CSV holds the summary.
 Usage
 -----
     cd backend
-    python -m scripts.diagnose_catchment_exits --input zlewnie.gpkg \
+    python -m scripts.diagnose_catchment_exits --input-file zlewnie.gpkg \
         --layer zlew_h_07 --key ID_HYD_10 --ids 1863141,1883617 \
         --output wyjscia_zlewni.gpkg
 """
@@ -29,7 +29,6 @@ Usage
 import argparse
 import logging
 import shutil
-import sys
 import tempfile
 import time
 from collections.abc import Sequence
@@ -54,7 +53,8 @@ from core.config import get_settings
 from core.constants import CRS_PL1992, M2_PER_KM2
 from core.hydrology import D8_COL_OFFSET, D8_ROW_OFFSET, D8_VALID
 from core.version import get_version
-from scripts._options import declare_unit
+from scripts._cli import Parser, Result, files_result, run, tr
+from scripts._options import add_dem_dir, add_polygons
 from scripts.export_catchment_parameters import (
     PANEL_THRESHOLD_M2,
     open_rasters,
@@ -62,7 +62,6 @@ from scripts.export_catchment_parameters import (
     read_polygons,
 )
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 # Where the flow of an exit goes: a cell with NMT data outside the polygon, a cell
@@ -462,7 +461,7 @@ def diagnose(
             area_rows.extend({key: value, **row} for row in areas)
             summaries.append({key: value, **summary})
             logger.info(
-                "%d/%d %s=%s: %d exits, %s of %s km2 through the outlet (%.1f s)",
+                "[%d/%d] %s=%s: %d exits, %s of %s km2 through the outlet (%.1f s)",
                 i,
                 len(chosen),
                 key,
@@ -493,65 +492,91 @@ def diagnose(
     return len(summaries)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Find where the NMT flow leaves given catchment polygons"
-    )
-    parser.add_argument("--input", required=True, help="GeoPackage of the polygons")
-    parser.add_argument(
-        "--layer", default=None, help="Layer of the polygons (default: the only one)"
-    )
-    parser.add_argument(
-        "--key", required=True, help="Field with a unique value per polygon"
-    )
-    parser.add_argument(
-        "--ids", default="", help="Comma-separated keys to diagnose (default: all)"
-    )
-    parser.add_argument("--output", required=True, help="New GeoPackage")
-    parser.add_argument(
-        "--csv", default=None, help="New CSV of the summary (default: OUTPUT.csv)"
-    )
-    min_exit = parser.add_argument(
-        "--min-exit-km2",
-        type=float,
-        default=DEFAULT_MIN_EXIT_KM2,
-        help=(
-            "Smallest exit counted in exit_count_over_min and the receivers of the "
-            f"summary [km²] (default: {DEFAULT_MIN_EXIT_KM2})"
+    parser = Parser(
+        "diagnose_catchment_exits",
+        tr(
+            "Pokazuje, którędy spływ NMT opuszcza podane wielokąty.",
+            "Finds where the flow of the NMT leaves given polygons.",
+        ),
+        examples=(
+            "--input-file zlewnie.gpkg --layer zlew_h_07 --key ID_HYD_10 "
+            "--ids 1863141,1883617 --output wyjscia_zlewni.gpkg",
+        ),
+        check=tr(
+            "sprawdź wielokąty i pliki; niczego nie zapisuj",
+            "check the polygons and the files; write nothing",
         ),
     )
-    declare_unit(min_exit, "km2")
-    parser.add_argument(
-        "--dem-dir",
-        default=None,
-        help="Directory of the rasters of the pipeline (default: DEM_DIR)",
+    add_polygons(parser)
+    parser.many(
+        "--ids",
+        tr(
+            "klucze wielokątów do zbadania (domyślnie wszystkie)",
+            "keys of the polygons to diagnose (default: all)",
+        ),
+        metavar="KEY",
     )
+    parser.option(
+        "--output",
+        tr("nowy GeoPackage", "the new GeoPackage"),
+        kind=Path,
+        required=True,
+    )
+    parser.option(
+        "--csv-output",
+        tr(
+            "nowy plik CSV z podsumowaniem (domyślnie obok --output)",
+            "the new CSV of the summary (default: beside --output)",
+        ),
+        old=("--csv",),
+        kind=Path,
+    )
+    parser.option(
+        "--min-exit-km2",
+        tr(
+            "najmniejsze wyjście liczone w podsumowaniu",
+            "smallest exit the summary counts",
+        ),
+        kind=float,
+        default=DEFAULT_MIN_EXIT_KM2,
+        unit="km2",
+    )
+    add_dem_dir(parser)
     return parser
+
+
+def _run(args: argparse.Namespace) -> Result:
+    csv_path = args.csv_output or args.output.with_suffix(".csv")
+    if args.check:
+        for path in (args.output, csv_path):
+            if path.exists():
+                raise ValueError(f"{path} exists; choose another path")
+        polygons = read_polygons(args.input_file, args.layer, args.key, [])
+        return files_result(
+            [args.output, csv_path],
+            check=True,
+            polygons=len(args.ids) or len(polygons),
+        )
+    t0 = time.time()
+    count = diagnose(
+        args.input_file,
+        args.layer,
+        args.key,
+        args.ids,
+        args.output,
+        csv_path,
+        args.dem_dir or Path(get_settings().dem_dir),
+        args.min_exit_km2,
+    )
+    logger.info("%d polygons in %.1f s", count, time.time() - t0)
+    return files_result([args.output, csv_path], check=False, polygons=count)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the diagnosis."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    output = Path(args.output)
-    t0 = time.time()
-    try:
-        count = diagnose(
-            Path(args.input),
-            args.layer,
-            args.key,
-            [value for value in args.ids.split(",") if value],
-            output,
-            Path(args.csv) if args.csv else output.with_suffix(".csv"),
-            Path(args.dem_dir or get_settings().dem_dir),
-            args.min_exit_km2,
-        )
-    except (FileNotFoundError, ValueError) as e:
-        logger.error("%s", e)
-        sys.exit(1)
-    logger.info("%d polygons written to %s in %.1f s", count, output, time.time() - t0)
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

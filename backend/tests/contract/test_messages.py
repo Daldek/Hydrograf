@@ -88,6 +88,8 @@ def test_every_message_of_the_catalogue_is_used():
         "internal_error",
         "request_limit",
         "job_limit",
+        # NmtDownloadError of scripts/download_dem.py gives it to its base class
+        "cli_download_failed",
     }
 
     assert set(MESSAGES) - used - handled == set()

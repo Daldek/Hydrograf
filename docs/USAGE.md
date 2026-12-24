@@ -427,10 +427,10 @@ lets read):
 ```bash
 docker compose run --rm --no-deps -v DATA_DIR:DATA_DIR:ro api \
     python -m scripts.bootstrap --project DATA_DIR/projects/NAME --set SET \
-    --skip-infra --skip-serve --dry-run
+    --no-infra --no-serve --check
 ```
 
-Without `--dry-run` the same command runs the bootstrap; `--skip-infra` and `--skip-serve`
+Without `--check` the same command runs the bootstrap; `--no-infra` and `--no-serve`
 leave the database and the stack to the host.
 
 ## Service logs
@@ -720,7 +720,7 @@ project, the shared store) exits with the code of the registry, listed in the
 | GUGiK | DEM (NMT), BDOT10k land cover and hydrography; the orthophoto (WMTS) and the grey OSM basemap of geoportal.gov.pl | GUGiK's conditions of reuse (https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego): every response, view, export, image and hand-off with NMT or BDOT10k data carries G, „Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone”, dated from the Kartograf metadata of the files the instance used (`sources` of `frontend/data/instance.json`); the orthophoto is credited „Ortofotomapa © GUGiK” on the map |
 | ISRIC SoilGrids | soil texture, input of the HSG groups | CC BY 4.0: the products with soil groups carry SG, „Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (…); dane przetworzone” |
 | The user | the design rainfall depth or series of a hydrograph | none held: Hydrograf has no rainfall data, and the right to use a value or a file is that of the person who gives it. A series exported by Obserwator keeps the lines of its data, IMGW-PIB's or ČHMÚ's, in every product ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)); the lines are its attribution, not a licence |
-| The operator | the catchments of `--units-catchments` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it. The delineation uses the sewers; others see them, on the map and as tiles, only with `HYDROGRAF_SEWER_PUBLIC=true` in `.env`, which you set when the owner's terms allow it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
+| The operator | the catchments of `--units-catchments-file` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it. The delineation uses the sewers; others see them, on the map and as tiles, only with `HYDROGRAF_SEWER_PUBLIC=true` in `.env`, which you set when the owner's terms allow it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
 | Wody Polskie (KZGW, ISOK) | flood hazard map (MZP, 2020 update): water depth of river floods, as a WMS overlay | CC BY 4.0, „MZP © Wody Polskie / ISOK (CC BY 4.0)” on the map |
 | OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
 

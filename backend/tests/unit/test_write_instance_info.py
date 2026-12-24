@@ -190,7 +190,7 @@ def test_the_cli_without_a_set_reads_the_resolution_of_the_saved_dem(
         [
             "--area-name",
             "zlewnia Kaczawy do Legnicy",
-            "--boundary-file",
+            "--geometry",
             str(boundary),
             "--hsg-depth-rule",
             "least-permeable",
@@ -219,8 +219,8 @@ def test_the_bootstrap_writes_its_run_and_only_warns_on_a_bad_boundary(
     monkeypatch.setattr(bootstrap, "FRONTEND_DIR", tmp_path / "frontend")
     args = argparse.Namespace(
         area_name=None,
-        boundary_file=boundary,
-        boundary_layer=None,
+        geometry=boundary,
+        layer=None,
         resolution="1m",
     )
     written = tmp_path / "frontend" / "data" / "instance.json"
@@ -233,7 +233,7 @@ def test_the_bootstrap_writes_its_run_and_only_warns_on_a_bad_boundary(
     assert info["hsg"]["segment"] == "hsg/global_soilgrids_0-5cm_mean"
 
     written.unlink()
-    args.boundary_file = tmp_path / "missing.gpkg"
+    args.geometry = tmp_path / "missing.gpkg"
     bootstrap.write_instance(args, None, "topsoil")
 
     assert not written.exists()

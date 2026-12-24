@@ -15,18 +15,17 @@ temporary directory in ``--work-dir`` (default: the system temporary directory).
 
 Usage:
     python -m scripts.generate_dem_tiles \
-        --input ../data/e2e_test/dem_mosaic.vrt \
+        --input-file ../data/nmt/dem_mosaic.vrt \
         --output-dir ../frontend/data/dem_tiles \
-        --meta ../frontend/data/dem_tiles.json \
+        --meta-output ../frontend/data/dem_tiles.json \
         --source-crs EPSG:2180
 """
 
 import argparse
 import json
-import subprocess
-import sys
 import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +36,9 @@ from rasterio.io import DatasetReader
 from rasterio.warp import calculate_default_transform
 from rasterio.windows import Window
 
+from core.errors import InvalidRequestError
+from scripts._cli import Parser, Result, files_result, run, run_program, tr
+from scripts._options import add_hillshade, add_metadata_output, add_raster
 from utils.dem_color import (
     HILLSHADE_HALO_ROWS,
     ElevationSummary,
@@ -85,8 +87,12 @@ def generate_tiles(
         with rasterio.open(input_path) as src:
             src_crs = src.crs or source_crs
             if src_crs is None:
-                print("Error: raster has no CRS. Use --source-crs.", file=sys.stderr)
-                sys.exit(1)
+                raise InvalidRequestError(
+                    "cli_raster_without_crs",
+                    reason="missing_option",
+                    option="source_crs",
+                    path=input_path,
+                )
 
             summary = summarize_elevation(src)
             print(
@@ -124,13 +130,7 @@ def generate_tiles(
         ]
         print(f"Running: {' '.join(cmd)}")
 
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode != 0:
-            print(f"gdal2tiles.py failed:\n{result.stderr}", file=sys.stderr)
-            sys.exit(1)
-
-        if result.stdout:
-            print(result.stdout)
+        print(run_program(cmd, capture=True))
 
     # Count generated tiles
     tile_count = sum(1 for _ in output_path.rglob("*.png"))
@@ -265,78 +265,89 @@ def _warp(
         str(source),
         str(target),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"gdalwarp failed:\n{result.stderr}", file=sys.stderr)
-        sys.exit(1)
+    run_program(cmd, capture=True)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Generate XYZ tile pyramid from DEM raster"
+    parser = Parser(
+        "generate_dem_tiles",
+        tr(
+            "Dzieli NMT na kafelki XYZ mapy.",
+            "Cuts the DEM into the XYZ tiles of the map.",
+        ),
+        examples=(
+            "--input-file ../data/nmt/dem_mosaic.vrt "
+            "--output-dir ../frontend/data/dem_tiles "
+            "--meta-output ../frontend/data/dem_tiles.json --source-crs EPSG:2180",
+        ),
     )
-    parser.add_argument("--input", required=True, help="Input DEM raster (GeoTIFF/VRT)")
-    parser.add_argument(
+    add_raster(parser, tr("raster NMT (GeoTIFF, VRT)", "the DEM (GeoTIFF, VRT)"))
+    parser.option(
         "--output-dir",
+        tr("katalog kafelków", "directory of the tiles"),
+        short="-o",
+        kind=Path,
         required=True,
-        help="Output directory for tiles",
     )
-    parser.add_argument("--meta", required=True, help="Output metadata JSON path")
-    parser.add_argument(
-        "--source-crs",
-        default=None,
-        help="Source CRS override (e.g. EPSG:2180) if raster has no CRS metadata",
+    add_metadata_output(parser)
+    parser.option(
+        "--min-zoom",
+        tr("najniższy poziom powiększenia", "lowest zoom level"),
+        kind=int,
+        default=8,
     )
-    parser.add_argument("--min-zoom", type=int, default=8, help="Min zoom (default: 8)")
-    parser.add_argument(
-        "--max-zoom", type=int, default=16, help="Max zoom (default: 16)"
+    parser.option(
+        "--max-zoom",
+        tr("najwyższy poziom powiększenia", "highest zoom level"),
+        kind=int,
+        default=16,
     )
-    parser.add_argument(
+    parser.option(
         "--resampling",
+        tr("metoda przepróbkowania gdal2tiles", "resampling method of gdal2tiles"),
         default="near",
-        help="Resampling method for gdal2tiles (default: near)",
     )
-    parser.add_argument(
-        "--processes",
-        type=int,
+    parser.option(
+        "--workers",
+        tr("liczba procesów równoległych", "number of parallel processes"),
+        old=("--processes",),
+        kind=int,
         default=4,
-        help="Parallel processes (default: 4)",
     )
-    parser.add_argument(
-        "--no-hillshade",
-        action="store_true",
-        help="Disable hillshade blending (default: hillshade enabled)",
-    )
-    parser.add_argument(
+    add_hillshade(parser)
+    parser.option(
         "--work-dir",
-        default=None,
-        help="Directory of the temporary GeoTIFFs (default: system temp directory)",
+        tr(
+            "katalog plików tymczasowych (domyślnie systemowy)",
+            "directory of the temporary files (default: the system's)",
+        ),
+        kind=Path,
+        exists=True,
     )
     return parser
 
 
-def main() -> None:
+def _run(args: argparse.Namespace) -> Result:
+    if not args.check:
+        generate_tiles(
+            input_path=str(args.input_file),
+            output_dir=str(args.output_dir),
+            output_meta=str(args.meta_output),
+            source_crs=args.source_crs,
+            min_zoom=args.min_zoom,
+            max_zoom=args.max_zoom,
+            resampling=args.resampling,
+            processes=args.workers,
+            no_hillshade=not args.hillshade,
+            work_dir=None if args.work_dir is None else str(args.work_dir),
+        )
+    return files_result([args.output_dir, args.meta_output], check=args.check)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
     """Run the DEM tile generator."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    if not Path(args.input).exists():
-        print(f"Error: input file not found: {args.input}", file=sys.stderr)
-        sys.exit(1)
-
-    generate_tiles(
-        input_path=args.input,
-        output_dir=args.output_dir,
-        output_meta=args.meta,
-        source_crs=args.source_crs,
-        min_zoom=args.min_zoom,
-        max_zoom=args.max_zoom,
-        resampling=args.resampling,
-        processes=args.processes,
-        no_hillshade=args.no_hillshade,
-        work_dir=args.work_dir,
-    )
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

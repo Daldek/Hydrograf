@@ -1,12 +1,12 @@
 """Opt-in bootstrap of the DEM by PGW units (ADR-071), on the grid of the input DEM.
 
-``process_dem --units`` fills the depressions of the whole prepared DEM once, as
+``process_dem --units-file`` fills the depressions of the whole prepared DEM once, as
 ``process_dem`` does (pyflwdir's fill and D8), takes every owner's cells from that
 fill, then routes the whole area over disk-backed rasters (``core.unit_hydrology``).
 The result is the one a run of the whole raster gives
 (``tests/unit/test_unit_equivalence.py``): the same rows of ``stream_network`` and
 ``stream_catchments``, and the same rasters on the cells that hold DEM data. An owner
-is a PGW unit, or with ``--units-catchments`` the group of the catchments that lie
+is a PGW unit, or with ``--units-catchments-file`` the group of the catchments that lie
 (mostly) in one PGW unit (``core.unit_ownership``).
 
 The outputs of a run, under ``<output_dir>/unit_runs/<run token>/``:

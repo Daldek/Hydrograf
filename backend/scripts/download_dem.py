@@ -24,47 +24,40 @@ Usage
 -----
     cd backend
     python -m scripts.download_dem --help
-    python -m scripts.download_dem --lat 52.23 --lon 21.01 --buffer 5
+    python -m scripts.download_dem --latitude 52.23 --longitude 21.01 --check
 
 Examples
 --------
     # Download for area around point (5 km buffer)
     python -m scripts.download_dem \
-        --lat 52.23 --lon 21.01 \
-        --buffer 5 \
-        --root ../cache/kartograf/ --metadata-cache ../cache/kartograf_meta.db
+        --latitude 52.23 --longitude 21.01 \
+        --buffer-km 5 \
+        --root ../cache/kartograf/ --metadata-cache-file ../cache/kartograf_meta.db
 
     # Download specific sheets
     python -m scripts.download_dem \
-        --sheets N-34-131-C-c-2-1 N-34-131-C-c-2-2 \
-        --root ../cache/kartograf/ --metadata-cache ../cache/kartograf_meta.db
+        --sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2 \
+        --root ../cache/kartograf/ --metadata-cache-file ../cache/kartograf_meta.db
 
     # Download tiles covering a geometry file
     python -m scripts.download_dem \
         --geometry ../data/boundary.gpkg \
-        --root ../cache/kartograf/ --metadata-cache ../cache/kartograf_meta.db
+        --root ../cache/kartograf/ --metadata-cache-file ../cache/kartograf_meta.db
 """
 
 import argparse
 import logging
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from utils.kartograf_store import (
-    SHEET_SYSTEM,
-    describe_error,
-    refuse_shared_store,
-    store_dir,
-)
+from core.errors import NoDataError, SourceUnavailableError
+from scripts._cli import Parser, Result, missing_option, run, tr
+from scripts._options import add_metadata_cache, add_point, add_scale
+from utils.kartograf_store import SHEET_SYSTEM, refuse_shared_store, store_dir
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 
@@ -72,8 +65,11 @@ logger = logging.getLogger(__name__)
 VERTICAL_CRS = "EVRF2007"
 
 
-class NmtDownloadError(RuntimeError):
-    """Pobranie NMT niekompletne albo niewiarygodne — bootstrap nie moze kontynuowac."""
+class NmtDownloadError(SourceUnavailableError):
+    """The NMT is not downloaded, or not whole: the bootstrap cannot go on."""
+
+    def __init__(self, cause: str) -> None:
+        super().__init__("cli_download_failed", reason="download_failed", cause=cause)
 
 
 @dataclass(frozen=True)
@@ -144,11 +140,11 @@ def download_sheets(
     refuse_shared_store()
 
     if not sheets:
-        raise NmtDownloadError("Pusta lista arkuszy NMT — nic do pobrania")
+        raise NmtDownloadError("the list of NMT sheets is empty")
 
     if not metadata_cache_path.parent.is_dir():
         raise NmtDownloadError(
-            f"Katalog cache metadanych Kartografa nie istnieje: "
+            "the directory of Kartograf's metadata cache does not exist: "
             f"{metadata_cache_path.parent}"
         )
 
@@ -170,15 +166,13 @@ def download_sheets(
     if hard_failures:
         requested = len(paths) + len(result.failed)
         errors.append(
-            f"{len(hard_failures)} z {requested} arkuszy NMT nie pobrano "
-            f"(blad pobrania, nie brak danych) — ponow pobranie: "
-            f"{', '.join(hard_failures)}"
+            f"{len(hard_failures)} of {requested} NMT sheets were not downloaded "
+            f"(a failed transfer, not missing data): {', '.join(hard_failures)}"
         )
 
     if not paths:
         errors.append(
-            f"brak pokrycia GUGiK dla wszystkich arkuszy: "
-            f"{', '.join(result.no_coverage)}"
+            f"GUGiK covers none of the sheets: {', '.join(result.no_coverage)}"
         )
 
     if errors:
@@ -186,16 +180,16 @@ def download_sheets(
 
     if result.no_coverage:
         logger.warning(
-            f"Brak pokrycia GUGiK dla {len(result.no_coverage)} arkuszy "
-            f"(pominiete): {', '.join(result.no_coverage)}"
+            f"GUGiK does not cover {len(result.no_coverage)} sheets (left out): "
+            f"{', '.join(result.no_coverage)}"
         )
     for godlo, error in result.unverified.items():
         logger.warning(
-            f"{godlo}: uzyto lokalnej kampanii bez sprawdzenia nowszej "
-            f"(skorowidz niedostepny: {error})"
+            f"{godlo}: the local flight is used, a newer one was not looked for "
+            f"(the index does not answer: {error})"
         )
 
-    logger.info(f"NMT: {len(paths)} arkuszy gotowych")
+    logger.info(f"NMT: {len(paths)} sheets ready")
     return NmtDownloadReport(
         paths=paths,
         no_coverage=list(result.no_coverage),
@@ -253,7 +247,7 @@ def download_for_point(
         logger.info(f"  {sheet}")
 
     if not sheets:
-        raise NmtDownloadError(f"Brak arkuszy dla punktu ({lat}, {lon})")
+        raise NmtDownloadError(f"no sheets for the point ({lat}, {lon})")
 
     return download_sheets(
         sheets, root, metadata_cache_path, skip_existing=skip_existing
@@ -307,216 +301,157 @@ def download_for_geometry(
         logger.info(f"  {sheet}")
 
     if not sheets:
-        raise NmtDownloadError(f"Brak arkuszy dla geometrii: {geometry_path}")
+        raise NmtDownloadError(f"no sheets for the geometry {geometry_path}")
 
     return download_sheets(
         sheets, root, metadata_cache_path, skip_existing=skip_existing
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Download NMT data from GUGiK using Kartograf",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    store = "--metadata-cache-file ../cache/kartograf_meta.db"
+    parser = Parser(
+        "download_dem",
+        tr(
+            "Pobiera arkusze NMT z GUGiK do magazynu Kartografa.",
+            "Downloads NMT sheets from GUGiK into a Kartograf store.",
+        ),
+        examples=(
+            "--latitude 52.23 --longitude 21.01 --buffer-km 5 --check",
+            f"--sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2 {store}",
+            f"--geometry ../data/boundary.gpkg {store}",
+        ),
+        check=tr(
+            "pokaż arkusze do pobrania; niczego nie pobieraj",
+            "show the sheets to download; download nothing",
+        ),
+        old_check=("--dry-run",),
     )
-
-    # Location options (mutually exclusive groups)
-    location_group = parser.add_argument_group("Location (choose one)")
-    location_group.add_argument(
-        "--lat",
-        type=float,
-        help="Latitude (WGS84) - requires --lon",
+    parser.section(
+        tr(
+            "obszar: punkt, arkusze albo plik",
+            "the area: a point, sheets or a file",
+        )
     )
-    location_group.add_argument(
-        "--lon",
-        type=float,
-        help="Longitude (WGS84) - requires --lat",
+    add_point(parser, required=False)
+    parser.many(
+        "--sheet",
+        tr("godła arkuszy, np. N-34-131-C-c-2-1", "sheet codes, N-34-131-C-c-2-1"),
+        old=("--sheets",),
+        metavar="CODE",
     )
-    location_group.add_argument(
-        "--buffer",
-        type=float,
-        default=5.0,
-        help="Buffer radius in kilometers (default: 5)",
-    )
-    location_group.add_argument(
-        "--sheets",
-        nargs="+",
-        help="List of sheet codes to download (e.g., N-34-131-C-c-2-1)",
-    )
-    location_group.add_argument(
+    parser.option(
         "--geometry",
-        type=str,
-        help="Path to SHP/GPKG file for tile selection (alternative to --lat/--lon)",
+        tr(
+            "plik SHP/GPKG, który wskazuje arkusze",
+            "SHP/GPKG file that selects the sheets",
+        ),
+        kind=Path,
+        exists=True,
     )
-    location_group.add_argument(
+    parser.option(
         "--layer",
-        type=str,
-        default=None,
-        help="Layer name in GPKG file (default: first layer)",
+        tr(
+            "warstwa pliku GPKG (domyślnie pierwsza)",
+            "layer of the GPKG file (default: the first)",
+        ),
     )
-
-    # Output options
-    output_group = parser.add_argument_group("Output")
-    output_group.add_argument(
+    add_scale(parser)
+    parser.section(tr("pobieranie", "the download"))
+    parser.option(
         "--root",
-        type=str,
-        default=str(store_dir(Path("../cache"))),
-        help=(
-            "Kartograf store (default: ../cache/kartograf); sheets land in "
-            "<root>/nmt/pl_1992_<res>_evrf2007/. A new or empty directory "
-            "becomes a store; one that holds other files is refused."
+        tr(
+            "magazyn Kartografa; nowy albo pusty katalog staje się magazynem",
+            "the Kartograf store; a new or empty directory becomes one",
+        ),
+        kind=Path,
+        default=store_dir(Path("../cache")),
+    )
+    add_metadata_cache(
+        parser,
+        tr(
+            "plik SQLite metadanych Kartografa na dysku lokalnym, poza --root "
+            "(potrzebny do pobrania)",
+            "SQLite file of Kartograf's metadata on a local disk, outside --root "
+            "(needed to download)",
         ),
     )
-    output_group.add_argument(
-        "--metadata-cache",
-        type=Path,
-        default=None,
-        help=(
-            "SQLite file of the Kartograf metadata cache (required to download; "
-            "local disk, outside --root)"
+    parser.flag(
+        "--force",
+        tr(
+            "pobierz arkusze ponownie, choć są już w magazynie",
+            "download the sheets again although the store has them",
         ),
+        old=("--no-skip-existing",),
     )
-
-    # Additional options
-    parser.add_argument(
-        "--scale",
-        type=str,
-        default="1:10000",
-        choices=["1:10000", "1:25000", "1:50000", "1:100000"],
-        help="Map scale (default: 1:10000)",
-    )
-    parser.add_argument(
-        "--no-skip-existing",
-        action="store_true",
-        help="Re-download files even if they exist",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Only show what would be downloaded",
-    )
-
+    parser.one_of("--latitude", "--sheet", "--geometry", required=True)
     return parser
 
 
-def main():
-    """Run the DEM download script."""
-    parser = build_parser()
-
-    args = parser.parse_args()
-
-    # Validate arguments and determine sheets
-    sheets = None
-    if args.sheets:
-        sheets = args.sheets
-    elif args.geometry:
-        if not Path(args.geometry).exists():
-            parser.error(f"Geometry file not found: {args.geometry}")
-        # Sheets will be determined via find_sheets_for_geometry
-    elif args.lat is not None and args.lon is not None:
-        try:
-            from utils.sheet_lookup import sheets_for_point_buffer
-        except ImportError:
-            sys.path.insert(0, str(Path(__file__).parent.parent))
-            from utils.sheet_lookup import sheets_for_point_buffer
-
-        sheets = sheets_for_point_buffer(args.lat, args.lon, args.buffer, args.scale)
-    else:
-        parser.error(
-            "Either --sheets, --geometry, or both --lat and --lon are required"
-        )
-        return
-
-    root = Path(args.root)
-    skip_existing = not args.no_skip_existing
-
-    # Log configuration
-    logger.info("=" * 60)
-    logger.info("NMT Download Script (using Kartograf)")
-    logger.info("=" * 60)
-
+def _sheets(args: argparse.Namespace) -> list[str]:
+    """Return the sheets of the area the options give."""
+    if args.sheet:
+        return list(args.sheet)
     if args.geometry:
-        logger.info(f"Geometry: {args.geometry}")
-        if args.layer:
-            logger.info(f"Layer: {args.layer}")
-    elif args.lat is not None:
-        logger.info(f"Point: ({args.lat}, {args.lon})")
-        logger.info(f"Buffer: {args.buffer} km")
+        from kartograf import find_sheets_for_geometry
 
-    logger.info(f"Scale: {args.scale}")
-    if sheets:
-        logger.info(f"Sheets to download: {len(sheets)}")
-        for sheet in sheets:
-            logger.info(f"  {sheet}")
+        return find_sheets_for_geometry(
+            args.geometry,
+            target_scale=args.scale,
+            layer=args.layer,
+            sheet_system=SHEET_SYSTEM,
+        )
+    from utils.sheet_lookup import sheets_for_point_buffer
 
-    logger.info(f"Store: {root}")
-    logger.info("Format: ASC (OpenData)")
-    logger.info(f"Skip existing: {skip_existing}")
-    logger.info("=" * 60)
+    return sheets_for_point_buffer(
+        args.latitude, args.longitude, args.buffer_km, args.scale
+    )
 
-    if args.dry_run:
-        if args.geometry and sheets is None:
-            # Need to resolve sheets for dry run display
-            from kartograf import find_sheets_for_geometry
 
-            sheets = find_sheets_for_geometry(
-                Path(args.geometry),
-                target_scale=args.scale,
-                layer=args.layer,
-                sheet_system=SHEET_SYSTEM,
-            )
-            logger.info(f"DRY RUN - would download {len(sheets)} sheets:")
-            for sheet in sheets:
-                logger.info(f"  {sheet}")
-        else:
-            logger.info("DRY RUN - no files will be downloaded")
-        return
+def _run(args: argparse.Namespace) -> Result:
+    if args.latitude is not None and args.longitude is None:
+        raise missing_option("--longitude")
+    if not args.check and args.metadata_cache_file is None:
+        raise missing_option("--metadata-cache-file")
+    sheets = _sheets(args)
+    if not sheets:
+        raise NoDataError("no_sheets", reason="no_sheets")
+    if args.check:
+        listed = ", ".join(sheets)
+        return Result(
+            {"root": str(args.root), "sheets": sheets},
+            tr(
+                f"Plan (--check): arkusze NMT ({len(sheets)}): {listed}",
+                f"Plan (--check): NMT sheets ({len(sheets)}): {listed}",
+            ),
+        )
 
-    if args.metadata_cache is None:
-        parser.error("--metadata-cache is required to download")
-
-    # Download
     start_time = time.time()
+    report = download_sheets(
+        sheets, args.root, args.metadata_cache_file, skip_existing=not args.force
+    )
+    logger.info(f"Time elapsed: {time.time() - start_time:.1f}s")
+    return Result(
+        {
+            "root": str(args.root),
+            "sheets": sheets,
+            "files": [str(path) for path in report.paths],
+            "no_coverage": report.no_coverage,
+            "unverified": sorted(report.unverified),
+        },
+        tr(
+            f"Arkusze NMT gotowe: {len(report.paths)}, bez pokrycia: "
+            f"{len(report.no_coverage)}; magazyn: {args.root}",
+            f"NMT sheets ready: {len(report.paths)}, without coverage: "
+            f"{len(report.no_coverage)}; store: {args.root}",
+        ),
+    )
 
-    try:
-        if args.geometry:
-            downloaded = download_for_geometry(
-                geometry_path=Path(args.geometry),
-                root=root,
-                metadata_cache_path=args.metadata_cache,
-                scale=args.scale,
-                layer=args.layer,
-                skip_existing=skip_existing,
-            )
-        else:
-            if sheets is None:
-                parser.error("no sheets to download")
-            downloaded = download_sheets(
-                sheets, root, args.metadata_cache, skip_existing=skip_existing
-            )
-    except ImportError as e:
-        logger.error(str(e))
-        sys.exit(1)
-    except Exception as e:
-        logger.error(f"Download failed: {describe_error(e)}")
-        sys.exit(1)
 
-    elapsed = time.time() - start_time
-
-    # Summary
-    logger.info("=" * 60)
-    logger.info("Download complete!")
-    logger.info(f"  Sheets ready: {len(downloaded.paths)}")
-    logger.info(f"  No coverage: {len(downloaded.no_coverage)}")
-    logger.info(f"  Unverified (local campaign reused): {len(downloaded.unverified)}")
-    logger.info(f"  Store: {root}")
-    logger.info(f"  Time elapsed: {elapsed:.1f}s")
-    logger.info("=" * 60)
-
-    for f in downloaded.paths:
-        logger.info(f"  {f}")
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the DEM download script."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

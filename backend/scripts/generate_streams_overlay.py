@@ -13,15 +13,15 @@ breaks up.
 
 Usage:
     python -m scripts.generate_streams_overlay \
-        --input ../data/e2e_test/intermediates/N-33-131-C-b-2-3_07_stream_order.tif \
+        --input-file ../data/nmt/dem_mosaic_07_stream_order.tif \
         --output ../frontend/data/streams.png \
-        --meta ../frontend/data/streams.json
+        --meta-output ../frontend/data/streams.json
 """
 
 import argparse
 import json
 import math
-import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +31,9 @@ from PIL import Image
 from rasterio.warp import Resampling, reproject
 from scipy.ndimage import maximum_filter
 
+from core.errors import InvalidRequestError
+from scripts._cli import Parser, Result, files_result, run, tr
+from scripts._options import add_image, add_raster
 from utils.dem_color import (
     overlay_grid,
     read_strips,
@@ -68,8 +71,12 @@ def generate_overlay(
     with rasterio.open(input_path) as src:
         src_crs = src.crs or source_crs
         if src_crs is None:
-            print("Error: raster has no CRS. Use --source-crs.", file=sys.stderr)
-            sys.exit(1)
+            raise InvalidRequestError(
+                "cli_raster_without_crs",
+                reason="missing_option",
+                option="source_crs",
+                path=input_path,
+            )
 
         grid = overlay_grid(
             src_crs, src.transform, src.width, src.height, max_size, dst_crs
@@ -198,40 +205,43 @@ def _dilate(data: np.ndarray, max_order: int) -> np.ndarray:
     return dilated
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Generate stream order overlay PNG for the map"
+    parser = Parser(
+        "generate_streams_overlay",
+        tr(
+            "Rysuje rzędy cieków jako przezroczysty obraz PNG dla mapy.",
+            "Draws the stream orders as a transparent PNG for the map.",
+        ),
+        examples=(
+            "--input-file ../data/nmt/dem_mosaic_07_stream_order.tif "
+            "--output ../frontend/data/streams.png "
+            "--meta-output ../frontend/data/streams.json",
+        ),
     )
-    parser.add_argument(
-        "--input", required=True, help="Input stream order raster (GeoTIFF)"
+    add_raster(
+        parser,
+        tr("raster rzędów cieków (GeoTIFF)", "the raster of stream orders (GeoTIFF)"),
     )
-    parser.add_argument("--output", required=True, help="Output PNG path")
-    parser.add_argument("--meta", required=True, help="Output metadata JSON path")
-    parser.add_argument(
-        "--max-size",
-        type=int,
-        default=1024,
-        help="Max image dimension in pixels (default: 1024)",
-    )
-    parser.add_argument(
-        "--source-crs",
-        default=None,
-        help="Source CRS override (e.g. EPSG:2180) if raster has no CRS metadata",
-    )
+    add_image(parser)
     return parser
 
 
-def main() -> None:
+def _run(args: argparse.Namespace) -> Result:
+    if not args.check:
+        generate_overlay(
+            str(args.input_file),
+            str(args.output),
+            str(args.meta_output),
+            args.max_size,
+            args.source_crs,
+        )
+    return files_result([args.output, args.meta_output], check=args.check)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
     """Run the stream order overlay generator."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    if not Path(args.input).exists():
-        print(f"Error: input file not found: {args.input}", file=sys.stderr)
-        sys.exit(1)
-
-    generate_overlay(args.input, args.output, args.meta, args.max_size, args.source_crs)
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

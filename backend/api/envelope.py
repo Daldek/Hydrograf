@@ -56,7 +56,12 @@ class Outcome:
 
 
 def envelope(
-    command: str, schema: str, outcome: Outcome | None, *, status: Status = "ok"
+    command: str,
+    schema: str,
+    outcome: Outcome | None,
+    *,
+    status: Status = "ok",
+    check: bool = False,
 ) -> dict[str, Any]:
     """Return the envelope ``hydrograf-result/1`` of a run.
 
@@ -70,6 +75,8 @@ def envelope(
         What the run gave; None when it produced nothing (a cancelled job).
     status : {"ok", "partial", "failed", "cancelled"}, optional
         The overall outcome.
+    check : bool, optional
+        Whether the run only planned; the commands of the API never do.
 
     Returns
     -------
@@ -93,7 +100,7 @@ def envelope(
         "tool": TOOL,
         "version": get_version(),
         "command": command,
-        "check": False,
+        "check": check,
         "status": status,
         "result": result,
         "notices": notices,

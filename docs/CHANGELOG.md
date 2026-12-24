@@ -47,7 +47,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+- **The scripts of `backend/scripts/` have one command line** (Nogat AGI §3). Every script takes `--check` (show, write nothing), `--json` (one document `hydrograf-result/1` on standard output), `--lang pl|en` (the help and the messages; Polish by default), `--verbose`, `--quiet`, `--version`, and ends its help with examples. **The former names of the options work until 0.15.0** and warn in the output, the help and a failed run; the whole table is in [the scripts' README](../backend/scripts/README.md#the-command-line). The most used:
 
+  | Before | Now |
+  |---|---|
+  | `--dry-run` | `--check`; of `process_dem` and `generate_depressions` `--no-database`, which still writes the files asked for |
+  | `--sheets A B` | `--sheet A,B` |
+  | `--boundary-file`, `--boundary-layer` | `--geometry`, `--layer` |
+  | `--output` of `bootstrap`, `clean`, `prepare_area`, `analyze_watershed` | `--output-dir` |
+  | `--skip-tiles` and the other six of `bootstrap` | `--no-tiles` and so on |
+  | `--input` | `--input-file` |
+  | `--clear-existing`, `--no-skip-existing` | `--force` |
+  | `--lat`, `--lon`, `--buffer` | `--latitude`, `--longitude`, `--buffer-km` |
+
+- **Breaking for what calls the scripts:**
+  - A failure exits with the code of the error registry, not always 1, and its last line on standard error is the document `hydrograf-error/1`: 2 a wrong call, 3 a missing file, 5 a failed download, 6 a missing program, 8 no database, 14 no data; 10 and 11 when some or all counties of `download_landcover` failed.
+  - Standard output holds the result alone; the log, the progress and the notices go to standard error.
+  - `clean` without a terminal needs `--yes`; an answer piped to it is no longer read.
+  - An option with one value given twice, a shortened option (`--thresh`), and two ways to give the area at once are refused; before, the last or the first one won in silence.
+- The hints of a refused set name `archiwista project restore` and `project verify`, and the call `kartograf soil hsg` with `--crs EPSG:2180`: the names of the releases of Archiwista and Kartograf that follow the same convention.
 - **Breaking for a deployment with storm sewers: others see them only when the operator says so** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)). The layer „Kanalizacja deszczowa” of the map and `/api/tiles/sewer/` (now 404) need **`HYDROGRAF_SEWER_PUBLIC=true`** in `.env`; set it when the terms of the network's owner allow it. With it the network is also the collection `hydrograf-sewer` of `/ogcapi/`, and no shared cache keeps its tiles. The delineation and the admin panel use the network either way.
 - `/ogcapi/collections` no longer reads whole tables: the extents are computed at the start of the API and again, beside the requests, when the data change. The extent of a wide area reaches its northern edge.
 - More than about 40 simultaneous requests no longer stand still for 30 s and end as 503: a route gives its database connection back before its answer is written.

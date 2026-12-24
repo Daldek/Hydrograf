@@ -23,17 +23,21 @@ Usage (in ``backend/``)::
 
 import argparse
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from alembic import command
 from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from psycopg2 import sql
 from psycopg2.extensions import connection as Connection
 from psycopg2.extensions import encrypt_password
 from sqlalchemy import create_engine
 
 from core.config import get_settings
+from scripts._cli import Parser, Result, run, tr
 
 logger = logging.getLogger(__name__)
 
@@ -47,11 +51,26 @@ _GRANTS = {
 }
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    return argparse.ArgumentParser(
-        description="Update PostGIS, run the migrations and set up the API's role "
-        "(run as the database administrator)"
+    return Parser(
+        "migrate_database",
+        tr(
+            "Przygotowuje bazę dla API: PostGIS, migracje i rola API.",
+            "Prepares the database for the API: PostGIS, the migrations and the API's "
+            "role.",
+        ),
+        more=tr(
+            "Uruchamia go administrator bazy (POSTGRES_USER albo DATABASE_URL).",
+            "The administrator of the database runs it (POSTGRES_USER or "
+            "DATABASE_URL).",
+        ),
+        examples=("", "--check"),
+        check=tr(
+            "pokaż rewizję bazy i migracje do wykonania; niczego nie zmieniaj",
+            "show the revision of the database and the migrations to run; change "
+            "nothing",
+        ),
     )
 
 
@@ -152,11 +171,30 @@ def grant_api_role(db: Connection, role: str, password: str) -> None:
         )
 
 
+def _alembic() -> Config:
+    alembic = Config(str(BACKEND / "alembic.ini"))
+    alembic.set_main_option("script_location", str(BACKEND / "migrations"))
+    return alembic
+
+
+def pending_migrations() -> tuple[str | None, list[str]]:
+    """Return the revision of the database and the revisions after it, oldest first."""
+    engine = create_engine(get_settings().database_url)
+    try:
+        with engine.connect() as connection:
+            current = MigrationContext.configure(connection).get_current_revision()
+    finally:
+        engine.dispose()
+    revisions = ScriptDirectory.from_config(_alembic()).iterate_revisions(
+        "head", current
+    )
+    return current, [revision.revision for revision in revisions][::-1]
+
+
 def migrate_database() -> None:
     """Run the three steps on the database of the settings as its administrator."""
     settings = get_settings()
-    alembic = Config(str(BACKEND / "alembic.ini"))
-    alembic.set_main_option("script_location", str(BACKEND / "migrations"))
+    alembic = _alembic()
     engine = create_engine(
         settings.database_url,
         isolation_level="AUTOCOMMIT",
@@ -178,14 +216,29 @@ def migrate_database() -> None:
         engine.dispose()
 
 
-def main() -> None:
-    """Prepare the database of the settings."""
-    build_parser().parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+def _run(args: argparse.Namespace) -> Result:
+    if args.check:
+        current, pending = pending_migrations()
+        listed = ", ".join(pending) or "-"
+        return Result(
+            {"revision": current, "pending": pending},
+            tr(
+                f"Plan (--check): baza ma rewizję {current}; do wykonania: {listed}",
+                f"Plan (--check): the database is at {current}; to run: {listed}",
+            ),
+        )
     # Alembic's own logging configuration raises the root's level
-    logger.setLevel(logging.INFO)
+    logger.setLevel(logging.getLogger().level)
     migrate_database()
-    logger.info("The database is ready for the API")
+    return Result(
+        {"ready": True},
+        tr("Baza jest gotowa dla API.", "The database is ready for the API."),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Prepare the database of the settings."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

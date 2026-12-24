@@ -247,10 +247,13 @@ backend/
 │
 ├── scripts/
 │   ├── __init__.py
+│   ├── _cli.py                    # The command line of every script (Nogat AGI §3): Parser, run(), the error document, the former names
+│   ├── _options.py                # The options several scripts share
+│   ├── nogat_cli.py               # Nogat's checks of a program (a copy), run by tests/unit/test_scripts_cli.py
 │   ├── bootstrap.py               # Orchestrator: runs the full preprocessing pipeline
-│   ├── process_dem.py             # NMT processing of the whole raster into the stream and catchment tables; --units runs process_dem_units.py
+│   ├── process_dem.py             # NMT processing of the whole raster into the stream and catchment tables; --units-file runs process_dem_units.py
 │   ├── process_dem_units.py       # The DEM bootstrap by PGW units on the grid of the input DEM (ADR-071)
-│   ├── prepare_area.py            # Downloads and processes the NMT of one area (point + buffer); its Kartograf store is <output>/kartograf
+│   ├── prepare_area.py            # Downloads and processes the NMT of one area (point + buffer); its Kartograf store is <output-dir>/kartograf
 │   ├── download_dem.py            # Downloads the NMT (DEM) from GUGiK into the Kartograf store (ADR-061): download_sheets() -> NmtDownloadReport / NmtDownloadError
 │   │                              #   store: <cache_dir>/kartograf/nmt/pl_<system>_<res>_evrf2007/ (a hard-linked standard path, versions/)
 │   │                              #   MetadataCache: <cache_dir>/kartograf_meta.db (local disk, never a network share); mosaic from the step 2 list

@@ -34,27 +34,79 @@ leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022
 | `frontend/tiles/` | MVT tiles |
 
 `data/` and `cache/` are ignored by Git. The store needs a file system with hard links (not FAT,
-exFAT or SMB); `prepare_area.py` keeps its own store in `<output>/kartograf`.
+exFAT or SMB); `prepare_area.py` keeps its own store in `<output-dir>/kartograf`.
+
+## The command line
+
+Every script follows one convention (Nogat AGI §3; `scripts/_cli.py`). `--help` lists its options.
+
+| Option | What it does |
+|---|---|
+| `--help`, `-h`; `--version`, `-V` | the help, with examples; `hydrograf <version>` |
+| `--check` | the plan or the computed result; nothing is written, downloaded or deleted |
+| `--json` | one document `hydrograf-result/1` on standard output, in English, in place of the line for a person |
+| `--lang` | `pl` (the default) or `en`; else `HYDROGRAF_LANG`, `NOGAT_LANG`, `lang` of the `nogat.toml` that `NOGAT_CONFIG` names |
+| `--verbose`, `-v`; `--quiet`, `-q` | more, or only errors; else `HYDROGRAF_LOG_LEVEL`, `NOGAT_LOG_LEVEL`, `log_level` of `nogat.toml` (`debug`, `info`, `warning`, `error`) |
+
+- A name is written in full; `--x` and `--no-x` turn something on and off. A list is commas or the
+  option again (`--sheet A,B`, `--sheet A --sheet B`); a path keeps its commas. An option with one
+  value is given once.
+- Standard output holds the result alone; the log, the progress and the notices go to standard error.
+- An error ends with the document `hydrograf-error/1` as the last line of standard error and the exit
+  code of its `code`: 2 a wrong call, 3 a missing file, 4 a conflict, 5 a failed download, 6 a missing
+  program or package, 8 no database or store, 9 a file that cannot be read or written, 14 no data, 1
+  a failure of the script. 10: some of the counties of a download failed; 11: all of them.
+- `clean.py` asks only at a terminal; without one it needs `--yes`.
+
+**The former names** work until version 0.15.0: the run, `--help` and a failed run name the new one. Values apart by spaces (`--sheets A B`) work as long.
+
+| Scripts | Before | Now |
+|---|---|---|
+| all that had it, but the two below | `--dry-run` | `--check` |
+| `process_dem`, `generate_depressions` | `--dry-run` | `--no-database`: the files asked for are still written; `--check` writes nothing |
+| `analyze_watershed`, `download_dem`, `download_landcover`, `prepare_area` | `--lat`, `--lon`, `--buffer` | `--latitude`, `--longitude`, `--buffer-km` |
+| `bootstrap`, `download_dem`; `analyze_watershed`; `download_landcover` | `--sheets`; `--tiles`; `--godlo` | `--sheet` |
+| `bootstrap`, `write_instance_info` | `--boundary-file`, `--boundary-layer` | `--geometry`, `--layer` |
+| `bootstrap` | `--skip-infra`, `--skip-landcover`, `--skip-hsg`, `--skip-depressions`, `--skip-tiles`, `--skip-overlays`, `--skip-serve` | `--no-infra`, `--no-landcover`, and so on |
+| `bootstrap` | `--config`, `--sewer-source` | `--config-file`, `--sewer-file` |
+| `analyze_watershed`, `bootstrap`, `clean`, `prepare_area` | `--output` | `--output-dir` |
+| `backfill_flow_path_heads`, `diagnose_catchment_exits`, `export_catchment_parameters`, `generate_dem_overlay`, `generate_dem_tiles`, `generate_streams_overlay`, `import_landcover`, `process_dem` | `--input` | `--input-file` |
+| `backfill_outlet_flow_dist` | `--raster` | `--input-file` |
+| `backfill_flow_path_heads`, `generate_tiles`, `process_dem` | `--thresholds` | `--thresholds-m2` |
+| `generate_depressions`, `import_landcover`, `process_dem` | `--clear-existing` | `--force` |
+| `download_dem`, `download_landcover` | `--no-skip-existing`, `--metadata-cache` | `--force`, `--metadata-cache-file` |
+| `bootstrap`, `process_dem` | `--units`, `--units-catchments` | `--units-file`, `--units-catchments-file` |
+| `bootstrap`, `prepare_area`, `process_dem` | `--waterbody-min-area` | `--waterbody-min-area-m2` |
+| `prepare_area`, `process_dem` | `--burn-depth` | `--burn-depth-m` |
+| `prepare_area` | `--with-hydro`, `--with-landcover` | `--hydro`, `--landcover` |
+| `process_dem` | `--units-area`, `--burn-streams`, `--hydro-resolution`, `--skip-streams-vectorize`, `--skip-catchments` | `--units-area-file`, `--streams-file`, `--hydro-resolution-m`, `--no-streams-vectorize`, `--no-catchments` |
+| `analyze_watershed` | `--duration`, `--timestep`, `--resolution`, `--no-json` | `--duration-min`, `--timestep-min`, `--resolution-m`, `--no-save-json` |
+| `check_stream_directions` | `--hydro`, `--dem`, `--area`, `--catchments`, `--out` | `--input-file`, `--dem-file`, `--geometry`, `--catchments-file`, `--output` |
+| `diagnose_catchment_exits` | `--csv` | `--csv-output` |
+| `generate_dem_overlay`, `generate_dem_tiles`, `generate_streams_overlay` | `--meta` | `--meta-output` |
+| `generate_dem_tiles` | `--processes` | `--workers` |
+| `generate_depressions` | `--dem`, `--filled`, `--min-depth`, `--output-png`, `--output-meta` | `--dem-file`, `--filled-file`, `--min-depth-m`, `--output`, `--meta-output` |
+| `analyze_watershed`; `import_landcover`, `process_dem`; `download_landcover`; `prepare_area`, `process_dem`; `clean` | `-d`; `-i`; `-p`; `-s`; `-y` | the long names |
 
 ## Available scripts
 
 ### `bootstrap.py`: one-command setup
 
 The orchestrator: nine steps from an empty machine to a running system. Steps 1 to 3 are critical
-(a failure stops the pipeline and the exit code is 1); steps 4 to 9 are optional and the pipeline
-continues when one fails.
+(a failure stops the pipeline with the code of its cause); steps 4 to 9 are optional and the
+pipeline continues when one fails, with a notice in the result.
 
 | Step | What it does | Skip flag |
 |---|---|---|
-| 1 | infrastructure: `.venv` (`uv sync --locked`), the database container, `alembic upgrade head` | `--skip-infra` |
+| 1 | infrastructure: `.venv` (`uv sync --locked`), the database container, `alembic upgrade head` | `--no-infra` |
 | 2 | downloads the NMT sheets of the area into the Kartograf store (`download_dem.download_sheets`); from a set: the pinned sheets, nothing downloaded | - |
 | 3 | processes the DEM: the VRT mosaic of the sheets of step 2, the BDOT10k hydro layers for stream burning, `process_dem` (`stream_network`, `stream_catchments`) | - |
-| 4 | downloads the BDOT10k packages of the counties of the mosaic and imports them into `land_cover`; from a set: the pinned packages | `--skip-landcover` |
-| 5 | HSG: the raster of Poland of `soil.hsg_depth_rule` (a version of the store), clipped to the mosaic, polygonized into `soil_hsg`, the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D (ADR-078); from a set: the pinned raster of the rule and the pinned packages. The map layer `frontend/data/soil_hsg.geojson` is simplified by 5 m | `--skip-hsg` |
-| 6 | depressions (blue spots) from the filled DEM | `--skip-depressions` |
-| 7 | MVT tiles (`tippecanoe`) | `--skip-tiles` |
-| 8 | DEM and stream overlays (PNG) and the DEM tile pyramid | `--skip-overlays` |
-| 9 | starts the Docker Compose stack | `--skip-serve` |
+| 4 | downloads the BDOT10k packages of the counties of the mosaic and imports them into `land_cover`; from a set: the pinned packages | `--no-landcover` |
+| 5 | HSG: the raster of Poland of `soil.hsg_depth_rule` (a version of the store), clipped to the mosaic, polygonized into `soil_hsg`, the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D (ADR-078); from a set: the pinned raster of the rule and the pinned packages. The map layer `frontend/data/soil_hsg.geojson` is simplified by 5 m | `--no-hsg` |
+| 6 | depressions (blue spots) from the filled DEM | `--no-depressions` |
+| 7 | MVT tiles (`tippecanoe`) | `--no-tiles` |
+| 8 | DEM and stream overlays (PNG) and the DEM tile pyramid | `--no-overlays` |
+| 9 | starts the Docker Compose stack | `--no-serve` |
 
 **Usage:**
 
@@ -65,22 +117,22 @@ cd backend
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 
 # By sheet codes
-.venv/bin/python -m scripts.bootstrap --sheets N-34-131-C-c-2-1 N-34-131-C-c-2-2
+.venv/bin/python -m scripts.bootstrap --sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2
 
 # By a boundary file (SHP/ZIP, GPKG, GeoJSON)
-.venv/bin/python -m scripts.bootstrap --boundary-file ../data/boundary/area.gpkg
+.venv/bin/python -m scripts.bootstrap --geometry ../data/boundary/area.gpkg
 
 # From a closed set of an Archiwista project (the shared store, ADR-067):
 # check everything and show the plan, then run
-.venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020" --dry-run
+.venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020" --check
 .venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020"
 
-# Dry run: show the plan without executing it
-.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --dry-run
+# The plan alone
+.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --check
 
 # Skip optional steps
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" \
-    --skip-depressions --skip-tiles
+    --no-depressions --no-tiles
 ```
 
 **Parameters:**
@@ -88,26 +140,26 @@ cd backend
 | Parameter | Description | Default |
 |---|---|---|
 | `--bbox` | bounding box in WGS84: `"min_lon,min_lat,max_lon,max_lat"` | (one of the four is required) |
-| `--sheets` | sheet codes to download | (one of the four is required) |
-| `--boundary-file` | vector boundary file (SHP/ZIP, GPKG, GeoJSON) | (one of the four is required) |
+| `--sheet` | sheet codes to download | (one of the four is required) |
+| `--geometry` | vector boundary file (SHP/ZIP, GPKG, GeoJSON) | (one of the four is required) |
 | `--project` | an Archiwista project: its directory or its `archiwista-project.json`; the Kartograf data come only from the closed set `--set` (ADR-067) | (one of the four is required) |
 | `--set` | the set of `--project` (compared case-folded); required with `--project` | - |
-| `--boundary-layer` | layer name of a GPKG boundary file | the first layer |
+| `--layer` | layer name of a GPKG boundary file | the first layer |
 | `--scale` | sheet scale in Kartograf's labels (`1:10000`, `1:25000`, `1:50000`, `1:100000`) | `1:10000` |
 | `--resolution` | NMT resolution: `1m` (high, slow) or `5m` | `5m` |
 | `--area-name` | the name of the data area on the welcome screen and in the guide (`instance.json`) | the Archiwista project's name, else the boundary file's stem |
-| `--output` | output directory | `../data/` |
+| `--output-dir` | output directory | `../data/` |
 | `--cache-dir` | directory of the cached downloads: the Kartograf store is `<cache-dir>/kartograf` | `paths.cache_dir` of the configuration (`cache/` in the repository root) |
-| `--units` | Kartograf's PGW GeoPackage: step 3 processes the mosaic by its PGW units (ADR-071), clipped to the area of `--boundary-file` or `--project`; see [`process_dem.py --units`](#process_dempy---units-process-the-nmt-by-pgw-units) | off |
-| `--units-catchments`, `--units-catchments-layer`, `--units-catchments-key` | with `--units`: catchments grouped into the units, their layer and their key field | -, the first layer, `ID_HYD_10` |
-| `--units-scratch-dir` | with `--units`: the directory of the scratch of step 3 | - |
-| `--no-resume` | with `--units`: begin a new run instead of resuming a stopped or failed one | off |
-| `--config` | YAML configuration file | `config.yaml` |
+| `--units-file` | Kartograf's PGW GeoPackage: step 3 processes the mosaic by its PGW units (ADR-071), clipped to the area of `--geometry` or `--project`; see [`process_dem.py --units-file`](#process_dempy---units-file-process-the-nmt-by-pgw-units) | off |
+| `--units-catchments-file`, `--units-catchments-layer`, `--units-catchments-key` | with `--units-file`: catchments grouped into the units, their layer and their key field | -, the first layer, `ID_HYD_10` |
+| `--units-scratch-dir` | with `--units-file`: the directory of the scratch of step 3 | - |
+| `--no-resume` | with `--units-file`: begin a new run instead of resuming a stopped or failed one | off |
+| `--config-file` | YAML configuration file | `config.yaml` |
 | `--port` | HTTP port of the server | 8080 |
-| `--dry-run` | only show what would be done; with `--project`, after every check of the set | off |
+| `--check` | only show what would be done; with `--project`, after every check of the set | off |
 | `--allow-uncovered` | warn instead of refusing when the NMT sheets leave part of the area, or a hole inside their mosaic, without data (ADR-076) | off |
 
-`--bbox`, `--sheets`, `--boundary-file` and `--project` exclude each other.
+`--bbox`, `--sheet`, `--geometry` and `--project` exclude each other.
 
 **Stream burning** (`dem.stream_burning` of the configuration): step 3 burns the BDOT10k streams
 into the DEM and smooths the DEM along them. `all` (the default) takes every line of `OT_SWRS_L`,
@@ -145,8 +197,8 @@ Another value is refused (`validation_error`, exit 2). Without a set step 5 comp
 Poland of the rule once in `<cache-dir>/kartograf` (the profile: 15 SoilGrids rasters instead of
 3) and reuses it after. A set must hold the raster of the rule's segment; a raster of the other
 rule is never taken instead. The wetlands are group D after the raster either way. The run logs the
-rule, `--dry-run` names it with its segment, the record of a set keeps it (`hsg_depth_rule`, null
-with `--skip-hsg`), and so does `instance.json` (`hsg`).
+rule, `--check` names it with its segment, the record of a set keeps it (`hsg_depth_rule`, null
+with `--no-hsg`), and so does `instance.json` (`hsg`).
 
 A cell without soil data (SoilGrids has none in towns and waters) takes the group of the nearest
 cell with data, marked `assumed` in `soil_hsg`, and the panel shows the share of such land in a
@@ -157,13 +209,13 @@ it do not say what was assumed.
 
 **Coverage of the area** (ADR-076): the sheets of the mosaic must cover the area and enclose no
 hole. The frames of the sheets (their meridians and parallels projected to EPSG:2180) are unioned;
-what lies outside them, of the area (the outline of `--project`, `--boundary-file` or `--bbox`, the
-frames of `--sheets`) or of a hole that the frames enclose, is uncovered, parts narrower than three
+what lies outside them, of the area (the outline of `--project`, `--geometry` or `--bbox`, the
+frames of `--sheet`) or of a hole that the frames enclose, is uncovered, parts narrower than three
 cells of `--resolution` left out. An uncovered part is refused (`no_data`, exit 14) with its km² and
 the sheets of the grid (`--scale`) that overlap it, for example:
 
 ```text
-BŁĄD: Arkusze NMT zostawiają bez danych 9.751 km² obszaru lub wnętrza ich mozaiki; brakujące arkusze (2): N-33-118-B-a-4-2, N-33-120-D-a-3-3.
+Błąd: Arkusze NMT zostawiają bez danych 9.751 km² obszaru lub wnętrza ich mozaiki; brakujące arkusze (2): N-33-118-B-a-4-2, N-33-120-D-a-3-3.
 ```
 
 A set is checked before step 1, with its other checks; a download run at the start of step 3, on
@@ -177,14 +229,14 @@ the area file and its SHA-256, that the set is closed (an open set, „w budowie
 recorded `pins_sha256`, the project's Kartograf store (the same directory as
 `HYDROGRAF_KARTOGRAF_ROOT` when that is set) and every Kartograf pin by size and SHA-256; then that
 the set holds the NMT sheets of the project's area, the BDOT10k packages of the counties of the
-mosaic (unless `--skip-landcover`) and one HSG raster of the segment of `soil.hsg_depth_rule` that
-covers the mosaic (unless `--skip-hsg`), one version per sheet, county and raster. A sheet of the
+mosaic (unless `--no-landcover`) and one HSG raster of the segment of `soil.hsg_depth_rule` that
+covers the mosaic (unless `--no-hsg`), one version per sheet, county and raster. A sheet of the
 area that the segment of `--resolution` lacks may be pinned at a finer resolution (for `5m`:
 `nmt/pl_1992_1m_evrf2007`; GUGiK publishes some sheets only at 1 m): step 3 averages it onto the
-run's cells, and the dry-run, the log and `bootstrap_set.json` (`inputs.nmt.finer_sheets`) name
+run's cells, and the plan, the log and `bootstrap_set.json` (`inputs.nmt.finer_sheets`) name
 those sheets (ADR-087). Steps 2 to 5
 read the pinned files (step 2 reports `N/N arkuszy z zestawu`); steps 6 to 9 do not change. The
-run logs the set and writes `<output>/bootstrap_set.json` (`hydrograf-bootstrap-set/1`: project,
+run logs the set and writes `<output-dir>/bootstrap_set.json` (`hydrograf-bootstrap-set/1`: project,
 set, `pins_sha256`, inputs, `stream_burning`, `fill_enclosed_nodata`, `hsg_depth_rule`, start, end,
 status); a run without a set removes the file.
 
@@ -193,11 +245,11 @@ a store without `root` (Archiwista's default store, ADR-095) is this host's Kart
 `HYDROGRAF_KARTOGRAF_ROOT` when it is set, else the root Kartograf resolves, `KARTOGRAF_ROOT`,
 `root` of `[kartograf]` in `nogat.toml` (the file of `NOGAT_CONFIG`, else
 `~/.config/nogat/nogat.toml`), else `<data_dir>/kartograf` with `data_dir` of `[nogat]`, where a
-deployment of Nogat DEV-18.7 keeps it. The dry run prints the store (`Magazyn:`); a store of this
+deployment of Nogat DEV-18.7 keeps it. `--check` prints the store (`Magazyn:`); a store of this
 host that is not there is refused with exit 8 and names the setting that gave it:
 
 ```text
-BŁĄD: Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim magazyn tego komputera, /srv/data/kartograf (<data_dir>/kartograf), którego nie można użyć (new).
+Błąd: Projekt nie podaje katalogu swojego magazynu Kartografa, więc jest nim magazyn tego komputera, /srv/data/kartograf (<data_dir>/kartograf), którego nie można użyć (new).
 ```
 
 A set without the HSG raster of the rule, for example one made before ADR-079 with the raster of
@@ -205,8 +257,8 @@ A set without the HSG raster of the rule, for example one made before ADR-079 wi
 (EPSG:2180, rounded outwards to whole metres), for an Archiwista call:
 
 ```text
-BŁĄD: Zestaw 2026-3 nie ma rastra HSG z hsg/global_soilgrids_0-100cm_least-permeable_mean (soil.hsg_depth_rule least-permeable) pokrywającego mozaikę NMT.
-Wskazówka: W Archiwiście: „Otwórz do edycji”, dodaj polecenie kartograf soil hsg --depth-rule least-permeable --bbox 350581,506697,422093,588208, potem „Zamknij zestaw”.
+Błąd: Zestaw 2026-3 nie ma rastra HSG z hsg/global_soilgrids_0-100cm_least-permeable_mean (soil.hsg_depth_rule least-permeable) pokrywającego mozaikę NMT.
+Wskazówka: W Archiwiście: „Otwórz do edycji”, dodaj polecenie kartograf soil hsg --depth-rule least-permeable --bbox 350581,506697,422093,588208 --crs EPSG:2180, potem „Zamknij zestaw”.
 ```
 
 Any box that covers the mosaic will do: a raster of Poland's box (`167000,29000,860000,814000`, the
@@ -219,10 +271,10 @@ which the welcome screen and the guide read to name the data area, and whose `so
 the NMT, BDOT10k and SoilGrids files the run used) the API reads for the line G of GUGiK's data. A
 failure to write it is a warning; the run does not fail.
 
-**The shared store is read-only:** while `HYDROGRAF_KARTOGRAF_ROOT` is set, `--bbox`, `--sheets` and
-`--boundary-file` are refused (`forbidden`, exit 12), as are `download_dem.py`,
+**The shared store is read-only:** while `HYDROGRAF_KARTOGRAF_ROOT` is set, `--bbox`, `--sheet` and
+`--geometry` are refused (`forbidden`, exit 12), as are `download_dem.py`,
 `download_landcover.py`, `prepare_area.py` and `analyze_watershed.py --download`; unset it to
-download into `<cache-dir>/kartograf`. A refusal prints `BŁĄD:` and `Wskazówka:` and, as the last
+download into `<cache-dir>/kartograf`. A refusal prints `Błąd:` and `Wskazówka:` and, as the last
 line of standard error, the error document `hydrograf-error/1`; the exit code is the registry's:
 
 | Exit | Code | When |
@@ -234,7 +286,7 @@ line of standard error, the error document `hydrograf-error/1`; the exit code is
 | 7 | `data_error` | the project file breaks its format; the area or a pinned file changed; the recorded `pins_sha256` differs |
 | 8 | `store_unavailable` | no store, or not a marked Kartograf store (also this host's store of a project store without `root`) |
 | 9 | `io_error` | the project file or a pinned file cannot be read (the ACL) |
-| 12 | `forbidden` | `--bbox`, `--sheets` or `--boundary-file` while `HYDROGRAF_KARTOGRAF_ROOT` is set |
+| 12 | `forbidden` | `--bbox`, `--sheet` or `--geometry` while `HYDROGRAF_KARTOGRAF_ROOT` is set |
 | 14 | `no_data` | sheets, counties or the HSG raster of `soil.hsg_depth_rule` missing from the set; the NMT sheets leave part of the area, or a hole inside their mosaic, without data |
 | 15 | `unsupported` | a project schema other than `archiwista-project/1` |
 
@@ -247,20 +299,20 @@ The hint names the Archiwista action that fixes the set: „Zamknij zestaw”, �
 | Parameter | Description | Default |
 |---|---|---|
 | `--waterbody-mode` | `auto` (BDOT10k classification), `none` (skip) or a path to a `.gpkg`/`.shp` file (all treated as endorheic) | `none` |
-| `--waterbody-min-area` | the smallest water body in m²; smaller ones are ignored | - |
+| `--waterbody-min-area-m2` | the smallest water body in m²; smaller ones are ignored | - |
 
-**Storm sewer** (ADR-051, ADR-052): `--sewer-enabled`, `--sewer-source` (a GPKG/SHP/GeoJSON file)
+**Storm sewer** (ADR-051, ADR-052): `--sewer-enabled`, `--sewer-file` (a GPKG/SHP/GeoJSON file)
 and `--sewer-layer` (the line layer of a multi-layer file); they override the `sewer` section of the
 configuration.
 
 **The origin of the files you give.** Hydrograf downloads neither the catchments of
-`--units-catchments` nor a sewer network, and it adds no source line for them. Before a run for a
+`--units-catchments-file` nor a sewer network, and it adds no source line for them. Before a run for a
 service that others use, write down for each file its owner, edition, the date and way you got it,
 and the licence or consent that lets you process and show it:
 
 - **MPHP10k catchments.** dane.gov.pl lists the map under CC BY 4.0
   (https://dane.gov.pl/pl/dataset/2167), but Wody Polskie give its vector files on request only. A
-  copy of unknown origin does not carry that licence with it: ask for the file, or run `--units`
+  copy of unknown origin does not carry that licence with it: ask for the file, or run `--units-file`
   without catchments.
 - **Sewer network.** The terms are those of the file's owner, usually a municipality or a water
   company; no general licence covers such data. With `HYDROGRAF_SEWER_PUBLIC=true` the map
@@ -294,14 +346,14 @@ cd backend
 .venv/bin/python -m scripts.clean --all
 
 # Selected components only
-.venv/bin/python -m scripts.clean --only rasters tiles
+.venv/bin/python -m scripts.clean --only rasters,tiles
 
-# Dry run, and without the confirmation prompt
-.venv/bin/python -m scripts.clean --dry-run
+# The plan alone; and without the question
+.venv/bin/python -m scripts.clean --check
 .venv/bin/python -m scripts.clean --yes
 ```
 
-`--output` and `--cache-dir` name the data and cache directories (defaults `../data` and
+`--output-dir` and `--cache-dir` name the data and cache directories (defaults `../data` and
 `../cache`).
 
 **Components:**
@@ -324,7 +376,7 @@ The standard clean takes the first six components; `--include-cache` adds `cache
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.clean --include-db -y
+.venv/bin/python -m scripts.clean --include-db --yes
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 ```
 
@@ -343,7 +395,7 @@ otwarciu”).
 # Inside the API container of the instance (/data and /frontend/data are its mounts)
 docker exec hydro_api python -m scripts.write_instance_info \
     --area-name "zlewnia Kaczawy do Legnicy" \
-    --boundary-file /data/boundary/area.gpkg \
+    --geometry /data/boundary/area.gpkg \
     --hsg-depth-rule least-permeable
 
 # A second instance (HYDROGRAF_CONTAINER_PREFIX=hydro2) bootstrapped from a set: the area is the
@@ -360,8 +412,8 @@ docker exec hydro2_api python -m scripts.write_instance_info --area-name "obszar
 | Parameter | Description | Default |
 |---|---|---|
 | `--area-name` | the name of the area shown to users (Polish) | the project's name of `bootstrap_set.json`, else the boundary file's stem |
-| `--boundary-file` | the boundary whose area (km², EPSG:2180) is given | the area file of the set's project |
-| `--boundary-layer` | its layer, for a multi-layer file | the first layer |
+| `--geometry` | the boundary whose area (km², EPSG:2180) is given | the area file of the set's project |
+| `--layer` | its layer, for a multi-layer file | the first layer |
 | `--resolution` | NMT resolution, `1m` or `5m` | the set's NMT segment, else the cell of `nmt/dem_mosaic.tif` (or `.vrt`) |
 | `--hsg-depth-rule` | the rule of the soil groups of the data, `soil.hsg_depth_rule` of their run: `least-permeable` or `topsoil` | the rule that `bootstrap_set.json` records, else unknown |
 | `--data-dir` | the bootstrap's output directory (`bootstrap_set.json`, `nmt/`) | `../data/` (`/data` in the container) |
@@ -394,9 +446,9 @@ The file (`hydrograf-instance/1`) is public, so it carries no server path:
 `counties` are the TERYT codes of the BDOT10k packages of the set, `nmt.segment` its NMT segment
 of the Kartograf store and `set` its project, name and `closed_at`; all three are null for data
 not made from a set. `hsg` is the rule of the soil groups (ADR-079) and the store segment of its
-raster; it is null when nothing names the rule (a run with `--skip-hsg`, data without a record and
+raster; it is null when nothing names the rule (a run with `--no-hsg`, data without a record and
 without `--hsg-depth-rule`). `area.name` and `area.area_km2` are null when nothing gives them (a
-run by `--bbox` or `--sheets` without `--area-name`). `sources` gives per product (`NMT`,
+run by `--bbox` or `--sheet` without `--area-name`). `sources` gives per product (`NMT`,
 `BDOT10k`, `SoilGrids`) the years its data were created (`created`: the flight of an NMT sheet, the
 edition of a BDOT10k package; SoilGrids states none) and the days its files were downloaded
 (`acquired`), from the Kartograf metadata of the files; it is null when no product is known.
@@ -412,38 +464,38 @@ Downloads the NMT for the area around a point, builds the VRT mosaic and process
 cd backend
 
 # The area of 5 km around a point (NMT only)
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --buffer-km 5
 
 # With land cover (BDOT10k), which the hydrographs need
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5 --with-landcover
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --buffer-km 5 --landcover
 
 # With the hydro layers burned into the DEM
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5 --with-hydro
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --buffer-km 5 --hydro
 
-# Dry run: show the plan
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --dry-run
+# The plan alone
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --check
 ```
 
 **Parameters:**
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--lat`, `--lon` | the centre of the area (WGS84) | (required) |
-| `--buffer` | the buffer radius in km | 5 |
+| `--latitude`, `--longitude` | the centre of the area (WGS84) | (required) |
+| `--buffer-km` | the buffer radius in km | 5 |
 | `--scale` | sheet scale in Kartograf's labels (`1:10000`, `1:25000`, `1:50000`, `1:100000`) | `1:10000` |
 | `--batch-size` | batch size of the land cover insert | 10000 |
-| `--with-landcover` | also download and import the land cover (BDOT10k) | off |
-| `--with-hydro` | also download the BDOT10k hydro layers and burn the streams into the DEM | off |
-| `--burn-depth` | the burn depth in m | 2.0 |
-| `--waterbody-mode`, `--waterbody-min-area` | as in `bootstrap.py` | `none` |
-| `--output`, `-o` | output directory | `../data/nmt/` |
+| `--landcover` | also download and import the land cover (BDOT10k) | off |
+| `--hydro` | also download the BDOT10k hydro layers and burn the streams into the DEM | off |
+| `--burn-depth-m` | the burn depth in m | 2.0 |
+| `--waterbody-mode`, `--waterbody-min-area-m2` | as in `bootstrap.py` | `none` |
+| `--output-dir`, `-o` | output directory | `../data/nmt/` |
 | `--keep-downloads` / `--no-keep-downloads` | keep the downloaded `.asc` files, or work in a temporary directory and remove it | keep |
-| `--save-intermediates`, `-s` | write the intermediate GeoTIFF files | off |
-| `--dry-run` | only show what would be done | off |
+| `--save-intermediates` | write the intermediate GeoTIFF files | off |
+| `--check` | only show what would be done | off |
 
-`--output` is the working directory of the run: the NMT sheets and the BDOT10k packages go to the
-Kartograf store `<output>/kartograf`, the metadata cache to `<output>/kartograf_meta.db` (a local
-disk), and the mosaic and the intermediates to `<output>` itself. There is no choice of the land
+`--output-dir` is the working directory of the run: the NMT sheets and the BDOT10k packages go to the
+Kartograf store `<output-dir>/kartograf`, the metadata cache to `<output-dir>/kartograf_meta.db` (a
+local disk), and the mosaic and the intermediates to `<output-dir>` itself. There is no choice of the land
 cover provider: the county-level CORINE download never worked (ADR-061).
 
 ---
@@ -454,41 +506,41 @@ Downloads the NMT through [Kartograf](https://github.com/Daldek/Kartograf) into 
 processes nothing. Kartograf downloads the sheets by OpenData (ASC), expands coarse sheet codes into
 the 1:10000 sheets they consist of, takes the newest flight of each sheet (partial or not, so the
 border and coast sheets are kept) and uses a version that is already local without a request. A sheet
-without coverage is a warning (an error when no sheet has coverage); a failed transfer is exit code 1.
+without coverage is a warning (an error when no sheet has coverage); a failed transfer is exit code 5.
 The format is not configurable.
 
 ```bash
 cd backend
 
 # The area around a point
-.venv/bin/python -m scripts.download_dem --lat 52.23 --lon 21.01 --buffer 5 \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+.venv/bin/python -m scripts.download_dem --latitude 52.23 --longitude 21.01 --buffer-km 5 \
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 
 # Given sheets
-.venv/bin/python -m scripts.download_dem --sheets N-34-131-C-c-2-1 N-34-131-C-c-2-2 \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+.venv/bin/python -m scripts.download_dem --sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2 \
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 
 # The sheets that cover a geometry file
 .venv/bin/python -m scripts.download_dem --geometry ../data/boundary.gpkg \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 
-# Dry run: show the sheets, download nothing
-.venv/bin/python -m scripts.download_dem --lat 52.23 --lon 21.01 --dry-run
+# The sheets alone, no download
+.venv/bin/python -m scripts.download_dem --latitude 52.23 --longitude 21.01 --check
 ```
 
 **Parameters:**
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--lat`, `--lon` | the centre (WGS84) | - |
-| `--buffer` | the buffer radius in km | 5 |
-| `--sheets` | sheet codes to download | - |
+| `--latitude`, `--longitude` | the centre (WGS84) | - |
+| `--buffer-km` | the buffer radius in km | 5 |
+| `--sheet` | sheet codes to download | - |
 | `--geometry`, `--layer` | an SHP/GPKG file that selects the sheets, and its layer | the first layer |
 | `--root` | the Kartograf store; a new or empty directory becomes one, a directory with other files is refused | `../cache/kartograf` |
-| `--metadata-cache` | the SQLite metadata cache, on a local disk, outside `--root` | required to download |
+| `--metadata-cache-file` | the SQLite metadata cache, on a local disk, outside `--root` | required to download |
 | `--scale` | sheet scale in Kartograf's labels (`1:10000`, `1:25000`, `1:50000`, `1:100000`) | `1:10000` |
-| `--no-skip-existing` | fetch the sheets again although a version is local | off |
-| `--dry-run` | only show what would be downloaded | off |
+| `--force` | fetch the sheets again although a version is local | off |
+| `--check` | only show what would be downloaded | off |
 
 A sheet lands at `<root>/nmt/pl_1992_5m_evrf2007/<hierarchy>/<sheet>.asc`, for example
 `N-34/131/C/c/2/1/N-34-131-C-c-2-1.asc`; the versions are below `versions/`.
@@ -502,11 +554,11 @@ the stream network and the sub-catchments into `stream_network` and `stream_catc
 
 **Stages:**
 
-1. Read the raster (`.asc`, `.vrt`, `.tif`); with `--hydro-resolution` downsample it first.
+1. Read the raster (`.asc`, `.vrt`, `.tif`); with `--hydro-resolution-m` downsample it first.
 2. Raise the buildings (+5 m under the BUBD footprints, ADR-033): `process_dem()` takes the file as
    `building_gpkg`, but no script passes it, so the stage does not run in the pipeline (what the
    wiring needs: `docs/BACKLOG.md`, Bugs and diagnoses).
-3. Burn the streams into the DEM (`--burn-streams`, optional), then smooth them monotonically: each
+3. Burn the streams into the DEM (`--streams-file`, optional), then smooth them monotonically: each
    line descends strictly in the direction of its flow, the lines in the order of the flow, which
    corrects bridges and embankments and keeps a river that crosses the edge of the data flowing out
    downstream (ADR-041, ADR-072; `--no-smooth-streams` switches it off). The direction of a line is
@@ -531,7 +583,7 @@ the stream network and the sub-catchments into `stream_network` and `stream_catc
    cell of its threshold, and the elevation of the upstream end of its stream segment, all on the
    filled DEM (ADR-070); what cannot be measured stays empty.
 8. Insert the result into PostGIS (COPY) with the matching of the streams against BDOT10k when
-   `--burn-streams` is given (ADR-044); `--clear-existing` first deletes the DEM-derived streams and
+   `--streams-file` is given (ADR-044); `--force` first deletes the DEM-derived streams and
    the sub-catchments. After the insert the run logs that a running API starts loading the new
    network at its next request and answers 503 to the requests that need it until it is loaded (it
    compares the network on every request that uses the catchment graph; an API that still answers
@@ -539,8 +591,8 @@ the stream network and the sub-catchments into `stream_network` and `stream_catc
 
 `--from-intermediates` skips stages 1–6: it reads the rasters that an earlier run saved with
 `--save-intermediates` (`*_02_filled`, `*_03_flowdir`, `*_04_flowacc`, `*_04b_stream_distance`,
-`*_05_slope`, where `*` is the stem of `--input`) and adds the streams and sub-catchments of
-`--thresholds` to the database without touching the thresholds already there (it refuses a threshold
+`*_05_slope`, where `*` is the stem of `--input-file`) and adds the streams and sub-catchments of
+`--thresholds-m2` to the database without touching the thresholds already there (it refuses a threshold
 the database holds). The new streams are matched against the BDOT10k streams of the database. This is
 how the thresholds of 1 km² and 10 km² are added to data processed before them.
 
@@ -548,39 +600,40 @@ how the thresholds of 1 km² and 10 km² are added to data processed before them
 cd backend
 
 # A VRT mosaic (or a single .asc sheet)
-.venv/bin/python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt
+.venv/bin/python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.vrt
 
 # With the intermediate GeoTIFF files for a check in QGIS
-.venv/bin/python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt \
+.venv/bin/python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.vrt \
     --save-intermediates --output-dir ../data/nmt/output
 
-# Dry run: only the computation and the statistics
-.venv/bin/python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt --dry-run
+# Only the computation and the statistics, nothing written
+.venv/bin/python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.vrt --check
 
 # Add the thresholds of 1 km² and 10 km² from the rasters of an earlier run
-.venv/bin/python -m scripts.process_dem --input ../data/nmt/dem_mosaic.tif \
-    --from-intermediates --thresholds 1000000,10000000 --save-intermediates
+.venv/bin/python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.tif \
+    --from-intermediates --thresholds-m2 1000000,10000000 --save-intermediates
 ```
 
 **Parameters:**
 
 | Parameter | Short | Description | Default |
 |---|---|---|---|
-| `--input` | `-i` | path to the raster (required) | - |
-| `--thresholds` | - | the flow accumulation thresholds in m², comma separated (`1000,10000,100000`); the lowest makes the stream mask | `10000,100000,1000000,10000000` |
-| `--from-intermediates` | - | add the thresholds from the saved rasters of an earlier run, without the hydrology; needs `--thresholds`, refuses `--clear-existing`, `--burn-streams` and `--hydro-resolution` | off |
-| `--dry-run` | - | only compute and print the statistics, no insert | off |
-| `--save-intermediates` | `-s` | write the intermediate rasters as GeoTIFF | off |
+| `--input-file` | - | path to the raster (required) | - |
+| `--thresholds-m2` | - | the flow accumulation thresholds in m², comma separated (`1000,10000,100000`); the lowest makes the stream mask | `10000,100000,1000000,10000000` |
+| `--from-intermediates` | - | add the thresholds from the saved rasters of an earlier run, without the hydrology; needs `--thresholds-m2`, refuses `--force`, `--streams-file` and `--hydro-resolution-m` | off |
+| `--check` | - | compute and print the statistics, write nothing; with `--units-file` only check the options and the files | off |
+| `--no-database` | - | write the files asked for, no insert | off |
+| `--save-intermediates` | - | write the intermediate rasters as GeoTIFF | off |
 | `--output-dir` | `-o` | the directory of the GeoTIFF files | the directory of the input |
-| `--clear-existing` | - | delete the DEM-derived streams and the sub-catchments before the insert | off |
-| `--burn-streams` | - | a GeoPackage/Shapefile with the stream lines to burn into the DEM | - |
-| `--burn-depth` | - | the burn depth in m | 2.0 |
+| `--force` | - | delete the DEM-derived streams and the sub-catchments before the insert | off |
+| `--streams-file` | - | a GeoPackage/Shapefile with the stream lines to burn into the DEM | - |
+| `--burn-depth-m` | - | the burn depth in m | 2.0 |
 | `--no-smooth-streams` | - | no monotonic smoothing after the burning (for debugging) | off |
-| `--skip-streams-vectorize` | - | no vectorization of the streams (useful without a database) | off |
-| `--skip-catchments` | - | no sub-catchments | off |
-| `--hydro-resolution` | - | downsample the DEM to this resolution in m before the hydrology; saves memory on large rasters | - |
+| `--no-streams-vectorize` | - | no vectorization of the streams (useful without a database) | off |
+| `--no-catchments` | - | no sub-catchments | off |
+| `--hydro-resolution-m` | - | downsample the DEM to this resolution in m before the hydrology; saves memory on large rasters | - |
 | `--waterbody-mode` | - | `auto`, `none` or a path to a file | `none` |
-| `--waterbody-min-area` | - | the smallest water body in m² | - |
+| `--waterbody-min-area-m2` | - | the smallest water body in m² | - |
 
 The settings `dem.stream_burning` and `dem.fill_enclosed_nodata` of the configuration reach
 `process_dem()` from the bootstrap only: the command line burns every line (`all`) and
@@ -595,8 +648,8 @@ so a read of a window (the API, a GIS) decodes only the tiles the window touches
 | File | Description | Data type |
 |---|---|---|
 | `*_01_dem.tif` | the original DEM | float32 |
-| `*_02a_burned.tif` | the DEM after the stream burning (with `--burn-streams`) | float32 |
-| `*_02b_smoothed.tif` | the DEM after the monotonic smoothing (with `--burn-streams`, without `--no-smooth-streams`) | float32 |
+| `*_02a_burned.tif` | the DEM after the stream burning (with `--streams-file`) | float32 |
+| `*_02b_smoothed.tif` | the DEM after the monotonic smoothing (with `--streams-file`, without `--no-smooth-streams`) | float32 |
 | `*_02_filled.tif` | the DEM after the depressions are filled | float32 |
 | `*_03_flowdir.tif` | the flow direction (D8) | int16 |
 | `*_04_flowacc.tif` | the flow accumulation (the number of cells upstream) | int32 |
@@ -622,13 +675,13 @@ so a read of a window (the API, a GIS) decodes only the tiles the window touches
 | 64 | N |
 | 128 | NE |
 
-**Example output** (a dry run on a synthetic DEM of 240 x 240 cells of 5 m, a tilted plane with a
-valley, `--thresholds 1000,10000`; the timestamps and the log level are left out, the middle of the
+**Example output** (the log of a run with `--check` on a synthetic DEM of 240 x 240 cells of 5 m, a tilted plane with a
+valley, `--thresholds-m2 1000,10000`; the timestamps and the log level are left out, the middle of the
 log is cut):
 
 ```
 Multi-threshold FA: [1000, 10000] m²
-Dry run: True
+Store in the database: False
 Read DEM: 240x240 cells
 Origin: (500000.0, 500000.0)
 Cell size: 5.0 m
@@ -643,7 +696,7 @@ Slope computed (range: 0.0% - 8.1%)
 Strahler order computed (max order: 3, stream cells: 32,657)
 TWI computed (range: 4.8 - 19.5)
 ...
-Dry run - skipping database insert
+No database insert
 Processing complete!
   Grid size: 240 x 240
   Cell size: 5.0 m
@@ -662,28 +715,28 @@ Processing complete!
 
 ---
 
-### `process_dem.py --units`: process the NMT by PGW units
+### `process_dem.py --units-file`: process the NMT by PGW units
 
 ```bash
 cd backend
-# Dry run: the owners, the routing, the mosaics; no database
-uv run python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
-    --units pgw.gpkg --units-area area.gpkg --dry-run
+# The owners, the routing, the mosaics; no database
+uv run python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
+    --units-file pgw.gpkg --units-area-file area.gpkg --no-database
 # A run of the MPHP catchments grouped by PGW unit: replaces the DEM-derived stream_network and
 # stream_catchments in one transaction; the same command resumes it after an interruption
-uv run python -m scripts.process_dem --input ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
-    --units pgw.gpkg --units-catchments Obszar_h07.gpkg --units-catchments-layer zlew_h_07 \
-    --units-scratch-dir /srv/scratch --clear-existing
+uv run python -m scripts.process_dem --input-file ../data/nmt/dem_mosaic.vrt --output-dir ../data/nmt \
+    --units-file pgw.gpkg --units-catchments-file Obszar_h07.gpkg --units-catchments-layer zlew_h_07 \
+    --units-scratch-dir /srv/scratch --force
 ```
 
-`--units` takes Kartograf's PGW GeoPackage (`pl.pgw.pgw`: the layers `zlewnie_jcwp_rzecznych` and
-`pozostale_obszary_jcwp`, one owner per `MS_KOD`, EPSG:2180). With `--units-catchments` (and
+`--units-file` takes Kartograf's PGW GeoPackage (`pl.pgw.pgw`: the layers `zlewnie_jcwp_rzecznych` and
+`pozostale_obszary_jcwp`, one owner per `MS_KOD`, EPSG:2180). With `--units-catchments-file` (and
 `--units-catchments-layer`, `--units-catchments-key`, default `ID_HYD_10`) the owners are groups of those
 catchments instead: each catchment goes to the PGW unit it overlaps most and an owner is the union of its
 catchments; the keys of each owner's catchments are recorded in `processing_units.catchment_keys`
-(ESRI:102173 counts as EPSG:2180). `--units-area` (and `--units-area-layer`) is the analysis area: the
-polygons are clipped to it, and every valid cell of it must be inside one; `bootstrap --units` uses the
-area of `--boundary-file` or `--project`. Cells outside every polygon go to their nearest owner; the DEM
+(ESRI:102173 counts as EPSG:2180). `--units-area-file` (and `--units-area-layer`) is the analysis area: the
+polygons are clipped to it, and every valid cell of it must be inside one; `bootstrap --units-file` uses the
+area of `--geometry` or `--project`. Cells outside every polygon go to their nearest owner; the DEM
 keeps its grid and its nodata. The input VRT must read its sources cell for cell (a VRT that resamples is
 refused); the bootstrap averages finer sheets (GUGiK delivers some 5 m sheets as 1 m grids) onto the grid
 of the others first, into `<data>/nmt/aligned/`. With `dem.fill_enclosed_nodata` the enclosed nodata is
@@ -725,19 +778,19 @@ Idempotent.
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.backfill_flow_path_heads --input ../data/nmt/dem_mosaic.tif
-.venv/bin/python -m scripts.backfill_flow_path_heads --input ../data/nmt/dem_mosaic.tif \
-    --thresholds 10000 --dry-run
+.venv/bin/python -m scripts.backfill_flow_path_heads --input-file ../data/nmt/dem_mosaic.tif
+.venv/bin/python -m scripts.backfill_flow_path_heads --input-file ../data/nmt/dem_mosaic.tif \
+    --thresholds-m2 10000 --check
 ```
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--input` | the DEM of the run; its stem prefixes the rasters (the file itself is not read) | required |
-| `--output-dir` | the directory of the rasters | the directory of `--input` |
-| `--thresholds` | the thresholds to fill, comma separated | every threshold of `stream_catchments` |
-| `--dry-run` | compute and check, no `UPDATE` | off |
+| `--input-file` | the DEM of the run; its stem prefixes the rasters (the file itself is not read) | required |
+| `--output-dir` | the directory of the rasters | the directory of `--input-file` |
+| `--thresholds-m2` | the thresholds to fill, comma separated | every threshold of `stream_catchments` |
+| `--check` | compute and check, no `UPDATE` | off |
 
-`scripts/generate_tiles.py --thresholds 1000000,10000000` builds the tiles of those thresholds only
+`scripts/generate_tiles.py --thresholds-m2 1000000,10000000` builds the tiles of those thresholds only
 and keeps the others; `tiles_metadata.json` then lists every threshold of the database that has
 tiles.
 
@@ -769,13 +822,13 @@ factor, lemniscate) are left out.
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.export_catchment_parameters --input zlewnie.gpkg --layer zlew_h_07 \
+.venv/bin/python -m scripts.export_catchment_parameters --input-file zlewnie.gpkg --layer zlew_h_07 \
     --key ID_HYD_10 --keep ID_HYD_50,NAZ_ZLEWNI --output parametry.gpkg
 ```
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--input` | the GeoPackage of the polygons, in PL-1992 (EPSG:2180; ESRI:102173 is accepted as the same) | required |
+| `--input-file` | the GeoPackage of the polygons, in PL-1992 (EPSG:2180; ESRI:102173 is accepted as the same) | required |
 | `--layer` | the layer of the polygons | the only layer of the file |
 | `--key` | a field with a unique, non-empty value per polygon | required |
 | `--keep` | other fields to keep, comma separated | none |
@@ -838,16 +891,16 @@ otherwise the GeoTIFFs of `DEM_DIR`), only in the window of each polygon, and ne
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.diagnose_catchment_exits --input zlewnie.gpkg --layer zlew_h_07 \
+.venv/bin/python -m scripts.diagnose_catchment_exits --input-file zlewnie.gpkg --layer zlew_h_07 \
     --key ID_HYD_10 --ids 1863141,1883617 --output wyjscia_zlewni.gpkg
 ```
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--input`, `--layer`, `--key` | the polygons, as for the export; every polygon of the layer can receive the flow | required, the only layer, required |
+| `--input-file`, `--layer`, `--key` | the polygons, as for the export; every polygon of the layer can receive the flow | required, the only layer, required |
 | `--ids` | the keys to diagnose, comma separated | every polygon |
 | `--output` | the new GeoPackage; an existing file is refused. It is written locally and copied, so it may be on a network share | required |
-| `--csv` | the new CSV of the summary | `--output` with `.csv` |
+| `--csv-output` | the new CSV of the summary | `--output` with `.csv` |
 | `--min-exit-km2` | the smallest exit that gets its area and counts in `exit_count_over_min` and `receivers` | `0.01` |
 | `--dem-dir` | the directory of the rasters | `DEM_DIR` |
 
@@ -877,7 +930,7 @@ map; outside the pipeline, which it changes in nothing (ADR-077). It reads the l
 another line lies on its middle and joins the ends within 0.5 m into nodes. For each line it
 gathers the evidence that it is digitized upstream: the DEM every 5 m along it (the lowest value
 of its last quarter against the lowest of its first, as the smoothing reads it), the order of
-the MPHP catchment codes of its river at its ends (with `--catchments`), a run of lines from a
+the MPHP catchment codes of its river at its ends (with `--catchments-file`), a run of lines from a
 node where only lines begin to one where only lines end, and its direction against the rest of
 its watercourse (the lines of one MPHP identifier, else of one name, joined where exactly two of
 them meet), whose downstream end the DEM along the whole watercourse decides (more than 0.5 m),
@@ -890,19 +943,19 @@ burned line and whether it reverses it.
 
 ```bash
 cd backend
-.venv/bin/python -m scripts.check_stream_directions --hydro ../data/hydro/hydro_merged.gpkg \
-    --dem ../data/nmt/dem_mosaic.vrt --area obszar.gpkg:Zlewnie \
-    --catchments zlewnie.gpkg:zlew_h_07 --burning main --out /tmp/kierunki.gpkg
+.venv/bin/python -m scripts.check_stream_directions --input-file ../data/hydro/hydro_merged.gpkg \
+    --dem-file ../data/nmt/dem_mosaic.vrt --geometry obszar.gpkg:Zlewnie \
+    --catchments-file zlewnie.gpkg:zlew_h_07 --burning main --output /tmp/kierunki.gpkg
 ```
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--hydro` | the BDOT10k GeoPackage with `OT_SWRS_L`, `OT_SWKN_L`, `OT_SWRM_L` and `OT_PTWP_A` (`hydro_merged.gpkg`), in EPSG:2180 | required |
-| `--dem` | the DEM in EPSG:2180 (a VRT mosaic or a GeoTIFF) | required |
-| `--area` | the area, `GPKG[:layer]` (without a layer, the only one of the file) | required |
-| `--catchments` | the MPHP catchments with `ID_HYD_10`, `GPKG[:layer]` | none (no catchment evidence) |
+| `--input-file` | the BDOT10k GeoPackage with `OT_SWRS_L`, `OT_SWKN_L`, `OT_SWRM_L` and `OT_PTWP_A` (`hydro_merged.gpkg`), in EPSG:2180 | required |
+| `--dem-file` | the DEM in EPSG:2180 (a VRT mosaic or a GeoTIFF) | required |
+| `--geometry`, `--layer` | the area: a GPKG and its layer, also as `GPKG:layer` (without a layer, the only one of the file) | required |
+| `--catchments-file` | the MPHP catchments with `ID_HYD_10`, `GPKG[:layer]` | none (no catchment evidence) |
 | `--burning` | the lines the pipeline burns, as `dem.stream_burning`: `main` or `all` | `all` |
-| `--out` | the new GeoPackage; an existing file is refused. SQLite: a local disk, not a share | required |
+| `--output` | the new GeoPackage; an existing file is refused. SQLite: a local disk, not a share | required |
 
 The output has three layers with Polish names and columns, as the review map reads them:
 
@@ -932,14 +985,14 @@ used again without a request. A bbox or a point gets every county it intersects.
 cd backend
 
 # BDOT10k for the area around a point (every county the square intersects)
-.venv/bin/python -m scripts.download_landcover --lat 52.23 --lon 21.01 --buffer 5 \
+.venv/bin/python -m scripts.download_landcover --latitude 52.23 --longitude 21.01 --buffer-km 5 \
     --root ../cache/kartograf
 
 # BDOT10k for one county (powiat) by its TERYT code
 .venv/bin/python -m scripts.download_landcover --teryt 1465 --root ../cache/kartograf
 
 # CORINE Land Cover
-.venv/bin/python -m scripts.download_landcover --lat 52.23 --lon 21.01 \
+.venv/bin/python -m scripts.download_landcover --latitude 52.23 --longitude 21.01 \
     --provider corine --year 2018
 ```
 
@@ -947,20 +1000,20 @@ cd backend
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--lat`, `--lon` | the centre (WGS84) | - |
-| `--buffer` | the buffer radius in km | 5 |
+| `--latitude`, `--longitude` | the centre (WGS84) | - |
+| `--buffer-km` | the buffer radius in km | 5 |
 | `--teryt` | the TERYT code of a county (4 digits) | - |
-| `--godlo` | a sheet code | - |
-| `--provider`, `-p` | `bdot10k` or `corine` | `bdot10k` |
+| `--sheet` | a sheet code | - |
+| `--provider` | `bdot10k` or `corine` | `bdot10k` |
 | `--year` | the CORINE reference year (1990, 2000, 2006, 2012, 2018) | 2018 |
 | `--root` | the Kartograf store | `../cache/kartograf` |
-| `--metadata-cache` | the SQLite metadata cache | none |
-| `--no-skip-existing` | fetch the files again although a version is local | off |
-| `--dry-run` | only show what would be downloaded | off |
+| `--metadata-cache-file` | the SQLite metadata cache | none |
+| `--force` | fetch the files again although a version is local | off |
+| `--check` | only show what would be downloaded | off |
 
-One of `--teryt`, `--godlo` or `--lat` with `--lon` is required. The file of a county is
-`<root>/landcover/pl_bdot10k_gpkg/teryt/<teryt>.gpkg`; the exit code is 1 when the download failed or
-a county failed. The hydro layers are not selected here: `merge_hydro_gpkgs()` keeps `SWRS`, `SWKN`,
+One of `--teryt`, `--sheet` or `--latitude` with `--longitude` is required. The file of a county is
+`<root>/landcover/pl_bdot10k_gpkg/teryt/<teryt>.gpkg`; the exit code is 10 when some of the counties
+failed and 11 when all did (`items` of `--json` names them). The hydro layers are not selected here: `merge_hydro_gpkgs()` keeps `SWRS`, `SWKN`,
 `SWRM` and `PTWP` when the packages are merged for stream burning.
 
 ---
@@ -984,23 +1037,23 @@ cd backend
 
 # Import the package of a county
 .venv/bin/python -m scripts.import_landcover \
-    --input ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
+    --input-file ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
 
-# Dry run: show what would be imported
-.venv/bin/python -m scripts.import_landcover --input <package>.gpkg --dry-run
+# What would be imported
+.venv/bin/python -m scripts.import_landcover --input-file <package>.gpkg --check
 
 # Delete the land cover of every county first
-.venv/bin/python -m scripts.import_landcover --input <package>.gpkg --clear-existing
+.venv/bin/python -m scripts.import_landcover --input-file <package>.gpkg --force
 ```
 
 **Parameters:**
 
 | Parameter | Description | Default |
 |---|---|---|
-| `--input`, `-i` | path to the `.gpkg` file (required) | - |
+| `--input-file` | path to the `.gpkg` file (required) | - |
 | `--batch-size` | records per database batch | 1000 |
-| `--clear-existing` | delete the land cover of every county first | off |
-| `--dry-run` | only show what would be imported (rows and km² per category) | off |
+| `--force` | delete the land cover of every county first | off |
+| `--check` | only show what would be imported (rows and km² per category) | off |
 
 **The BDOT10k sources and their categories:**
 
@@ -1092,7 +1145,7 @@ ORDER BY threshold_m2;
 
 1. **Memory**: the whole raster is loaded into RAM. A raster of 113 million cells with the 1000 m²
    threshold runs out of the 8 GB of memory while the sub-catchments are polygonized; `bootstrap.py`
-   therefore starts at 10000 m² (`--hydro-resolution` of `process_dem.py` reduces the grid). The
+   therefore starts at 10000 m² (`--hydro-resolution-m` of `process_dem.py` reduces the grid). The
    peak is ~103 B per cell of the raster (`docs/TECHNICAL_DEBT.md`); `--from-intermediates` needs
    ~85 B per cell.
 2. **Coordinate system**: only EPSG:2180 (PL-1992) is processed; sheets in PUWG 2000 are reprojected
@@ -1110,8 +1163,8 @@ ORDER BY threshold_m2;
    providers (`docs/integrations/KARTOGRAF.md` §10).
 5. **`analyze_watershed.py` needs the design depth and cuts its storm into whole steps** (ADR-099,
    Hydrolog ADR-0046): the design storm is the depth P [mm] the user gives with `--precipitation-mm`
-   (required, above zero) for `--duration` (default 60 min), and `--timestep` (default 5 min) must
-   be above zero and divide `--duration`. Otherwise the script stops before any work with exit 2
+   (required, above zero) for `--duration-min` (default 60 min), and `--timestep-min` (default 5 min) must
+   be above zero and divide `--duration-min`. Otherwise the script stops before any work with exit 2
    and a Polish message; for a step that does not divide the duration the message suggests one that
-   does (`--duration 50 --timestep 9`: `--timestep 5`). Test:
+   does (`--duration-min 50 --timestep-min 9`: `--timestep-min 5`). Test:
    `tests/unit/test_analyze_watershed_timestep.py`.

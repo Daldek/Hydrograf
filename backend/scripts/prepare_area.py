@@ -26,30 +26,30 @@ Usage
 -----
     cd backend
     python -m scripts.prepare_area --help
-    python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5
+    python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --check
 
 Examples
 --------
     # Full pipeline for area (NMT only)
     python -m scripts.prepare_area \
-        --lat 52.23 --lon 21.01 \
-        --buffer 5
+        --latitude 52.23 --longitude 21.01 \
+        --buffer-km 5
 
     # With BDOT10k stream burning
     python -m scripts.prepare_area \
-        --lat 52.23 --lon 21.01 \
-        --buffer 5 \
-        --with-hydro
+        --latitude 52.23 --longitude 21.01 \
+        --buffer-km 5 \
+        --hydro
 
     # With land cover data (BDOT10k)
     python -m scripts.prepare_area \
-        --lat 52.23 --lon 21.01 \
-        --buffer 5 \
-        --with-landcover
+        --latitude 52.23 --longitude 21.01 \
+        --buffer-km 5 \
+        --landcover
 
     # Keep downloaded files and save intermediates
     python -m scripts.prepare_area \
-        --lat 52.23 --lon 21.01 \
+        --latitude 52.23 --longitude 21.01 \
         --keep-downloads \
         --save-intermediates
 """
@@ -57,18 +57,16 @@ Examples
 import argparse
 import logging
 import shutil
-import sys
 import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+from core.errors import InternalError, NoDataError
+from scripts._cli import Parser, Remark, Result, run, tr
+from scripts._options import add_point, add_scale, add_waterbodies
+
 logger = logging.getLogger(__name__)
 
 
@@ -133,9 +131,6 @@ def prepare_area(
         - burn_cells: number of burned cells (if with_hydro)
         - landcover_features: number of land cover features (if with_landcover)
     """
-    # Add parent to path for imports
-    sys.path.insert(0, str(Path(__file__).parent.parent))
-
     from scripts.download_dem import download_for_point
     from scripts.process_dem import process_dem
     from utils.kartograf_store import (
@@ -367,220 +362,142 @@ def prepare_area(
     return stats
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Download and process NMT data for a specified area",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
-    )
-
-    # Location (required)
-    location_group = parser.add_argument_group("Location (required)")
-    location_group.add_argument(
-        "--lat",
-        type=float,
-        required=True,
-        help="Latitude (WGS84)",
-    )
-    location_group.add_argument(
-        "--lon",
-        type=float,
-        required=True,
-        help="Longitude (WGS84)",
-    )
-    location_group.add_argument(
-        "--buffer",
-        type=float,
-        default=5.0,
-        help="Buffer radius in kilometers (default: 5)",
-    )
-
-    # Processing options
-    process_group = parser.add_argument_group("Processing options")
-    process_group.add_argument(
-        "--batch-size",
-        type=int,
-        default=10000,
-        help="Batch size of the land cover insert (default: 10000)",
-    )
-    process_group.add_argument(
-        "--scale",
-        type=str,
-        default="1:10000",
-        choices=["1:10000", "1:25000", "1:50000", "1:100000"],
-        help="Map scale (default: 1:10000)",
-    )
-
-    # Hydrographic data options
-    hydro_group = parser.add_argument_group("Hydrographic data (Kartograf)")
-    hydro_group.add_argument(
-        "--with-hydro",
-        action="store_true",
-        help="Download BDOT10k hydrographic data and burn streams into DEM",
-    )
-    hydro_group.add_argument(
-        "--burn-depth",
-        type=float,
-        default=2.0,
-        help="Stream burn depth in meters (default: 2.0)",
-    )
-
-    # Land cover options
-    landcover_group = parser.add_argument_group("Land cover options (Kartograf)")
-    landcover_group.add_argument(
-        "--with-landcover",
-        action="store_true",
-        help="Also download and import land cover data (BDOT10k)",
-    )
-
-    # Waterbody options
-    wb_group = parser.add_argument_group("Zbiorniki wodne")
-    wb_group.add_argument(
-        "--waterbody-mode",
-        type=str,
-        default="none",
-        help='Tryb obslugi zbiornikow: "auto" (BDOT10k klasyfikacja), '
-        '"none" (pomin), lub sciezka do pliku .gpkg/.shp '
-        "(wszystkie traktowane jako endoreiczne). Default: none",
-    )
-    wb_group.add_argument(
-        "--waterbody-min-area",
-        type=float,
-        default=None,
-        help="Min. powierzchnia zbiornika (m²). Zbiorniki mniejsze sa ignorowane.",
-    )
-
-    # Output options
-    output_group = parser.add_argument_group("Output options")
-    output_group.add_argument(
-        "--output",
-        "-o",
-        type=str,
-        default=None,
-        help=(
-            "Output directory (default: ../data/nmt/): the Kartograf store of the "
-            "downloads is <output>/kartograf; the mosaic and intermediates go here"
+    point = "--latitude 52.23 --longitude 21.01 --buffer-km 5"
+    parser = Parser(
+        "prepare_area",
+        tr(
+            "Pobiera i przetwarza NMT obszaru wokół punktu.",
+            "Downloads and processes the NMT of the area around a point.",
         ),
+        examples=(f"{point} --check", f"{point} --hydro --landcover"),
+        check=tr(
+            "pokaż arkusze i kroki; niczego nie pobieraj ani nie zapisuj",
+            "show the sheets and the steps; download and write nothing",
+        ),
+        old_check=("--dry-run",),
     )
-    output_group.add_argument(
+    parser.section(tr("obszar", "the area"))
+    add_point(parser, required=True)
+    add_scale(parser)
+    parser.section(tr("dane BDOT10k", "BDOT10k data"))
+    parser.switch(
+        "--hydro",
+        tr(
+            "pobierz cieki BDOT10k i wypal je w NMT",
+            "download the BDOT10k streams and burn them into the DEM",
+        ),
+        old={"--with-hydro": "--hydro"},
+    )
+    parser.option(
+        "--burn-depth-m",
+        tr("głębokość wypalania cieków", "depth of the burned streams"),
+        old=("--burn-depth",),
+        kind=float,
+        default=2.0,
+        unit="m",
+    )
+    parser.switch(
+        "--landcover",
+        tr(
+            "pobierz też pokrycie terenu i wczytaj je do bazy",
+            "download the land cover too and import it into the database",
+        ),
+        old={"--with-landcover": "--landcover"},
+    )
+    parser.option(
+        "--batch-size",
+        tr(
+            "liczba wierszy pokrycia terenu w jednym zapisie",
+            "rows of the land cover per insert",
+        ),
+        kind=int,
+        default=10000,
+    )
+    add_waterbodies(parser)
+    parser.section(tr("pliki", "the files"))
+    parser.option(
+        "--output-dir",
+        tr(
+            "katalog przebiegu, z magazynem Kartografa w kartograf/ (domyślnie "
+            "../data/nmt)",
+            "directory of the run, with the Kartograf store in kartograf/ (default: "
+            "../data/nmt)",
+        ),
+        old=("--output",),
+        short="-o",
+        kind=Path,
+    )
+    parser.switch(
         "--keep-downloads",
-        action="store_true",
+        tr("zachowaj pobrane pliki", "keep the downloaded files"),
         default=True,
-        help="Keep downloaded .asc files (default: True)",
     )
-    output_group.add_argument(
-        "--no-keep-downloads",
-        action="store_false",
-        dest="keep_downloads",
-        help="Delete downloaded .asc files after processing",
-    )
-    output_group.add_argument(
+    parser.switch(
         "--save-intermediates",
-        "-s",
-        action="store_true",
-        help="Save intermediate GeoTIFF files",
+        tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
+        old={"-s": "--save-intermediates"},
     )
-
-    # Dry run
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Only show what would be done",
-    )
-
     return parser
 
 
-def main():
-    """Run the prepare_area script."""
-    parser = build_parser()
-
-    args = parser.parse_args()
-
-    # Log configuration
-    logger.info("=" * 60)
-    logger.info("Hydrograf - Prepare Area Pipeline")
-    logger.info("=" * 60)
-    logger.info(f"Point: ({args.lat}, {args.lon})")
-    logger.info(f"Buffer: {args.buffer} km")
-    logger.info(f"Scale: {args.scale}")
-    logger.info(f"Keep downloads: {args.keep_downloads}")
-    logger.info(f"Save intermediates: {args.save_intermediates}")
-    logger.info(f"With hydro (stream burning): {args.with_hydro}")
-    if args.with_hydro:
-        logger.info(f"Burn depth: {args.burn_depth} m")
-    logger.info(f"With land cover: {args.with_landcover}")
-    logger.info("=" * 60)
-
-    if args.dry_run:
-        # Dry run - just show what would be downloaded
-        sys.path.insert(0, str(Path(__file__).parent.parent))
+def _run(args: argparse.Namespace) -> Result:
+    if args.check:
         from utils.sheet_lookup import sheets_for_point_buffer
 
-        sheets = sheets_for_point_buffer(args.lat, args.lon, args.buffer, args.scale)
-
-        logger.info("DRY RUN - would download and process:")
-        logger.info("NMT sheets:")
-        for sheet in sheets:
-            logger.info(f"  {sheet}")
-        logger.info(f"Total: {len(sheets)} sheets")
-        if args.with_hydro:
-            logger.info("Would also download BDOT10k hydro data for stream burning")
-        if args.with_landcover:
-            logger.info("Would also download land cover (BDOT10k)")
-        return
-
-    # Run pipeline
-    start_time = time.time()
-
-    try:
-        stats = prepare_area(
-            lat=args.lat,
-            lon=args.lon,
-            buffer_km=args.buffer,
-            scale=args.scale,
-            batch_size=args.batch_size,
-            keep_downloads=args.keep_downloads,
-            save_intermediates=args.save_intermediates,
-            output_dir=Path(args.output) if args.output else None,
-            with_landcover=args.with_landcover,
-            with_hydro=args.with_hydro,
-            burn_depth_m=args.burn_depth,
-            waterbody_mode=args.waterbody_mode,
-            waterbody_min_area_m2=args.waterbody_min_area,
+        sheets = sheets_for_point_buffer(
+            args.latitude, args.longitude, args.buffer_km, args.scale
         )
-    except Exception as e:
-        logger.error(f"Pipeline failed: {e}")
-        sys.exit(1)
+        listed = ", ".join(sheets)
+        return Result(
+            {"sheets": sheets, "hydro": args.hydro, "landcover": args.landcover},
+            tr(
+                f"Plan (--check): arkusze NMT ({len(sheets)}): {listed}",
+                f"Plan (--check): NMT sheets ({len(sheets)}): {listed}",
+            ),
+        )
 
-    elapsed = time.time() - start_time
-
-    # Summary
-    logger.info("=" * 60)
-    logger.info("Pipeline complete!")
-    logger.info("=" * 60)
-    logger.info(f"  Sheets found: {stats['sheets_found']}")
-    logger.info(f"  Sheets downloaded: {stats['sheets_downloaded']}")
-    logger.info(f"  Sheets processed: {stats['sheets_processed']}")
-    logger.info(f"  Total cells: {stats['total_cells']:,}")
-    logger.info(f"  Stream cells: {stats['stream_cells']:,}")
-    if "burn_cells" in stats:
-        logger.info(f"  Burned cells: {stats['burn_cells']:,}")
-    if "landcover_features" in stats:
-        logger.info(f"  Land cover features: {stats['landcover_features']:,}")
-    logger.info(f"  Time elapsed: {elapsed:.1f}s")
-
-    if stats["errors"]:
-        logger.warning("Errors:")
-        for error in stats["errors"]:
-            logger.warning(f"  {error}")
-
-    logger.info("=" * 60)
-
+    start_time = time.time()
+    stats = prepare_area(
+        lat=args.latitude,
+        lon=args.longitude,
+        buffer_km=args.buffer_km,
+        scale=args.scale,
+        batch_size=args.batch_size,
+        keep_downloads=args.keep_downloads,
+        save_intermediates=args.save_intermediates,
+        output_dir=args.output_dir,
+        with_landcover=args.landcover,
+        with_hydro=args.hydro,
+        burn_depth_m=args.burn_depth_m,
+        waterbody_mode=args.waterbody_mode,
+        waterbody_min_area_m2=args.waterbody_min_area_m2,
+    )
+    logger.info(f"Time elapsed: {time.time() - start_time:.1f}s")
+    if stats["sheets_found"] == 0:
+        raise NoDataError("no_sheets", reason="no_sheets")
     if stats["sheets_processed"] == 0:
-        logger.error("No sheets were processed!")
-        sys.exit(1)
+        raise InternalError(
+            "nothing_processed",
+            reason="nothing_processed",
+            cause="; ".join(stats["errors"]) or "-",
+        )
+    return Result(
+        stats,
+        tr(
+            f"Przetworzone arkusze NMT: {stats['sheets_processed']}, komórki cieków: "
+            f"{stats['stream_cells']}",
+            f"NMT sheets processed: {stats['sheets_processed']}, stream cells: "
+            f"{stats['stream_cells']}",
+        ),
+        [Remark("step_failed", error, error) for error in stats["errors"]],
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the prepare_area script."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":
