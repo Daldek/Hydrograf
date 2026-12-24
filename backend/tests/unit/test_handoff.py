@@ -52,11 +52,10 @@ NETWORK = Draft202012Validator(
     )
 )
 
-# Files of `obserwator series export` of the pinned Obserwator 3.2.1, byte for byte
-# (`--variables P --start 2024-09-10 --end 2024-09-20 --format csv`, 2026-11-25, from a
-# data root of Obserwator 3.1.0): Kamienna Góra, IMGW-PIB station 250160150 of
-# `pl.imgw.meteo_precip_daily`, and Žacléř, ČHMÚ 0-203-0-10102027001 of
-# `cz.chmu.meteo_daily`, the rain of the flood of September 2024
+# Files as `obserwator series export --variables P --format csv` writes them. The series
+# with IMGW-PIB's lines has made-up depths and dates: the terms of its archives do not
+# clear them for a copy here. The other is a real one, byte for byte: ČHMÚ's of Žacléř
+# (station 0-203-0-10102027001 of `cz.chmu.meteo_daily`, CC BY 4.0), September 2024
 EXPORTS = Path(__file__).resolve().parents[1] / "fixtures" / "obserwator"
 
 # A design depth with more decimals than the response's `precipitation` keeps
@@ -447,7 +446,7 @@ class TestProviderLines:
     @pytest.mark.parametrize(
         ("export", "derived_from", "lines"),
         [
-            ("kamienna-gora-P-2024-09.csv", "imgw", IMGW),
+            ("made-up-imgw-P.csv", "imgw", IMGW),
             ("zacler-P-2024-09.csv", "chmu", CHMU),
         ],
     )
@@ -481,7 +480,7 @@ class TestProviderLines:
         """A client without the file's lines names the data: the API adds theirs."""
         series = {
             "timestep_min": 1440,
-            "depths_mm": [9.5, 70.0],
+            "depths_mm": [12.0, 60.0],
             "derived_from": "imgw",
         }
         data = _post(client, custom_precipitation=series).json()["result"]
@@ -509,7 +508,7 @@ class TestProviderLines:
             # ČHMÚ's export said to be of IMGW-PIB's archives
             ("zacler-P-2024-09.csv", "imgw", CHMU_SOURCE, "IMGW-PIB"),
             # The file's lines without the data they belong to
-            ("kamienna-gora-P-2024-09.csv", None, IMGW_SOURCE, "bez derived_from"),
+            ("made-up-imgw-P.csv", None, IMGW_SOURCE, "bez derived_from"),
         ],
     )
     def test_a_line_the_named_data_do_not_have_is_refused(
@@ -541,7 +540,7 @@ class TestProviderLines:
     )
     def test_a_line_altered_or_retired_is_refused(self, client, changed):
         series = {
-            **_series_of_export("kamienna-gora-P-2024-09.csv"),
+            **_series_of_export("made-up-imgw-P.csv"),
             "derived_from": "imgw",
             **changed,
         }
