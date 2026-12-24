@@ -21,10 +21,11 @@ from sqlalchemy.orm import Session
 from api.catalog import COMMANDS, Command
 from api.envelope import Outcome, document_model, envelope, envelope_model
 from api.errors import PROBLEM_MEDIA_TYPE, command_responses
+from api.routing import DbRoute
 from core.database import get_db
 from core.errors import ConflictError
 
-router = APIRouter()
+router = APIRouter(route_class=DbRoute)
 
 
 class ProblemOnly(JSONResponse):

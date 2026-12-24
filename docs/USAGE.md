@@ -48,7 +48,7 @@ In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets
 panel, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.11.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the panel)
 docker compose up -d --build   # PostGIS, API and web server
@@ -355,7 +355,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compos
 
 - **Every request but `/health`** needs `Authorization: Bearer <key>`: without it 401
   `unauthorized`, `front_key_missing` or `front_key_invalid`. That holds for the pages, the tiles
-  and the admin panel too, which asks for the admin key after it. A network edge that sends
+  and the admin panel too, which asks for the admin key after it. nginx alone gives the page's
+  scripts and styles, the files below `/data/` and `/tiles/` and, when the API is down, the page
+  itself: they are public files, and no key is asked for them. A network edge that sends
   requests to the panel is one more client with a line of its own.
 - **The limits count each key**, and all visitors of a front are one client: raise
   `HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
@@ -496,29 +498,37 @@ cannot be published on the host; for a query by hand use `docker compose exec db
 The database moves to PostgreSQL 16.16 with PostGIS 3.7, and the API gets a role of its own
 ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). `POSTGRES_USER` and `db_password.txt` stay as they are.
 
-1. Copy the database (`pg_dump`, see [Backups](#backups)). The copy is the only way back: an
-   older image starts on the updated database, but it lacks functions of PostGIS 3.7 the
-   database names and sorts text by other rules than its indexes.
-2. Write a new password into `SECRETS_DIR/db_api_password.txt` (in development
+Steps 1 to 5 prepare the settings while the former release still runs; the start in step 8 deletes data.
+
+1. Write a new password into `SECRETS_DIR/db_api_password.txt` (in development
    `POSTGRES_API_PASSWORD` of `.env`; for the staging stack the file in
    `HYDROGRAF_STAGING_SECRETS_DIR`), with the mode and group of `db_password.txt`. Letters and
    digits, at least 32 of them, from a password generator.
-3. In a deployment's own copy of `docker/nginx.conf` change `listen 80;` to `listen 8080;`.
-4. Build the API's image and start the stack. The service `migrate` updates PostGIS, rebuilds
-   the indexes for the new image, runs the migrations and creates the role; the API starts when
-   it has succeeded. `docker compose logs migrate` shows what it did and why it stopped.
+2. Move the admin key into a file if it stood in `ADMIN_API_KEY`, and name the file and its group in
+   `.env` ([The admin key](#the-admin-key)). Without it the panel refuses every key, and
+   a file that others may read stops the start: mode 0640 at most.
+3. Name every address Hydrograf is opened under: its own as `hydrograf` in the table `gui`, the others
+   in `HYDROGRAF_ALLOWED_HOSTS` ([Behind a proxy](#behind-a-proxy)). Under any other name every page
+   answers 403 `invalid_host`. Set `HYDROGRAF_SUBNET` when `10.87.80.0/24` is taken on the host, and
+   `HYDROGRAF_SEWER_PUBLIC=true` when others may see the storm sewers you loaded.
+4. Bring a deployment's own copy of `docker/nginx.conf` to the new one: `listen 8080;`, the `map` of
+   `$client_scheme` above the server, the three `proxy_set_header` lines at the top of the server and
+   none inside a location, and the locations `/ogcapi/`, `/api/admin/`, `= /api/admin` and
+   `= /api/admin/bootstrap/stream`. A proxy in front of it stays as it is.
+5. Let the gate in front of the panel protect `/api/admin/*` too, and take `--skip-precipitation` and
+   `skip_precipitation` out of your own scripts: the bootstrap refuses them.
+6. Stop the former release's API and nginx (`docker compose stop api nginx`) and copy the database
+   (`pg_dump`, see [Backups](#backups)). The copy is the only way back: an older image starts on the
+   updated database, but it lacks functions of PostGIS 3.7 the database names and sorts text by other
+   rules than its indexes.
+7. Take the stack down with the former release's files, `docker compose down` without `-v`: the
+   network has to be made again, with its fixed subnet.
+8. Check out the new release, build the API's image and start the stack. The service `migrate` updates
+   PostGIS, rebuilds the indexes for the new image, runs the migrations and creates the role; the API
+   starts when it has succeeded. `docker compose logs migrate` shows what it did and why it stopped.
    Its migration 009 deletes the PMAXTP depths ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)), which only the copy of
-   step 1 brings back.
-5. Take `--skip-precipitation` and `skip_precipitation` out of your own scripts: the
-   bootstrap has no such step any more and refuses them.
-
-6. Move the admin key into a file if it stood in `ADMIN_API_KEY` ([The admin key](#the-admin-key)),
-   and name every address Hydrograf is opened under in the table `gui` or in
-   `HYDROGRAF_ALLOWED_HOSTS` ([Behind a proxy](#behind-a-proxy)).
-7. Copy the `proxy_set_header` lines and the locations of `/api/admin` of `docker/nginx.conf`
-   into a deployment's own copy, and let the gate in front of the panel protect `/api/admin/*`. The
-   network of the stack gets a fixed subnet: run `docker compose down` (without `-v`) before the
-   first start, and set `HYDROGRAF_SUBNET` when `10.87.80.0/24` is taken.
+   step 6 brings back.
+9. Check: the page opens under each address of step 3, and the panel takes the admin key.
 
 To go back: stop the stack, remove the volume of the database, start the former release's
 database alone, restore the copy with `pg_restore --no-owner`, then start the rest.
@@ -752,8 +762,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.10.0, with Hydrolog v0.16.0,
-Obserwator v3.12.0 and Kartograf v0.14.0, is in Nogat's release set v0.11.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.11.0 comes with
+Hydrolog v0.17.0, Obserwator v3.12.1 and Kartograf v0.14.1.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).

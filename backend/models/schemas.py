@@ -20,7 +20,7 @@ from pydantic import (
 )
 
 from core.constants import DEFAULT_THRESHOLD_M2
-from core.precipitation import MAX_DURATION_MIN, record_envelope_mm
+from core.precipitation import MAX_DURATION_MIN, record_depth_error
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -33,11 +33,6 @@ DATA_TERMS_NOTICE = (
     "The links to the terms of the same providers (Nogat DEV-20.7), shown right after "
     "`attribution`; empty: G and SG need none"
 )
-
-
-def _pl_number(value: float) -> str:
-    """Return a number as the Polish messages of the validators write it: 0,5."""
-    return f"{value:g}".replace(".", ",")
 
 
 class NoOptions(BaseModel):
@@ -1281,14 +1276,9 @@ class HydrographRequest(BaseModel):
         duration_min = info.data.get("duration_min")
         if v is None or duration_min is None:
             return v
-        limit_mm = record_envelope_mm(duration_min)
-        if v > limit_mm:
-            raise ValueError(
-                f"Opad {_pl_number(v)} mm w ciągu {_pl_number(duration_min)} min "
-                "jest nierealny: przekracza obwiednię największych opadów zmierzonych "
-                f"na świecie, {limit_mm:.0f} mm dla tego czasu trwania. Sprawdź "
-                "jednostki: opad podaj w milimetrach, czas trwania w minutach."
-            )
+        error = record_depth_error(v, duration_min)
+        if error:
+            raise ValueError(error)
         return v
 
     @model_validator(mode="after")
