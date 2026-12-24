@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.10.0"
+version = "0.11.0"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -60,10 +60,10 @@ dependencies = [
     # the calculations of Hydrolog. Each range starts at the release pinned in
     # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
     # 3.12.1 (one below it takes PMAXTP from the former atlas of 1986-2015), Kartograf
-    # 0.14.1 and Hydrolog 0.16, whose next release is pending.
+    # 0.14.1 and Hydrolog 0.17.0, the first with the cover table `cover_cn`.
     "obserwator>=3.12.1,<4",
     "kartograf>=0.14.1,<0.15",
-    "hydrolog>=0.16.0,<0.17",
+    "hydrolog>=0.17.0,<0.18",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -104,13 +104,12 @@ package = false
 build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-29 (REL-5.3, REL-6.4): Obserwator and Kartograf by their
-# release tags, Hydrolog at its commit in the set while its release is pending, with its
-# git dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
-# The release pull request puts Hydrolog's tag back (REL-2.1).
+# Nogat's release set candidate-29 (REL-5.3, REL-6.4), by their release tags: Obserwator,
+# Kartograf and Hydrolog, with Hydrolog's git dependencies Szkarpawa and Statystyk (and
+# Szkarpawa's Tuga) at the tags it pins.
 obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.1" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "f28bfd239091628f5d99ac0efec667a3d1e6bf4c" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.17.0" }
 
 [tool.ruff]
 target-version = "py312"

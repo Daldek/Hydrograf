@@ -5,7 +5,9 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.11.0] - 2026-12-24
+
+A minor release from `develop`: no curve number without data, the design rainfall of IMGW-PIB's new atlas and Hydrolog 0.17.0. The curve numbers of the API may be null (Changed, below).
 
 ### Added
 - The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
@@ -15,13 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **The design rainfall of PMAXTP comes from IMGW-PIB's atlas of 1996–2025** (Obserwator 3.12.1): up to 3.12.0 it came from the former one, of 1986–2015, and the depths differ. The depths a database holds stay those it was filled with: run `python -m scripts.preprocess_precipitation` again for its area after the upgrade, and compute again what was designed with the former ones. Pinned by their tags (REL-5.3): Obserwator `v3.12.1` within `>=3.12.1,<4`, Kartograf `v0.14.1` within `>=0.14.1,<0.15`; nothing Hydrograf uses changes in Kartograf.
 - **Breaking: there is no CN without data** ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). A watershed without soil groups has null in `morphometry.cn`, `weighted_cn` and `cn_value` (it was group B), a point without one null in `cn`, `cn_amc_i` and `cn_amc_iii`, and a hydrograph without a CN is refused with 404 `no_data`, reason `cn_missing` (it used CN 75). Give the CN in the request (`morphometry.cn`, the advanced mode) or the group in `soil.default_hsg`; `analyze_watershed` stops with the same reason and takes `--cn`.
-- The TR-55 cover of every BDOT10k class comes from Hydrolog's table (`cover_curve_number`), the one Hydraulik uses, and `cover_cn` stands in `formula_versions`. The CN of the panel, the hydrograph and the export does not change. It needs the Hydrolog that has the table.
+- The TR-55 cover of every BDOT10k class comes from Hydrolog's table (`cover_curve_number`), the one Hydraulik uses, and `cover_cn` stands in `formula_versions`. The CN of the panel, the hydrograph and the export does not change. It needs Hydrolog 0.17.0, the first with the table.
 - The CN that `analyze_watershed` computes from Kartograf's data without a database follows the rule of the pipeline: the land cover by kind, on the soil under it, with the wetlands as group D. It was that of whole layers on the soil shares of the bounding box; on 11 catchments of 33 to 283 km² it changes by −4.8 to +3.5 (the Wilga 70.8 → 66.0, the Rawa 69.6 → 73.1).
-- With the Hydrolog this version needs, a hydrograph shows two more warnings „powyżej zakresu stosowania” or „poniżej zakresu stosowania” of its time of concentration: for FAA when the slope is outside 0.5 to 2.5 %, for Kerby–Kirpich when the overland slope is above 1 %. No number changes.
+- With Hydrolog 0.17.0 a hydrograph shows two more warnings „powyżej zakresu stosowania” or „poniżej zakresu stosowania” of its time of concentration: for FAA when the slope is outside 0.5 to 2.5 %, for Kerby–Kirpich when the overland slope is above 1 %. No number changes.
 - The documents say what a deployment must back up and what it needs to recover ([USAGE „Backups”](USAGE.md#backups)); the ready-made cron line, the dump commands and the step-by-step recovery of `ARCHITECTURE.md` and `DATA_MODEL.md` are removed, with USAGE's advice for one deployment's testers. The Compose files, nginx and the staging script are unchanged.
-- Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs the Hydrolog that exports `read_network` and the operations. One name of the tests, `SkorowidzRecord`, comes from its module until the pinned Kartograf exports it.
+- Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs Hydrolog 0.17.0, which exports `read_network` and the operations. One name of the tests, `SkorowidzRecord`, comes from its module until the pinned Kartograf exports it.
 - The copies of Nogat's files are those of standard 1.12, synced with `ecosystem.py sync` (DEV-15.6): the schemas and the error registry in `schemas/nogat/`, whose README is now the list that `sync` writes, `nogat_logging.py`, `nogat_interface.py` and `tokens.css` (colours of five more tools). The examples of the API and the scripts name neutral paths (DOC-1.9).
 - `scripts/staging-compose.sh` refuses a `HYDROGRAF_STAGING_PROJECT` whose containers, volume or network would be those of production or of `hydrograf-staging` (`hydro`, `hydrograf`, `hydro-staging`, `hydrograf_staging`), so that its `down -v` cannot remove them.
+- Hydrolog is pinned at its release tag `v0.17.0` (was `v0.16.0`) within `>=0.17.0,<0.18` (was `>=0.16.0,<0.17`; REL-5.3, REL-5.6).
+
+### Deployment
+Per instance, in this order: the new image, whose API container applies migration 008 at its start (outside a container `alembic upgrade head`), bootstrap step 5 once (it fills `soil_hsg.assumed`), and `python -m scripts.preprocess_precipitation` for the area of the database, whose depths are of the former atlas. A client of the API must take a null CN.
 
 ## [0.10.0] - 2026-12-24
 
@@ -1448,7 +1454,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...v0.9.0
 [0.8.4]: https://github.com/Daldek/Hydrograf/compare/v0.8.3...v0.8.4
