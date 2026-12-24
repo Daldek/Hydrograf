@@ -16,7 +16,7 @@ http {
 
     # Gzip
     gzip on;
-    gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf;
+    gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf application/vnd.mapbox-vector-tile;
 
     # No limit here: the API limits pages and routes per client address, which nginx
     # appends to X-Forwarded-For on every proxied location (api/traffic.py, DEV-15.9,

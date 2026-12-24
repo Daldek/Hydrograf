@@ -35,6 +35,7 @@ import asyncio
 import datetime
 import ipaddress
 import logging
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -57,7 +58,8 @@ UNCOUNTED = frozenset({"/health"})
 # bare base of the admin API is an admin route too (DEV-15.20)
 ADMIN = ("/admin/", "/api/v1/admin/")
 ADMIN_API = "/api/v1/admin"
-TILES = "/api/tiles/"
+# The map's tiles, and the same ones of the OGC API (api/endpoints/ogcapi.py)
+TILES = re.compile(r"/api/tiles/|/ogcapi/collections/[^/]+/tiles/[^/]+/\d+/")
 FEEDBACK = ("POST", "/api/v1/feedback")
 # Map tiles have their own limit: this many times the general one, in its window
 TILE_FACTOR = 10
@@ -208,7 +210,7 @@ class Traffic:
 
     def check(self, method: str, path: str, address: str, now: float) -> Refusal | None:
         """Count a request of ``address`` against its limits; the refusal, if any."""
-        if path.startswith(TILES):
+        if TILES.match(path):
             wait = self.tiles.hit(address, now)
             return None if wait is None else Refusal("tile_limit", wait, self.tiles)
         wait = self.general.hit(address, now)

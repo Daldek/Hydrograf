@@ -120,6 +120,19 @@ The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until 
 `peak_discharge_m3s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
 (the time of concentration and the methods used).
 
+### In QGIS
+
+The streams and the land cover open as vector tile layers: Layer → Add layer → Add vector
+tile layer → New generic connection, with the levels 7 to 18 and the address
+
+```text
+http://localhost:8080/ogcapi/collections/hydrograf-streams-10000/tiles/WebMercatorQuad/{z}/{y}/{x}
+```
+
+The row `{y}` stands before the column `{x}`. `/ogcapi/collections` lists the ids; the
+number of a streams' id is the least drained area in m². The layer needs GUGiK's line, the
+`attribution` of its collection, wherever you show or publish it.
+
 ### API
 
 Every operation is a command of Hydrograf's catalog (Nogat AGI §2 and §6, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), named

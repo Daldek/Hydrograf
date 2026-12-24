@@ -43,7 +43,7 @@ from api.errors import (
     problem_responses,
 )
 from api.jobs import JobStore
-from api.traffic import Traffic, keep_traffic, limit_and_count
+from api.traffic import TILES, Traffic, keep_traffic, limit_and_count
 from core import hydrolog_notices
 from core.basemaps import current_basemaps
 from core.catchment_graph import loaded_catchment_graph
@@ -166,7 +166,7 @@ app.middleware("http")(limit_and_count)
 app.state.jobs = JobStore(state_dir(settings) / "hydrograf" / "jobs.json")
 # Outermost, so the refusals of the limit are logged too (DEV-12.8); map tiles, the
 # same for every client, only when they fail (DEV-12.5)
-app.add_middleware(AccessLog, log=log, quiet=r"^/api/tiles/")
+app.add_middleware(AccessLog, log=log, quiet=TILES.pattern)
 
 
 # The commands at their catalog routes; the rest of the API below API_BASE; the map
