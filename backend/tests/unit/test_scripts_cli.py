@@ -176,6 +176,20 @@ def test_a_call_without_options_names_what_is_required(name, missing, capsys):
     assert (details["reason"], details["option"]) == ("missing_option", missing)
 
 
+@pytest.mark.parametrize(
+    ("name", "area"),
+    [
+        ("download_landcover", "--teryt 1465"),
+        ("download_dem", "--sheet N-34-131-C-c-2-1"),
+    ],
+)
+def test_a_longitude_alone_is_no_point(name, area, capsys):
+    assert _main(name, f"{area} --longitude 21 --check") == 2
+
+    details = _error(capsys.readouterr().err)["details"]
+    assert (details["reason"], details["option"]) == ("missing_option", "latitude")
+
+
 def _former_names() -> list[tuple[str, str, str]]:
     return [
         (name, old, new)
