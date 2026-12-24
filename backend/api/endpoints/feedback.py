@@ -27,6 +27,7 @@ from api.errors import problem_responses
 from api.routing import DbRoute
 from core.database import get_db
 from core.errors import HydrografError, InternalError, NotFoundError
+from core.moments import rfc3339
 from core.version import get_version
 from models.schemas import FeedbackRequest, FeedbackResponse, FeedbackUpdate
 
@@ -121,7 +122,7 @@ def list_feedback(
         items = [
             {
                 "id": r.id,
-                "created_at": r.created_at.isoformat() if r.created_at else None,
+                "created_at": rfc3339(r.created_at) if r.created_at else None,
                 "message": r.message,
                 "context": r.context,
                 "is_read": r.is_read,

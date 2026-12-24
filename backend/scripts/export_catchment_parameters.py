@@ -78,6 +78,7 @@ from core.constants import CRS_PL1992, M2_PER_KM2, M_PER_KM
 from core.database import get_db_session
 from core.height_systems import horizontal_crs
 from core.land_cover import get_land_cover_for_boundary
+from core.moments import rfc3339
 from core.morphometry import area_perimeter_indices
 from core.version import get_version
 from core.watershed_service import build_hsg_stats
@@ -977,7 +978,7 @@ def export(
             "source": f"{input_path} ({layer or 'only layer'})",
             "dem_dir": str(dem_dir),
             "threshold_m2": str(threshold_m2),
-            "created": datetime.now(UTC).isoformat(timespec="seconds"),
+            "created": rfc3339(datetime.now(UTC)),
         },
         lines,
     )

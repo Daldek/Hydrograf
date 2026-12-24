@@ -65,7 +65,7 @@ class TestListFeedback:
         assert (data["total"], data["unread_count"]) == (2, 1)
         assert data["items"][0] == {
             "id": 2,
-            "created_at": "2026-11-13T12:00:00+00:00",
+            "created_at": "2026-11-13T12:00:00Z",
             "message": "nowe",
             "context": context,
             "is_read": False,

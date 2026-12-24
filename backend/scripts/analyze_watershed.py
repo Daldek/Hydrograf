@@ -41,7 +41,7 @@ import textwrap
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,7 @@ from core.attribution import (
 )
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.errors import InvalidRequestError
+from core.moments import rfc3339
 from core.precipitation import record_envelope_mm
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_point
@@ -1023,7 +1024,7 @@ def save_results(
 
     results: dict[str, Any] = {
         "metadata": {
-            "generated_at": datetime.now().isoformat(),
+            "generated_at": rfc3339(datetime.now(UTC)),
             "version": "0.3.0",
             "input_point": {
                 "latitude": config.latitude,

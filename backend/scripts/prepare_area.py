@@ -238,6 +238,7 @@ def prepare_area(
 
     # Step 3.5: Download BDOT10k hydrographic data for stream burning (optional)
     burn_streams_path = None
+    burned_from: list[Path] = []
     if with_hydro:
         logger.info("=" * 60)
         logger.info("Step 3.5: Downloading BDOT10k hydrographic data")
@@ -260,6 +261,7 @@ def prepare_area(
                 burn_streams_path = merge_hydro_gpkgs(
                     list(bdot_paths.values()), hydro_dir / "hydro_merged.gpkg"
                 )
+                burned_from = list(bdot_paths.values())
                 logger.info(f"Hydro data downloaded: {sorted(bdot_paths)}")
 
             stats["hydro_downloaded"] = burn_streams_path is not None
@@ -288,6 +290,8 @@ def prepare_area(
             burn_depth_m=burn_depth_m,
             waterbody_mode=waterbody_mode,
             waterbody_min_area_m2=waterbody_min_area_m2,
+            made_from=downloaded_files,
+            burned_from=burned_from,
         )
 
         stats["sheets_processed"] = len(downloaded_files)

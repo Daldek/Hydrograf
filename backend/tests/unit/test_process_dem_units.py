@@ -80,9 +80,10 @@ def store(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         record.calls.append(("checkpoint_unit", run_id, owner, bbox, files))
 
     def publish_run(
-        db: Any, run_id: int, segments: Any, catchments: Any
+        db: Any, run_id: int, segments: Any, catchments: Any, origins: Any
     ) -> dict[str, int]:
         record.calls.append(("publish_run", run_id))
+        record.origins = origins
         if record.publish_error is not None:
             raise record.publish_error
         return {"stream_segments_inserted": 1, "catchments_inserted": 1}
@@ -182,6 +183,8 @@ def test_a_run_records_the_owners_with_cells_and_publishes_after_every_checkpoin
         "unit_mosaics",
         "publish",
     } <= set(stats["stages"])
+    # The files the network was made from go with its rows
+    assert len(store.origins) == 1
 
 
 def test_a_published_run_is_the_active_one_and_leaves_no_scratch(

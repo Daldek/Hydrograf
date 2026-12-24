@@ -2156,6 +2156,55 @@ class InstanceDescription(BaseModel):
     generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
+class DataProducer(BaseModel):
+    """The program that gives the data."""
+
+    tool: str = Field(..., description="`hydrograf`")
+    version: str = Field(..., description="Its version")
+
+
+class DataInput(BaseModel):
+    """A file a loaded set was made from; what is not known is null (DAT-7.1)."""
+
+    loaded_set: Literal[
+        "streams", "bdot_streams", "land_cover", "soil_hsg", "depressions", "sewers"
+    ] = Field(
+        ...,
+        description="The data made from it: `streams` with the sub-catchments, the "
+        "BDOT10k lines, the land cover, the soil groups, the depressions or the "
+        "sewers. All other members null: loaded before the origin was recorded",
+    )
+    provider: str | None = Field(
+        ..., description="The provider's id, `GUGIK`; null for the operator's own file"
+    )
+    dataset: str | None = Field(..., description="The key of the dataset")
+    version: str | None = Field(
+        ...,
+        description="Its version in the Kartograf store, a directory below the root",
+    )
+    area_code: str | None = Field(
+        ..., description="The sheet or the county of the file, as its provider names it"
+    )
+    sha256: str | None = Field(..., description="The SHA-256 of the file")
+    loaded_at: str | None = Field(..., description="When it was loaded (RFC 3339, UTC)")
+    run_id: str | None = Field(
+        ..., description="The run that loaded it, one id for all that a run loads"
+    )
+
+
+class DataProvenance(BaseModel):
+    """Who gives the data and what they were made from (Nogat DAT-7.1)."""
+
+    producer: DataProducer
+    inputs: list[DataInput] = Field(..., description="The files, set by set")
+
+
+class DataProvenanceList(BaseModel):
+    """The files the data of an instance were made from."""
+
+    provenance: DataProvenance
+
+
 class DepressionsQuery(BaseModel):
     """The options of ``depressions list``, in the query of its GET route."""
 

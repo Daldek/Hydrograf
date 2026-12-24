@@ -52,6 +52,7 @@ from core.cell_parameters import PipelineRasters, d8_from_saved_flowdir, outlet_
 from core.config import get_settings
 from core.constants import CRS_PL1992, M2_PER_KM2
 from core.hydrology import D8_COL_OFFSET, D8_ROW_OFFSET, D8_VALID
+from core.moments import rfc3339
 from core.version import get_version
 from scripts._cli import Parser, Result, files_result, run, tr
 from scripts._options import add_dem_dir, add_polygons
@@ -477,7 +478,7 @@ def diagnose(
         "source": f"{input_path} ({layer or 'only layer'})",
         "dem_dir": str(dem_dir),
         "min_exit_km2": str(min_exit_km2),
-        "created": datetime.now(UTC).isoformat(timespec="seconds"),
+        "created": rfc3339(datetime.now(UTC)),
     }
     exits = gpd.GeoDataFrame(exit_rows, geometry="geometry", crs=CRS_PL1992)
     exit_areas = gpd.GeoDataFrame(area_rows, geometry="geometry", crs=CRS_PL1992)

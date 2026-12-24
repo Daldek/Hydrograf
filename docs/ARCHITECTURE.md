@@ -144,6 +144,7 @@ Summary of the key ADRs:
 | [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front | Tuga's layer around the app: the clients' keys, the trusted proxy and the hosts; every credential from a file |
 | [ADR-102](decisions/0102-the-operators-routes-under-api-admin.md) | The operator's routes under /api/admin/ | Resources, cleanup, DEM processing and the sewer network leave `/api/v1`; the panel's reports, statistics and status stay |
 | [ADR-103](decisions/0103-the-maps-layers-for-another-page.md) | The map's layers for a page of another server | The commands `instance describe`, `layers attribution`, `layers describe`, `layers image` and `layers export`, the terrain as a collection; the storm sewers shown only with `HYDROGRAF_SEWER_PUBLIC` |
+| [ADR-105](decisions/0105-the-origin-of-the-loaded-data.md) | The origin of the loaded data | `data_origins` has a row for each file a set was made from, written in the transaction of its rows; `provenance list` gives them; the three `updated_at` columns know their zone |
 
 ---
 
@@ -180,6 +181,7 @@ backend/
 │       ├── identify.py            # The command point identify (core/point_info.py)
 │       ├── jobs.py                # /api/v1/jobs: POST starts a job of a long command; GET jobs/<id>, GET jobs/<id>/result, POST jobs/<id>/cancel (ADR-091)
 │       ├── layers.py              # The commands of the group layers: availability, thresholds, attribution, describe, image, export (ADR-091, ADR-103)
+│       ├── provenance.py          # The command provenance list: the files the data were made from (ADR-105)
 │       ├── instance.py            # The command instance describe: instance.json as the API gives it (ADR-091)
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
 │       ├── profile.py             # The command terrain profile
@@ -201,6 +203,7 @@ backend/
 │   ├── cn_tables.py               # The BDOT10k class of each land cover source, its CN from Hydrolog's table (ADR-097)
 │   ├── config.py                  # YAML config loading (load_config(), get_settings(), resolve_dem_path() — DEM auto-discovery ADR-049), gui_table() of HYDROGRAF_GUI or of nogat.toml (ADR-082, ADR-084), the request limit, the data_dir of the statistics, state_dir() of the logs (Nogat DEV-18.1, DEV-18.2), the base maps' environment variables and KIT_DIR, the kit's directory
 │   ├── constants.py               # Project-wide constants (CRS, unit conversions, limits)
+│   ├── data_origins.py            # The files each loaded set was made from, written by the loaders: the table data_origins (ADR-105)
 │   ├── data_sources.py            # The products of the instance's data and when they were made and downloaded: `sources` of frontend/data/instance.json (ADR-085)
 │   ├── database.py                # Database connection pool
 │   ├── db_bulk.py                 # Bulk INSERT via COPY, timeout mgmt
@@ -337,6 +340,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `layers image` | `GET /api/v1/layers/image?layer=terrain\|depressions` | `hydrograf-layer-image/1` | the PNG in base64 with its bounds; 404 `no_data`, `layer_missing` |
 | `layers export` | `GET /api/v1/layers/export?layer=lakes\|bdot_streams\|soils` | `hydrograf-layer-export/1` | a FeatureCollection; 404 `no_data`, `layer_missing` |
 | `instance describe` | `GET /api/v1/instance/describe` | `hydrograf-instance/1` | `/data/instance.json`; 404 `no_data`, `instance_not_described`, without it |
+| `provenance list` | `GET /api/v1/provenance/list` | `hydrograf-provenance/1` | [ADR-105](decisions/0105-the-origin-of-the-loaded-data.md): the files of each loaded set; an input that names its set alone: origin unknown |
 | `commands list` | `GET /api/v1/commands/list` | `hydrograf-command-list/1` | 2.2.0a |
 | `commands schema` | `GET /api/v1/commands/schema` | `hydrograf-commands/1` | 2.2.0a |
 
@@ -2151,6 +2155,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.53 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)) and the system of heights (Nogat DAT-5.2): §1.2, §2.1, §2.2.0a, §2.2.5
 - 2.52 (2026-12-24): the map's layers for another page ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)): `layers describe`, `layers image`, `layers export`, the collections `hydrograf-terrain` and `hydrograf-sewer`, `HYDROGRAF_SEWER_PUBLIC`: §1.2, §2.1, §2.2.0a, §2.2.3a
 - 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a
 - 2.50 (2026-12-24): the operator's routes at `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)): §1.2, §2.1, §2.2.8, §5.2

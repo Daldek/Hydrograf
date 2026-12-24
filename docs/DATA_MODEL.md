@@ -6,6 +6,7 @@
 **Status:** Approved
 
 **History:**
+- 1.13 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)): §3.13 `data_origins`, §3.9 and §3.10 `updated_at` with its zone (migration 010)
 - 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
 - 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
@@ -558,7 +559,7 @@ CREATE TABLE sewer_nodes (
     max_depth_m DOUBLE PRECISION,
     ponded_area_m2 DOUBLE PRECISION,
     outfall_type VARCHAR(20),
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_outlet_not_self CHECK (root_outlet_id != id),
     CONSTRAINT chk_node_type CHECK (node_type IN ('inlet', 'outlet', 'junction', 'storage'))
@@ -607,7 +608,7 @@ COMMENT ON COLUMN sewer_nodes.outfall_type IS 'Typ wylotu (np. river, ditch)';
 | `max_depth_m` | DOUBLE PRECISION | YES | NULL | Maksymalna głębokość studzienki [m] |
 | `ponded_area_m2` | DOUBLE PRECISION | YES | NULL | Powierzchnia zalewowa [m²] |
 | `outfall_type` | VARCHAR(20) | YES | NULL | Typ wylotu (np. river, ditch) |
-| `updated_at` | TIMESTAMP | YES | NOW() | Data aktualizacji |
+| `updated_at` | TIMESTAMPTZ | YES | NOW() | Data aktualizacji |
 
 ---
 
@@ -633,7 +634,7 @@ CREATE TABLE sewer_network (
     length_m DOUBLE PRECISION NOT NULL,
     slope_percent DOUBLE PRECISION,
     source VARCHAR(255) NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_diameter_positive CHECK (diameter_mm IS NULL OR diameter_mm > 0),
     CONSTRAINT chk_length_positive CHECK (length_m > 0),
@@ -681,7 +682,7 @@ COMMENT ON COLUMN sewer_network.source IS 'Źródło danych (np. plik, WFS, DB)'
 | `length_m` | DOUBLE PRECISION | NO | - | Długość odcinka [m] |
 | `slope_percent` | DOUBLE PRECISION | YES | NULL | Spadek odcinka [%] |
 | `source` | VARCHAR(255) | NO | - | Źródło danych |
-| `updated_at` | TIMESTAMP | YES | NOW() | Data aktualizacji |
+| `updated_at` | TIMESTAMPTZ | YES | NOW() | Data aktualizacji |
 
 ---
 
@@ -742,6 +743,25 @@ One row of `processing_units` per owner of a run, keyed by `(run_id, owner_code)
 `completed_at` once its tiles are written), the bounds of the owner's cells on the shared grid (`row_start`, `row_stop`,
 `col_start`, `col_stop`, half-open cell indexes) and `outputs`, the manifest of its files (`stage` and the rasters: path, size,
 SHA-256) that a resumed run and the publication check again. The published tables themselves are unchanged.
+
+### 3.13 Table: `data_origins` (migration 010, ADR-105)
+
+One row for each file a loaded set was made from, written in the transaction of its rows (`core/data_origins.py`); `provenance
+list` gives them.
+
+| Column | Type | What it holds |
+|---|---|---|
+| `loaded_set` | VARCHAR(32) | `streams` (with the sub-catchments), `bdot_streams`, `land_cover`, `soil_hsg`, `depressions` or `sewers` |
+| `provider`, `dataset` | TEXT | the provider's id and the dataset's key (`GUGIK`, `pl.gugik.nmt_5m`); NULL for the operator's own file |
+| `version` | TEXT | the version in the Kartograf store, a directory below its root |
+| `area_code` | TEXT | the sheet or the county of the file |
+| `sha256` | CHAR(64) | the SHA-256 of the file |
+| `loaded_at`, `run_id` | TIMESTAMPTZ, TEXT | when and by which run it was loaded |
+
+A row with `loaded_set` alone (a check constraint allows no other gap) stands for the rows loaded before the migration: their
+origin is unknown.
+
+---
 
 ## 4. Relacje i Constraints
 
@@ -1130,7 +1150,8 @@ migrations/
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
     ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
     ├── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
-    └── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
+    ├── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
+    └── 010_data_origins.py                         # data_origins; updated_at with its zone (ADR-105)
 ```
 
 The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006), [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) and ADR-099 (008) are the files above.

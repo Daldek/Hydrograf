@@ -636,6 +636,7 @@ but `visitors`.
 | The terrain or the depressions as one image | `GET /layers/image` | DEM (GUGiK) |
 | The water bodies and streams of BDOT10k or the soil groups as GeoJSON | `GET /layers/export` | BDOT10k (GUGiK), SoilGrids |
 | What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
+| The files the data were made from: provider, dataset, version, SHA-256, time and run | `GET /provenance/list` | the table `data_origins` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | Feedback: a text and the context of the view | `POST /feedback` | none |
 | The other GUIs of the ecosystem that this deployment runs, for the top bar's menu „Aplikacje” | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |

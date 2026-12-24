@@ -109,6 +109,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front: its clients' keys, the trusted proxy, the hosts, no CORS, every credential from a file | accepted | 2026-12-24 |
 | [ADR-102](decisions/0102-the-operators-routes-under-api-admin.md) | The operator's routes (resources, cleanup, DEM processing, sewer network) under `/api/admin/` | accepted | 2026-12-24 |
 | [ADR-103](decisions/0103-the-maps-layers-for-another-page.md) | The map's layers for a page of another server: commands and collections; the sewer network only at the operator's word | accepted | 2026-12-24 |
+| [ADR-105](decisions/0105-the-origin-of-the-loaded-data.md) | The origin of the loaded data: a row for each file, written with the rows, and `provenance list` | accepted | 2026-12-24 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were

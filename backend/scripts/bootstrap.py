@@ -49,6 +49,7 @@ from shapely.ops import unary_union
 
 from core.active_run import active_run_raster
 from core.cn_tables import HSG_GROUPS
+from core.data_origins import copy_origins, file_origins, record_origins
 from core.data_sources import BDOT10K, NMT, SOILGRIDS
 from core.errors import NoDataError
 from core.height_systems import NMT_VERTICAL_CRS
@@ -583,6 +584,7 @@ def step_process_dem(
     # because NMT sheets extend beyond the bbox and the DEM analysis covers
     # the full mosaic area — BDOT must match.
     burn_path = None
+    burned_from: list[Path] = []
     try:
         import rasterio
         from kartograf import BBox
@@ -615,7 +617,8 @@ def step_process_dem(
                 list(bdot_paths.values()), hydro_out_dir / "hydro_merged.gpkg"
             )
             if burn_path:
-                _record(used, BDOT10K, bdot_paths.values())
+                burned_from = list(bdot_paths.values())
+                _record(used, BDOT10K, burned_from)
     except Exception as e:
         logger.warning(
             f"Hydro download/merge failed, proceeding without burning: "
@@ -656,6 +659,8 @@ def step_process_dem(
         units_scratch_dir=units_scratch_dir,
         units_resume=units_resume,
         fill_enclosed_nodata=fill_enclosed_nodata,
+        made_from=nmt_files,
+        burned_from=burned_from,
     )
     _record(used, NMT, nmt_files)
 
@@ -842,6 +847,13 @@ def step_soil_hsg(
             ),
             {"minx": min_x, "miny": min_y, "maxx": max_x, "maxy": max_y},
         )
+        left = conn.execute(text("SELECT EXISTS (SELECT 1 FROM soil_hsg)")).scalar()
+        record_origins(
+            conn,
+            "soil_hsg",
+            file_origins([hsg_path, *wetland_packages]),
+            whole=not left,
+        )
         conn.execute(
             text("""
                 INSERT INTO soil_hsg (geom, hsg_group, area_m2, assumed)
@@ -994,6 +1006,9 @@ def step_depressions(output_dir: Path) -> str:
     scan = compute_depressions(str(dem_path), str(filled_path))
     with get_db_session() as db:
         n_inserted = insert_depressions(db, scan)
+        # The rasters of step 3 hold what the network was made from
+        copy_origins(db, "streams", "depressions")
+        db.commit()
 
     # Generate overlay PNG
     data_dir = FRONTEND_DIR / "data"

@@ -44,6 +44,7 @@ from core.catchment_graph import (
     wait_for_catchment_graph,
 )
 from core.config import get_settings
+from core.data_origins import record_origins
 from core.database import get_db, get_db_engine
 from core.errors import (
     ConflictError,
@@ -52,6 +53,7 @@ from core.errors import (
     InvalidRequestError,
     NotFoundError,
 )
+from core.moments import rfc3339
 from core.usage import TOTALS, utc_today
 from core.version import get_version
 from scripts.clean import DB_TABLES, dir_size, execute_clean, force_rmtree
@@ -217,7 +219,7 @@ def server_status(db: Session = Depends(get_db)) -> StatusResponse:
     return StatusResponse(
         app="Hydrograf",
         version=get_version(),
-        started_at=_STARTED_AT.isoformat(timespec="seconds"),
+        started_at=rfc3339(_STARTED_AT),
         uptime_s=int(time.monotonic() - _STARTED),
         data_dir=str(data_dir),
         disk=_disk_space(data_dir),
@@ -1269,6 +1271,7 @@ def sewer_delete(db: Session = Depends(get_db)) -> dict[str, Any]:
     """Delete all sewer data from database and disk."""
     db.execute(text("TRUNCATE TABLE sewer_network CASCADE"))
     db.execute(text("TRUNCATE TABLE sewer_nodes CASCADE"))
+    record_origins(db, "sewers", [], whole=True)
     db.execute(
         text(
             "UPDATE stream_network SET is_sewer_augmented = FALSE "

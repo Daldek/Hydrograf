@@ -42,7 +42,7 @@ import resource
 import shutil
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, contextmanager
 from functools import partial
 from pathlib import Path
@@ -55,6 +55,7 @@ from scipy.ndimage import find_objects
 
 from core.active_run import write_active_run
 from core.constants import PIPELINE_THRESHOLDS_M2
+from core.data_origins import network_origins, record_origins
 from core.database import get_db_engine, get_db_session
 from core.db_bulk import (
     insert_bdot_streams,
@@ -515,6 +516,8 @@ def process_dem_units(
     scratch_dir: Path | None = None,
     resume: bool = True,
     fill_enclosed_nodata: bool = False,
+    made_from: Sequence[Path] = (),
+    burned_from: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """Process the DEM by PGW units and publish the run, or only compute it.
 
@@ -843,8 +846,19 @@ def process_dem_units(
                             (row.start, row.stop, col.start, col.stop),
                             outputs,
                         )
+                dem_origins, burned_origins = network_origins(
+                    input_path, made_from, burn_streams_path, burned_from
+                )
                 with _stage(stats, "publish"), get_db_session() as db:
-                    stats.update(publish_run(db, run_id, segments, catchments))
+                    stats.update(
+                        publish_run(
+                            db,
+                            run_id,
+                            segments,
+                            catchments,
+                            [*dem_origins, *burned_origins],
+                        )
+                    )
                 published = True
                 logger.info("PGW run %s published as %s", run_id, run_dir)
                 try:
@@ -910,6 +924,7 @@ def process_dem_units(
                 bdot_data = load_bdot_streams_from_gpkg(burn_streams_path)
                 if bdot_data:
                     with get_db_session() as db:
+                        record_origins(db, "bdot_streams", burned_origins, whole=True)
                         insert_bdot_streams(db, bdot_data)
                         update_stream_real_flags_all(db, list(thresholds_m2))
                 else:

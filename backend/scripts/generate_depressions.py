@@ -48,6 +48,7 @@ from scipy.ndimage import label
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
+from core.data_origins import file_origins, raster_files, record_origins
 from core.zonal_stats import zonal_bincount, zonal_max
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_max_size
@@ -863,6 +864,9 @@ def _run(args: argparse.Namespace) -> Result:
                 db.commit()
 
             insert_depressions(db, scan)
+            origins = file_origins(raster_files(args.dem_file))
+            record_origins(db, "depressions", origins, whole=args.force)
+            db.commit()
 
     # Generate overlay if requested
     files = []

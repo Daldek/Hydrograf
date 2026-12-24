@@ -86,6 +86,7 @@ DB_TABLES = [
     "depressions",
     "land_cover",
     "soil_hsg",
+    "data_origins",
 ]
 
 

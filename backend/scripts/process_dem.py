@@ -53,6 +53,7 @@ from core.cell_parameters import (
     overland_segments,
 )
 from core.constants import PIPELINE_THRESHOLDS_M2
+from core.data_origins import network_origins, record_origins
 from core.db_bulk import (
     insert_bdot_streams,
     insert_catchments,
@@ -1037,6 +1038,8 @@ def process_dem(
     units_scratch_dir: Path | None = None,
     units_resume: bool = True,
     fill_enclosed_nodata: bool = False,
+    made_from: Sequence[Path] = (),
+    burned_from: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """
     Process DEM file (ASC, VRT, or GeoTIFF) and extract stream network.
@@ -1117,6 +1120,11 @@ def process_dem(
         cell drains to the outer edge of the data. The filled cells hold DEM values
         from then on (``01_dem`` too). Default False: an enclosed nodata area is an
         outlet, as pyflwdir takes every cell next to nodata for one.
+    made_from : Sequence[Path]
+        The files the DEM was made from, for ``data_origins`` (default: the files of a
+        VRT, else the DEM itself).
+    burned_from : Sequence[Path]
+        The packages ``burn_streams_path`` was merged from (default: that file).
 
     Returns
     -------
@@ -1160,6 +1168,8 @@ def process_dem(
             units_catchments_path=units_catchments_path,
             units_catchments_layer=units_catchments_layer,
             units_catchments_key=units_catchments_key,
+            made_from=made_from,
+            burned_from=burned_from,
             scratch_dir=units_scratch_dir,
             resume=units_resume,
             fill_enclosed_nodata=fill_enclosed_nodata,
@@ -1577,6 +1587,9 @@ def process_dem(
     if not dry_run:
         from core.database import get_db_session
 
+        dem_origins, burned_origins = network_origins(
+            input_path, made_from, burn_streams_path, burned_from
+        )
         with get_db_session() as db:
             # The network of the database is no longer the one of a run by PGW
             # units: that run and its pointer go in the transaction of the delete.
@@ -1587,6 +1600,12 @@ def process_dem(
                     text("DELETE FROM stream_network WHERE source = 'DEM_DERIVED'")
                 )
                 db.execute(text("DELETE FROM stream_catchments"))
+            record_origins(
+                db,
+                "streams",
+                [*dem_origins, *burned_origins],
+                whole=clear_existing,
+            )
             if clear_active_run(output_dir):
                 logger.info("Active run pointer removed from %s", output_dir)
             db.commit()
@@ -1600,6 +1619,7 @@ def process_dem(
                 logger.info("Loading BDOT streams into database...")
                 bdot_data = load_bdot_streams_from_gpkg(burn_streams_path)
                 if bdot_data:
+                    record_origins(db, "bdot_streams", burned_origins, whole=True)
                     bdot_count = insert_bdot_streams(db, bdot_data)
                     logger.info(f"Inserted {bdot_count} BDOT stream features")
 
