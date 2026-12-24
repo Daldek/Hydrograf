@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
 
 ### Changed
+- The documents say what a deployment must back up and what it needs to recover ([USAGE „Backups”](USAGE.md#backups)); the ready-made cron line, the dump commands and the step-by-step recovery of `ARCHITECTURE.md` and `DATA_MODEL.md` are removed, with USAGE's advice for one deployment's testers. The Compose files, nginx and the staging script are unchanged.
 - Every name of Hydrolog and Kartograf comes from their public API, `hydrolog`, `hydrolog.testing`, `kartograf` and `kartograf.testing` (Nogat AGI-7.1). It needs the Hydrolog that exports `read_network` and the operations, and the Kartograf that exports `SkorowidzRecord`.
 - The copies of Nogat's files are those of standard 1.12, synced with `ecosystem.py sync` (DEV-15.6): the schemas and the error registry in `schemas/nogat/`, whose README is now the list that `sync` writes, `nogat_logging.py`, `nogat_interface.py` and `tokens.css` (colours of five more tools). The examples of the API and the scripts name neutral paths (DOC-1.9).
 - `scripts/staging-compose.sh` refuses a `HYDROGRAF_STAGING_PROJECT` whose containers, volume or network would be those of production or of `hydrograf-staging` (`hydro`, `hydrograf`, `hydro-staging`, `hydrograf_staging`), so that its `down -v` cannot remove them.

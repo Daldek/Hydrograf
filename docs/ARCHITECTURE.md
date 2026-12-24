@@ -1,8 +1,8 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.44
-**Date:** 2026-12-15
+**Version:** 2.45
+**Date:** 2026-12-24
 **Status:** Approved
 
 ---
@@ -2447,39 +2447,13 @@ The healthcheck of the `api` container calls it, and in production that of nginx
 
 ### 9.1 Backup Strategy
 
-**Database backups:**
-```bash
-# Cron job: every day at 2 AM
-0 2 * * * docker exec hydro_db pg_dump -U hydro_user hydro_db | gzip > /backups/hydro_db_$(date +\%Y\%m\%d).sql.gz
-
-# Retention: 7 days local, 30 days remote (rsync to a remote store)
-```
-
-**Application code:**
-- Git repository (GitHub/GitLab)
-- Tagged releases
-
-**Preprocessing data:**
-- Export `stream_network`, `stream_catchments`, `precipitation_data`, `land_cover` once after preprocessing
-- Stored on an external disk
+The database (a dump every day) and the statistics `<data_dir>/hydrograf/stats.jsonl` hold what cannot be computed again: the reports of „Zgłoś uwagę”, the uploaded sewer network and the daily totals. The preprocessing data is computed again by a bootstrap, in hours for a large area, unless it is copied too. The code is the tagged release of the Git repository. What to copy and how to restore it: [USAGE „Backups”](USAGE.md#backups).
 
 ---
 
-### 9.2 Recovery Procedures
+### 9.2 Recovery
 
-**Scenario 1: Database corruption**
-1. Stop the API and nginx: `docker compose stop api nginx` (the database container stays up for the restore)
-2. Restore from the backup: `gunzip -c backup.sql.gz | docker exec -i hydro_db psql -U hydro_user hydro_db`
-3. Restart: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`
-4. Verify: Check `/health` endpoint
-
-**Scenario 2: Server failure**
-1. Provision a new server
-2. Install Docker
-3. Clone repo: `git clone ...`
-4. Restore the database from the backup
-5. Deploy: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d` (with `.env`, the secret `secrets/db_password.txt` and the admin key file `~/.config/nogat/keys/hydrograf-admin.key` of `ADMIN_API_KEY_HOST_FILE`)
-6. Update DNS (if applicable)
+A database is restored with the API and nginx stopped and the database container running; a new server needs Docker, the checkout of the release tag, `.env`, the secret files and the last copy of the database.
 
 **RTO (Recovery Time Objective):** < 4 hours  
 **RPO (Recovery Point Objective):** < 24 hours (daily backups)
@@ -2635,11 +2609,12 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 ---
 
-**Document version:** 2.44
-**Date of the last update:** 2026-12-15
+**Document version:** 2.45
+**Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44
 - 2.43 (2026-12-13): the release of Hydrograf 0.8.4: §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.8.4; §2.4.7 Hydrolog's tag `v0.14.2` kept in Nogat's release set v0.9.0 (candidate-24); the header and the footer 2.43
 - 2.42 (2026-12-12): a project's Kartograf store without `root` is this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md), Nogat DEV-18.7): §1.2 ADR-095 ([ADR-066](decisions/0066-kartograf-store-shared-with-archiwista.md) and [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) amended); §2.1 `utils/archiwista_project.py` and `utils/kartograf_store.py` (`host_store_root()`); the header and the footer 2.42
