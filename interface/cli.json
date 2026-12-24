@@ -66,7 +66,8 @@
             {
               "name": "--precipitation-mm",
               "required": true,
-              "type": "number"
+              "type": "number",
+              "unit": "mm"
             },
             {
               "default": false,
@@ -107,7 +108,8 @@
               "default": 10000,
               "name": "--threshold-m2",
               "required": false,
-              "type": "integer"
+              "type": "integer",
+              "unit": "m2"
             },
             {
               "default": null,
@@ -562,7 +564,8 @@
               "default": 0.01,
               "name": "--min-exit-km2",
               "required": false,
-              "type": "number"
+              "type": "number",
+              "unit": "km2"
             },
             {
               "name": "--output",
@@ -791,7 +794,8 @@
               "default": 100000,
               "name": "--threshold-m2",
               "required": false,
-              "type": "integer"
+              "type": "integer",
+              "unit": "m2"
             }
           ]
         }

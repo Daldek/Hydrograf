@@ -52,6 +52,7 @@ from core.attribution import (
     merge,
 )
 from core.constants import DEFAULT_THRESHOLD_M2
+from scripts._options import declare_unit
 from utils.kartograf_store import metadata_cache_path, store_dir
 
 # Configure logging
@@ -1245,7 +1246,7 @@ def build_parser() -> argparse.ArgumentParser:
     loc.add_argument(
         "--tiles", type=str, nargs="+", help="Lista godeł kafli NMT (zamiast --buffer)"
     )
-    loc.add_argument(
+    threshold = loc.add_argument(
         "--threshold-m2",
         type=int,
         default=DEFAULT_THRESHOLD_M2,
@@ -1254,6 +1255,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"(default: {DEFAULT_THRESHOLD_M2})"
         ),
     )
+    declare_unit(threshold, "m2")
 
     # Parametry hydrologiczne
     hydro = parser.add_argument_group("Parametry hydrologiczne")
@@ -1263,12 +1265,13 @@ def build_parser() -> argparse.ArgumentParser:
     hydro.add_argument(
         "--teryt", type=str, help="Kod TERYT powiatu dla BDOT10k (4 cyfry, np. 3021)"
     )
-    hydro.add_argument(
+    precipitation = hydro.add_argument(
         "--precipitation-mm",
         type=float,
         required=True,
         help="Opad projektowy P [mm] w czasie trwania --duration (wymagany)",
     )
+    declare_unit(precipitation, "mm")
     hydro.add_argument(
         "--duration",
         "-d",
