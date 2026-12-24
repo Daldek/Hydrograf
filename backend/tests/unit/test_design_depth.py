@@ -188,20 +188,22 @@ def test_a_duration_of_no_whole_number_of_steps_is_refused(client):
 
 
 @pytest.mark.parametrize(
-    "changed",
+    ("changed", "field"),
     [
-        {"precipitation_mm": None},
-        {"duration_min": None},
-        {"duration": "1h", "probability": 1},
-        {"probability": 1},
-        {"hyetograph_type": "euler_ii"},
+        ({"precipitation_mm": None}, "/body/options"),
+        ({"duration_min": None}, "/body/options"),
+        ({"probability": 1}, "/body/options/probability"),
+        ({"pmaxtp_grid": []}, "/body/options/pmaxtp_grid"),
+        ({"hyetograph_type": "euler_ii"}, "/body/options/hyetograph_type"),
     ],
-    ids=["no-depth", "no-duration", "pmaxtp-too", "probability-too", "euler-ii"],
+    ids=["no-depth", "no-duration", "probability", "grid", "euler-ii"],
 )
-def test_a_storm_that_is_not_one_whole_storm_is_refused(client, changed):
+def test_an_incomplete_storm_and_the_removed_options_are_refused(
+    client, changed, field
+):
     problem = _refusal(client, _options(**changed))
 
-    assert problem["details"]["fields"] == ["/body/options"]
+    assert problem["details"]["fields"] == [field]
 
 
 def test_the_published_longest_duration_is_the_longest_accepted():

@@ -51,7 +51,7 @@ ABSENT = {
     "library.json": "Hydrograf is an application, not a Python library",
     "calls.json": (
         "Hydrograf stores no calls of other tools: it computes with Hydrolog's "
-        "library and reads Kartograf's and Obserwator's files"
+        "library and reads Kartograf's files"
     ),
 }
 # The settings whose value is a secret or holds one: the database URLs carry the

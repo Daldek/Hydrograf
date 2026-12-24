@@ -11,16 +11,14 @@ to find the API; a GUI finds its own API base here.
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
 
 from api import API_BASE
 from api.catalog import COMMANDS
 from api.endpoints.site import service_lines
 from api.envelope import TOOL
 from core.config import deployment_gui, get_settings
-from core.database import get_db
 from core.terms import URL, current_terms
 from core.version import get_version
 
@@ -73,9 +71,9 @@ class ServerDocument(BaseModel):
     services: list[ServerService] = Field(..., description="Hydrograf alone")
 
 
-def server_document(db: Session) -> dict[str, Any]:
+def server_document() -> dict[str, Any]:
     """Return the document ``nogat-server/1`` of this server."""
-    lines = service_lines(db)
+    lines = service_lines()
     service: dict[str, Any] = {
         "tool": TOOL,
         "version": get_version(),
@@ -102,6 +100,6 @@ def server_document(db: Session) -> dict[str, Any]:
         "or a proxy that does not know this server."
     ),
 )
-def server(db: Session = Depends(get_db)) -> dict[str, Any]:
+def server() -> dict[str, Any]:
     """Answer ``nogat-server/1`` (see the module)."""
-    return server_document(db)
+    return server_document()

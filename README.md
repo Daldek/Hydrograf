@@ -4,8 +4,8 @@
 
 Hydrograf is a web application that delineates the watershed of a point in Poland from the
 elevation model and reports its parameters: area, slopes, land cover, SCS-CN curve number and
-soil groups. For catchments up to 250 km² it generates a design hydrograph from IMGW maximum
-precipitation (PMAXTP) or your own rainfall. It offers a map interface, a REST API and an
+soil groups. For catchments up to 250 km² it generates a design hydrograph from the design
+rainfall depth or the rainfall series you give. It offers a map interface, a REST API and an
 admin panel, and is for hydrologists, municipalities and consultancies running their own
 instance.
 

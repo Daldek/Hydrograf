@@ -836,7 +836,6 @@ class BootstrapStartRequest(BaseModel):
     boundary_layer: str | None = Field(
         default=None, description="Layer name for GPKG files"
     )
-    skip_precipitation: bool = Field(default=False)
     skip_tiles: bool = Field(default=False)
     skip_overlays: bool = Field(default=False)
     waterbody_mode: str | None = Field(default=None, description="drain or keep")
@@ -955,8 +954,6 @@ def bootstrap_start(request: BootstrapStartRequest) -> BootstrapStartResponse:
 
     cmd.extend(["--skip-infra", "--skip-serve"])
 
-    if request.skip_precipitation:
-        cmd.append("--skip-precipitation")
     if request.skip_tiles:
         cmd.append("--skip-tiles")
     if request.skip_overlays:

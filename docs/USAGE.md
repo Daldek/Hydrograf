@@ -13,9 +13,9 @@ document of a running instance (`/api/v1/openapi.json`, drawn for a person by th
   model (DEM, Polish NMT) and read its parameters: area, perimeter, slopes, hypsometric
   curve, shape indices, hydraulic length, land cover, CN and soil groups (HSG).
 - Generate a design hydrograph for a catchment of up to 250 km² with the SCS-CN method and
-  the antecedent moisture condition AMC I, II or III: PMAXTP design rainfall by duration and
-  probability with a beta, block or Euler II hietogram, or your own rainfall series (typed,
-  pasted or imported from CSV); SCS, Snyder or Nash unit hydrograph. Advanced mode lets you
+  the antecedent moisture condition AMC I, II or III: a design rainfall depth you give for a
+  duration, with a beta or block hietogram, or your own rainfall series (typed, pasted or
+  imported from CSV); SCS, Snyder or Nash unit hydrograph. Advanced mode lets you
   change the catchment parameters before the calculation.
 - Look at streams, catchments, land cover, depressions, a storm-sewer network and the flood
   hazard map (MZP) of Wody Polskie on an interactive map, and cut a terrain profile along a
@@ -35,7 +35,7 @@ document of a running instance (`/api/v1/openapi.json`, drawn for a person by th
 | Hydraulic modelling: flood inundation maps, channel routing, reservoir retention | [Hydraulik](https://github.com/Daldek/Hydraulik) (SFINCS flood models, in research), or HEC-RAS and EPA SWMM |
 | Areas outside Poland | QGIS with GRASS or WhiteboxTools on your own DEM |
 | Downloading spatial data files or browsing the downloaded stores | [Kartograf](https://github.com/Daldek/Kartograf), [Archiwista](https://github.com/Daldek/Archiwista) |
-| Precipitation series, station data, PMAXTP as files | [Obserwator](https://github.com/Daldek/Obserwator) |
+| Precipitation series and station data | [Obserwator](https://github.com/Daldek/Obserwator) |
 | User accounts, saved analyses, PDF reports, real-time or forecast data | not provided |
 
 ## Run
@@ -78,9 +78,8 @@ uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 The compose files do not publish the port of `db`: run on the host, this command does not reach
 the database of the stack.
 
-The pipeline downloads the DEM from GUGiK, land cover from the topographic database BDOT10k,
-soil data from SoilGrids and precipitation from IMGW, and writes
-`frontend/data/instance.json`, from which the welcome dialog and the guide name the data area
+The pipeline downloads the DEM from GUGiK, land cover from the topographic database BDOT10k
+and soil data from SoilGrids, and writes `frontend/data/instance.json`, from which the welcome dialog and the guide name the data area
 (`--area-name`). The
 [scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md)
 describes every script.
@@ -112,7 +111,7 @@ point runs as a job:
 ```bash
 curl -s -X POST http://localhost:8080/api/v1/jobs \
   -H 'Content-Type: application/json' \
-  -d '{"command": "hydrograph generate", "options": {"latitude": 52.23, "longitude": 21.01, "duration": "1h", "probability": 10}}'
+  -d '{"command": "hydrograph generate", "options": {"latitude": 52.23, "longitude": 21.01, "precipitation_mm": 45, "duration_min": 60}}'
 ```
 
 The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until it ends and
@@ -129,7 +128,7 @@ Every operation is a command of Hydrograf's catalog (Nogat AGI §2 and §6, [ADR
 
 ```bash
 curl -s 'http://localhost:8080/api/v1/commands/list'
-curl -s 'http://localhost:8080/api/v1/commands/schema?command=precipitation%20depth'
+curl -s 'http://localhost:8080/api/v1/commands/schema?command=terrain%20profile'
 curl -s 'http://localhost:8080/api/v1/server'
 ```
 
@@ -175,7 +174,9 @@ store (`HYDROGRAF_KARTOGRAF_ROOT`, read-only through a closed set of an Archiwis
 the ecosystem that the top bar's „Aplikacje” lists (`HYDROGRAF_GUI`, a JSON object such as
 `{"hydrolog": "http://127.0.0.1:8070/"}`; without it the table `gui` of `[nogat]` in the file
 of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is also the
-address the start page's `og:url` and `og:image` name, which a page without it leaves out),
+address the start page's `og:url` and `og:image` name, which a page without it leaves out,
+and the entry `obserwator` makes „Obserwator” in the hint under the design depth a link to
+its view „PMAXTP” at the clicked point, plain text without it; [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)),
 the public service (`NOGAT_CONFIG`, the
 deployment's `nogat.toml`; `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
 requests in 60 s per client address by default; `HYDROGRAF_DATA_DIR`, the directory of the
@@ -445,6 +446,10 @@ The database moves to PostgreSQL 16.16 with PostGIS 3.7, and the API gets a role
 4. Build the API's image and start the stack. The service `migrate` updates PostGIS, rebuilds
    the indexes for the new image, runs the migrations and creates the role; the API starts when
    it has succeeded. `docker compose logs migrate` shows what it did and why it stopped.
+   Its migration 009 deletes the PMAXTP depths ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)), which only the copy of
+   step 1 brings back.
+5. Take `--skip-precipitation` and `skip_precipitation` out of your own scripts: the
+   bootstrap has no such step any more and refuses them.
 
 To go back: stop the stack, remove the volume of the database, start the former release's
 database alone, restore the copy with `pg_restore --no-owner`, then start the rest.
@@ -458,7 +463,7 @@ sewer network an operator uploaded (the tables `feedback`, `sewer_nodes` and
 kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
 Hydrograf runs; the copy holds the reports, so keep it as private as they are.
 
-Everything else, the terrain, its catchments, the land cover, the rainfall depths and the
+Everything else, the terrain, its catchments, the land cover and the
 tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
 database and of `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
 `HYDROGRAF_FRONTEND_TILES_PATH` made at the same time saves those hours. Restore a database
@@ -494,9 +499,9 @@ Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, [AD
   User-Agent of the day, counted as HMAC-SHA-256 hashes under a salt drawn daily and kept in
   memory only), `page_views` (GETs of a page served: the map, the guide, the regulamin),
   `stations_opened` (always 0: Hydrograf has no stations), `analyses_run`
-  (successful delineations of a watershed, design depths and terrain profiles, and the jobs
+  (successful delineations of a watershed and terrain profiles, and the jobs
   of a hydrograph or a network when they start; not the previews) and `downloads` (files
-  the interface saves: hietogram CSV and JSON, PMAXTP GeoJSON, the hand-off file; the
+  the interface saves: hietogram CSV and JSON, the hand-off file; the
   interface reports each to `POST /api/v1/downloads`). Nothing
   else is stored. The requests of the admin panel count in no total (Nogat DEV-15.13).
 - **„Zgłoś uwagę”.** The form sends the text and the view's context (the map mode, the map and
@@ -542,8 +547,7 @@ but `visitors`.
 | Preview of the sub-catchments of a delineation, for the animation of the interface | `GET /watershed/preview` | preprocessed data |
 | Network of subcatchments, reaches and junctions at a closing section and control points above it, with its hand-off to Hydrolog | `POST /jobs` with `network delineate` | preprocessed data, saved rasters, DEM (GUGiK) |
 | The same network composed on the catchment graph in a fraction of a second, before its characteristics: snapped points, ids, areas, outlines, reach lengths | `POST /network/preview` | preprocessed data, saved rasters around the points |
-| Design hydrograph and water balance, with AMC I to III and your own rainfall series | `POST /jobs` with `hydrograph generate`, `GET /hydrograph/scenarios` | PMAXTP (IMGW-PIB) or your own series |
-| The design depth of a catchment: the PMAXTP mean over its boundary for a duration and a probability, the depth the hydrograph uses | `POST /precipitation/depth` | PMAXTP (IMGW-PIB) |
+| Design hydrograph and water balance, with AMC I to III, from a design depth or a rainfall series | `POST /jobs` with `hydrograph generate`, `GET /hydrograph/scenarios` | the depth or series you give |
 | Terrain profile along a line | `POST /terrain/profile` | DEM (GUGiK) |
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
@@ -568,9 +572,7 @@ loads a script, style or font from another site), in the Nogat visual identity
 the hand-off, the strip of sources, the base maps, the charts with their zoom and PNG, the
 regulamin template and the admin panel). Hydrograf uses
 [Hydrolog](https://github.com/Daldek/Hydrolog) for the
-calculations, [Kartograf](https://github.com/Daldek/Kartograf) for the spatial data and
-[Obserwator](https://github.com/Daldek/Obserwator) for the precipitation (IMGWTools until its
-v3.0.0; Hydrograf imports the package `obserwator`).
+calculations and [Kartograf](https://github.com/Daldek/Kartograf) for the spatial data.
 
 ## For AI agents
 
@@ -589,7 +591,8 @@ Developing this repository? Read
   concentration, hietograms, unit hydrographs), used as a library.
 - [Kartograf](https://github.com/Daldek/Kartograf): downloads the DEM, land cover and soil
   data that the preprocessing needs.
-- [Obserwator](https://github.com/Daldek/Obserwator): the PMAXTP precipitation of IMGW-PIB.
+- [Obserwator](https://github.com/Daldek/Obserwator): its export of a daily rainfall series is
+  read as an own series.
 - [Hydraulik](https://github.com/Daldek/Hydraulik): planned as a compute node for the
   hydraulic models of a catchment.
 - [Archiwista](https://github.com/Daldek/Archiwista): browser of the Kartograf data stores.
@@ -611,7 +614,7 @@ and `details` do not change with the language. The codes you meet most:
 |---|---|---|
 | `validation_error` | 400 | a value of the request is wrong; see `errors[]` |
 | `not_found` | 404 | no catchment at the point, or an unknown route |
-| `no_data` | 404 | the request is valid but there is no precipitation or elevation data |
+| `no_data` | 404 | the request is valid but there is no elevation data or no CN |
 | `unsupported` | 422 | the catchment is above 250 km² or lacks the parameters of the chosen model |
 | `unauthorized` | 401 | the `X-Admin-Key` of the admin panel is missing or wrong, or the server has no key |
 | `conflict` | 409 | a long command called at its own route (`run_as_job`: start it as a job), or the result of a job that has not ended (`job_running`) |
@@ -631,15 +634,15 @@ project, the shared store) exits with the code of the registry, listed in the
 |---|---|---|
 | GUGiK | DEM (NMT), BDOT10k land cover and hydrography; the orthophoto (WMTS) and the grey OSM basemap of geoportal.gov.pl | GUGiK's conditions of reuse (https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego): every response, view, export, image and hand-off with NMT or BDOT10k data carries G, „Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone”, dated from the Kartograf metadata of the files the instance used (`sources` of `frontend/data/instance.json`); the orthophoto is credited „Ortofotomapa © GUGiK” on the map |
 | ISRIC SoilGrids | soil texture, input of the HSG groups | CC BY 4.0: the products with soil groups carry SG, „Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (…); dane przetworzone” |
-| IMGW-PIB | PMAXTP maximum precipitation | the PMAXTP terms (https://klimat.imgw.pl/opady-maksymalne): the source with the PMAXTP page, the note that the data were processed and the monograph of the project, then the link to the terms. Every response, view, export and hand-off with PMAXTP data carries these lines |
+| The user | the design rainfall depth or series of a hydrograph | none held: Hydrograf has no rainfall data, and the right to use a value or a file is that of the person who gives it. A series exported by Obserwator keeps the lines of its data, IMGW-PIB's or ČHMÚ's, in every product ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)); the lines are its attribution, not a licence |
 | Wody Polskie (KZGW, ISOK) | flood hazard map (MZP, 2020 update): water depth of river floods, as a WMS overlay | CC BY 4.0, „MZP © Wody Polskie / ISOK (CC BY 4.0)” on the map |
 | OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
 
-The lines of IMGW-PIB, GUGiK and ISRIC come from `backend/core/attribution.py` (Nogat DEV §20,
+The lines of GUGiK and ISRIC, and those of a series, come from `backend/core/attribution.py` (Nogat DEV §20,
 [ADR-083](decisions/0083-provider-attribution-in-every-product.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)) in `attribution` and `terms_notice`; the strip under the map shows
 their short forms. CORINE Land Cover (Copernicus) is not used: the land cover is
 BDOT10k's ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)). Esri's orthophoto is no longer offered (ADR-085). The data are
-downloaded by Kartograf and Obserwator, whose documentation has the details. Downloaded
+downloaded by Kartograf, whose documentation has the details. Downloaded
 and derived data are written to `data/` and `cache/` (outside Git) and to the database;
 pass on the lines of `attribution` and `terms_notice` that Hydrograf gives with its
 results when you publish them.
@@ -656,7 +659,7 @@ results when you publish them.
 - Integrations:
   [Kartograf](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/KARTOGRAF.md),
   [Hydrolog](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/HYDROLOG.md),
-  [Obserwator](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/OBSERWATOR.md)
+  [Obserwator](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/OBSERWATOR.md) (removed)
 - [Backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
 - For users: the scrolling guide at `/guide/` of a running instance
   (`frontend/guide/`) and the separate

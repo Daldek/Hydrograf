@@ -74,7 +74,6 @@ ANALYSES = frozenset(
     {
         ("GET", "/api/v1/watershed/delineate"),
         ("POST", "/api/v1/terrain/profile"),
-        ("POST", "/api/v1/precipitation/depth"),
         ("POST", "/api/v1/jobs"),
     }
 )

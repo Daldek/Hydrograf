@@ -52,13 +52,10 @@ dependencies = [
     # The range of Archiwista. An affine 3 needs pyflwdir 0.6, which no longer passes the
     # transform itself to numba (ADR-062)
     "affine>=3,<4",
-    # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): precipitation PMAXTP of
-    # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
-    # the calculations of Hydrolog. Each range starts at the release pinned in
-    # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
-    # 3.12.0 (one below 3.11.1 fails against IMGW-PIB's hydro-back or spends hours on
-    # FMI's refusals), Kartograf 0.14 and Hydrolog 0.16, whose next release is pending.
-    "obserwator>=3.12.0,<4",
+    # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
+    # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
+    # range starts at the release pinned in `[tool.uv.sources]` (REL-5.6) with the upper
+    # bound of REL-5.2: Kartograf 0.14 and Hydrolog 0.16, whose next release is pending.
     "kartograf>=0.14.0,<0.15",
     "hydrolog>=0.16.0,<0.17",
     "requests>=2.31",
@@ -101,11 +98,10 @@ package = false
 build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-29 (REL-5.3, REL-6.4): Obserwator and Kartograf by their
-# release tags, Hydrolog at its commit in the set while its release is pending, with its
-# git dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
+# Nogat's release set candidate-29 (REL-5.3, REL-6.4): Kartograf by its release tag,
+# Hydrolog at its commit in the set while its release is pending, with its git
+# dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
 # The release pull request puts Hydrolog's tag back (REL-2.1).
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.0" }
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" }
 

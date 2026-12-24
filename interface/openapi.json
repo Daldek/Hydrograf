@@ -273,11 +273,6 @@
             "title": "Skip Overlays",
             "type": "boolean"
           },
-          "skip_precipitation": {
-            "default": false,
-            "title": "Skip Precipitation",
-            "type": "boolean"
-          },
           "skip_tiles": {
             "default": false,
             "title": "Skip Tiles",
@@ -661,7 +656,7 @@
         "type": "object"
       },
       "CustomPrecipitation": {
-        "description": "User-supplied rainfall series replacing the PMAXTP design storm.\n\nAttributes\n----------\ntimestep_min : float\n    Length of every interval of the series [min], > 0\ndepths_mm : list[float]\n    Rainfall depth in each interval [mm], >= 0, 1-2000 values\nderived_from : str, optional\n    The provider's data the series came from, so that the products made with it\n    carry their lines (Nogat DEV §20; ADR-083): ``\"pmaxtp\"`` for a copy of a\n    PMAXTP hyetogram, ``\"imgw\"`` and ``\"chmu\"`` for a series of IMGW-PIB's\n    archives or of ČHMÚ's open data, as Obserwator's series export holds them\nattribution : list[str]\n    The attribution lines of the file the series was read from, unchanged\nterms_notice : list[str]\n    The terms lines of the file the series was read from, unchanged",
+        "description": "User-supplied rainfall series replacing the design storm.\n\nAttributes\n----------\ntimestep_min : float\n    Length of every interval of the series [min], > 0\ndepths_mm : list[float]\n    Rainfall depth in each interval [mm], >= 0, 1-2000 values\nderived_from : str, optional\n    The provider's data the series came from, so that the products made with it\n    carry their lines (Nogat DEV §20; ADR-083): ``\"imgw\"`` and ``\"chmu\"`` for a\n    series of IMGW-PIB's archives or of ČHMÚ's open data, as Obserwator's series\n    export holds them\nattribution : list[str]\n    The attribution lines of the file the series was read from, unchanged\nterms_notice : list[str]\n    The terms lines of the file the series was read from, unchanged",
         "properties": {
           "attribution": {
             "description": "The attribution lines of the file the series was read from, unchanged (the column `attribution` of Obserwator's series export): each must be a line of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line`",
@@ -694,7 +689,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "pmaxtp",
                   "imgw",
                   "chmu"
                 ],
@@ -704,7 +698,7 @@
                 "type": "null"
               }
             ],
-            "description": "The data the series came from, edited or not: `pmaxtp`, a copy of a PMAXTP hyetogram of this server (the interface's „Wczytaj z bieżącego hietogramu”); `imgw` and `chmu`, a series of IMGW-PIB's archives (danepubliczne.imgw.pl) or of ČHMÚ's open data, such as Obserwator's series export (`obserwator-series-csv`) holds. The response and its hand-off then carry those data's `attribution` and `terms_notice` (Nogat DEV §20); null for the user's own data",
+            "description": "The data the series came from, edited or not: `imgw` and `chmu`, a series of IMGW-PIB's archives (danepubliczne.imgw.pl) or of ČHMÚ's open data, such as Obserwator's series export (`obserwator-series-csv`) holds. The response and its hand-off then carry those data's `attribution` and `terms_notice` (Nogat DEV §20); null for the user's own data, a copy of the design hyetograph among them",
             "title": "Derived From"
           },
           "terms_notice": {
@@ -874,80 +868,6 @@
           "result"
         ],
         "title": "DepressionsListResult",
-        "type": "object"
-      },
-      "DesignDepthRequest": {
-        "description": "The options of ``precipitation depth``: a catchment and a PMAXTP scenario.",
-        "properties": {
-          "boundary": {
-            "additionalProperties": true,
-            "description": "The catchment as a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84: `result.watershed.boundary_geojson` of `watershed delineate`",
-            "title": "Boundary",
-            "type": "object"
-          },
-          "duration_min": {
-            "description": "Rainfall duration [min], a duration of PMAXTP's tables",
-            "enum": [
-              5,
-              10,
-              15,
-              30,
-              45,
-              60,
-              90,
-              120,
-              180,
-              360,
-              720,
-              1080,
-              1440,
-              2160,
-              2880,
-              4320
-            ],
-            "title": "Duration Min",
-            "type": "integer"
-          },
-          "probability_percent": {
-            "description": "Exceedance probability [%], a probability of PMAXTP's tables",
-            "enum": [
-              0.01,
-              0.02,
-              0.03,
-              0.05,
-              0.1,
-              0.2,
-              0.3,
-              0.5,
-              1,
-              2,
-              3,
-              5,
-              10,
-              20,
-              30,
-              40,
-              50,
-              60,
-              70,
-              80,
-              90,
-              95,
-              98,
-              98.5,
-              99,
-              99.5,
-              99.9
-            ],
-            "title": "Probability Percent"
-          }
-        },
-        "required": [
-          "boundary",
-          "duration_min",
-          "probability_percent"
-        ],
-        "title": "DesignDepthRequest",
         "type": "object"
       },
       "DiskSpace": {
@@ -1213,7 +1133,7 @@
       },
       "HydrographRequest": {
         "additionalProperties": false,
-        "description": "Request model for hydrograph generation.\n\nAttributes\n----------\nlatitude : float\n    Latitude in WGS84 (decimal degrees)\nlongitude : float\n    Longitude in WGS84 (decimal degrees)\nduration_min : float, optional\n    Duration of the user's design storm [min], up to 72 h; required with\n    ``precipitation_mm``\nprecipitation_mm : float, optional\n    The user's design rainfall depth P for that duration [mm], > 0 and below the\n    envelope of the world's greatest point rainfalls; required with\n    ``duration_min``\nduration : str, optional\n    Duration of a PMAXTP storm ('5min'...'72h'); required with ``probability``\nprobability : float, optional\n    Exceedance probability of a PMAXTP storm [%]; required with ``duration``\ntimestep_min : float, optional\n    Time step for calculations [min], default 5.0 (ignored for a custom series);\n    it divides the duration, and with Euler II it is at least 5 min\ntc_method : str, optional\n    Time of concentration method ('kirpich', 'nrcs', 'giandotti', 'faa', 'kerby',\n    'kerby_kirpich'), default 'nrcs'; Hydrolog computes it from the inputs the\n    method's source defines\ntc_runoff_coeff : float, optional\n    FAA's runoff coefficient C, required by the 'faa' method; never derived\ntc_retardance : float, optional\n    Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived\nhyetograph_type : str, optional\n    Hyetograph type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is\n    built from the PMAXTP depth-duration curve of the probability\nuh_model : str, optional\n    Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'\nsnyder_ct : float, optional\n    Snyder time coefficient Ct (used when uh_model='snyder')\nsnyder_cp : float, optional\n    Snyder peak coefficient Cp (used when uh_model='snyder')\nnash_estimation : str, optional\n    Nash parameter estimation method ('from_lutz', 'from_urban_regression'),\n    default 'from_lutz'\namc : {'I', 'II', 'III'}, optional\n    Antecedent moisture condition applied to CN, default 'II'\ncustom_precipitation : CustomPrecipitation, optional\n    Own rainfall series; replaces the design storm and the hyetograph\nmorphometry_origin : MorphometryOrigin, optional\n    Outlet and changed fields of the delineation `morphometry` came from\npmaxtp_grid : list[PmaxtpGridCell], optional\n    With `morphometry`: the delineation's Thiessen weights of the PMAXTP grid\nareal_reduction_factor : float, optional\n    The user's own areal reduction factor of the design depth (0, 1]; none",
+        "description": "Request model for hydrograph generation.\n\nAttributes\n----------\nlatitude : float\n    Latitude in WGS84 (decimal degrees)\nlongitude : float\n    Longitude in WGS84 (decimal degrees)\nduration_min : float, optional\n    Duration of the design storm [min], up to 72 h; required with\n    ``precipitation_mm`` unless custom_precipitation is given\nprecipitation_mm : float, optional\n    The user's design rainfall depth P for that duration [mm], > 0 and below the\n    envelope of the world's greatest point rainfalls; required with\n    ``duration_min`` unless custom_precipitation is given\ntimestep_min : float, optional\n    Time step for calculations [min], default 5.0 (ignored for a custom series);\n    it divides the duration\ntc_method : str, optional\n    Time of concentration method ('kirpich', 'nrcs', 'giandotti', 'faa', 'kerby',\n    'kerby_kirpich'), default 'nrcs'; Hydrolog computes it from the inputs the\n    method's source defines\ntc_runoff_coeff : float, optional\n    FAA's runoff coefficient C, required by the 'faa' method; never derived\ntc_retardance : float, optional\n    Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived\nhyetograph_type : str, optional\n    Hyetograph type ('beta', 'block'), default 'beta'\nuh_model : str, optional\n    Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'\nsnyder_ct : float, optional\n    Snyder time coefficient Ct (used when uh_model='snyder')\nsnyder_cp : float, optional\n    Snyder peak coefficient Cp (used when uh_model='snyder')\nnash_estimation : str, optional\n    Nash parameter estimation method ('from_lutz', 'from_urban_regression'),\n    default 'from_lutz'\namc : {'I', 'II', 'III'}, optional\n    Antecedent moisture condition applied to CN, default 'II'\ncustom_precipitation : CustomPrecipitation, optional\n    Own rainfall series; replaces the design depth and the hyetograph\nmorphometry_origin : MorphometryOrigin, optional\n    Outlet and changed fields of the delineation `morphometry` came from\nareal_reduction_factor : float, optional\n    The user's own areal reduction factor of the design depth (0, 1]; none",
         "properties": {
           "amc": {
             "default": "II",
@@ -1237,7 +1157,7 @@
                 "type": "null"
               }
             ],
-            "description": "The user's own areal reduction factor of the design depth (0 < ARF <= 1): the depth used is `precipitation_mm`, or the PMAXTP depth (watershed mean or IDW at the point), times ARF. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
+            "description": "The user's own areal reduction factor of the design depth (0 < ARF <= 1): the depth used is `precipitation_mm` times ARF, a point depth reduced to the catchment. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069, ADR-099). Ignored with `custom_precipitation`",
             "examples": [
               0.95
             ],
@@ -1252,23 +1172,7 @@
                 "type": "null"
               }
             ],
-            "description": "Own rainfall series; replaces the design storm and the hyetograph (duration_min, precipitation_mm, duration, probability, areal_reduction_factor, hyetograph_* and timestep_min are then ignored)"
-          },
-          "duration": {
-            "anyOf": [
-              {
-                "pattern": "^(5min|10min|15min|30min|45min|1h|1\\.5h|2h|3h|6h|12h|18h|24h|36h|48h|72h)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Duration of a design storm from the server's PMAXTP grid (the atlas of 1986-2015), with `probability` in place of `duration_min` and `precipitation_mm`; the next minor release removes it",
-            "examples": [
-              "1h"
-            ],
-            "title": "Duration"
+            "description": "Own rainfall series; replaces the design depth and the hyetograph (duration_min, precipitation_mm, areal_reduction_factor, hyetograph_* and timestep_min are then ignored)"
           },
           "duration_min": {
             "anyOf": [
@@ -1281,7 +1185,7 @@
                 "type": "null"
               }
             ],
-            "description": "Duration of the design storm of `precipitation_mm` [min], up to 72 h (4320 min), a whole number of `timestep_min` steps",
+            "description": "Duration of the design storm [min], up to 72 h (4320 min), a whole number of `timestep_min` steps; required with `precipitation_mm` unless custom_precipitation is given",
             "examples": [
               60
             ],
@@ -1305,8 +1209,11 @@
           },
           "hyetograph_type": {
             "default": "beta",
-            "description": "Hyetograph distribution type: Beta (hyetograph_alpha, hyetograph_beta), block, or Euler type II of ATV-DVWK-A 118 built from the PMAXTP depth-duration curve of the probability (the depths of every PMAXTP duration, weighed over the watershed as the design depth and reduced by areal_reduction_factor)",
-            "pattern": "^(beta|block|euler_ii)$",
+            "description": "Hyetograph distribution type: Beta (hyetograph_alpha, hyetograph_beta) or block. Euler type II, which needs a depth-duration curve, is given as an own series (custom_precipitation)",
+            "enum": [
+              "beta",
+              "block"
+            ],
             "title": "Hyetograph Type",
             "type": "string"
           },
@@ -1362,22 +1269,6 @@
             "title": "Nash Estimation",
             "type": "string"
           },
-          "pmaxtp_grid": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PmaxtpGridCell"
-                },
-                "maxItems": 2000,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "With `morphometry`: the `pmaxtp_grid` of the delineation, so the PMAXTP depth is the watershed mean over these Thiessen polygons; without it the depth is interpolated at the point (IDW of the 4 nearest grid points). Ignored without `morphometry` (the watershed is delineated and weighed again), with `precipitation_mm` and with `custom_precipitation`",
-            "title": "Pmaxtp Grid"
-          },
           "precipitation_mm": {
             "anyOf": [
               {
@@ -1388,26 +1279,11 @@
                 "type": "null"
               }
             ],
-            "description": "The design rainfall depth P [mm] of the storm, which the user enters for `duration_min` (a quantile of a design standard, a station statistic, ...), as the mean over the catchment. Above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h), else 400 `validation_error`. No precipitation data of a provider are read",
+            "description": "The design rainfall depth P [mm] of the storm, which the user enters for `duration_min` (a quantile of a design standard, a station statistic, ...), as the mean over the catchment; Hydrograf holds no precipitation data (ADR-099). Above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h), else 400 `validation_error`; required with `duration_min` unless custom_precipitation is given",
             "examples": [
               45.0
             ],
             "title": "Precipitation Mm"
-          },
-          "probability": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Exceedance probability of the PMAXTP storm of `duration` [%]",
-            "examples": [
-              10
-            ],
-            "title": "Probability"
           },
           "snyder_cp": {
             "anyOf": [
@@ -1473,7 +1349,7 @@
           },
           "timestep_min": {
             "default": 5.0,
-            "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every duration of whole minutes that ends in 0 or 5), and with hyetograph_type euler_ii the step is at least 5 min, where the PMAXTP depth-duration curve starts; otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
+            "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every duration of whole minutes that ends in 0 or 5), otherwise 400 storm_not_whole_steps",
             "maximum": 60.0,
             "minimum": 1.0,
             "title": "Timestep Min",
@@ -1499,7 +1375,7 @@
         "type": "object"
       },
       "HydrographScenariosDocument": {
-        "description": "What ``hydrograph generate`` accepts: its durations, methods and limits.\n\nThe domain document `hydrograf-scenarios/1`.",
+        "description": "What ``hydrograph generate`` accepts: its duration, methods and limits.\n\nThe domain document `hydrograf-scenarios/1`.",
         "properties": {
           "amc": {
             "description": "Antecedent moisture conditions",
@@ -1519,14 +1395,6 @@
             "title": "Custom Precipitation Max Steps",
             "type": "integer"
           },
-          "durations": {
-            "description": "PMAXTP rainfall durations, `5min` to `72h`, shortest first",
-            "items": {
-              "type": "string"
-            },
-            "title": "Durations",
-            "type": "array"
-          },
           "hyetograph_types": {
             "description": "Hyetographs of a design storm",
             "items": {
@@ -1536,7 +1404,7 @@
             "type": "array"
           },
           "max_duration_min": {
-            "description": "Longest duration of the user's design storm [min] (72 h)",
+            "description": "Longest duration of a design storm [min] (72 h)",
             "title": "Max Duration Min",
             "type": "number"
           },
@@ -1546,14 +1414,6 @@
               "type": "string"
             },
             "title": "Nash Estimation Methods",
-            "type": "array"
-          },
-          "probabilities": {
-            "description": "PMAXTP exceedance probabilities [%], smallest first",
-            "items": {
-              "type": "number"
-            },
-            "title": "Probabilities",
             "type": "array"
           },
           "schema": {
@@ -1592,8 +1452,6 @@
         },
         "required": [
           "max_duration_min",
-          "durations",
-          "probabilities",
           "tc_methods",
           "hyetograph_types",
           "uh_models",
@@ -3363,106 +3221,6 @@
         "title": "OutletInfo",
         "type": "object"
       },
-      "PmaxtpGridCell": {
-        "description": "A PMAXTP grid point and the area of its Thiessen polygon in a watershed.",
-        "properties": {
-          "area_km2": {
-            "description": "Area of its Thiessen polygon inside the watershed [km2]",
-            "exclusiveMinimum": 0.0,
-            "title": "Area Km2",
-            "type": "number"
-          },
-          "easting_m": {
-            "description": "Grid point easting, EPSG:2180 [m]",
-            "title": "Easting M",
-            "type": "number"
-          },
-          "northing_m": {
-            "description": "Grid point northing, EPSG:2180 [m]",
-            "title": "Northing M",
-            "type": "number"
-          }
-        },
-        "required": [
-          "easting_m",
-          "northing_m",
-          "area_km2"
-        ],
-        "title": "PmaxtpGridCell",
-        "type": "object"
-      },
-      "PmaxtpPoint": {
-        "description": "A PMAXTP grid point used for the design depth.",
-        "properties": {
-          "area_km2": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Thiessen: area of its polygon inside the watershed [km2]",
-            "title": "Area Km2"
-          },
-          "distance_m": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "IDW: distance from the point of the request [m]",
-            "title": "Distance M"
-          },
-          "easting_m": {
-            "description": "Easting, EPSG:2180 [m]",
-            "title": "Easting M",
-            "type": "number"
-          },
-          "latitude": {
-            "description": "Latitude, WGS84 [deg]",
-            "title": "Latitude",
-            "type": "number"
-          },
-          "longitude": {
-            "description": "Longitude, WGS84 [deg]",
-            "title": "Longitude",
-            "type": "number"
-          },
-          "northing_m": {
-            "description": "Northing, EPSG:2180 [m]",
-            "title": "Northing M",
-            "type": "number"
-          },
-          "precipitation_mm": {
-            "description": "PMAXTP depth of the scenario at the point [mm]",
-            "minimum": 0.0,
-            "title": "Precipitation Mm",
-            "type": "number"
-          },
-          "weight": {
-            "description": "Share of the point in the depth [-]",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Weight",
-            "type": "number"
-          }
-        },
-        "required": [
-          "easting_m",
-          "northing_m",
-          "latitude",
-          "longitude",
-          "precipitation_mm",
-          "weight"
-        ],
-        "title": "PmaxtpPoint",
-        "type": "object"
-      },
       "PointCoordinates": {
         "description": "The point in WGS84, PL-1992 and PL-2000 (Polish grids only).",
         "properties": {
@@ -4011,157 +3769,6 @@
           }
         },
         "title": "PointWaterBody",
-        "type": "object"
-      },
-      "PrecipitationDepthDocument": {
-        "description": "A catchment's PMAXTP design depth: its Thiessen mean over the grid (ADR-069).\n\nThe domain document `hydrograf-design-depth/1`.",
-        "properties": {
-          "area_km2": {
-            "description": "Area of the boundary [km2]",
-            "minimum": 0.0,
-            "title": "Area Km2",
-            "type": "number"
-          },
-          "attribution": {
-            "description": "PMAXTP's lines (Nogat DEV §20, ADR-083): the source with the address of the PMAXTP page, the note that the data were processed and the monograph of the project",
-            "items": {
-              "type": "string"
-            },
-            "title": "Attribution",
-            "type": "array"
-          },
-          "duration_min": {
-            "description": "Rainfall duration [min]",
-            "title": "Duration Min",
-            "type": "integer"
-          },
-          "interpolation": {
-            "const": "thiessen",
-            "description": "thiessen: the mean over the Thiessen polygons of the grid points inside the boundary",
-            "title": "Interpolation",
-            "type": "string"
-          },
-          "pmaxtp_depth_mm": {
-            "description": "The catchment's mean PMAXTP depth [mm], unrounded: the depth `hydrograph generate` uses for the same watershed and scenario, before any areal reduction factor",
-            "minimum": 0.0,
-            "title": "Pmaxtp Depth Mm",
-            "type": "number"
-          },
-          "pmaxtp_points": {
-            "description": "The grid points with their depths, weights and areas",
-            "items": {
-              "$ref": "#/components/schemas/PmaxtpPoint"
-            },
-            "title": "Pmaxtp Points",
-            "type": "array"
-          },
-          "probability_percent": {
-            "description": "Exceedance probability [%]",
-            "title": "Probability Percent",
-            "type": "number"
-          },
-          "schema": {
-            "default": "hydrograf-design-depth/1",
-            "description": "`hydrograf-design-depth/1`",
-            "examples": [
-              "hydrograf-design-depth/1"
-            ],
-            "title": "Schema",
-            "type": "string"
-          },
-          "terms_notice": {
-            "description": "The link to the PMAXTP terms (Nogat DEV-20.7)",
-            "items": {
-              "type": "string"
-            },
-            "title": "Terms Notice",
-            "type": "array"
-          }
-        },
-        "required": [
-          "pmaxtp_depth_mm",
-          "duration_min",
-          "probability_percent",
-          "interpolation",
-          "area_km2",
-          "pmaxtp_points",
-          "attribution",
-          "terms_notice"
-        ],
-        "title": "PrecipitationDepthDocument",
-        "type": "object"
-      },
-      "PrecipitationDepthResult": {
-        "properties": {
-          "check": {
-            "default": false,
-            "description": "Always false: no command plans",
-            "title": "Check",
-            "type": "boolean"
-          },
-          "command": {
-            "description": "The catalog name of the command",
-            "title": "Command",
-            "type": "string"
-          },
-          "notices": {
-            "description": "Notices about the result; empty without",
-            "items": {
-              "$ref": "#/components/schemas/Notice"
-            },
-            "title": "Notices",
-            "type": "array"
-          },
-          "result": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PrecipitationDepthDocument"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The domain document"
-          },
-          "schema": {
-            "default": "hydrograf-result/1",
-            "description": "`hydrograf-result/1`",
-            "examples": [
-              "hydrograf-result/1"
-            ],
-            "title": "Schema",
-            "type": "string"
-          },
-          "status": {
-            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
-            "enum": [
-              "ok",
-              "partial",
-              "failed",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "tool": {
-            "default": "hydrograf",
-            "description": "`hydrograf`",
-            "title": "Tool",
-            "type": "string"
-          },
-          "version": {
-            "description": "The version of Hydrograf",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "command",
-          "status",
-          "result"
-        ],
-        "title": "PrecipitationDepthResult",
         "type": "object"
       },
       "Problem": {
@@ -4779,7 +4386,7 @@
         "description": "The regulamin of the deployment and the lines of the service's data (ADR-084).\n\nNogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the\nwelcome window of the front end shows in full on the first visit, and the strip\nof the map while a layer of the data is shown.",
         "properties": {
           "attribution": {
-            "description": "Every attribution line of the service's data (Nogat DEV §20), in the order of DEV-20.4: those of the PMAXTP data of IMGW-PIB every hydrograph is made with (DEV-20.2), then G of the GUGiK products of the instance's data with their dates, and SG for its soil groups",
+            "description": "Every attribution line of the service's data (Nogat DEV §20), in the order of DEV-20.4: G of the GUGiK products of the instance's data with their dates, and SG for its soil groups",
             "items": {
               "type": "string"
             },
@@ -5440,21 +5047,6 @@
           "outlet": {
             "$ref": "#/components/schemas/OutletInfo",
             "description": "Outlet point information"
-          },
-          "pmaxtp_grid": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/PmaxtpGridCell"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "PMAXTP grid points weighing the watershed's design depth: the areas of their Thiessen polygons inside it (ADR-069); send them back as `pmaxtp_grid` of `hydrograph generate` with `morphometry`; null without grid data around the watershed",
-            "title": "Pmaxtp Grid"
           }
         },
         "required": [
@@ -8215,7 +7807,7 @@
     },
     "/commands/schema": {
       "get": {
-        "description": "The full catalog hydrograf-commands/1, or the entry of `command` alone: the options with their types, units, bounds and defaults, the result document, effects, route, rules, examples and registry error codes, with Polish texts. When to use: after `commands list`, before calling a command. When not: to list the commands use `commands list`.\n\n**Rules**\n\n- Give command as <group> <verb>, e.g. watershed delineate.\n\n**Example**\n\n- `GET /api/v1/commands/schema?command=precipitation%20depth`",
+        "description": "The full catalog hydrograf-commands/1, or the entry of `command` alone: the options with their types, units, bounds and defaults, the result document, effects, route, rules, examples and registry error codes, with Polish texts. When to use: after `commands list`, before calling a command. When not: to list the commands use `commands list`.\n\n**Rules**\n\n- Give command as <group> <verb>, e.g. watershed delineate.\n\n**Example**\n\n- `GET /api/v1/commands/schema?command=terrain%20profile`",
         "operationId": "hydrograf_commands_schema",
         "parameters": [
           {
@@ -8500,7 +8092,7 @@
     },
     "/downloads": {
       "post": {
-        "description": "Count one file the interface saved (the daily total `downloads`, DEV-15.11).\n\nThe interface builds its files (hyetograph CSV and JSON, PMAXTP points, hand-off)\nin the browser and reports each one here; api/traffic.py adds the answer to the\nday's totals. Nothing else is stored.",
+        "description": "Count one file the interface saved (the daily total `downloads`, DEV-15.11).\n\nThe interface builds its files (hyetograph CSV and JSON, hand-off) in the browser\nand reports each one here; api/traffic.py adds the answer to the day's totals.\nNothing else is stored.",
         "operationId": "count_download",
         "responses": {
           "204": {
@@ -8736,7 +8328,7 @@
     },
     "/hydrograph/generate": {
       "post": {
-        "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry`; the design storm is the depth `precipitation_mm` the user gives for `duration_min`, distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: without a design depth; look one up in IMGW-PIB's PMAXTP atlas (https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's terms, the user answering for the right to use the value. Until the next minor release `duration` and `probability` still take the depth from the server's grid of the former atlas (1986-2015) with `pmaxtp_grid`. Limit: catchments up to 250 km² (SCS-CN; 422 above); depths up to the envelope of the world's greatest point rainfalls, 422 · D^0.475 mm (D in hours).\n\n**Rules**\n\n- Run it as a job: POST /api/v1/jobs with {\"command\": \"hydrograph generate\", \"options\": {…}}, then follow jobs/<id> until it ends and read jobs/<id>/result.\n- Give precipitation_mm with duration_min, a whole number of timestep_min steps, or custom_precipitation. Above about 10 km² the depth is the mean over the catchment, not a value at one point.\n- Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or kerby_kirpich.\n\n**Example**\n\n- `POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration_min\": 60, \"precipitation_mm\": 45}}`",
+        "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry`; the design storm is the depth `precipitation_mm` the user gives for `duration_min` (Hydrograf holds no rainfall data), times the user's `areal_reduction_factor` if any, distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: without a design depth; look one up in IMGW-PIB's PMAXTP atlas (https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's terms, the user answering for the right to use the value. Limit: catchments up to 250 km² (SCS-CN; 422 above); depths up to the envelope of the world's greatest point rainfalls, 422 · D^0.475 mm (D in hours).\n\n**Rules**\n\n- Run it as a job: POST /api/v1/jobs with {\"command\": \"hydrograph generate\", \"options\": {…}}, then follow jobs/<id> until it ends and read jobs/<id>/result.\n- Give precipitation_mm with duration_min, a whole number of timestep_min steps, or custom_precipitation. Above about 10 km² the depth is the mean over the catchment, not a value at one point.\n- Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or kerby_kirpich.\n\n**Example**\n\n- `POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration_min\": 60, \"precipitation_mm\": 45}}`",
         "operationId": "hydrograf_hydrograph_generate",
         "requestBody": {
           "content": {
@@ -8794,7 +8386,7 @@
                 }
               }
             },
-            "description": "Not found (`not_found`) or No data (`no_data`)"
+            "description": "Not found"
           },
           "409": {
             "content": {
@@ -8912,7 +8504,7 @@
             "description": "Store unavailable"
           }
         },
-        "summary": "Generate the design hydrograph of a watershed in Poland from a design rainfall depth, PMAXTP or an own series.",
+        "summary": "Generate the design hydrograph of a watershed in Poland from a design rainfall depth or an own series.",
         "tags": [
           "hydrograph"
         ]
@@ -8920,7 +8512,7 @@
     },
     "/hydrograph/scenarios": {
       "get": {
-        "description": "The PMAXTP durations and exceedance probabilities, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.\n\n**Rules**\n\n- Take duration and probability of a PMAXTP storm from these lists.\n\n**Example**\n\n- `GET /api/v1/hydrograph/scenarios`",
+        "description": "The longest duration of a design storm, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.\n\n**Rules**\n\n- Keep duration_min of a hydrograph up to max_duration_min.\n\n**Example**\n\n- `GET /api/v1/hydrograph/scenarios`",
         "operationId": "hydrograf_hydrograph_scenarios",
         "responses": {
           "200": {
@@ -8980,7 +8572,7 @@
             "description": "Internal error"
           }
         },
-        "summary": "List the rainfall durations, probabilities, methods and limits that `hydrograph generate` accepts.",
+        "summary": "List the longest duration, the methods and the limits that `hydrograph generate` accepts.",
         "tags": [
           "hydrograph"
         ]
@@ -10088,11 +9680,9 @@
               "application/problem+json": {
                 "example": {
                   "code": "no_data",
-                  "detail": "No precipitation data for (51.0192, 15.8850).",
+                  "detail": "There is no elevation data for the line.",
                   "details": {
-                    "latitude": 51.0192,
-                    "longitude": 15.885,
-                    "reason": "no_precipitation_data"
+                    "reason": "no_elevation_data"
                   },
                   "instance": "/api/v1/example",
                   "status": 404,
@@ -10181,156 +9771,6 @@
         ]
       }
     },
-    "/precipitation/depth": {
-      "post": {
-        "description": "The mean over the catchment of the PMAXTP depths of the server's grid, each grid point weighted by the area of its Thiessen polygon inside the boundary (the method of the Polish methodology for design floods), with each point's depth and weight and PMAXTP's lines. It is the depth `hydrograph generate` takes, unrounded and without an areal reduction factor. When to use: with `result.watershed.boundary_geojson` of `watershed delineate`, before a hydrograph computed elsewhere. When not: for a point without a boundary use Obserwator's `pmaxtp fetch`. Limit: 10 000 km².\n\n**Rules**\n\n- Send boundary as a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84.\n- duration_min and probability_percent are values of PMAXTP's tables.\n\n**Example**\n\n- `POST /api/v1/precipitation/depth {\"boundary\": {\"type\": \"Polygon\", \"coordinates\": [[[15.85, 51.0], [15.95, 51.0], [15.95, 51.06], [15.85, 51.06], [15.85, 51.0]]]}, \"duration_min\": 60, \"probability_percent\": 1}`",
-        "operationId": "hydrograf_precipitation_depth",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DesignDepthRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PrecipitationDepthResult"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "no_data",
-                  "detail": "No precipitation data for (51.0192, 15.8850).",
-                  "details": {
-                    "latitude": 51.0192,
-                    "longitude": 15.885,
-                    "reason": "no_precipitation_data"
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 404,
-                  "title": "No data",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#no_data"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "No data"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unsupported",
-                  "detail": "The catchment (312.4 km²) exceeds the SCS-CN limit of 250 km².",
-                  "details": {
-                    "area_km2": 312.4,
-                    "limit_km2": 250,
-                    "reason": "catchment_too_large"
-                  },
-                  "hint": "Choose a point that drains a smaller catchment.",
-                  "instance": "/api/v1/example",
-                  "status": 422,
-                  "title": "Not supported",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unsupported"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not supported"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "summary": "Compute a catchment's PMAXTP design depth for a duration and a probability.",
-        "tags": [
-          "precipitation"
-        ]
-      }
-    },
     "/server": {
       "get": {
         "description": "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities, its GUI, its regulamin and its providers' lines. The first request of a client or a proxy that does not know this server.",
@@ -10401,7 +9841,7 @@
     },
     "/terms": {
       "get": {
-        "description": "Return the address of the regulamin, the operator's e-mail and the service's lines.\n\nThe address and the e-mail are null when the deployment names no operator\n(`[nogat.operator]` of the nogat.toml of NOGAT_CONFIG): the front end then shows no\nlink „Regulamin” and no e-mail under „Zgłoś uwagę”. `attribution` and `terms_notice`\nare every line of the service's data (core/attribution.py): those of the PMAXTP\ndata every design storm is made with, when the instance holds them, then G and SG\nof the GUGiK and SoilGrids data of the instance, which the welcome window shows in\nfull (Nogat DEV-20.5). `layers` gives the lines of each kind of data of the map's\nlayers, which the strip of the view shows while a layer of the kind is on the map.",
+        "description": "Return the address of the regulamin, the operator's e-mail and the service's lines.\n\nThe address and the e-mail are null when the deployment names no operator\n(`[nogat.operator]` of the nogat.toml of NOGAT_CONFIG): the front end then shows no\nlink „Regulamin” and no e-mail under „Zgłoś uwagę”. `attribution` and `terms_notice`\nare every line of the service's data (core/attribution.py): G and SG of the GUGiK\nand SoilGrids data of the instance, which the welcome window shows in full (Nogat\nDEV-20.5). `layers` gives the lines of each kind of data of the map's layers, which\nthe strip of the view shows while a layer of the kind is on the map.",
         "operationId": "terms_info",
         "responses": {
           "200": {
@@ -10522,11 +9962,9 @@
               "application/problem+json": {
                 "example": {
                   "code": "no_data",
-                  "detail": "No precipitation data for (51.0192, 15.8850).",
+                  "detail": "There is no elevation data for the line.",
                   "details": {
-                    "latitude": 51.0192,
-                    "longitude": 15.885,
-                    "reason": "no_precipitation_data"
+                    "reason": "no_elevation_data"
                   },
                   "instance": "/api/v1/example",
                   "status": 404,
@@ -10617,7 +10055,7 @@
     },
     "/watershed/delineate": {
       "get": {
-        "description": "Delineates the watershed draining to the stream cell nearest the point on the server's precomputed flow network and returns its boundary as GeoJSON, outlet, area, morphometry, land cover and soil groups with the CN, the weights of the PMAXTP grid (`pmaxtp_grid`), the hand-off to Hydrolog (`handoff`, nogat-handoff/1) and the providers' lines. With `threshold_m2` it merges precomputed sub-catchments in seconds; without it the boundary is traced on the rasters from the exact point (precise mode, slower). When to use: first, before a hydrograph or a design depth; `result.watershed.boundary_geojson` feeds `precipitation depth`, `result.handoff.payload.nodes/0/watershed` Hydrolog's `hydrograph generate`. When not: for several outlets and tributaries use `network delineate`. Limit: only where the server's data lie (404 elsewhere); above 250 km² `hydrograph_available` is false.\n\n**Rules**\n\n- Give latitude and longitude in WGS84 decimal degrees.\n- Give threshold_m2, a value of `layers thresholds` (catchments), for the fast precomputed mode.\n- Read snap_distance_m: an outlet over 500 m from the point comes with the notice outlet_far_from_point.\n\n**Example**\n\n- `GET /api/v1/watershed/delineate?latitude=51.01917&longitude=15.88497&threshold_m2=100000`",
+        "description": "Delineates the watershed draining to the stream cell nearest the point on the server's precomputed flow network and returns its boundary as GeoJSON, outlet, area, morphometry, land cover and soil groups with the CN, the hand-off to Hydrolog (`handoff`, nogat-handoff/1) and the providers' lines. With `threshold_m2` it merges precomputed sub-catchments in seconds; without it the boundary is traced on the rasters from the exact point (precise mode, slower). When to use: first, before a hydrograph; `result.watershed.morphometry` feeds `hydrograph generate` (`morphometry`), `result.handoff.payload.nodes/0/watershed` Hydrolog's `hydrograph generate`. When not: for several outlets and tributaries use `network delineate`. Limit: only where the server's data lie (404 elsewhere); above 250 km² `hydrograph_available` is false.\n\n**Rules**\n\n- Give latitude and longitude in WGS84 decimal degrees.\n- Give threshold_m2, a value of `layers thresholds` (catchments), for the fast precomputed mode.\n- Read snap_distance_m: an outlet over 500 m from the point comes with the notice outlet_far_from_point.\n\n**Example**\n\n- `GET /api/v1/watershed/delineate?latitude=51.01917&longitude=15.88497&threshold_m2=100000`",
         "operationId": "hydrograf_watershed_delineate",
         "parameters": [
           {
