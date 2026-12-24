@@ -211,8 +211,8 @@ def _warp(
     return warped
 
 
-def main() -> None:
-    """Run the DEM overlay generator."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(description="Generate DEM overlay PNG for the map")
     parser.add_argument("--input", required=True, help="Input DEM raster (GeoTIFF/VRT)")
     parser.add_argument("--output", required=True, help="Output PNG path")
@@ -233,6 +233,12 @@ def main() -> None:
         action="store_true",
         help="Disable hillshade blending (default: hillshade enabled)",
     )
+    return parser
+
+
+def main() -> None:
+    """Run the DEM overlay generator."""
+    parser = build_parser()
     args = parser.parse_args()
 
     if not Path(args.input).exists():

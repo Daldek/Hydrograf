@@ -1,0 +1,105 @@
+{
+  "keys": {
+    "admin_api_key": {
+      "secret": true
+    },
+    "admin_api_key_file": {
+      "default": "",
+      "secret": false
+    },
+    "cors_origins": {
+      "default": "http://localhost,http://localhost:8080,http://127.0.0.1,http://127.0.0.1:8080",
+      "secret": false
+    },
+    "database_url": {
+      "secret": true
+    },
+    "database_url_override": {
+      "secret": true
+    },
+    "db_statement_timeout_ms": {
+      "default": 120000,
+      "secret": false
+    },
+    "dem_dir": {
+      "default": "/data/nmt",
+      "secret": false
+    },
+    "dem_path": {
+      "default": "",
+      "secret": false
+    },
+    "frontend_data_dir": {
+      "default": "/frontend/data",
+      "secret": false
+    },
+    "hydrograf_basemaps": {
+      "default": null,
+      "secret": false
+    },
+    "hydrograf_data_dir": {
+      "default": "/data",
+      "secret": false
+    },
+    "hydrograf_gui": {
+      "default": "",
+      "secret": false
+    },
+    "hydrograf_request_limit": {
+      "default": 300,
+      "secret": false
+    },
+    "hydrograf_request_window": {
+      "default": 60,
+      "secret": false
+    },
+    "hydrograf_state_dir": {
+      "default": "",
+      "secret": false
+    },
+    "log_level": {
+      "default": "INFO",
+      "secret": false
+    },
+    "nogat_basemaps": {
+      "default": null,
+      "secret": false
+    },
+    "nogat_config": {
+      "default": "",
+      "secret": false
+    },
+    "nogat_state_dir": {
+      "default": "",
+      "secret": false
+    },
+    "postgres_db": {
+      "default": "hydro_db",
+      "secret": false
+    },
+    "postgres_host": {
+      "default": "localhost",
+      "secret": false
+    },
+    "postgres_password": {
+      "secret": true
+    },
+    "postgres_password_file": {
+      "default": "",
+      "secret": false
+    },
+    "postgres_port": {
+      "default": 5432,
+      "secret": false
+    },
+    "postgres_user": {
+      "default": "hydro_user",
+      "secret": false
+    },
+    "stream_distance_path": {
+      "default": "",
+      "secret": false
+    }
+  },
+  "schema": "hydrograf-config/1"
+}

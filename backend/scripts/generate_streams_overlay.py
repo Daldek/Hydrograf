@@ -198,8 +198,8 @@ def _dilate(data: np.ndarray, max_order: int) -> np.ndarray:
     return dilated
 
 
-def main() -> None:
-    """Run the stream order overlay generator."""
+def build_parser() -> argparse.ArgumentParser:
+    """Return the parser of the script's command line."""
     parser = argparse.ArgumentParser(
         description="Generate stream order overlay PNG for the map"
     )
@@ -219,6 +219,12 @@ def main() -> None:
         default=None,
         help="Source CRS override (e.g. EPSG:2180) if raster has no CRS metadata",
     )
+    return parser
+
+
+def main() -> None:
+    """Run the stream order overlay generator."""
+    parser = build_parser()
     args = parser.parse_args()
 
     if not Path(args.input).exists():

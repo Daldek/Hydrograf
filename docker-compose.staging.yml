@@ -1,11 +1,16 @@
-# Staging (green) stack of the store migration.
+# Staging (green) stack: a second instance beside production on the same host.
 # Use only through scripts/staging-compose.sh (project hydrograf-staging, this file, .env.staging).
+# For another project the script sets HYDROGRAF_STAGING_NAME, so its containers, volume and
+# network are its own and its `down -v` never removes those of hydrograf-staging.
 services:
   db:
-    container_name: hydro_staging_db
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_db
     environment:
-      # The password of .env.staging, as in the api's DATABASE_URL below
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      # The password only from the secret db_password, which the image's entrypoint
+      # reads (Nogat DEV-13.1); no container's environment holds it
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
     deploy:
       resources:
         limits:
@@ -13,12 +18,17 @@ services:
           cpus: "1.0"
 
   api:
-    image: hydrograf-api:store-staging
-    container_name: hydro_staging_api
+    image: hydrograf-api:staging
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_api
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hydro_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${HYDROGRAF_STAGING_DB:-hydro_db}
+      # The database of the db service (POSTGRES_HOST of the base) and its password
+      # from the same secret, as in the production overlay
+      POSTGRES_DB: ${HYDROGRAF_STAGING_DB:-hydro_db}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
       # The Kartograf store shared with Archiwista (ADR-066), mounted below.
       HYDROGRAF_KARTOGRAF_ROOT: /kartograf
+    secrets:
+      - db_password
     deploy:
       resources:
         limits:
@@ -34,7 +44,7 @@ services:
       - ${HYDROGRAF_KARTOGRAF_STORE:?Set HYDROGRAF_KARTOGRAF_STORE}:/kartograf:ro
 
   nginx:
-    container_name: hydro_staging_nginx
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_nginx
     # Localhost only, as production (hydro_nginx)
     ports: !override
       - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:80"
@@ -42,10 +52,17 @@ services:
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/usr/share/nginx/html/data:ro
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/usr/share/nginx/html/tiles:ro
 
+secrets:
+  # The staging database password alone, in a directory of its own (never production's
+  # SECRETS_DIR): mode 0640 with the group HYDROGRAF_SECRETS_GID, which the API's user
+  # (UID 999) joins, as in the production overlay; the db reads it as root
+  db_password:
+    file: ${HYDROGRAF_STAGING_SECRETS_DIR:?Set HYDROGRAF_STAGING_SECRETS_DIR}/db_password.txt
+
 volumes:
   postgres_data:
-    name: hydrograf_staging_postgres_data
+    name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_postgres_data
 
 networks:
   default:
-    name: hydrograf_staging_default
+    name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_default

@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.9.0"
+version = "0.10.0"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -59,12 +59,12 @@ dependencies = [
     # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
     # the calculations of Hydrolog. Each range starts at the release pinned in
     # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
-    # 3.11.1, as an older Obserwator fails against IMGW-PIB's hydro-back or spends hours
-    # on FMI's refusals; Kartograf 0.13 and Hydrolog 0.15 of Nogat's release set
-    # candidate-26.
-    "obserwator>=3.11.1,<4",
-    "kartograf>=0.13.0,<0.14",
-    "hydrolog>=0.15.0,<0.16",
+    # 3.12.0 (one below 3.11.1 fails against IMGW-PIB's hydro-back or spends hours on
+    # FMI's refusals), Kartograf 0.14 and Hydrolog 0.16 of Nogat's release set
+    # candidate-27.
+    "obserwator>=3.12.0,<4",
+    "kartograf>=0.14.0,<0.15",
+    "hydrolog>=0.16.0,<0.17",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -101,12 +101,12 @@ Repository = "https://github.com/Daldek/Hydrograf"
 package = false
 
 [tool.uv.sources]
-# Nogat's release set candidate-26 (REL-5.3, REL-6.4): Obserwator by its tag v3.11.1,
-# Kartograf v0.13.0 and Hydrolog v0.15.0, with Hydrolog's git dependencies Szkarpawa and
+# Nogat's release set candidate-27 (REL-5.3, REL-6.4): Obserwator by its tag v3.12.0,
+# Kartograf v0.14.0 and Hydrolog v0.16.0, with Hydrolog's git dependencies Szkarpawa and
 # Statystyk at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.11.1" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.13.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.15.0" }
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.0" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.16.0" }
 
 [tool.ruff]
 target-version = "py312"
