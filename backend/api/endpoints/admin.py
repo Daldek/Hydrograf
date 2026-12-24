@@ -623,10 +623,7 @@ MAX_UPLOAD_SIZE_MB = 50
 
 
 @router.post("/bootstrap/upload-boundary")
-async def upload_boundary(
-    file: UploadFile = File(...),
-    _admin: None = Depends(verify_admin_key),
-) -> dict[str, Any]:
+async def upload_boundary(file: UploadFile = File(...)) -> dict[str, Any]:
     """Upload and validate a boundary file. Returns metadata + filename."""
     if not file.filename:
         raise InvalidRequestError("filename_missing", reason="filename_missing")

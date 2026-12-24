@@ -8,13 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **Breaking: the admin key and the database's password come only from files** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat DEV-13.1). `ADMIN_API_KEY` and `ADMIN_API_KEY_FILE` are **no longer read: without the new setting the admin panel refuses every key**.
+
+  | Before | Now |
+  |---|---|
+  | `ADMIN_API_KEY=<key>` in `.env` | the key in a file, mode 0600 (0640 with a group for Docker), and `ADMIN_API_KEY_HOST_FILE=<file>` in `.env` |
+  | `ADMIN_API_KEY_FILE` of an API run without Compose | `~/.config/nogat/keys/hydrograf-admin.key`, else `HYDROGRAF_ADMIN_API_KEY_FILE` |
+  | `ADMIN_API_KEY_HOST_FILE` in `.env` | unchanged |
+  | `POSTGRES_PASSWORD`, or a password in `DATABASE_URL`, of an API or a script run without Compose | the password in the file `POSTGRES_PASSWORD_FILE` names; the variable stops the start |
+  | `POSTGRES_PASSWORD`, `POSTGRES_API_PASSWORD` in `.env` of the development stack | unchanged |
+  | `DATABASE_URL_OVERRIDE` | gone: `DATABASE_URL` |
+
+  A key file that others may read, or that is empty, stops the start.
+- **Breaking: Hydrograf answers only under the names it knows**: `localhost`, the loopback addresses, its own address in the table `gui` and the new `HYDROGRAF_ALLOWED_HOSTS`. Under another name every page and route answers 403 `invalid_host`. A write that a page of another site sends is refused too.
+- **Breaking: no other origin reads the API** (`CORS_ORIGINS` is empty; it was four local addresses). An origin named there may read, not write.
+- The API believes `X-Forwarded-For` only from its own nginx (new `HYDROGRAF_TRUSTED_PROXIES`, which Compose sets), no longer from every private address. The network between them has a fixed subnet, `HYDROGRAF_SUBNET` (`10.87.80.0/24`): a second instance on the host needs another one. **A deployment with its own copy of `nginx.conf`** needs the three `proxy_set_header` lines at the top of its server and none inside a location.
 - **Breaking for every deployment: the API is no administrator of the database** ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). It connects as a role of its own, `hydro_api`, which is no superuser and owns only the tables of the pipeline; it was the superuser that owns the database. The new Compose service `migrate` runs the migrations as the administrator and sets up the role before the API starts; the API's container no longer gets the administrator's password. An existing deployment needs one new secret, `db_api_password.txt` (in development `POSTGRES_API_PASSWORD`).
 - **The database moves to PostgreSQL 16.16 with PostGIS 3.7** (`postgis/postgis:16-3.7`; it was 16.4 of 2024 with PostGIS 3.4). `migrate` updates an existing database when it first starts. There is no way back but a copy made before: follow [USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100).
 - nginx 1.31.11 runs without root and listens on 8080 in its container (the port on the host is the same): a deployment's own copy of `nginx.conf` needs `listen 8080;`. The database also starts without root, neither container has a capability any more, and the database is only on an internal network, without a way to the internet.
 - Every image is named by its digest, `uv` in the Dockerfile and the databases of CI included.
 
 ### Added
+- **Hydrograf behind a front such as Latarnik** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat AGI-6.13; [USAGE „Behind a front”](USAGE.md#behind-a-front)): with a file of its clients' keys the server answers only requests with one of them (`HYDROGRAF_FRONT_KEY_FILE`, `docker-compose.front.yml`). Each key is one client of the limits, for which there are the new settings `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` beside `HYDROGRAF_REQUEST_LIMIT`. Without the file nobody is asked for a key.
+- The OpenAPI document names the keys an operation needs: `ClientKey` and, for the admin routes, `X-Admin-Key`.
 - **The user's own design depth** ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): `hydrograph generate` takes `precipitation_mm` for `duration_min`, up to 72 h, in the Beta or the block hyetograph, and „Źródło opadu” of the panel has „Opad projektowy” with the field „Opad projektowy P [mm]”. The hand-off names the user as its source. A depth above the envelope of the world's greatest rainfalls (422 mm in 1 h, 1909 mm in 24 h) is refused as a slip of units. The hint says where a depth may come from and asks for the mean over a catchment above about 10 km².
+- **The map's layers by OGC API** ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)): `/ogcapi/` has the landing page, `conformance` and five collections, the streams from 1 ha, 10 ha, 1 km² and 10 km² and the land cover, each with GUGiK's line and terms, and their tiles, those of the map ([USAGE „In QGIS”](USAGE.md#in-qgis)). `GET /api/v1/server` names it. **A deployment with its own copy of `nginx.conf`** needs the location `/ogcapi/` and the `map` above it. New setting `HYDROGRAF_PROXY_PREFIX`: `true` when a proxy serves Hydrograf under a path and sets `X-Forwarded-Prefix`.
 - The share of a watershed whose soil group was assumed, because SoilGrids has no data there (towns, waters): `land_cover_stats.hsg_assumed_pct`, a row of the section „Grupy glebowe (HSG)” of the panel and `lc_without_hsg_pct` of the export ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). Migration 008 adds `soil_hsg.assumed`: run bootstrap step 5 once after it, until then the share is null.
 - The setting `soil.default_hsg` (`A` to `D`, by default `null`): the soil group of an area without any soil data.
 - A contract test validates the whole OpenAPI document of `/api/v1` against the specification (Nogat AGI-6.6; `openapi-spec-validator`), not only the schemas in it.
@@ -29,6 +47,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+- `GET /api/v1/server` gives its addresses relative to itself (`api` `../v1`, `ogcapi` `../../ogcapi/`, `gui` `../../`), so that they read right behind any prefix; they were `/api/v1`, `/ogcapi/` and `/`.
+- The request limit counts the last 60 s instead of a window that starts with the first request, and a refused request no longer counts. An IPv6 network of one subscriber (/64) is one client.
+- The units of the catalog's options are spelled as in the other tools (Nogat CMP-4.3): `m2`, `m3` and `deg` in place of `m²`, `m³` and `°`. `interface/cli.json` names the unit of `--precipitation-mm`, `--threshold-m2` and `--min-exit-km2`.
 - `analyze_watershed` takes the design depth with `--precipitation-mm`; it no longer asks a provider for one, and `--probability` is gone.
 - **Breaking: `hydrograph generate` refuses a field it does not have** with 400 `validation_error` that names the field; until now it was ignored, and the hydrograph was that of the defaults.
 - affine 3 and pyflwdir 0.6 ([ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md)): Hydrograf and Archiwista install in one environment again. A pipeline run gives the same rasters, streams and sub-catchments; the distance to the outlet differs in the last bits of a float32.

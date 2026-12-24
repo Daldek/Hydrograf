@@ -486,7 +486,7 @@ Launch:                                                            🚀
 **Milestones** (the panel of this phase was REPLACED on 2026-11-14 by one panel on Nogat's GUI kit at `/admin/`, 1.0.0 then and 1.1.0 today, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): „Zgłoszenia”, „Statystyki”, „Stan”, „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”; `/admin` answers 308):
 - ☑ Frontend `/admin` — glassmorphism, 4 sections (Dashboard, Bootstrap, Resources, Cleanup)
 - ☑ 8 `/api/admin/*` API endpoints (dashboard, resources, cleanup estimate/execute, bootstrap start/cancel/status/stream); `GET /api/admin/dashboard` is gone, replaced by `GET /api/v1/admin/status`, with `GET /api/v1/admin/stats` and the reports `GET /api/v1/admin/feedback` beside it
-- ☑ API key authentication (header X-Admin-Key, env ADMIN_API_KEY; today also ADMIN_API_KEY_FILE, and without either every admin route answers 401 `admin_key_not_configured`)
+- ☑ API key authentication (header X-Admin-Key, the key of a file; without it every admin route answers 401 `admin_key_not_configured`)
 - ☑ Running bootstrap.py from the panel + real-time SSE logs
 - ☑ Resource monitoring: CPU/RAM (psutil), DB pool, CatchmentGraph cache
 - ☑ Data cleanup: tiles, overlays, dem_mosaic, TRUNCATE of tables

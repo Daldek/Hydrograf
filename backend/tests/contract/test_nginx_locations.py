@@ -112,6 +112,8 @@ def _match(locations: list[Location], path: str) -> Location:
         ("/api/v1/admin/status", "^~ /api/v1/admin/"),
         ("/api/v1/admin/bootstrap/stream", "= /api/v1/admin/bootstrap/stream"),
         ("/api/tiles/streams/10/560/330.pbf", "^~ /api/tiles/"),
+        ("/ogcapi/", "^~ /ogcapi/"),
+        ("/ogcapi/collections", "^~ /ogcapi/"),
         ("/health", "= /health"),
         # The API page and its files (Nogat AGI-6.12), not the static .js and .css
         ("/api/v1/docs", "= /api/v1/docs"),

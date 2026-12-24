@@ -10,7 +10,6 @@ role, which is no superuser (ADR-098); one at an older revision, for the tests o
 migrations, only gets the migrations and keeps the administrator's URL.
 """
 
-import os
 import subprocess
 import sys
 import uuid
@@ -21,7 +20,12 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
-from tests.conftest_db import _get_db_url, api_role_url, prepare_database
+from tests.conftest_db import (
+    _get_db_url,
+    api_role_url,
+    environment_of,
+    prepare_database,
+)
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
@@ -33,14 +37,15 @@ def migrate(url: str, command: str, revision: str) -> None:
     its ``env.py`` reads the database from ``DATABASE_URL`` and configures logging,
     which must not leak into the test session.
     """
-    subprocess.run(
-        [sys.executable, "-m", "alembic", command, revision],
-        cwd=_BACKEND,
-        env={**os.environ, "DATABASE_URL": url},
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    with environment_of(url) as environment:
+        subprocess.run(
+            [sys.executable, "-m", "alembic", command, revision],
+            cwd=_BACKEND,
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 
 
 @contextmanager

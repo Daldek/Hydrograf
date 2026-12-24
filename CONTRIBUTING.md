@@ -17,8 +17,8 @@ GATE_CHECK_AUTHOR=0 scripts/gate.sh
 
 The gate runs the tests that need no database. The tests marked `db` need a PostGIS of
 their own, for example the image of `docker-compose.yml` started with `docker run` and a
-published port (the compose files publish none). Name its administrator in `DATABASE_URL` and
-run `uv run pytest tests -m "db and not benchmark"` in `backend/`: the tests migrate it and
+published port (the compose files publish none). Name its administrator in `DATABASE_URL`,
+without the password, put the password in the file `POSTGRES_PASSWORD_FILE` names, and run `uv run pytest tests -m "db and not benchmark"` in `backend/`: the tests migrate it and
 run as the API's role. CI runs them too.
 
 [`CLAUDE.md`](CLAUDE.md) lists the rules of the project for people and agents who develop

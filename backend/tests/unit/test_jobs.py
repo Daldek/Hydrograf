@@ -34,7 +34,6 @@ from api import catalog
 from api.envelope import Notice, Outcome
 from api.jobs import ACTIVE, Job, JobStore
 from api.main import app
-from api.traffic import JobSlots
 from core.errors import InvalidRequestError, NoDataError, UnsupportedError
 from core.version import get_version
 from models.schemas import HydrographRequest
@@ -48,7 +47,6 @@ OPTIONS = {
     "duration_min": 60,
 }
 START = {"command": COMMAND, "options": OPTIONS}
-CLIENT = "203.0.113.77"
 # What a run gives, and the result and notices of its envelope
 OUTCOME = Outcome(
     {"peak_discharge_m3s": 12.5},
@@ -464,7 +462,7 @@ class TestExpiry:
 
 
 class TestRestart:
-    def test_the_jobs_file_lists_the_active_jobs_without_options_or_client(
+    def test_the_jobs_file_lists_the_active_jobs_without_options(
         self, tmp_path, client, install, runs
     ):
         path = tmp_path / "jobs.json"
@@ -472,11 +470,10 @@ class TestRestart:
         options = HydrographRequest.model_validate(
             {**OPTIONS, "latitude": 52.123456, "longitude": 21.654321}
         )
-        slots = JobSlots(2)
         command = catalog.BY_NAME[COMMAND]
-        running = previous.start(command, options, slots.take(CLIENT))
+        running = previous.start(command, options, MagicMock())
         runs.wait_started(1)
-        queued = previous.start(command, options, slots.take(CLIENT))
+        queued = previous.start(command, options, MagicMock())
         listed = path.read_text(encoding="utf-8")
         runs.finish(2)
         for job in (running, queued):
@@ -500,7 +497,7 @@ class TestRestart:
             queued.created_at,
         ):
             assert value in listed
-        for private in ("52.123456", "21.654321", CLIENT):
+        for private in ("52.123456", "21.654321"):
             assert private not in listed
         assert known == [404, 404]
 

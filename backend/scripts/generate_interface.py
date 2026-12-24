@@ -14,7 +14,8 @@ DEV-15.6):
   FastAPI app ``api.main:app`` (``app``: the API ``/api/v1``, the tiles, the pages
   and ``/health``);
 * ``config.json``: the settings of ``core.config.Settings`` at their defaults, the
-  database URLs, the database password and the admin key as credentials;
+  port of ``docker-compose.yml``, and the credentials with the two files each is read
+  from (``core.credentials``);
 * ``errors.json``: the codes of the error registry with their exit and HTTP codes.
 
 ``mcp.json``, ``library.json`` and ``calls.json`` are absent, each
@@ -34,6 +35,7 @@ import filecmp
 import importlib
 import json
 import os
+import re
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
@@ -54,14 +56,8 @@ ABSENT = {
         "library and reads Kartograf's files"
     ),
 }
-# The settings whose value is a secret or holds one: the database URLs carry the
-# password, then the password and the admin key themselves.
-CREDENTIALS = (
-    "database_url",
-    "database_url_override",
-    "postgres_password",
-    "admin_api_key",
-)
+# The port of the web server in docker-compose.yml, HYDROGRAF_PORT or its default
+_PORT = re.compile(r"\$\{HYDROGRAF_PORT:-(\d+)\}")
 
 
 @contextlib.contextmanager
@@ -144,16 +140,25 @@ def _catalog() -> dict[str, Any]:
 def _config() -> dict[str, Any]:
     """Read the settings at their defaults, the credentials without values."""
     from core.config import Settings
+    from core.credentials import VARIABLES, source_of
 
+    credentials = {
+        variable.lower().removeprefix("hydrograf_"): source_of(name).to_dict()
+        for name, variable in VARIABLES.items()
+    }
+    hidden = {variable.lower() for variable in VARIABLES.values()}
+    compose = (BACKEND.parent / "docker-compose.yml").read_text(encoding="utf-8")
+    [port] = _PORT.findall(compose)
     keys = {
         name: {
             "value": field.get_default(call_default_factory=True),
             "source": "default",
         }
         for name, field in Settings.model_fields.items()
-        if name not in CREDENTIALS
+        if name not in hidden
     }
-    document = {"keys": keys, "credentials": {name: {} for name in CREDENTIALS}}
+    keys["port"] = {"value": int(port), "source": "default"}
+    document = {"keys": keys, "credentials": credentials}
     snapshot: dict[str, Any] = nogat_interface.read_config(document, "hydrograf")
     return snapshot
 

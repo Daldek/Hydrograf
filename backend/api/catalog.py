@@ -74,24 +74,24 @@ READ_ONLY: Final[Mapping[str, Any]] = {
 }
 
 # The unit of an option by the suffix of its name (DEV-8.2), the longest first, and
-# of the options whose names carry none
+# of the options whose names carry none, spelled as in Nogat's `UNITS` (CMP-4.3)
 _UNIT_SUFFIXES: Final = (
-    ("_m3s", "m³/s"),
-    ("_km2", "km²"),
-    ("_m2", "m²"),
-    ("_m3", "m³"),
+    ("_m3s", "m3_per_s"),
+    ("_km2", "km2"),
+    ("_m2", "m2"),
+    ("_m3", "m3"),
     ("_percent", "%"),
     ("_min", "min"),
     ("_mm", "mm"),
     ("_km", "km"),
 )
 _UNITS: Final[Mapping[str, str]] = {
-    "latitude": "°",
-    "longitude": "°",
-    "min_volume": "m³",
-    "max_volume": "m³",
-    "min_area": "m²",
-    "max_area": "m²",
+    "latitude": "deg",
+    "longitude": "deg",
+    "min_volume": "m3",
+    "max_volume": "m3",
+    "min_area": "m2",
+    "max_area": "m2",
 }
 # Codes every route can answer besides its own: the request limit and a defect
 _EVERY_ROUTE: Final = ("rate_limited", "internal_error")

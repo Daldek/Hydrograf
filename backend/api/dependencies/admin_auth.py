@@ -1,52 +1,49 @@
 """
-The sign-in of every admin route (Nogat DEV-15.13, ADR-086).
+The sign-in of every admin route (Nogat DEV-15.22, ADR-086, ADR-101).
 
-The header X-Admin-Key is compared in constant time with the key of ADMIN_API_KEY or,
-without it, with the text of the file that ADMIN_API_KEY_FILE names (a Docker secret in
-production). The file is read on every request, so a rotated key applies at once. A
-refusal is ``unauthorized`` (401) with the reason ``admin_key_not_configured`` (the
-server has no key: every admin route refuses), ``admin_key_missing`` or
-``admin_key_invalid``. No key is generated and none is ever logged.
+The header X-Admin-Key is compared in constant time with the key of the file
+``keys/hydrograf-admin.key`` or, without it, of the one HYDROGRAF_ADMIN_API_KEY_FILE
+names (``core.credentials``). The file is read on every request, so a rotated key
+applies at once. A refusal is ``unauthorized`` (401) with the reason
+``admin_key_not_configured`` (the server has no key it can use: every admin route
+refuses), ``admin_key_missing`` or ``admin_key_invalid``. No key is generated and none
+is ever logged. On a server with its clients' keys the client's key is checked before
+(``api.front``).
 """
 
-import contextlib
+import logging
 import secrets
-from pathlib import Path
 
-from fastapi import Header
+from fastapi import Security
+from fastapi.security import APIKeyHeader
 
 from core.config import get_settings
-from core.errors import UnauthorizedError
+from core.credentials import admin_key
+from core.errors import InvalidSettingError, UnauthorizedError
+
+logger = logging.getLogger(__name__)
+
+# The scheme of the OpenAPI document; a refusal is this module's, not FastAPI's
+ADMIN_KEY = APIKeyHeader(
+    name="X-Admin-Key",
+    scheme_name="X-Admin-Key",
+    description="The admin key of the deployment",
+    auto_error=False,
+)
 
 
-def _resolve_expected_key() -> str | None:
-    """Return the configured admin key, or None when the server has none.
+def _expected_key() -> str | None:
+    """Return the server's admin key, None when it has none it can use."""
+    try:
+        return admin_key(get_settings().credential_environ())
+    except InvalidSettingError as error:  # the start checked it: it changed since
+        logger.error("The admin key cannot be read: %s", error.message)
+        return None
 
-    ADMIN_API_KEY, else the text of the file of ADMIN_API_KEY_FILE without its
-    surrounding whitespace; a missing, unreadable or blank file is no key.
+
+def verify_admin_key(x_admin_key: str | None = Security(ADMIN_KEY)) -> None:
     """
-    settings = get_settings()
-    key = settings.admin_api_key.strip()
-    if not key and settings.admin_api_key_file:
-        with contextlib.suppress(OSError, UnicodeDecodeError):
-            key = Path(settings.admin_api_key_file).read_text(encoding="utf-8").strip()
-    return key or None
-
-
-def _check_admin_key(x_admin_key: str | None, expected_key: str | None = None) -> None:
-    """
-    Verify an admin API key against the expected value.
-
-    This is the internal, non-FastAPI implementation. `expected_key` is a test
-    seam kept off the request-facing dependency so it cannot be bound as a query
-    parameter (an attacker-controlled `expected_key` was a full auth bypass).
-
-    Parameters
-    ----------
-    x_admin_key : str | None
-        API key supplied by the client (X-Admin-Key header).
-    expected_key : str | None
-        Expected value; when None it is resolved from the settings and the key file.
+    FastAPI dependency: compare the X-Admin-Key header with the server's admin key.
 
     Raises
     ------
@@ -54,24 +51,12 @@ def _check_admin_key(x_admin_key: str | None, expected_key: str | None = None) -
         ``unauthorized`` (401) when the server has no key or the key is missing or
         wrong.
     """
-    if expected_key is None:
-        expected_key = _resolve_expected_key()
-    if not expected_key:
+    expected = _expected_key()
+    if expected is None:
         raise UnauthorizedError(
             "admin_key_not_configured", reason="admin_key_not_configured"
         )
-
     if not x_admin_key:
         raise UnauthorizedError("admin_key_missing", reason="admin_key_missing")
-
-    supplied = x_admin_key.encode("utf-8")
-    expected = expected_key.encode("utf-8")
-    if not secrets.compare_digest(supplied, expected):
+    if not secrets.compare_digest(x_admin_key.encode(), expected.encode()):
         raise UnauthorizedError("admin_key_invalid", reason="admin_key_invalid")
-
-
-def verify_admin_key(
-    x_admin_key: str | None = Header(None, alias="X-Admin-Key"),
-) -> None:
-    """FastAPI dependency: verify the X-Admin-Key header against the configured key."""
-    _check_admin_key(x_admin_key)

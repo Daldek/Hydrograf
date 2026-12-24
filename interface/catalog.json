@@ -190,7 +190,7 @@
           "name": "min_volume",
           "required": false,
           "type": "number",
-          "unit": "m³"
+          "unit": "m3"
         },
         {
           "default": 1000000000.0,
@@ -199,7 +199,7 @@
           "name": "max_volume",
           "required": false,
           "type": "number",
-          "unit": "m³"
+          "unit": "m3"
         },
         {
           "default": 100,
@@ -208,7 +208,7 @@
           "name": "min_area",
           "required": false,
           "type": "number",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "default": 1000000000.0,
@@ -217,7 +217,7 @@
           "name": "max_area",
           "required": false,
           "type": "number",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "description": "Bounding box 'minlon,minlat,maxlon,maxlat' (WGS84)",
@@ -313,7 +313,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -325,7 +325,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Duration of the design storm [min], up to 72 h (4320 min), a whole number of `timestep_min` steps; required with `precipitation_mm` unless custom_precipitation is given",
@@ -804,7 +804,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -896,7 +896,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -972,7 +972,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -984,7 +984,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2] of the sub-catchment network to read (the flow lines on the map); raised to 10000, the default, if lower",
@@ -995,7 +995,7 @@
           "name": "threshold_m2",
           "required": false,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -1155,7 +1155,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -1167,7 +1167,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2]. If provided, uses pre-computed catchments (fast). If omitted, performs precise on-the-fly delineation.",
@@ -1178,7 +1178,7 @@
           "name": "threshold_m2",
           "required": false,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "default": false,
@@ -1263,7 +1263,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -1275,7 +1275,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2], as in precomputed delineation",
@@ -1286,7 +1286,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {

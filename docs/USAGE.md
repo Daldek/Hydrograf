@@ -44,14 +44,13 @@ Requirements: Docker with Compose for the full stack (the image holds the pinned
 environment and its system libraries); for development also Python 3.12 or newer and
 [uv](https://docs.astral.sh/uv/). The map needs a browser with WebGL 2 (Chrome 56,
 Firefox 51, Edge 79, Safari 15 or newer); without it the panels work without a map.
-In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets and, for a local admin panel,
-`ADMIN_API_KEY` a separate one (a deployment keeps the key in a file; see
-[The admin key](#the-admin-key)).
+In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets and, for the admin
+panel, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
 git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
-cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY for the local panel)
+cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the panel)
 docker compose up -d --build   # PostGIS, API and web server
 ```
 
@@ -120,6 +119,19 @@ The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until 
 `peak_discharge_m3s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
 (the time of concentration and the methods used).
 
+### In QGIS
+
+The streams and the land cover open as vector tile layers: Layer → Add layer → Add vector
+tile layer → New generic connection, with the levels 7 to 18 and the address
+
+```text
+http://localhost:8080/ogcapi/collections/hydrograf-streams-10000/tiles/WebMercatorQuad/{z}/{y}/{x}
+```
+
+The row `{y}` stands before the column `{x}`. `/ogcapi/collections` lists the ids; the
+number of a streams' id is the least drained area in m². The layer needs GUGiK's line, the
+`attribution` of its collection, wherever you show or publish it.
+
 ### API
 
 Every operation is a command of Hydrograf's catalog (Nogat AGI §2 and §6, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), named
@@ -162,13 +174,18 @@ its command.
 ## Configuration
 
 Every variable is listed in [`.env.example`](../.env.example): the database
-(`POSTGRES_*`, the password from `POSTGRES_PASSWORD` or from the file named by
-`POSTGRES_PASSWORD_FILE`, and likewise `POSTGRES_API_*` for the role of the API; `DATABASE_URL`, `DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
-`CORS_ORIGINS`, `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
+(`POSTGRES_*`, the password only from the file named by `POSTGRES_PASSWORD_FILE`, or from
+`~/.config/nogat/keys/hydrograf-postgres-password.key` before it, and likewise
+`POSTGRES_API_*` for the role of the API; `DATABASE_URL`, the address without the password;
+`DB_STATEMENT_TIMEOUT_MS`), the API (`LOG_LEVEL`,
+`CORS_ORIGINS`, `HYDROGRAF_ALLOWED_HOSTS` and `HYDROGRAF_TRUSTED_PROXIES`, see
+[Behind a proxy](#behind-a-proxy); `HYDROGRAF_FRONT_KEY_FILE`, see
+[Behind a front](#behind-a-front); `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
 `instance.json` and the BDOT10k water bodies), the admin key
-(`ADMIN_API_KEY` for development or the file named by `ADMIN_API_KEY_FILE`, read on every
-request; without either, every admin route refuses with `admin_key_not_configured`; for
-Docker Compose `ADMIN_API_KEY_HOST_FILE` and `HYDROGRAF_SECRETS_GID`), the shared Kartograf
+(`~/.config/nogat/keys/hydrograf-admin.key`, else the file named by
+`HYDROGRAF_ADMIN_API_KEY_FILE`, read on every request; without either, every admin route
+refuses with `admin_key_not_configured`; for Docker Compose `ADMIN_API_KEY_HOST_FILE` and
+`HYDROGRAF_SECRETS_GID`), the shared Kartograf
 store (`HYDROGRAF_KARTOGRAF_ROOT`, read-only through a closed set of an Archiwista project,
 `bootstrap --project --set`; see [Kartograf store paths](#kartograf-store-paths)), the other GUIs of
 the ecosystem that the top bar's „Aplikacje” lists (`HYDROGRAF_GUI`, a JSON object such as
@@ -177,15 +194,17 @@ of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is a
 address the start page's `og:url` and `og:image` name, which a page without it leaves out,
 and the entry `obserwator` makes „Obserwator” in the hint under the design depth a link to
 its view „PMAXTP” at the clicked point, plain text without it; [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)),
-the public service (`NOGAT_CONFIG`, the
+the path a proxy serves Hydrograf under (`HYDROGRAF_PROXY_PREFIX=true` where the proxy sets or
+clears `X-Forwarded-Prefix` itself, for the links of `/ogcapi/`), the public service (`NOGAT_CONFIG`, the
 deployment's `nogat.toml`; `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
-requests in 60 s per client address by default; `HYDROGRAF_DATA_DIR`, the directory of the
+requests in 60 s per client by default, `HYDROGRAF_FEEDBACK_LIMIT`, 5 reports in 5 minutes,
+and `HYDROGRAF_JOB_LIMIT`, 2 active jobs; `HYDROGRAF_DATA_DIR`, the directory of the
 daily statistics, `/data` in Docker), the base maps (`HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`;
 see [Base maps](#base-maps)), the logs (`HYDROGRAF_STATE_DIR`, then `NOGAT_STATE_DIR`,
 then `state_dir` of `[hydrograf]` or `[nogat]` in the file of `NOGAT_CONFIG`, by default
 `~/.local/state/nogat`; for Docker Compose `NOGAT_STATE_DIR` is the host's directory) and
 Docker Compose
-(`HYDROGRAF_PORT`, `SERVER_NAME`, `SECRETS_DIR`, `ADMIN_API_KEY_HOST_FILE`,
+(`HYDROGRAF_PORT`, `HYDROGRAF_SUBNET`, `SERVER_NAME`, `SECRETS_DIR`, `ADMIN_API_KEY_HOST_FILE`,
 `HYDROGRAF_SECRETS_GID`, and the names and host paths of an instance:
 `HYDROGRAF_CONTAINER_PREFIX`, `HYDROGRAF_*_PATH`). A deployment's secrets are files outside
 the checkout (the admin key, the database password of production), and `.env` is not
@@ -214,17 +233,18 @@ pass `HYDROGRAF_KARTOGRAF_ROOT` to the container and mount that store read-only
 
 ## The admin key
 
-The admin key of a deployment lives in one file of the host, never as a value in `.env`, a
-unit file or compose: `~/.config/nogat/keys/hydrograf-admin.key`, the key alone. The API's
+The admin key lives in one file of the host, never as a value in `.env`, a unit file or
+compose: `~/.config/nogat/keys/hydrograf-admin.key`, the key alone. The API's
 container runs as UID 999, so the file gets mode 0640 and a group the container joins
 (`install -m 0640 -g GROUP /dev/null ~/.config/nogat/keys/hydrograf-admin.key`, then write
 the key into it), and `.env` names the file and the group's numeric id (`stat -c %g FILE`):
 `ADMIN_API_KEY_HOST_FILE=~/.config/nogat/keys/hydrograf-admin.key` and
 `HYDROGRAF_SECRETS_GID=GID`. Compose mounts the file read-only at
-`/run/secrets/admin_api_key`, sets `ADMIN_API_KEY_FILE` to it and adds the group to the
-container's user; the production overlay refuses to start without `ADMIN_API_KEY_HOST_FILE`
-and ignores `ADMIN_API_KEY`, which is for development only (it wins over the file). The file
-is read on every request, so a new key needs no restart.
+`/run/secrets/admin_api_key`, sets `HYDROGRAF_ADMIN_API_KEY_FILE` to it and adds the group to
+the container's user; the production overlay refuses to start without
+`ADMIN_API_KEY_HOST_FILE`. The file is read on every request, so a new key needs no restart. A
+file that others may read, or a key in `HYDROGRAF_ADMIN_API_KEY`, stops the start; the former
+`ADMIN_API_KEY` and `ADMIN_API_KEY_FILE` are not read.
 
 ## `nogat.toml` and the state directory
 
@@ -287,23 +307,62 @@ instance may mount its own file there); without it the browser refuses its tiles
 
 ## Behind a proxy
 
-The API takes the client's address, which its request limit, its job limit and the
-visitors of the statistics need, from `X-Forwarded-For` (Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): when
-the peer of the API is a loopback or private hop (nginx, a proxy on the host), the
-right-most address of the header that is no such hop; a public peer is the client itself.
-`X-Real-IP` and Cloudflare's `CF-Connecting-IP` are not read. nginx sends
-`X-Forwarded-For $proxy_add_x_forwarded_for` on every location it proxies, so the
-client's address that the Cloudflare Tunnel, Latarnik or another proxy on the host put
-in the header reaches the API, followed by that proxy's own; a forged address before it
-is skipped, since it is not the right-most. A deployment with its own nginx file needs
-the same header on each proxied location and the locations of `docker/nginx.conf`:
-`/api/v1/`, `/api/v1/admin/` (with `client_max_body_size 50m` for the uploads),
-`= /api/v1/admin/bootstrap/stream` (unbuffered, 3600 s), `/api/tiles/`, the pages and
-`/health`; without the header every client gets nginx's address and shares one limit.
+Without a file of its clients' keys the server knows a client by its address, which its limits
+and the visitors of the statistics need (Nogat AGI-6.9, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)).
+
+- **The trusted proxy.** The API believes `X-Forwarded-For`, `X-Forwarded-Proto` and, with
+  `HYDROGRAF_PROXY_PREFIX=true`, `X-Forwarded-Prefix` only from the addresses of
+  `HYDROGRAF_TRUSTED_PROXIES`. Docker Compose sets it to the network between nginx and the API,
+  `HYDROGRAF_SUBNET`. The client is the right-most address of `X-Forwarded-For` outside it. nginx
+  appends its peer; a proxy on the host, such as a Cloudflare Tunnel, which nginx sees as the
+  gateway of that network, puts the client before it. `X-Real-IP`, `CF-Connecting-IP` and
+  `X-Forwarded-Host` are not read. An API run without Compose trusts `127.0.0.1`; start uvicorn
+  with `--no-proxy-headers`, or the address is read twice.
+- **The names.** The server answers for `localhost`, the loopback addresses, its own address in
+  the table `gui` and the names of `HYDROGRAF_ALLOWED_HOSTS`; under another one it answers 403,
+  `invalid_host`. A write that a page of another site sends is refused, and no other origin
+  reads the API unless `CORS_ORIGINS` names it.
+
+A deployment with its own nginx file needs the three `proxy_set_header` lines at the top of the
+server of `docker/nginx.conf`, none inside a location, which would switch them off, and the
+locations of that file: `/api/v1/`, `/api/v1/admin/` (with `client_max_body_size 50m` for the
+uploads), `= /api/v1/admin/bootstrap/stream` (unbuffered, 3600 s), `/api/tiles/`, `/ogcapi/`, the
+pages and `/health`. Without the header every client shares one limit.
 
 The admin paths are `/admin`, `/admin/*` and `/api/v1/admin/*`: a Cloudflare Access
 application (or another gate) in front of the admin panel names these three. The routes
 under `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md), `/api/admin/*` among them, are no longer proxied.
+
+## Behind a front
+
+A front such as Latarnik serves the pages to people and asks Hydrograf for the computations.
+Its server then answers only clients it knows, each with a key of its own (Nogat AGI-6.13).
+Write one line per key, the client's name, a space and 64 hexadecimal digits:
+
+```bash
+umask 077
+echo "latarnik $(openssl rand -hex 32)" >> ~/.config/nogat/keys/hydrograf-front.key
+```
+
+The client keeps the same key in a file of its own. For Docker Compose give the file the mode and
+group of [the admin key](#the-admin-key), name it in `.env` as `HYDROGRAF_FRONT_KEY_HOST_FILE` and
+add the overlay last:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.front.yml up -d
+```
+
+- **Every request but `/health`** needs `Authorization: Bearer <key>`: without it 401
+  `unauthorized`, `front_key_missing` or `front_key_invalid`. That holds for the pages, the tiles
+  and the admin panel too, which asks for the admin key after it. A network edge that sends
+  requests to the panel is one more client with a line of its own.
+- **The limits count each key**, and all visitors of a front are one client: raise
+  `HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
+  most 4 jobs run at once in any case.
+- **No address** of a visitor is read, and the daily totals count no visitors.
+- **To change a key**, add a second line with the same name, restart the API, change the key at the
+  client, then remove the first line and restart again: the file is read at the start.
+- A deployment without the file is open to whoever reaches it, as before.
 
 ## Jobs
 
@@ -331,7 +390,8 @@ docker compose -p NAME --env-file NAME.env up -d   # with -f ... as in "Deploy" 
 `NAME.env` holds the instance's settings (`SECRETS_DIR` with its own two password files in
 production, `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` in development, and so on) and
 its names: `HYDROGRAF_CONTAINER_PREFIX` (containers `<prefix>_db`, `<prefix>_api`,
-`<prefix>_nginx`; default `hydro`), a free `HYDROGRAF_PORT`, and the host directories
+`<prefix>_nginx`; default `hydro`), a free `HYDROGRAF_PORT`, a `HYDROGRAF_SUBNET` of its own (a
+private /24 no other network of the host uses), and the host directories
 `HYDROGRAF_CACHE_PATH`, `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
 `HYDROGRAF_FRONTEND_TILES_PATH` (defaults `./cache`, `./data`, `./frontend/data`,
 `./frontend/tiles`), and its own `NOGAT_STATE_DIR` with a `hydrograf` directory writable by
@@ -351,8 +411,8 @@ scripts.<name>` without either, for a script that needs no database
 The migrations need the administrator of the database, which the API is not
 ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). The service `migrate` runs them (`python -m scripts.migrate_database`)
 before every start of the API and before `docker compose run --rm api …`; `--no-deps` leaves
-it out. Without Compose, run the same script with the administrator's `DATABASE_URL` and the
-API's role in `POSTGRES_API_USER` and `POSTGRES_API_PASSWORD_FILE`, then the API as that role.
+it out. Without Compose, run the same script with the administrator's address in `DATABASE_URL`,
+his password in the file `POSTGRES_PASSWORD_FILE` names, and the API's role in `POSTGRES_API_USER` and `POSTGRES_API_PASSWORD_FILE`, then the API as that role.
 
 A bootstrap from a set reads the project and its Kartograf store at their host paths ([ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)).
 A project of Nogat DEV-18.7 lies in `<data_dir>/projects`, and its store names no `root`, so the
@@ -451,6 +511,13 @@ The database moves to PostgreSQL 16.16 with PostGIS 3.7, and the API gets a role
 5. Take `--skip-precipitation` and `skip_precipitation` out of your own scripts: the
    bootstrap has no such step any more and refuses them.
 
+6. Move the admin key into a file if it stood in `ADMIN_API_KEY` ([The admin key](#the-admin-key)),
+   and name every address Hydrograf is opened under in the table `gui` or in
+   `HYDROGRAF_ALLOWED_HOSTS` ([Behind a proxy](#behind-a-proxy)).
+7. Copy the `proxy_set_header` lines of `docker/nginx.conf` into a deployment's own copy. The
+   network of the stack gets a fixed subnet: run `docker compose down` (without `-v`) before the
+   first start, and set `HYDROGRAF_SUBNET` when `10.87.80.0/24` is taken.
+
 To go back: stop the stack, remove the volume of the database, start the former release's
 database alone, restore the copy with `pg_restore --no-owner`, then start the rest.
 
@@ -482,17 +549,17 @@ Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, [AD
   former address `/regulamin.html` answers 308 to it).
   The link „Regulamin” (in a new tab) is at the bottom of the left rail, under the guide's
   table of contents, in the welcome window and in the menu „Aplikacje”.
-- **Request limit.** Pages and API routes: 300 requests in 60 s per client address
+- **Request limit.** Pages and API routes: 300 requests in 60 s per client
   (`HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_REQUEST_WINDOW`). The map's vector tiles
   (`/api/tiles/`) have a tile limit of their own instead: ten times the limit in the same
   window, 3,000 requests in 60 s by default, since one map move loads dozens of tiles.
-  „Zgłoś uwagę” (`POST /api/v1/feedback`) has besides at most 5 reports in 5 minutes, and a
-  client runs at most 2 jobs at once. `/health` and the static
+  „Zgłoś uwagę” (`POST /api/v1/feedback`) has besides at most 5 reports in 5 minutes
+  (`HYDROGRAF_FEEDBACK_LIMIT`), and a client runs at most 2 jobs at once
+  (`HYDROGRAF_JOB_LIMIT`). `/health` and the static
   files that nginx serves are not counted. Over a limit the answer is 429 with
-  `Retry-After`: a Polish page for a page, the problem `rate_limited` for a route. The client
-  address is the right-most address of `X-Forwarded-For` that is no loopback or private hop
-  (nginx appends its peer, the tunnel or Latarnik puts the client before it; Nogat AGI-6.9);
-  it stays in the API's memory for its window and a job's run only.
+  `Retry-After`: a Polish page for a page, the problem `rate_limited` for a route. A client
+  is its address ([Behind a proxy](#behind-a-proxy)), which stays in the API's memory for its
+  window and a job's run only, or the key of a front ([Behind a front](#behind-a-front)).
 - **Statistics.** One line per UTC day in `<data_dir>/hydrograf/stats.jsonl`
   (`HYDROGRAF_DATA_DIR`; `/data` in Docker, `HYDROGRAF_DATA_PATH` on the host), rewritten every
   10 minutes, at 00:00 UTC and at shutdown: `date`, `visitors` (distinct pairs of address and
@@ -517,10 +584,8 @@ process (the Compose files do).
 The panel is Nogat's kit page at `/admin/` (Nogat DEV-15.13, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md); `/admin` answers 308
 to it): „Zgłoszenia”, „Statystyki” and „Stan” of the kit, then Hydrograf's „Zasoby”,
 „Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”. Its API is under
-`/api/v1/admin/`; every route needs the header `X-Admin-Key` with the key of `ADMIN_API_KEY`
-or of the file `ADMIN_API_KEY_FILE` names (a deployment's
-`~/.config/nogat/keys/hydrograf-admin.key`, see [Deploy](#deploy)), read on
-every request. No key is generated or logged: without one
+`/api/v1/admin/`; every route needs the header `X-Admin-Key` with the key of
+[the admin key's file](#the-admin-key), read on every request. No key is generated or logged: without one
 every admin route answers 401 with `admin_key_not_configured`. Any other address at or
 below `/api/v1/admin` needs the key as well and answers 404 `not_found` only with it, so a
 caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The access
@@ -552,6 +617,7 @@ but `visitors`.
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
 | Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
+| The streams and the land cover for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API, five collections | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | Feedback: a text and the context of the view | `POST /feedback` | none |
 | The other GUIs of the ecosystem that this deployment runs, for the top bar's menu „Aplikacje” | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |
@@ -616,7 +682,8 @@ and `details` do not change with the language. The codes you meet most:
 | `not_found` | 404 | no catchment at the point, or an unknown route |
 | `no_data` | 404 | the request is valid but there is no elevation data or no CN |
 | `unsupported` | 422 | the catchment is above 250 km² or lacks the parameters of the chosen model |
-| `unauthorized` | 401 | the `X-Admin-Key` of the admin panel is missing or wrong, or the server has no key |
+| `unauthorized` | 401 | the `X-Admin-Key` of the admin panel is missing or wrong, or the server has no key; behind a front the client's key is missing or unknown |
+| `forbidden` | 403 | the server does not answer under this name (`invalid_host`), or a page of another site sent a write (`cross_site`) |
 | `conflict` | 409 | a long command called at its own route (`run_as_job`: start it as a job), or the result of a job that has not ended (`job_running`) |
 
 Over the request limit every route answers 429 with `Retry-After` and the problem
