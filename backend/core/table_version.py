@@ -113,10 +113,12 @@ def _compute(db: Session, table: str) -> _Extent:
     """Scan ``table`` and keep its extent; the caller holds the lock."""
     # The version first: rows written meanwhile then make a new one
     version = table_version(db, table)
+    # The edges of the box in EPSG:2180 bend in degrees, so not only its corners count
     row = db.execute(
         text(
             "SELECT ST_XMin(b), ST_YMin(b), ST_XMax(b), ST_YMax(b) FROM "
-            "(SELECT ST_Transform(ST_SetSRID(ST_Extent(geom), 2180), 4326) AS b "
+            "(SELECT ST_Transform(ST_Segmentize("
+            "ST_SetSRID(ST_Extent(geom)::geometry, 2180), 1000), 4326) AS b "
             f"FROM {table}) AS e"
         )
     ).one()

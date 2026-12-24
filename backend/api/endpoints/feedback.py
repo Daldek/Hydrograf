@@ -24,14 +24,15 @@ from sqlalchemy.orm import Session
 
 from api.dependencies.admin_auth import verify_admin_key
 from api.errors import problem_responses
+from api.routing import DbRoute
 from core.database import get_db
 from core.errors import HydrografError, InternalError, NotFoundError
 from core.version import get_version
 from models.schemas import FeedbackRequest, FeedbackResponse, FeedbackUpdate
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
-admin_router = APIRouter(dependencies=[Depends(verify_admin_key)])
+router = APIRouter(route_class=DbRoute)
+admin_router = APIRouter(dependencies=[Depends(verify_admin_key)], route_class=DbRoute)
 
 # The columns of the form before ADR-084, which only its reports fill
 LEGACY_COLUMNS = ("contact", "page_url", "user_agent", "diagnostics")

@@ -263,8 +263,8 @@ and the licence or consent that lets you process and show it:
   copy of unknown origin does not carry that licence with it: ask for the file, or run `--units`
   without catchments.
 - **Sewer network.** The terms are those of the file's owner, usually a municipality or a water
-  company; no general licence covers such data. The map shows the network to everyone who opens the
-  service.
+  company; no general licence covers such data. With `HYDROGRAF_SEWER_PUBLIC=true` the map
+  shows the network to everyone who opens the service.
 
 A failed step 2 can be run again: the sheets that are already in the store are used without a
 request and only the rest is downloaded. The accumulation thresholds of step 3 are fixed at 10000,

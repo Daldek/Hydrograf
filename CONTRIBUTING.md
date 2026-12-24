@@ -29,7 +29,7 @@ it.
 - **Plans.** A change of a public interface or across several modules starts with a plan
   (goal, options, decision, steps) that the maintainer approves; a decision with
   alternatives is recorded as an ADR in [`docs/DECISIONS.md`](docs/DECISIONS.md).
-- **Producers.** Hydrograf uses Hydrolog, Kartograf and Obserwator through their public
+- **Producers.** Hydrograf uses Hydrolog and Kartograf through their public
   APIs. If a producer lacks a function, open an issue labelled `request` in its repository
   instead of working around it here.
 - **Language.** Code, identifiers, docstrings, comments, logs, tests, documentation,
@@ -84,7 +84,7 @@ Please also tick the CLA box in the pull request template.
 
 Found a bug or have a feature idea? Open an issue at
 <https://github.com/Daldek/Hydrograf/issues> with as much detail as you can (steps to
-reproduce, expected and actual behaviour, the versions of Hydrograf, Hydrolog, Kartograf
-and Obserwator).
+reproduce, expected and actual behaviour, the versions of Hydrograf, Hydrolog and
+Kartograf).
 
 Security problems are not reported as public issues: see [`SECURITY.md`](SECURITY.md).

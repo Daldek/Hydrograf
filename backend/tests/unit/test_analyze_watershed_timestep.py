@@ -1,7 +1,8 @@
 """The CLI of analyze_watershed refuses a storm it cannot compute.
 
 The design storm is the depth P [mm] the user gives for ``--duration`` (ADR-099): a
-run without it, or with a depth not above zero, is refused. Hydrolog builds a
+run without it, or with a depth not above zero or above the greatest rainfalls on
+earth, is refused. Hydrolog builds a
 hyetograph only of whole time steps (ADR-0046): the step must divide the duration.
 The script stops before any download or delineation, through argparse (exit 2).
 """
@@ -46,6 +47,17 @@ def test_a_depth_not_above_zero_is_refused(monkeypatch, tmp_path, capsys, runs, 
     assert stop.value.code == 2
     assert runs == []
     assert "Opad projektowy --precipitation-mm" in capsys.readouterr().err
+
+
+def test_a_depth_no_rain_has_reached_is_refused(monkeypatch, tmp_path, capsys, runs):
+    with pytest.raises(SystemExit) as stop:
+        _main(monkeypatch, tmp_path, "--duration", "60", depth="430")
+
+    assert stop.value.code == 2
+    assert runs == []
+    # The words of the API's refusal
+    refusal = "Opad 430 mm w ciągu 60 min jest nierealny"
+    assert refusal in " ".join(capsys.readouterr().err.split())
 
 
 @pytest.mark.parametrize(

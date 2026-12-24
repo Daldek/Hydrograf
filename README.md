@@ -29,7 +29,7 @@ Open the map at http://localhost:8080 and the admin panel at http://localhost:80
    press „Uruchom”.
 2. When processing finishes, turn on „Linie spływu” in the „Warstwy” panel of the map.
 3. Select „Wybierz zlewnię” above the map and click beside a blue line.
-4. Read the watershed parameters and generate a PMAXTP design hydrograph.
+4. Read the watershed parameters and generate the hydrograph of a design rainfall you enter.
 
 ## More
 

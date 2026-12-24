@@ -52,6 +52,7 @@ from core.attribution import (
     merge,
 )
 from core.constants import DEFAULT_THRESHOLD_M2
+from core.precipitation import record_depth_error
 from scripts._options import declare_unit
 from utils.kartograf_store import metadata_cache_path, store_dir
 
@@ -1350,7 +1351,9 @@ def main():
             "Opad projektowy --precipitation-mm musi być dodatni, "
             f"podano {args.precipitation_mm:g} mm."
         )
-    error = storm_step_error(args.duration, args.timestep)
+    error = storm_step_error(args.duration, args.timestep) or record_depth_error(
+        args.precipitation_mm, args.duration
+    )
     if error:
         parser.error(error)
 

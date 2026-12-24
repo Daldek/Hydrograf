@@ -34,3 +34,24 @@ def record_envelope_mm(duration_min: float) -> float:
         The greatest depth [mm] the envelope admits for the duration.
     """
     return RECORD_ENVELOPE_MM * float((duration_min / 60.0) ** RECORD_ENVELOPE_EXPONENT)
+
+
+def record_depth_error(depth_mm: float, duration_min: float) -> str | None:
+    """Return why a design depth is no rainfall, in Polish; None when it can be one.
+
+    Parameters
+    ----------
+    depth_mm : float
+        Depth the user gives [mm].
+    duration_min : float
+        Duration of the rainfall [min], > 0.
+    """
+    limit_mm = record_envelope_mm(duration_min)
+    if depth_mm <= limit_mm:
+        return None
+    depth, duration = (f"{v:g}".replace(".", ",") for v in (depth_mm, duration_min))
+    return (
+        f"Opad {depth} mm w ciągu {duration} min jest nierealny: przekracza obwiednię "
+        f"największych opadów zmierzonych na świecie, {limit_mm:.0f} mm dla tego czasu "
+        "trwania. Sprawdź jednostki: opad podaj w milimetrach, czas trwania w minutach."
+    )
