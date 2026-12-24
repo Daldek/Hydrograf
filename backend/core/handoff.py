@@ -306,6 +306,27 @@ def pmaxtp_origin(
     return origin
 
 
+def depth_origin(areal_reduction_factor: float | None = None) -> dict[str, Any]:
+    """Return the provenance of the design depth the user entered (ADR-099).
+
+    Parameters
+    ----------
+    areal_reduction_factor : float or None, optional
+        The user's areal reduction factor the depth was multiplied by; None when the
+        depth was not reduced.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``source`` ``"user"``, with ``areal_reduction_factor`` when the user gave one
+        (the rainfall's ``total_mm`` is then the reduced depth).
+    """
+    origin: dict[str, Any] = {"source": "user"}
+    if areal_reduction_factor is not None:
+        origin["areal_reduction_factor"] = areal_reduction_factor
+    return origin
+
+
 def curve_number_runoff(
     uh_model: str,
     amc: str,

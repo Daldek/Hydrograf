@@ -1213,7 +1213,7 @@
       },
       "HydrographRequest": {
         "additionalProperties": false,
-        "description": "Request model for hydrograph generation.\n\nAttributes\n----------\nlatitude : float\n    Latitude in WGS84 (decimal degrees)\nlongitude : float\n    Longitude in WGS84 (decimal degrees)\nduration : str, optional\n    Rainfall duration (full PMAXTP range: '5min'...'72h');\n    required unless custom_precipitation is given\nprobability : float, optional\n    Exceedance probability [%]; required unless custom_precipitation is given\ntimestep_min : float, optional\n    Time step for calculations [min], default 5.0 (ignored for a custom series);\n    it divides the duration, and with Euler II it is at least 5 min\ntc_method : str, optional\n    Time of concentration method ('kirpich', 'nrcs', 'giandotti', 'faa', 'kerby',\n    'kerby_kirpich'), default 'nrcs'; Hydrolog computes it from the inputs the\n    method's source defines\ntc_runoff_coeff : float, optional\n    FAA's runoff coefficient C, required by the 'faa' method; never derived\ntc_retardance : float, optional\n    Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived\nhyetograph_type : str, optional\n    Hyetograph type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is\n    built from the PMAXTP depth-duration curve of the probability\nuh_model : str, optional\n    Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'\nsnyder_ct : float, optional\n    Snyder time coefficient Ct (used when uh_model='snyder')\nsnyder_cp : float, optional\n    Snyder peak coefficient Cp (used when uh_model='snyder')\nnash_estimation : str, optional\n    Nash parameter estimation method ('from_lutz', 'from_urban_regression'),\n    default 'from_lutz'\namc : {'I', 'II', 'III'}, optional\n    Antecedent moisture condition applied to CN, default 'II'\ncustom_precipitation : CustomPrecipitation, optional\n    Own rainfall series; replaces PMAXTP and the hyetograph\nmorphometry_origin : MorphometryOrigin, optional\n    Outlet and changed fields of the delineation `morphometry` came from\npmaxtp_grid : list[PmaxtpGridCell], optional\n    With `morphometry`: the delineation's Thiessen weights of the PMAXTP grid\nareal_reduction_factor : float, optional\n    The user's own areal reduction factor of the PMAXTP depth (0, 1]; none",
+        "description": "Request model for hydrograph generation.\n\nAttributes\n----------\nlatitude : float\n    Latitude in WGS84 (decimal degrees)\nlongitude : float\n    Longitude in WGS84 (decimal degrees)\nduration_min : float, optional\n    Duration of the user's design storm [min], up to 72 h; required with\n    ``precipitation_mm``\nprecipitation_mm : float, optional\n    The user's design rainfall depth P for that duration [mm], > 0 and below the\n    envelope of the world's greatest point rainfalls; required with\n    ``duration_min``\nduration : str, optional\n    Duration of a PMAXTP storm ('5min'...'72h'); required with ``probability``\nprobability : float, optional\n    Exceedance probability of a PMAXTP storm [%]; required with ``duration``\ntimestep_min : float, optional\n    Time step for calculations [min], default 5.0 (ignored for a custom series);\n    it divides the duration, and with Euler II it is at least 5 min\ntc_method : str, optional\n    Time of concentration method ('kirpich', 'nrcs', 'giandotti', 'faa', 'kerby',\n    'kerby_kirpich'), default 'nrcs'; Hydrolog computes it from the inputs the\n    method's source defines\ntc_runoff_coeff : float, optional\n    FAA's runoff coefficient C, required by the 'faa' method; never derived\ntc_retardance : float, optional\n    Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived\nhyetograph_type : str, optional\n    Hyetograph type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is\n    built from the PMAXTP depth-duration curve of the probability\nuh_model : str, optional\n    Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'\nsnyder_ct : float, optional\n    Snyder time coefficient Ct (used when uh_model='snyder')\nsnyder_cp : float, optional\n    Snyder peak coefficient Cp (used when uh_model='snyder')\nnash_estimation : str, optional\n    Nash parameter estimation method ('from_lutz', 'from_urban_regression'),\n    default 'from_lutz'\namc : {'I', 'II', 'III'}, optional\n    Antecedent moisture condition applied to CN, default 'II'\ncustom_precipitation : CustomPrecipitation, optional\n    Own rainfall series; replaces the design storm and the hyetograph\nmorphometry_origin : MorphometryOrigin, optional\n    Outlet and changed fields of the delineation `morphometry` came from\npmaxtp_grid : list[PmaxtpGridCell], optional\n    With `morphometry`: the delineation's Thiessen weights of the PMAXTP grid\nareal_reduction_factor : float, optional\n    The user's own areal reduction factor of the design depth (0, 1]; none",
         "properties": {
           "amc": {
             "default": "II",
@@ -1237,7 +1237,7 @@
                 "type": "null"
               }
             ],
-            "description": "The user's own areal reduction factor of the PMAXTP depth (0 < ARF <= 1): the depth used is the PMAXTP depth (watershed mean or IDW at the point) times ARF. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
+            "description": "The user's own areal reduction factor of the design depth (0 < ARF <= 1): the depth used is `precipitation_mm`, or the PMAXTP depth (watershed mean or IDW at the point), times ARF. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
             "examples": [
               0.95
             ],
@@ -1252,7 +1252,7 @@
                 "type": "null"
               }
             ],
-            "description": "Own rainfall series; replaces PMAXTP and the hyetograph (duration, probability, hyetograph_* and timestep_min are then ignored)"
+            "description": "Own rainfall series; replaces the design storm and the hyetograph (duration_min, precipitation_mm, duration, probability, areal_reduction_factor, hyetograph_* and timestep_min are then ignored)"
           },
           "duration": {
             "anyOf": [
@@ -1264,11 +1264,28 @@
                 "type": "null"
               }
             ],
-            "description": "Rainfall duration (required unless custom_precipitation is given)",
+            "description": "Duration of a design storm from the server's PMAXTP grid (the atlas of 1986-2015), with `probability` in place of `duration_min` and `precipitation_mm`; the next minor release removes it",
             "examples": [
               "1h"
             ],
             "title": "Duration"
+          },
+          "duration_min": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 4320.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Duration of the design storm of `precipitation_mm` [min], up to 72 h (4320 min), a whole number of `timestep_min` steps",
+            "examples": [
+              60
+            ],
+            "title": "Duration Min"
           },
           "hyetograph_alpha": {
             "default": 2.0,
@@ -1358,8 +1375,24 @@
                 "type": "null"
               }
             ],
-            "description": "With `morphometry`: the `pmaxtp_grid` of the delineation, so the PMAXTP depth is the watershed mean over these Thiessen polygons; without it the depth is interpolated at the point (IDW of the 4 nearest grid points). Ignored without `morphometry` (the watershed is delineated and weighed again) and with `custom_precipitation`",
+            "description": "With `morphometry`: the `pmaxtp_grid` of the delineation, so the PMAXTP depth is the watershed mean over these Thiessen polygons; without it the depth is interpolated at the point (IDW of the 4 nearest grid points). Ignored without `morphometry` (the watershed is delineated and weighed again), with `precipitation_mm` and with `custom_precipitation`",
             "title": "Pmaxtp Grid"
+          },
+          "precipitation_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The design rainfall depth P [mm] of the storm, which the user enters for `duration_min` (a quantile of a design standard, a station statistic, ...), as the mean over the catchment. Above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h), else 400 `validation_error`. No precipitation data of a provider are read",
+            "examples": [
+              45.0
+            ],
+            "title": "Precipitation Mm"
           },
           "probability": {
             "anyOf": [
@@ -1370,7 +1403,7 @@
                 "type": "null"
               }
             ],
-            "description": "Exceedance probability [%] (required unless custom_precipitation is given)",
+            "description": "Exceedance probability of the PMAXTP storm of `duration` [%]",
             "examples": [
               10
             ],
@@ -1440,7 +1473,7 @@
           },
           "timestep_min": {
             "default": 5.0,
-            "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every PMAXTP duration), and with hyetograph_type euler_ii the step is at least 5 min, where the PMAXTP depth-duration curve starts; otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
+            "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every duration of whole minutes that ends in 0 or 5), and with hyetograph_type euler_ii the step is at least 5 min, where the PMAXTP depth-duration curve starts; otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
             "maximum": 60.0,
             "minimum": 1.0,
             "title": "Timestep Min",
@@ -1502,6 +1535,11 @@
             "title": "Hyetograph Types",
             "type": "array"
           },
+          "max_duration_min": {
+            "description": "Longest duration of the user's design storm [min] (72 h)",
+            "title": "Max Duration Min",
+            "type": "number"
+          },
           "nash_estimation_methods": {
             "description": "Estimations of Nash's n and K",
             "items": {
@@ -1553,6 +1591,7 @@
           }
         },
         "required": [
+          "max_duration_min",
           "durations",
           "probabilities",
           "tc_methods",
@@ -8697,7 +8736,7 @@
     },
     "/hydrograph/generate": {
       "post": {
-        "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry` with its `pmaxtp_grid`; the design depth is its PMAXTP mean for `duration` and `probability` (the depth of `precipitation depth`), distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: for the depth alone use `precipitation depth`. Limit: catchments up to 250 km² (SCS-CN; 422 above).\n\n**Rules**\n\n- Run it as a job: POST /api/v1/jobs with {\"command\": \"hydrograph generate\", \"options\": {…}}, then follow jobs/<id> until it ends and read jobs/<id>/result.\n- Give duration and probability, values of `hydrograph scenarios`, or custom_precipitation.\n- Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or kerby_kirpich.\n\n**Example**\n\n- `POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration\": \"1h\", \"probability\": 1}}`",
+        "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry`; the design storm is the depth `precipitation_mm` the user gives for `duration_min`, distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: without a design depth; look one up in IMGW-PIB's PMAXTP atlas (https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's terms, the user answering for the right to use the value. Until the next minor release `duration` and `probability` still take the depth from the server's grid of the former atlas (1986-2015) with `pmaxtp_grid`. Limit: catchments up to 250 km² (SCS-CN; 422 above); depths up to the envelope of the world's greatest point rainfalls, 422 · D^0.475 mm (D in hours).\n\n**Rules**\n\n- Run it as a job: POST /api/v1/jobs with {\"command\": \"hydrograph generate\", \"options\": {…}}, then follow jobs/<id> until it ends and read jobs/<id>/result.\n- Give precipitation_mm with duration_min, a whole number of timestep_min steps, or custom_precipitation. Above about 10 km² the depth is the mean over the catchment, not a value at one point.\n- Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or kerby_kirpich.\n\n**Example**\n\n- `POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration_min\": 60, \"precipitation_mm\": 45}}`",
         "operationId": "hydrograf_hydrograph_generate",
         "requestBody": {
           "content": {
@@ -8873,7 +8912,7 @@
             "description": "Store unavailable"
           }
         },
-        "summary": "Generate the design hydrograph of a watershed in Poland from PMAXTP rainfall or an own series.",
+        "summary": "Generate the design hydrograph of a watershed in Poland from a design rainfall depth, PMAXTP or an own series.",
         "tags": [
           "hydrograph"
         ]
@@ -8881,7 +8920,7 @@
     },
     "/hydrograph/scenarios": {
       "get": {
-        "description": "The PMAXTP durations and exceedance probabilities, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.\n\n**Rules**\n\n- Take duration and probability of a hydrograph from these lists.\n\n**Example**\n\n- `GET /api/v1/hydrograph/scenarios`",
+        "description": "The PMAXTP durations and exceedance probabilities, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.\n\n**Rules**\n\n- Take duration and probability of a PMAXTP storm from these lists.\n\n**Example**\n\n- `GET /api/v1/hydrograph/scenarios`",
         "operationId": "hydrograf_hydrograph_scenarios",
         "responses": {
           "200": {

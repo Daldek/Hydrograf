@@ -20,7 +20,12 @@ from pydantic import (
 )
 
 from core.constants import DEFAULT_THRESHOLD_M2
-from core.precipitation import DURATION_MIN_TO_STR, VALID_PROBABILITIES
+from core.precipitation import (
+    DURATION_MIN_TO_STR,
+    MAX_DURATION_MIN,
+    VALID_PROBABILITIES,
+    record_envelope_mm,
+)
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -33,6 +38,11 @@ DATA_TERMS_NOTICE = (
     "The links to the terms of the same providers (Nogat DEV-20.7), shown right after "
     "`attribution`; empty: G and SG need none"
 )
+
+
+def _pl_number(value: float) -> str:
+    """Return a number as the Polish messages of the validators write it: 0,5."""
+    return f"{value:g}".replace(".", ",")
 
 
 class NoOptions(BaseModel):
@@ -1117,11 +1127,17 @@ class HydrographRequest(BaseModel):
         Latitude in WGS84 (decimal degrees)
     longitude : float
         Longitude in WGS84 (decimal degrees)
+    duration_min : float, optional
+        Duration of the user's design storm [min], up to 72 h; required with
+        ``precipitation_mm``
+    precipitation_mm : float, optional
+        The user's design rainfall depth P for that duration [mm], > 0 and below the
+        envelope of the world's greatest point rainfalls; required with
+        ``duration_min``
     duration : str, optional
-        Rainfall duration (full PMAXTP range: '5min'...'72h');
-        required unless custom_precipitation is given
+        Duration of a PMAXTP storm ('5min'...'72h'); required with ``probability``
     probability : float, optional
-        Exceedance probability [%]; required unless custom_precipitation is given
+        Exceedance probability of a PMAXTP storm [%]; required with ``duration``
     timestep_min : float, optional
         Time step for calculations [min], default 5.0 (ignored for a custom series);
         it divides the duration, and with Euler II it is at least 5 min
@@ -1148,13 +1164,13 @@ class HydrographRequest(BaseModel):
     amc : {'I', 'II', 'III'}, optional
         Antecedent moisture condition applied to CN, default 'II'
     custom_precipitation : CustomPrecipitation, optional
-        Own rainfall series; replaces PMAXTP and the hyetograph
+        Own rainfall series; replaces the design storm and the hyetograph
     morphometry_origin : MorphometryOrigin, optional
         Outlet and changed fields of the delineation `morphometry` came from
     pmaxtp_grid : list[PmaxtpGridCell], optional
         With `morphometry`: the delineation's Thiessen weights of the PMAXTP grid
     areal_reduction_factor : float, optional
-        The user's own areal reduction factor of the PMAXTP depth (0, 1]; none
+        The user's own areal reduction factor of the design depth (0, 1]; none
     """
 
     # A field the command does not have is refused, never ignored: an ignored storm or
@@ -1175,16 +1191,38 @@ class HydrographRequest(BaseModel):
         description="Longitude in WGS84 (decimal degrees)",
         examples=[21.01],
     )
+    duration_min: float | None = Field(
+        None,
+        gt=0,
+        le=MAX_DURATION_MIN,
+        allow_inf_nan=False,
+        description="Duration of the design storm of `precipitation_mm` [min], up to "
+        "72 h (4320 min), a whole number of `timestep_min` steps",
+        examples=[60],
+    )
+    precipitation_mm: float | None = Field(
+        None,
+        gt=0,
+        allow_inf_nan=False,
+        description="The design rainfall depth P [mm] of the storm, which the user "
+        "enters for `duration_min` (a quantile of a design standard, a station "
+        "statistic, ...), as the mean over the catchment. Above 0 and at most the "
+        "envelope of the world's greatest observed point rainfalls for the duration, "
+        "422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h), else 400 "
+        "`validation_error`. No precipitation data of a provider are read",
+        examples=[45.0],
+    )
     duration: str | None = Field(
         None,
         pattern=r"^(5min|10min|15min|30min|45min|1h|1\.5h|2h|3h|6h|12h|18h|24h|36h|48h|72h)$",
-        description="Rainfall duration (required unless custom_precipitation is given)",
+        description="Duration of a design storm from the server's PMAXTP grid (the "
+        "atlas of 1986-2015), with `probability` in place of `duration_min` and "
+        "`precipitation_mm`; the next minor release removes it",
         examples=["1h"],
     )
     probability: float | None = Field(
         None,
-        description="Exceedance probability [%] "
-        "(required unless custom_precipitation is given)",
+        description="Exceedance probability of the PMAXTP storm of `duration` [%]",
         examples=[10],
     )
     timestep_min: float = Field(
@@ -1193,9 +1231,10 @@ class HydrographRequest(BaseModel):
         le=60,
         description="Time step for calculations [min]. The duration of the design "
         "storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 "
-        "min divides every PMAXTP duration), and with hyetograph_type euler_ii the "
-        "step is at least 5 min, where the PMAXTP depth-duration curve starts; "
-        "otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
+        "min divides every duration of whole minutes that ends in 0 or 5), and with "
+        "hyetograph_type euler_ii the step is at least 5 min, where the PMAXTP "
+        "depth-duration curve starts; otherwise 400 storm_not_whole_steps or "
+        "euler_ii_step_below_curve",
     )
     tc_method: str = Field(
         "nrcs",
@@ -1265,8 +1304,9 @@ class HydrographRequest(BaseModel):
     )
     custom_precipitation: CustomPrecipitation | None = Field(
         None,
-        description="Own rainfall series; replaces PMAXTP and the hyetograph "
-        "(duration, probability, hyetograph_* and timestep_min are then ignored)",
+        description="Own rainfall series; replaces the design storm and the "
+        "hyetograph (duration_min, precipitation_mm, duration, probability, "
+        "areal_reduction_factor, hyetograph_* and timestep_min are then ignored)",
     )
     morphometry_origin: MorphometryOrigin | None = Field(
         None,
@@ -1281,28 +1321,59 @@ class HydrographRequest(BaseModel):
         "the PMAXTP depth is the watershed mean over these Thiessen polygons; "
         "without it the depth is interpolated at the point (IDW of the 4 nearest "
         "grid points). Ignored without `morphometry` (the watershed is delineated "
-        "and weighed again) and with `custom_precipitation`",
+        "and weighed again), with `precipitation_mm` and with "
+        "`custom_precipitation`",
     )
     areal_reduction_factor: float | None = Field(
         None,
         gt=0,
         le=1,
-        description="The user's own areal reduction factor of the PMAXTP depth "
-        "(0 < ARF <= 1): the depth used is the PMAXTP depth (watershed mean or IDW "
-        "at the point) times ARF. Null (default): no reduction; Hydrograf never "
-        "estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
+        description="The user's own areal reduction factor of the design depth "
+        "(0 < ARF <= 1): the depth used is `precipitation_mm`, or the PMAXTP depth "
+        "(watershed mean or IDW at the point), times ARF. Null (default): no "
+        "reduction; Hydrograf never estimates the factor itself (ADR-069). Ignored "
+        "with `custom_precipitation`",
         examples=[0.95],
     )
 
+    @field_validator("precipitation_mm")
+    @classmethod
+    def depth_below_record(cls, v: float | None, info: ValidationInfo) -> float | None:
+        """Refuse a depth above the world's greatest point rainfalls of its duration."""
+        duration_min = info.data.get("duration_min")
+        if v is None or duration_min is None:
+            return v
+        limit_mm = record_envelope_mm(duration_min)
+        if v > limit_mm:
+            raise ValueError(
+                f"Opad {_pl_number(v)} mm w ciągu {_pl_number(duration_min)} min "
+                "jest nierealny: przekracza obwiednię największych opadów zmierzonych "
+                f"na świecie, {limit_mm:.0f} mm dla tego czasu trwania. Sprawdź "
+                "jednostki: opad podaj w milimetrach, czas trwania w minutach."
+            )
+        return v
+
     @model_validator(mode="after")
     def design_storm_or_custom(self) -> "HydrographRequest":
-        """Require a PMAXTP design storm (duration and probability) or own series."""
-        if self.custom_precipitation is None and (
-            self.duration is None or self.probability is None
-        ):
+        """Require one rainfall: the user's depth, a PMAXTP storm or an own series."""
+        if self.custom_precipitation is not None:
+            return self
+        depth = (self.precipitation_mm, self.duration_min)
+        pmaxtp = (self.duration, self.probability)
+        given = [None not in storm for storm in (depth, pmaxtp)]
+        started = [any(v is not None for v in storm) for storm in (depth, pmaxtp)]
+        if given != started or sum(given) != 1:
             raise ValueError(
-                "Podaj czas trwania (duration) i prawdopodobieństwo (probability) "
-                "opadu albo własny szereg opadu (custom_precipitation)."
+                "Podaj opad projektowy (precipitation_mm) i czas jego trwania "
+                "(duration_min), albo czas trwania (duration) i prawdopodobieństwo "
+                "(probability) opadu PMAXTP, albo własny szereg opadu "
+                "(custom_precipitation)."
+            )
+        if given[0] and self.hyetograph_type == "euler_ii":
+            raise ValueError(
+                "Rozkład Eulera II powstaje z krzywej opadów o różnym czasie trwania, "
+                "a opad projektowy to jedna wysokość: wybierz rozkład beta albo "
+                "blokowy, albo podaj własny szereg opadu (custom_precipitation)."
             )
         return self
 
@@ -1332,29 +1403,41 @@ class PmaxtpPoint(BaseModel):
 class PrecipitationInfo(BaseModel):
     """Precipitation event information."""
 
-    source: Literal["pmaxtp", "custom"] = Field(
-        ..., description="Rainfall origin: PMAXTP design storm or own series"
+    source: Literal["depth", "pmaxtp", "custom"] = Field(
+        ...,
+        description="Rainfall origin: `depth`, the user's design depth in the "
+        "request's hyetograph, `pmaxtp`, a design storm from the server's grid, or "
+        "`custom`, an own series",
     )
     total_mm: float = Field(
         ...,
         ge=0,
-        description="Total precipitation used [mm]: for PMAXTP `pmaxtp_depth_mm` "
-        "times `areal_reduction_factor` when one was given",
+        description="Total precipitation used [mm]: `design_depth_mm` or "
+        "`pmaxtp_depth_mm` times `areal_reduction_factor` when one was given, or the "
+        "sum of the series",
+    )
+    design_depth_mm: float | None = Field(
+        None,
+        ge=0,
+        description="The design depth the request gave (`precipitation_mm`) before "
+        "any areal reduction [mm]; null for the other sources",
     )
     pmaxtp_depth_mm: float | None = Field(
         None,
         ge=0,
         description="PMAXTP depth before any areal reduction [mm] (the watershed "
-        "mean or IDW at the point; null for a custom series)",
+        "mean or IDW at the point; null for the other sources)",
     )
     areal_reduction_factor: float | None = Field(
         None,
-        description="The user's areal reduction factor applied to the PMAXTP "
+        description="The user's areal reduction factor applied to the design "
         "depth (null: no reduction, and for a custom series)",
     )
     duration_min: float = Field(..., ge=0, description="Duration [min]")
     probability_percent: float | None = Field(
-        ..., description="Exceedance probability [%] (null for a custom series)"
+        ...,
+        description="Exceedance probability of a PMAXTP storm [%] (null for the "
+        "other sources)",
     )
     timestep_min: float = Field(..., ge=0, description="Time step [min]")
     times_min: list[float] = Field(..., description="Time values [min]")
@@ -1367,12 +1450,12 @@ class PrecipitationInfo(BaseModel):
         None,
         description="How the PMAXTP depth came from the grid: 'thiessen', the "
         "watershed mean over Thiessen polygons, or 'idw' at the point of the "
-        "request (null for a custom series)",
+        "request (null for the other sources)",
     )
     pmaxtp_points: list[PmaxtpPoint] = Field(
         default_factory=list,
         description="The grid points of the PMAXTP depth with their depths and "
-        "weights (empty for a custom series)",
+        "weights (empty for the other sources)",
     )
 
 
@@ -1962,6 +2045,10 @@ class Basemap(BaseModel):
 
 class ScenariosResponse(BaseModel):
     """What ``hydrograph generate`` accepts: its durations, methods and limits."""
+
+    max_duration_min: float = Field(
+        ..., description="Longest duration of the user's design storm [min] (72 h)"
+    )
 
     durations: list[str] = Field(
         ..., description="PMAXTP rainfall durations, `5min` to `72h`, shortest first"

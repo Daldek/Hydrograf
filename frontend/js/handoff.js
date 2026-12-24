@@ -51,6 +51,11 @@
         return String(minutes / 60).replace('.', ',') + ' h';
     }
 
+    /** A depth [mm] to one decimal as Polish text: 45 -> "45", 45.25 -> "45,3". */
+    function depthText(mm) {
+        return String(Number(mm.toFixed(1))).replace('.', ',');
+    }
+
     /** What the hand-off of a network holds, in words (counts of its nodes but the outlet). */
     function networkContents(doc) {
         var count = { subcatchment: 0, reach: 0, junction: 0 };
@@ -82,7 +87,12 @@
         var rainText = rain.source === 'pmaxtp'
             ? 'opad PMAXTP (p = ' + String(rain.probability_percent).replace('.', ',') + '%, ' +
                 durationText(rain.duration_min) + ')'
-            : 'własną serię opadu';
+            : subcatchment.rainfall.kind === 'design'
+                ? 'opad projektowy (' + depthText(subcatchment.rainfall.total_mm) + ' mm' +
+                    (rain.areal_reduction_factor != null
+                        ? ' po redukcji \u00d7 ' + String(rain.areal_reduction_factor).replace('.', ',') : '') +
+                    ', ' + durationText(subcatchment.rainfall.duration_min) + ')'
+                : 'własną serię opadu';
         var model = UH_MODELS[subcatchment.runoff.uh_model] || subcatchment.runoff.uh_model;
         return 'Zawiera ' + watershed + ', ' + rainText + ', hydrogram jednostkowy ' + model +
             ' i wynik (Qmax, tp, V) do porównania w Hydrologu.';
