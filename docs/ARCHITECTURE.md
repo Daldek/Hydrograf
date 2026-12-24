@@ -869,13 +869,14 @@ The query parameters: `latitude` and `longitude` (required, WGS84) and `threshol
 
 #### 2.2.6 Depressions (Blue Spots)
 ```
-GET /api/v1/depressions/list?min_volume=0&max_volume=1e9&min_area=100&max_area=1e9&bbox=minlon,minlat,maxlon,maxlat
+GET /api/v1/depressions/list?min_volume_m3=0&max_volume_m3=1e9&min_area_m2=100&max_area_m2=1e9&bbox=minlon,minlat,maxlon,maxlat
 
 Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressions list`, its
           result hydrograf-depressions/1: a GeoJSON FeatureCollection in WGS84, at most 500
           features, the largest volume first, each with id, volume_m3, area_m2, max_depth_m
           and mean_depth_m; bbox optional, in WGS84
 ```
+`min_volume`, `max_volume`, `min_area` and `max_area`, the former names, work until 0.15.0 with the notice `deprecated`.
 
 #### 2.2.7 MVT Tiles
 ```

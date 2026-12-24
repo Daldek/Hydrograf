@@ -3680,7 +3680,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
+            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
             "title": "Code",
             "type": "string"
           },
@@ -6708,58 +6708,58 @@
     },
     "/depressions/list": {
       "get": {
-        "description": "The depressions of the NMT (blue spots) the preprocessing found, filtered by volume and area and optionally by a bounding box (WGS84), as a GeoJSON FeatureCollection of at most 500 polygons, the largest volume first, each with its volume, area and depths. When to use: to find where water ponds. When not: it is no flood model.\n\n**Rules**\n\n- Give bbox as minlon,minlat,maxlon,maxlat in WGS84.\n\n**Example**\n\n- `GET /api/v1/depressions/list?min_volume=100&bbox=16.9,52.3,17.4,52.6`",
+        "description": "The depressions of the NMT (blue spots) the preprocessing found, filtered by volume and area and optionally by a bounding box (WGS84), as a GeoJSON FeatureCollection of at most 500 polygons, the largest volume first, each with its volume, area and depths. When to use: to find where water ponds. When not: it is no flood model.\n\n**Rules**\n\n- Give bbox as minlon,minlat,maxlon,maxlat in WGS84.\n\n**Example**\n\n- `GET /api/v1/depressions/list?min_volume_m3=100&bbox=16.9,52.3,17.4,52.6`",
         "operationId": "hydrograf_depressions_list",
         "parameters": [
           {
             "description": "Minimum volume [m3]",
             "in": "query",
-            "name": "min_volume",
+            "name": "min_volume_m3",
             "required": false,
             "schema": {
               "default": 0,
               "description": "Minimum volume [m3]",
               "minimum": 0,
-              "title": "Min Volume",
+              "title": "Min Volume M3",
               "type": "number"
             }
           },
           {
             "description": "Maximum volume [m3]",
             "in": "query",
-            "name": "max_volume",
+            "name": "max_volume_m3",
             "required": false,
             "schema": {
               "default": 1000000000.0,
               "description": "Maximum volume [m3]",
               "minimum": 0,
-              "title": "Max Volume",
+              "title": "Max Volume M3",
               "type": "number"
             }
           },
           {
             "description": "Minimum area [m2]",
             "in": "query",
-            "name": "min_area",
+            "name": "min_area_m2",
             "required": false,
             "schema": {
               "default": 100,
               "description": "Minimum area [m2]",
               "minimum": 0,
-              "title": "Min Area",
+              "title": "Min Area M2",
               "type": "number"
             }
           },
           {
             "description": "Maximum area [m2]",
             "in": "query",
-            "name": "max_area",
+            "name": "max_area_m2",
             "required": false,
             "schema": {
               "default": 1000000000.0,
               "description": "Maximum area [m2]",
               "minimum": 0,
-              "title": "Max Area",
+              "title": "Max Area M2",
               "type": "number"
             }
           },
@@ -6782,6 +6782,90 @@
                 "16.9,52.3,17.4,52.6"
               ],
               "title": "Bbox"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "min_volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
+              "title": "Min Volume"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "max_volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
+              "title": "Max Volume"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "min_area",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
+              "title": "Min Area"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "max_area",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
+              "title": "Max Area"
             }
           }
         ],

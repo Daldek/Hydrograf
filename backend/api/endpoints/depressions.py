@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from api.envelope import Outcome
+from api.envelope import Outcome, former_name_notices
 from core.errors import InternalError
 from models.schemas import DepressionsQuery, DepressionsResponse
 
@@ -34,22 +34,23 @@ def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``DepressionsResponse`` and ``Cache-Control: public, max-age=3600``.
+        ``DepressionsResponse``, the notice ``deprecated`` of each option given under
+        its former name, and ``Cache-Control: public, max-age=3600``.
     """
     try:
         # SECURITY: All conditions use parameterized values (:param_name).
         # Never add user-controlled column/table names to this list.
         conditions = [
-            "d.volume_m3 >= :min_volume",
-            "d.volume_m3 <= :max_volume",
-            "d.area_m2 >= :min_area",
-            "d.area_m2 <= :max_area",
+            "d.volume_m3 >= :min_volume_m3",
+            "d.volume_m3 <= :max_volume_m3",
+            "d.area_m2 >= :min_area_m2",
+            "d.area_m2 <= :max_area_m2",
         ]
         params: dict[str, Any] = {
-            "min_volume": options.min_volume,
-            "max_volume": options.max_volume,
-            "min_area": options.min_area,
-            "max_area": options.max_area,
+            "min_volume_m3": options.min_volume_m3,
+            "max_volume_m3": options.max_volume_m3,
+            "min_area_m2": options.min_area_m2,
+            "max_area_m2": options.max_area_m2,
         }
 
         if options.bbox:
@@ -111,6 +112,7 @@ def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
 
         return Outcome(
             DepressionsResponse(type="FeatureCollection", features=features),
+            notices=former_name_notices(options.former_names_given()),
             cache_control="public, max-age=3600",
         )
 

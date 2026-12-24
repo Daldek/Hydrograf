@@ -7,7 +7,7 @@ which the envelope ``hydrograf-result/1`` carries as ``result``.
 """
 
 import math
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
@@ -21,6 +21,7 @@ from pydantic import (
 
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.precipitation import MAX_DURATION_MIN, record_depth_error
+from core.version import REMOVED_IN
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -2113,18 +2114,66 @@ class InstanceDescription(BaseModel):
     generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
+def _former_name(new: str, *, ge: float) -> Any:
+    """Return the field of an option's former name (AGI-3.20), hidden in the catalog."""
+    return Field(
+        None,
+        ge=ge,
+        deprecated=True,
+        description=f"Former name of `{new}`, accepted until Hydrograf {REMOVED_IN}",
+    )
+
+
 class DepressionsQuery(BaseModel):
     """The options of ``depressions list``, in the query of its GET route."""
 
-    min_volume: float = Field(0, ge=0, description="Minimum volume [m3]")
-    max_volume: float = Field(1e9, ge=0, description="Maximum volume [m3]")
-    min_area: float = Field(100, ge=0, description="Minimum area [m2]")
-    max_area: float = Field(1e9, ge=0, description="Maximum area [m2]")
+    FORMER_NAMES: ClassVar[dict[str, str]] = {
+        "min_volume": "min_volume_m3",
+        "max_volume": "max_volume_m3",
+        "min_area": "min_area_m2",
+        "max_area": "max_area_m2",
+    }
+
+    min_volume_m3: float = Field(0, ge=0, description="Minimum volume [m3]")
+    max_volume_m3: float = Field(1e9, ge=0, description="Maximum volume [m3]")
+    min_area_m2: float = Field(100, ge=0, description="Minimum area [m2]")
+    max_area_m2: float = Field(1e9, ge=0, description="Maximum area [m2]")
     bbox: str | None = Field(
         None,
         description="Bounding box 'minlon,minlat,maxlon,maxlat' (WGS84)",
         examples=["16.9,52.3,17.4,52.6"],
     )
+    min_volume: float | None = _former_name(FORMER_NAMES["min_volume"], ge=0)
+    max_volume: float | None = _former_name(FORMER_NAMES["max_volume"], ge=0)
+    min_area: float | None = _former_name(FORMER_NAMES["min_area"], ge=0)
+    max_area: float | None = _former_name(FORMER_NAMES["max_area"], ge=0)
+
+    @model_validator(mode="after")
+    def take_former_names(self) -> "DepressionsQuery":
+        """Take the value of a former name under its new one; the two must agree.
+
+        FastAPI fills the defaults of a query before the validation, so an option left
+        out is one that has its default, not one missing in ``model_fields_set``.
+        """
+        for old, new in self.former_names_given().items():
+            # Read past the descriptor of a deprecated field, which warns
+            value = self.__dict__[old]
+            default = type(self).model_fields[new].default
+            if getattr(self, new) not in (default, value):
+                raise ValueError(
+                    f"Opcje {old} i {new} mają różne wartości; podaj tylko {new} "
+                    f"({old} to jej dawna nazwa)."
+                )
+            setattr(self, new, value)
+        return self
+
+    def former_names_given(self) -> dict[str, str]:
+        """Return the former names the request gave, each with its new name."""
+        return {
+            old: new
+            for old, new in self.FORMER_NAMES.items()
+            if self.__dict__[old] is not None
+        }
 
 
 class DepressionsResponse(BaseModel):

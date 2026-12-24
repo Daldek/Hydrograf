@@ -47,6 +47,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
+- **The filters of `depressions list` carry their units** (Nogat DEV-8.2). The former names work until 0.15.0: the answer has the notice `deprecated`, OpenAPI marks them `deprecated`, the catalog lists the new ones alone; both names with different values are refused. The catalog says that `bbox` is in degrees.
+
+  | Before | Now |
+  |---|---|
+  | `min_volume`, `max_volume` | `min_volume_m3`, `max_volume_m3` |
+  | `min_area`, `max_area` | `min_area_m2`, `max_area_m2` |
+
 - **The scripts of `backend/scripts/` have one command line** (Nogat AGI §3). Every script takes `--check` (show, write nothing), `--json` (one document `hydrograf-result/1` on standard output), `--lang pl|en` (the help and the messages; Polish by default), `--verbose`, `--quiet`, `--version`, and ends its help with examples. **The former names of the options work until 0.15.0** and warn in the output, the help and a failed run; the whole table is in [the scripts' README](../backend/scripts/README.md#the-command-line). The most used:
 
   | Before | Now |
