@@ -48,10 +48,7 @@ from core.errors import (
     StoreUnavailableError,
 )
 from core.messages import Language
-from core.version import get_version
-
-REMOVED_IN: Final = "0.15.0"
-"""The version that takes no former name of an option any more (AGI-3.20)."""
+from core.version import REMOVED_IN, get_version
 
 LISTED_LIMIT: Final = 20
 """How many pins or units an error lists for a person; the document holds them all."""

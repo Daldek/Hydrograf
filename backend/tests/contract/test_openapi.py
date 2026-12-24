@@ -141,7 +141,8 @@ def test_command_operation_takes_the_options_of_the_catalog(command):
     if command.method == "GET":
         parameters = operation.get("parameters", [])
         assert {p["in"] for p in parameters} <= {"query"}
-        assert {p["name"]: p.get("required", False) for p in parameters} == options
+        shown = [p for p in parameters if not p.get("deprecated")]
+        assert {p["name"]: p.get("required", False) for p in shown} == options
         assert "requestBody" not in operation
     else:
         body = _component(
