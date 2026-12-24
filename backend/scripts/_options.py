@@ -25,6 +25,8 @@ def add_point(parser: Parser, *, required: bool, buffer_km: float = 5.0) -> None
         required=required,
         unit="deg",
     )
+    if not required:
+        parser.needs("--longitude", "--latitude")
     parser.option(
         "--buffer-km",
         tr("promień obszaru wokół punktu", "radius of the area around the point"),

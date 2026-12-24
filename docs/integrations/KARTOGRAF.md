@@ -196,7 +196,7 @@ of one flight share one inode. The sidecar holds, among others: `dataset`
   `ksat` and the `depth` of every source file.
 
 A version is written once; a second run answers `local` and transfers nothing, `update="force"`
-(`--no-skip-existing`) fetches again and answers `unchanged` when the content is the same or writes a
+(`--force`) fetches again and answers `unchanged` when the content is the same or writes a
 new version. Hydrograf uses no other update mode: it does not fetch newer flights
 (`update="upgrade"`).
 
@@ -941,7 +941,7 @@ python -m scripts.download_dem --geometry ../data/watershed_boundary.gpkg \
     --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 ```
 
-Other formats (GeoJSON) of `bootstrap --boundary-file` fall back to the bbox of the geometry.
+Other formats (GeoJSON) of `bootstrap --geometry` fall back to the bbox of the geometry.
 
 ---
 
