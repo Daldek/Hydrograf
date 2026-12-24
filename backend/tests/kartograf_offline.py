@@ -225,8 +225,8 @@ def bdot10k_counties(counties: Counties) -> Iterator[Counties]:
         yield counties
 
 
-# 20% clay, 40% sand, 40% silt (g/kg): loam, hydrologic soil group B
-LOAM = {"clay": 200.0, "sand": 400.0, "silt": 400.0}
+# 10% clay, 65% sand, 25% silt (g/kg): sandy loam, hydrologic soil group B
+SANDY_LOAM = {"clay": 100.0, "sand": 650.0, "silt": 250.0}
 # 10% clay, 85% sand, 5% silt: loamy sand, hydrologic soil group A
 SANDY = {"clay": 100.0, "sand": 850.0, "silt": 50.0}
 
@@ -246,7 +246,7 @@ class SoilRasters:
         cells: int = 4,
         layers: Mapping[str, Mapping[str, float | Exception]] | None = None,
     ) -> None:
-        self.values: dict[str, float | Exception] = dict(values or LOAM)
+        self.values: dict[str, float | Exception] = dict(values or SANDY_LOAM)
         self.layers = {depth: dict(layer) for depth, layer in (layers or {}).items()}
         self.cells = cells
         self.downloads: list[str] = []

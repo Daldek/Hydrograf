@@ -538,7 +538,7 @@ CREATE INDEX idx_soil_hsg_group ON soil_hsg(hsg_group);
 
 -- Komentarze
 COMMENT ON TABLE soil_hsg IS 'Grupy glebowe HSG z SoilGrids/Kartograf';
-COMMENT ON COLUMN soil_hsg.hsg_group IS 'Grupa hydrologiczna gleby: A (piaszczyste), B (lessowe), C (gliniaste), D (ilaste)';
+COMMENT ON COLUMN soil_hsg.hsg_group IS 'Grupa hydrologiczna gleby: A (piaski), B (gliny piaszczyste), C (gliny, pyły i lessy; do Kartografa 0.14.x glina i pył w B), D (iły)';
 COMMENT ON COLUMN soil_hsg.area_m2 IS 'Powierzchnia poligonu [m²]';
 COMMENT ON COLUMN soil_hsg.assumed IS 'True: no soil data there, the group is the nearest one or the operator''s; NULL: imported before revision 008.';
 ```
