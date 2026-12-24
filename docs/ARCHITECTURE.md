@@ -574,9 +574,11 @@ Errors (application/problem+json):
 - 400 validation_error: coordinates, a non-positive threshold_m2; in the precise mode a point off the rasters
 - 422 calculation_error: the boundary could not be built
 - 422 unsupported (reason window_too_large): precise mode, the window of the rasters holds more than 40 million cells
-- 503 store_unavailable: the catchment graph is not loaded; in the precise mode the DEM is not on the grid of the flow directions (reason raster_grids_differ)
+- 503 store_unavailable: the catchment graph is not loaded; in the precise mode a raster is missing (reason network_rasters_missing) or not on the grid of the flow directions (reason raster_grids_differ)
 - 500 internal_error: the delineation failed
 ```
+
+The two modes close the watershed at different places. The precomputed mode merges whole sub-catchments, so its outlet is the lower end of the segment of the point (`snap_distance_m`, the notice `outlet_far_from_point`). The precise mode closes it at the cell of the point: the outlet is the centre of that cell, and the elevations, the flow paths, the main channel, the drainage indices and the hypsometric curve are measured from the cells above it (`core.network_delineation.measure_basin`), on the six rasters the network delineation reads (`network_rasters_missing` without them). A point beside a stream has no channel: `channel_length_km` and `main_stream_geojson` are null.
 
 The precise mode delineates the watershed of the point with pyflwdir on the flow directions of the preprocessing (`core/raster_service.py`), but reads them and the DEM only in a window: the bounding box of the precomputed watershed of the point at `DEFAULT_THRESHOLD_M2` (`ST_Extent` of its sub-catchments, `catchments_bounds`) plus 50 m. While the delineated watershed touches a side of the window that is not the edge of the rasters, that side moves out by half the window (at least 64 cells) and the delineation runs again, so the result is the one of the whole rasters. A window of more than 40 million cells (1000 km² of 5 m cells, about 1.5 GB at the peak of a delineation) is refused before it is read, and the DEM must have the transform and the shape of `dem_mosaic_03_flowdir.tif`.
 

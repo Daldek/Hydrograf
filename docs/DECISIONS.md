@@ -1281,6 +1281,12 @@ Dodatkowo: `verify_graph()` w `CatchmentGraph` — diagnostyka spojnosci grafu p
 > `GET /api/v1/watershed/delineate` with query parameters, its answer the envelope
 > `hydrograf-result/1`; the two modes are unchanged.
 
+> **Changed (2026-12-25):** the precise mode closes the watershed at the cell of the point.
+> The outlet, the elevations and all the morphometry are measured from the cells above it
+> (`core.network_delineation.measure_basin`, as an element of a network, ADR-080). Before,
+> they came from the graph's whole sub-catchment of the point, whose segment ends further
+> down: only the boundary and the area were those of the point.
+
 **Data:** 2026-03-25
 **Status:** Przyjeta
 
