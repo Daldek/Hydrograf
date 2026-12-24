@@ -207,32 +207,27 @@
     }
 
     /**
-     * Generate hydrograph for given parameters (`hydrograph generate`, a job).
+     * Generate hydrograph for given parameters (`hydrograph generate`, a job): the
+     * design storm of the user's depth precipitationMm [mm] in durationMin [min].
      * With opts.custom_precipitation ({ timestep_min, depths_mm, derived_from?,
-     * attribution?, terms_notice? }: derived_from 'pmaxtp', 'imgw' or 'chmu', the
-     * lines those of the series' file, unchanged) the design storm is replaced and
-     * duration/probability may be null; opts.precipitation_mm with opts.duration_min
-     * is the storm of the user's own depth, instead of theirs. With
-     * opts.morphometry, opts.pmaxtp_grid (the delineation's) makes the PMAXTP
-     * depth the watershed mean instead of the value at the point. An aborted
-     * `signal` cancels the job (runJob).
+     * attribution?, terms_notice? }: derived_from 'imgw' or 'chmu', the lines those
+     * of the series' file, unchanged) the series replaces the design storm and
+     * precipitationMm/durationMin may be null. An aborted `signal` cancels the job
+     * (runJob).
      *
      * @returns {Promise<Object>} the envelope: the hydrograph as its result, Hydrolog's
      *     warnings about it as its notices
      */
-    async function generateHydrograph(lat, lng, duration, probability, opts, signal) {
+    async function generateHydrograph(lat, lng, precipitationMm, durationMin, opts, signal) {
         var payload = {
             latitude: lat,
             longitude: lng,
         };
-        if (duration != null) payload.duration = duration;
-        if (probability != null) payload.probability = probability;
+        if (precipitationMm != null) payload.precipitation_mm = precipitationMm;
+        if (durationMin != null) payload.duration_min = durationMin;
         if (opts) {
             if (opts.morphometry) payload.morphometry = opts.morphometry;
             if (opts.morphometry_origin) payload.morphometry_origin = opts.morphometry_origin;
-            if (opts.pmaxtp_grid) payload.pmaxtp_grid = opts.pmaxtp_grid;
-            if (opts.precipitation_mm != null) payload.precipitation_mm = opts.precipitation_mm;
-            if (opts.duration_min != null) payload.duration_min = opts.duration_min;
             if (opts.custom_precipitation) payload.custom_precipitation = opts.custom_precipitation;
             if (opts.amc) payload.amc = opts.amc;
             if (opts.hyetograph_type) payload.hyetograph_type = opts.hyetograph_type;

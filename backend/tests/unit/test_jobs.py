@@ -41,7 +41,12 @@ from models.schemas import HydrographRequest
 
 JOBS = "/api/v1/jobs"
 COMMAND = "hydrograph generate"
-OPTIONS = {"latitude": 52.23, "longitude": 21.01, "duration": "1h", "probability": 10}
+OPTIONS = {
+    "latitude": 52.23,
+    "longitude": 21.01,
+    "precipitation_mm": 45.0,
+    "duration_min": 60,
+}
 START = {"command": COMMAND, "options": OPTIONS}
 CLIENT = "203.0.113.77"
 # What a run gives, and the result and notices of its envelope
@@ -294,12 +299,7 @@ class TestFailure:
                 400,
             ),
             (
-                NoDataError(
-                    "no_precipitation_data",
-                    reason="no_precipitation_data",
-                    latitude=52.23,
-                    longitude=21.01,
-                ),
+                NoDataError("no_elevation_data", reason="no_elevation_data"),
                 404,
             ),
             (
@@ -604,12 +604,7 @@ class TestClientLimit:
         "fail",
         [
             None,
-            lambda: NoDataError(
-                "no_precipitation_data",
-                reason="no_precipitation_data",
-                latitude=52.23,
-                longitude=21.01,
-            ),
+            lambda: NoDataError("no_elevation_data", reason="no_elevation_data"),
             lambda: RuntimeError("the run broke"),
         ],
         ids=["succeeded", "failed", "crashed"],
@@ -661,7 +656,7 @@ class TestRefusedStart:
         assert COMMAND in problem["details"]["allowed"]
 
     def test_invalid_options_are_named_under_body_options(self, client):
-        options = {"latitude": 95, "duration": "1h", "probability": 10}
+        options = {"latitude": 95, "precipitation_mm": 45.0, "duration_min": 60}
 
         response = client.post(JOBS, json={"command": COMMAND, "options": options})
 

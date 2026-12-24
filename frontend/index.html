@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="nogat/nogat-sources.css?v=96c6637445">
     <link rel="stylesheet" href="nogat/nogat-basemaps.css?v=65df8e6624">
     <link rel="stylesheet" href="nogat/nogat-chart.css?v=6499bb3093">
-    <link rel="stylesheet" href="css/app.css?v=e5fd10014e">
+    <link rel="stylesheet" href="css/app.css?v=b5bba4a717">
 </head>
 <body>
 <div class="shell">
@@ -338,14 +338,13 @@
                                         <div class="field">
                                             <span class="label" id="rain-source-label">Źródło opadu</span>
                                             <div class="seg full" id="rain-source" role="radiogroup" aria-labelledby="rain-source-label">
-                                                <button type="button" id="rain-source-pmaxtp" role="radio" aria-checked="true" class="on" aria-controls="design-form" title="Atlas PMAXTP IMGW-PIB z serii 1986–2015, poprzednie wydanie">PMAXTP 1986–2015</button>
-                                                <button type="button" id="rain-source-design" role="radio" aria-checked="false" aria-controls="design-form">Opad projektowy</button>
+                                                <button type="button" id="rain-source-design" role="radio" aria-checked="true" class="on" aria-controls="design-form">Opad projektowy</button>
                                                 <button type="button" id="rain-source-custom" role="radio" aria-checked="false" aria-controls="custom-rain">Własna seria</button>
                                             </div>
                                         </div>
                                         <div id="design-form">
                                             <div class="form-grid">
-                                                <div class="field design-depth d-none">
+                                                <div class="field">
                                                     <label for="hydro-depth">Opad projektowy P [mm]</label>
                                                     <input id="hydro-depth" type="number" min="0" step="any" inputmode="decimal" required aria-describedby="hydro-depth-hint">
                                                 </div>
@@ -353,19 +352,14 @@
                                                     <label for="hydro-duration">Czas trwania</label>
                                                     <select id="hydro-duration"></select>
                                                 </div>
-                                                <div class="field design-pmaxtp">
-                                                    <label for="hydro-probability">Prawdopodobieństwo</label>
-                                                    <select id="hydro-probability"></select>
-                                                </div>
                                             </div>
                                             <!-- Filled by hydrograph.js from Hydrograf.depthSource (js/info-texts.js) -->
-                                            <p id="hydro-depth-hint" class="design-hint design-depth d-none"></p>
+                                            <p id="hydro-depth-hint" class="design-hint"></p>
                                             <div class="form-grid">
                                                 <div class="field wide">
                                                     <label for="hydro-hyetograph-type">Rozkład opadu</label>
                                                     <select id="hydro-hyetograph-type">
                                                         <option value="beta">Beta</option>
-                                                        <option value="euler_ii">Euler II</option>
                                                         <option value="block">Blokowy</option>
                                                     </select>
                                                 </div>
@@ -462,13 +456,9 @@
                                                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
                                                 Hietogram CSV
                                             </button>
-                                            <button class="btn sm" type="button" id="rain-export-json" title="Pobierz hietogram ze scenariuszem i punktami PMAXTP jako JSON">
+                                            <button class="btn sm" type="button" id="rain-export-json" title="Pobierz hietogram z opadem projektowym (wysokość, czas trwania, redukcja obszarowa, rozkład) jako JSON">
                                                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
                                                 Hietogram JSON
-                                            </button>
-                                            <button class="btn sm" type="button" id="rain-export-geojson" title="Pobierz punkty siatki PMAXTP z ich opadem i wagami jako GeoJSON (WGS84)">
-                                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg>
-                                                Punkty PMAXTP (GeoJSON)
                                             </button>
                                         </div>
                                     </div>
@@ -541,7 +531,7 @@
                                             </p>
                                             <p class="notice">
                                                 <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v4M8 5v.01"/></svg>
-                                                <span>Opad (PMAXTP dla zlewni, opad projektowy, który podajesz, albo własna seria) i uwilgotnienie AMC ustawia się w sekcji Hietogram.</span>
+                                                <span>Opad (opad projektowy, który podajesz, albo własna seria) i uwilgotnienie AMC ustawia się w sekcji Hietogram.</span>
                                             </p>
                                             <button id="adv-reset-all" type="button" class="btn sm" disabled>
                                                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2"/><path d="M4.5 2v3h3"/></svg>
@@ -656,7 +646,7 @@
     </div>
     <div class="modal-body">
         <div id="welcome-text">
-            <p>Hydrograf wyznacza z NMT zlewnię wskazanego przekroju i oblicza jej parametry fizjograficzne oraz CN z pokrycia terenu (BDOT10k) i grup glebowych HSG. Dla zlewni do 250&nbsp;km² oblicza hydrogram odpływu metodą SCS-CN z opadu projektowego PMAXTP, z hydrogramem jednostkowym SCS, Nasha lub Snydera. Ponadto: profil terenu, identyfikacja punktu i mapa zagłębień bezodpływowych.</p>
+            <p>Hydrograf wyznacza z NMT zlewnię wskazanego przekroju i oblicza jej parametry fizjograficzne oraz CN z pokrycia terenu (BDOT10k) i grup glebowych HSG. Dla zlewni do 250&nbsp;km² oblicza hydrogram odpływu metodą SCS-CN z opadu projektowego, który podajesz, albo z własnej serii opadu, z hydrogramem jednostkowym SCS, Nasha lub Snydera. Ponadto: profil terenu, identyfikacja punktu i mapa zagłębień bezodpływowych.</p>
             <p id="welcome-area">Obszar danych: ten, który mapa pokazuje po otwarciu; poza nim Hydrograf nie wyznaczy zlewni. Wyniki są szacunkami do analiz wstępnych, nie prognozą hydrologiczną.</p>
         </div>
         <!-- The full provider lines and the terms, as in the dialog of the view's strip (Nogat DEV-20.5; js/welcome.js) -->
@@ -673,29 +663,29 @@
 </dialog>
 
 <!-- Application modules -->
-<script defer src="js/api.js?v=00ef45f441"></script>
+<script defer src="js/api.js?v=0bd0ccce43"></script>
 <script defer src="js/shell.js?v=f2a568e523"></script>
 <script defer src="js/map.js?v=acd418d380"></script>
 <script defer src="js/coords.js?v=fb99de495a"></script>
 <script defer src="js/charts.js?v=5b5c7866b2"></script>
-<script defer src="js/attribution.js?v=28f61650f0"></script>
+<script defer src="js/attribution.js?v=be9a655acb"></script>
 <script defer src="js/layers.js?v=f5b05ac3f8"></script>
 <script defer src="js/profile.js?v=ffa2bac710"></script>
-<script defer src="js/info-texts.js?v=7b31261750"></script>
-<script defer src="js/info.js?v=607dcaa0e0"></script>
-<script defer src="js/hydrograph.js?v=828d302c38"></script>
-<script defer src="js/rain-export.js?v=cfce047fdd"></script>
+<script defer src="js/info-texts.js?v=b9d5f4982b"></script>
+<script defer src="js/info.js?v=38c35aefc5"></script>
+<script defer src="js/hydrograph.js?v=e27e756f80"></script>
+<script defer src="js/rain-export.js?v=243de0b025"></script>
 <script defer src="js/advanced.js?v=4dc792c449"></script>
-<script defer src="js/custom-rain.js?v=06bb60ac2a"></script>
+<script defer src="js/custom-rain.js?v=362ae8a29c"></script>
 <script defer src="js/depressions.js?v=f68d555b78"></script>
-<script defer src="js/feedback.js?v=8c807f2b06"></script>
+<script defer src="js/feedback.js?v=c8e39d7dc2"></script>
 <script defer src="js/instance.js?v=04b557b531"></script>
-<script defer src="js/welcome.js?v=d4ad5e9517"></script>
+<script defer src="js/welcome.js?v=e89a2fec43"></script>
 <script defer src="js/identify.js?v=3a22d79e43"></script>
 <script type="module" src="js/nogat.js?v=774a0d069d"></script>
-<script defer src="js/handoff.js?v=d81cfa5e50"></script>
+<script defer src="js/handoff.js?v=f4ae9f27b6"></script>
 <script defer src="js/network.js?v=066b30a8c6"></script>
-<script defer src="js/terms.js?v=8a010e90bc"></script>
-<script defer src="js/app.js?v=724d88d594"></script>
+<script defer src="js/terms.js?v=666cc0c0b1"></script>
+<script defer src="js/app.js?v=57b404f933"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 ``hydrograph generate`` takes ``hyetograph_type``, ``hyetograph_alpha`` and
 ``hyetograph_beta``. Their names of 0.8.0, ``hietogram_*``, are refused like any other
 unknown field. The catalog, OpenAPI and every output carry only the new names: the
-result's metadata, ``hydrograph scenarios`` and the reason of an unknown type. Hydrograf
+result's metadata and ``hydrograph scenarios``. Hydrograf
 uses Hydrolog
 0.11.1's names: its hand-off writes ``hyetograph_type``, which ``hydrolog.testing``
 reads, and none of its imports of Hydrolog is a name Hydrolog deprecates.
@@ -24,12 +24,8 @@ from fastapi.testclient import TestClient
 from hydrolog.testing import network_document, network_tables
 
 from api.catalog import BY_NAME, options_of
-from api.endpoints.hydrograph import _hyetograph
 from api.main import app
 from core.database import get_db
-from core.errors import HydrografError
-from core.messages import MESSAGES
-from models.schemas import HydrographRequest
 from tests.unit.test_handoff import _handoff, _post
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -95,19 +91,8 @@ class TestOnlyTheNewNamesAreShown:
 
         assert response.status_code == 200, response.text
         result = response.json()["result"]
-        assert result["hyetograph_types"] == ["beta", "block", "euler_ii"]
+        assert result["hyetograph_types"] == ["beta", "block"]
         assert "hietogram_" not in response.text
-
-    def test_an_unknown_type_is_unknown_hyetograph_type(self):
-        request = HydrographRequest.model_construct(hyetograph_type="triangular")
-
-        with pytest.raises(HydrografError) as raised:
-            _hyetograph(request, None)
-
-        assert raised.value.details["reason"] == "unknown_hyetograph_type"
-        assert raised.value.details["allowed"] == ["beta", "block", "euler_ii"]
-        assert "unknown_hyetograph_type" in MESSAGES
-        assert not [key for key in MESSAGES if "hietogram" in key]
 
 
 def _hydrolog_imports() -> list[tuple[str, str | None]]:

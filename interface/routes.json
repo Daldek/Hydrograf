@@ -404,14 +404,6 @@
         {
           "kind": "http",
           "methods": [
-            "POST"
-          ],
-          "name": "hydrograf_precipitation_depth",
-          "path": "/api/v1/precipitation/depth"
-        },
-        {
-          "kind": "http",
-          "methods": [
             "GET"
           ],
           "name": "server",

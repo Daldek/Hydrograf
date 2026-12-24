@@ -205,8 +205,8 @@ class TestHydrographRequestUhModel:
     _BASE = {
         "latitude": 52.23,
         "longitude": 21.01,
-        "duration": "1h",
-        "probability": 10,
+        "precipitation_mm": 45.0,
+        "duration_min": 60,
     }
 
     def test_default_uh_model_is_scs(self):

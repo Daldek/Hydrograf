@@ -1,7 +1,7 @@
 """
 Tests of the hand-off of a watershed to Hydrolog's GUI (nogat-handoff/1, ADR-068).
 
-The hand-offs of the job of `hydrograph generate` (fast path, PMAXTP lookup patched)
+The hand-offs of the job of `hydrograph generate` (fast path, the user's design depth)
 and of a delineated watershed validate against the vendored envelope and against the
 network schema of the pinned Hydrolog, and Hydrolog's `hydrograph generate`, which
 Hydrogram zlewni runs on an opened hand-off, recomputes the payload to the hand-off's
@@ -14,7 +14,7 @@ import json
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -30,11 +30,9 @@ from core.attribution import (
     IMGW,
     IMGW_SOURCE,
     NO_PROVIDER,
-    PMAXTP,
     ProviderLines,
 )
 from core.database import get_db
-from core.precipitation import DesignDepth
 from models.schemas import MorphometricParameters, OutletInfo, WatershedResponse
 from tests.job_runner import run_job
 
@@ -61,10 +59,32 @@ NETWORK = Draft202012Validator(
 # `cz.chmu.meteo_daily`, the rain of the flood of September 2024
 EXPORTS = Path(__file__).resolve().parents[1] / "fixtures" / "obserwator"
 
-# A PMAXTP depth with more decimals than the response's `precipitation` keeps
-PMAXTP_MM = 73.123456789
+# A design depth with more decimals than the response's `precipitation` keeps
+DEPTH_MM = 73.123456789
 POINT = {"latitude": 51.01544, "longitude": 15.88984}
 OUTLET = {"latitude": 51.016785552617904, "longitude": 15.889229228459445}
+
+# The lines of a product of IMGW-PIB's PMAXTP data that Hydrograf 0.8 wrote (PS, PP, M
+# and RK), which a series file of that time may hold
+PMAXTP_SOURCE = (
+    "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – "
+    "Państwowy Instytut Badawczy, dane pochodzą ze strony "
+    "https://klimat.imgw.pl/opady-maksymalne"
+)
+PMAXTP_TERMS = "Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"
+PMAXTP_LINES = {
+    "attribution": [
+        PMAXTP_SOURCE,
+        "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu "
+        "Badawczego pochodzące ze strony https://klimat.imgw.pl/opady-maksymalne "
+        "zostały przetworzone",
+        "„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i "
+        "prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan "
+        "Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy "
+        "Instytut Badawczy, Warszawa 2022",
+    ],
+    "terms_notice": [PMAXTP_TERMS],
+}
 
 
 def _morphometry() -> dict[str, Any]:
@@ -107,14 +127,12 @@ def client():
 def _post(client: TestClient, headers: dict[str, str] | None = None, **options: Any):
     body: dict[str, Any] = {
         **POINT,
-        "duration": "6h",
-        "probability": 1,
+        "precipitation_mm": DEPTH_MM,
+        "duration_min": 360,
         "morphometry": _morphometry(),
         **options,
     }
-    depth = DesignDepth(PMAXTP_MM, "idw", ())
-    with patch("api.endpoints.hydrograph.point_depth", return_value=depth):
-        return run_job(client, "hydrograph generate", body, headers=headers)
+    return run_job(client, "hydrograph generate", body, headers=headers)
 
 
 def _series_of_export(name: str) -> dict[str, Any]:
@@ -176,12 +194,7 @@ class TestHydrographHandoff:
         "options",
         [
             {"uh_model": "scs", "tc_method": "nrcs"},
-            {
-                "uh_model": "scs",
-                "tc_method": "kirpich",
-                "hyetograph_type": "euler_ii",
-                "amc": "III",
-            },
+            {"uh_model": "scs", "tc_method": "kirpich", "amc": "III"},
             {
                 "uh_model": "scs",
                 "tc_method": "giandotti",
@@ -209,7 +222,7 @@ class TestHydrographHandoff:
         ],
         ids=[
             "scs-nrcs-beta",
-            "scs-kirpich-euler-amc3",
+            "scs-kirpich-amc3",
             "scs-giandotti-block-amc1",
             "scs-kerby-kirpich-beta-shape",
             "scs-faa",
@@ -231,20 +244,34 @@ class TestHydrographHandoff:
             result["total_volume_m3"],
         )
 
-    def test_pmaxtp_depth_comes_with_the_point_hydrolog_keeps_it_for(self, client):
-        doc = _handoff(client, duration="12h", probability=0.5)
+    @pytest.mark.parametrize(
+        ("shape", "parameters"),
+        [
+            (
+                {
+                    "hyetograph_type": "beta",
+                    "hyetograph_alpha": 3.5,
+                    "hyetograph_beta": 2.0,
+                },
+                {"alpha": 3.5, "beta": 2.0},
+            ),
+            ({"hyetograph_type": "block"}, {}),
+        ],
+        ids=["beta", "block"],
+    )
+    def test_the_users_depth_reaches_hydrolog_unrounded(
+        self, client, shape, parameters
+    ):
+        doc = _handoff(client, duration_min=720, **shape)
 
-        rainfall = doc["payload"]["nodes"][0]["rainfall"]
-        origin = doc["provenance"]["rainfall"]
-        assert rainfall["total_mm"] == PMAXTP_MM
-        assert origin == {
-            "source": "pmaxtp",
-            "method": "POT",
-            "probability_percent": 0.5,
-            "duration_min": rainfall["duration_min"],
-            **POINT,
-            "interpolation": "idw",
+        assert doc["payload"]["nodes"][0]["rainfall"] == {
+            "kind": "design",
+            "hyetograph_type": shape["hyetograph_type"],
+            "total_mm": DEPTH_MM,
+            "duration_min": 720.0,
+            **parameters,
         }
+        assert doc["provenance"]["rainfall"] == {"source": "user"}
 
     def test_own_series_is_the_users_rainfall(self, client):
         doc = _handoff(
@@ -389,23 +416,13 @@ class TestProviderLines:
     @pytest.mark.parametrize(
         ("options", "lines"),
         [
-            ({}, PMAXTP),
+            ({}, NO_PROVIDER),
             (
                 {"custom_precipitation": {"timestep_min": 10, "depths_mm": [5.0, 2.0]}},
                 NO_PROVIDER,
             ),
-            (
-                {
-                    "custom_precipitation": {
-                        "timestep_min": 10,
-                        "depths_mm": [5.0, 2.0],
-                        "derived_from": "pmaxtp",
-                    }
-                },
-                PMAXTP,
-            ),
         ],
-        ids=["pmaxtp", "own-series", "own-series-copied-from-pmaxtp"],
+        ids=["design-depth", "own-series"],
     )
     def test_response_and_handoff_carry_the_lines_of_the_rainfall(
         self, client, options, lines
@@ -493,8 +510,6 @@ class TestProviderLines:
             ("zacler-P-2024-09.csv", "imgw", CHMU_SOURCE, "IMGW-PIB"),
             # The file's lines without the data they belong to
             ("kamienna-gora-P-2024-09.csv", None, IMGW_SOURCE, "bez derived_from"),
-            # IMGW-PIB's archives are no PMAXTP data
-            ("kamienna-gora-P-2024-09.csv", "pmaxtp", IMGW_SOURCE, "PMAXTP"),
         ],
     )
     def test_a_line_the_named_data_do_not_have_is_refused(
@@ -534,6 +549,51 @@ class TestProviderLines:
 
         assert response.status_code == 400
         assert response.json()["details"]["reason"] == "unknown_attribution_line"
+
+    @pytest.mark.parametrize(
+        ("derived_from", "lines", "line"),
+        [
+            # A file of a PMAXTP product of Hydrograf 0.8, as it was
+            (None, PMAXTP_LINES, PMAXTP_SOURCE),
+            # PS is not S: the PMAXTP page is no archive of IMGW-PIB's public data
+            ("imgw", PMAXTP_LINES, PMAXTP_SOURCE),
+            # RK is not RD: the PMAXTP terms are no terms of IMGW-PIB's public data
+            ("imgw", {"terms_notice": [PMAXTP_TERMS]}, PMAXTP_TERMS),
+        ],
+        ids=["without-derived-from", "imgw", "imgw-pmaxtp-terms"],
+    )
+    def test_a_series_with_the_lines_of_pmaxtp_is_refused(
+        self, client, derived_from, lines, line
+    ):
+        series = {
+            "timestep_min": 60,
+            "depths_mm": [5.0, 20.0, 2.0],
+            "derived_from": derived_from,
+            **lines,
+        }
+
+        response = _post(client, custom_precipitation=series)
+
+        assert response.status_code == 400
+        details = response.json()["details"]
+        assert details["reason"] == "unknown_attribution_line"
+        assert details["line"] == line
+
+    def test_a_series_derived_from_pmaxtp_is_refused(self, client):
+        series = {
+            "timestep_min": 60,
+            "depths_mm": [5.0, 20.0, 2.0],
+            "derived_from": "pmaxtp",
+        }
+
+        response = _post(client, custom_precipitation=series)
+
+        assert response.status_code == 400
+        problem = response.json()
+        assert problem["code"] == "validation_error"
+        assert problem["details"]["fields"] == [
+            "/body/options/custom_precipitation/derived_from"
+        ]
 
 
 class TestDelineatedWatershedHandoff:
@@ -582,11 +642,11 @@ class TestDelineatedWatershedHandoff:
         }
 
 
-class TestHydrolog090Storms:
-    """The design storms of Hydrolog 0.9.0: whole steps and Euler II from its curve."""
+class TestDesignStorms:
+    """The design storm of the user's depth: whole steps, Hydrolog's formulas."""
 
     def test_a_duration_that_is_not_a_whole_number_of_steps_is_refused(self, client):
-        response = _post(client, duration="45min", timestep_min=10)
+        response = _post(client, duration_min=45, timestep_min=10)
 
         assert response.status_code == 400
         problem = response.json()
@@ -597,40 +657,19 @@ class TestHydrolog090Storms:
             "timestep_min": 10.0,
         }
 
-    def test_euler_ii_needs_a_step_the_pmaxtp_curve_reaches(self, client):
-        response = _post(
-            client, duration="1h", timestep_min=2, hyetograph_type="euler_ii"
-        )
-
-        assert response.status_code == 400
-        assert response.json()["details"]["reason"] == "not_covered"
-
-    def test_euler_ii_is_built_from_the_pmaxtp_curve_of_the_probability(self, client):
-        doc = _handoff(client, hyetograph_type="euler_ii", areal_reduction_factor=0.9)
-
-        rainfall = doc["payload"]["nodes"][0]["rainfall"]
-        curve = rainfall["depth_duration_mm"]
-        # Every PMAXTP duration, reduced by the factor like the total h(D)
-        assert list(curve) == [str(m) for m in sorted(map(int, curve))]
-        assert len(curve) == 16
-        assert curve["360"] == pytest.approx(PMAXTP_MM * 0.9)
-        assert rainfall["total_mm"] == pytest.approx(curve["360"])
-        assert "peak_position" not in rainfall
-
     def test_the_result_carries_the_versions_of_hydrologs_formulas(self, client):
         response = _post(
             client,
             uh_model="scs",
             tc_method="kirpich",
-            hyetograph_type="euler_ii",
+            hyetograph_type="block",
             amc="III",
         )
 
         body = response.json()["result"]
         versions = body["formula_versions"]
         assert set(versions) == {
-            "euler_ii_hyetograph",
-            "idw_precipitation",
+            "block_hyetograph",
             "kirpich",
             "scs",
             "scs_cn_amc",

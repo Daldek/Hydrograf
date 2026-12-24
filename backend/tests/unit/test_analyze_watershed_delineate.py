@@ -1,7 +1,7 @@
 """Step 3 of analyze_watershed (delineation) on a small synthetic catchment, offline.
 
 Step 3 must run the code of the API (`watershed delineate`, precomputed
-mode) and hand steps 4 and 6 what they need. The catchment graph is real (four
+mode) and hand steps 4 and 5 what they need. The catchment graph is real (four
 sub-catchments, 26 km2); the PostGIS queries are replaced by canned answers, as
 in the other tests of the endpoint.
 """
@@ -112,7 +112,6 @@ def served(outlet_point: Point) -> Iterator[MagicMock]:
         patch(f"{target}.get_main_stream_geojson", return_value=None),
         patch(f"{target}.build_land_cover_stats", return_value=None),
         patch(f"{target}.build_hsg_stats", return_value=None),
-        patch(f"{target}.thiessen_cells", return_value=[]),
     ):
         yield db
 
@@ -146,12 +145,12 @@ def test_step_3_delineates_the_catchment_the_api_delineates(
     assert len(watershed["hypsometric_curve"]) > 1
 
 
-def test_steps_3_4_and_6_run_on_the_result_of_step_3(tmp_path, served):
-    config = _config(tmp_path, cn=75, tc_method="kirpich")
+def test_steps_3_4_and_5_run_on_the_result_of_step_3(tmp_path, served):
+    config = _config(tmp_path, cn=75, tc_method="kirpich", precipitation_mm=40.0)
     watershed = delineate_watershed(config, served)
 
     morph = calculate_morphometry(config, watershed, served)
-    hydrograph = generate_hydrograph(config, morph, None)
+    hydrograph = generate_hydrograph(config, morph)
 
     assert morph["cn"] == 75
     assert morph["cn_source"] == "config"

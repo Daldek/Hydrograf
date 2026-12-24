@@ -8,7 +8,7 @@ substitute.
 """
 
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,11 +17,12 @@ from pydantic import ValidationError
 
 from api.main import app
 from core.database import get_db
-from core.precipitation import DesignDepth
 from models.schemas import HydrographRequest
 from tests.job_runner import run_job
 
 POINT = {"latitude": 51.01544, "longitude": 15.88984}
+# The user's design depth of a 6-hour storm
+STORM = {"precipitation_mm": 70.0, "duration_min": 360}
 
 
 def _morphometry() -> dict[str, Any]:
@@ -59,17 +60,14 @@ def client():
 def _post(client: TestClient, morphometry: dict[str, Any], **options: Any):
     body = {
         **POINT,
-        "duration": "6h",
-        "probability": 1,
+        **STORM,
         "uh_model": "scs",
         "morphometry": morphometry,
         **options,
     }
-    depth = DesignDepth(70.0, "idw", ())
-    with patch("api.endpoints.hydrograph.point_depth", return_value=depth):
-        return run_job(
-            client, "hydrograph generate", body, headers={"Accept-Language": "pl"}
-        )
+    return run_job(
+        client, "hydrograph generate", body, headers={"Accept-Language": "pl"}
+    )
 
 
 class TestTcIsHydrologs:
@@ -176,29 +174,21 @@ class TestMissingInput:
 class TestTcOptionsInSchema:
     @pytest.mark.parametrize("method", ["faa", "kerby", "kerby_kirpich"])
     def test_accepts_the_method(self, method):
-        req = HydrographRequest(
-            **POINT, duration="1h", probability=10, tc_method=method
-        )
+        req = HydrographRequest(**POINT, **STORM, tc_method=method)
         assert req.tc_method == method
         assert (req.tc_runoff_coeff, req.tc_retardance) == (None, None)
 
     def test_rejects_invalid_tc_method(self):
         with pytest.raises(ValidationError):
-            HydrographRequest(
-                **POINT, duration="1h", probability=10, tc_method="invalid_method"
-            )
+            HydrographRequest(**POINT, **STORM, tc_method="invalid_method")
 
     @pytest.mark.parametrize(
         ("value", "valid"), [(0.0, False), (0.01, True), (1.0, True), (1.01, False)]
     )
     def test_runoff_coeff_is_above_0_and_at_most_1(self, value, valid):
         if valid:
-            req = HydrographRequest(
-                **POINT, duration="1h", probability=10, tc_runoff_coeff=value
-            )
+            req = HydrographRequest(**POINT, **STORM, tc_runoff_coeff=value)
             assert req.tc_runoff_coeff == value
         else:
             with pytest.raises(ValidationError):
-                HydrographRequest(
-                    **POINT, duration="1h", probability=10, tc_runoff_coeff=value
-                )
+                HydrographRequest(**POINT, **STORM, tc_runoff_coeff=value)

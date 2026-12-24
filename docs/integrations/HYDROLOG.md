@@ -1,7 +1,7 @@
 # Integracja Hydrograf ↔ Hydrolog
 
 **Data utworzenia:** 2026-01-20
-**Ostatnia aktualizacja:** 2026-12-24 (Hydrograf 0.10.0 pins the tag `v0.16.0`, Hydrolog 0.16.0, of Nogat's release set v0.11.0, within the range `>=0.16.0,<0.17`). 2026-12-13 (Hydrograf 0.8.4 kept the tag `v0.14.2` in Nogat's release set v0.9.0 (candidate-24) of the release round of 2026-12-13, within the unchanged range `>=0.11.0,<0.15`, and pins Obserwator `v3.10.0` itself; Hydrolog's own Obserwator pin (`v3.9.8`) belongs to its extras, which Hydrograf does not install; Hydrolog 0.14.2 validates the hand-off against the copy of Szkarpawa `v0.4.0` (Nogat's current file); Hydrograf's code does not change: the pin in the text, the table of changes and the repository section). 2026-12-11 (Hydrograf 0.8.3 pinned the tag `v0.14.2`, Hydrolog 0.14.2, Nogat's release set candidate-23 of the release round v0.8.0 of 2026-12-11, within the unchanged range `>=0.11.0,<0.15`: against `v0.14.1` only its Obserwator pin moves to `v3.9.8`, which Hydrograf pinned too; Hydrograf's code does not change: the pin in the text, the table of changes and the repository section). 2026-12-11 (Hydrograf 0.8.2 pinned the tag `v0.14.1`, Hydrolog 0.14.1, Nogat's release set candidate-22 of the release round v0.8.0 of 2026-12-11, range `>=0.11.0,<0.15` (was `>=0.11.0,<0.12`; during the patch the tag `v0.14.0`): Hydrograf's code does not change; 0.12.0 removes the deprecated names of the hyetograph (Hydrograf imports the new ones since 0.8.1), 0.13.0 moves its framework to Szkarpawa with `hydrolog.exceptions`, `hydrolog.catalog.NOTICES` and `hydrolog.nogat_formulas` under their names, 0.14.0 moves its general and meteorological statistics to Statystyk and Meteorolog, none of which Hydrograf imports, and brings the git dependencies Szkarpawa `v0.4.0`, Statystyk `v0.2.1` and Meteorolog `v0.1.1`, and 0.14.1 installs the Obserwator `v3.9.7` that Hydrograf pins too: the pin in the text, the table of changes and the repository section). 2026-12-03 (Hydrograf 0.8.1 pinned the tag `v0.11.1`, Hydrolog 0.11.1, Nogat's release set candidate-20 of the release round of 2026-12-03, within the unchanged range `>=0.11.0,<0.12` (was the commit `20b3f67` of Hydrolog's `hotfix/english-identifiers` on the patch's branch): Hydrograf imports the names of the hyetograph that 0.11.1 gives ([ADR-093](../decisions/0093-english-identifiers.md)), and against `20b3f67` the tag adds only its GUI's Open Graph tags and the Obserwator `v3.5.1` it installs, which Hydrograf pins too: the pin in the text, the table of changes and the repository section). 2026-12-01 (Hydrograf 0.8.0 pinned the tag `v0.11.0`, Hydrolog 0.11.0, Nogat's release set candidate-19 of the release round of 2026-12-01, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`; REL-5.2, REL-5.6): against `v0.10.2` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions` and `nogat_formulas` are those of 0.10.2 and `catalog.NOTICES` gains only `job_cancelled`, the notice of a job of its new REST server, which Hydrograf does not run (0.11.0 adds `hydrolog server`, the REST interface of its catalog, makes its GUI that server's client and installs Obserwator by the tag `v3.5.0` that Hydrograf pins too): the pin in the text, the table of changes and the repository section). 2026-11-29 (Hydrograf 0.7.3 pinned the tag `v0.10.2`, Hydrolog 0.10.2, Nogat's release set candidate-18 of the release round of 2026-11-29, range `>=0.10.0,<0.11` unchanged (REL-6.4): against `v0.10.1` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions`, `catalog.NOTICES` and `nogat_formulas` are those of 0.10.1 (0.10.2 brings Nogat's GUI kit 1.4.0 and its chart readout over every series to its GUI, the copies of standard 1.4, `_errors.py` with `STANDARD_VERSION` 1.4 and the codes unchanged, and the Obserwator it installs, the tag `v3.3.2` that Hydrograf pins too): the pin in the text, the table of changes and the repository section). 2026-11-28 (Hydrograf 0.7.2 pinned the tag `v0.10.1`, Hydrolog 0.10.1, Nogat's release set candidate-17 of the release round of 2026-11-28, range `>=0.10.0,<0.11` unchanged (REL-6.4): against `v0.10.0` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions`, `catalog.NOTICES` and `nogat_formulas` are those of 0.10.0 (0.10.1 changes only the Obserwator it installs, the tag `v3.3.1` that Hydrograf already pins): the pin in the text, the table of changes and the repository section). 2026-11-25 (Hydrograf 0.7.0 pinned the tag `v0.10.0`, Hydrolog 0.10.0, Nogat's release set candidate-16, range `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`; REL-5.2, REL-5.6): against `v0.9.1` `runoff`, `precipitation`, `morphometry`, `time` and `exceptions` are unchanged, `catalog.NOTICES` gains the notice `interval_not_computed` and `nogat_formulas` the coverage checks of Nogat CMP-6.11 with `FormulaSpec` unchanged, and its envelope copy is the same: the pin in the text, the table of changes and the repository section; the commit of the round is history). 2026-11-25 (Hydrograf 0.6.1 pinned the tag `v0.9.1`, Hydrolog 0.9.1, range `>=0.9.0,<0.10`, of the release round of 2026-11-24: the pin in the text, the table of changes and the repository section; the commit of the round is history). 2026-11-24 (`develop`, 0.6.1.dev0, pinned the commit `1b25a91` of Hydrolog's `hotfix/0.9.1`, Hydrolog 0.9.1, Nogat's release set candidate-13, range `>=0.9.0,<0.10` unchanged: against `v0.9.0` it changes only `__version__` and the Obserwator of its extras, 3.2.1, so nothing Hydrograf calls changes, and its envelope copy is the same). 2026-11-22 (Hydrograf 0.6.0 pins the tag `v0.9.0`, Hydrolog 0.9.0, range `>=0.9.0,<0.10`, of the release set of the release round of 2026-11-21: the pin in the text, the table of changes, the repository section and the example's `hydrolog_version`; the commits of the round are history). 2026-11-22 (the pin `64f6e21`, Hydrolog 0.9.0.dev6, the head of Hydrolog's `develop` in Nogat's release set candidate-11, was `56771c6` earlier that day and `dbbbdb5` before it: of the modules Hydrograf calls only the tables of `route network --output-dir` change, now `hydrolog_node-hydrograph_<id>.csv` (Nogat DEV-19.21), with the description of a node's `id` in `hydrolog-network/1`; Hydrolog's extras pin Obserwator `4bf0ce3`, its copy of Nogat's error registry is that of standard 1.1 (`STANDARD_VERSION` of `_errors.py`), and the envelope copy is the same). 2026-11-21 (the pin `dbbbdb5`, Hydrolog 0.9.0.dev5, the development pin of the release round of 2026-11-21; Hydrograf 0.5.0 to 0.5.2 pinned Hydrolog's tags, 0.5.2 `v0.8.1` of Nogat's release set candidate-10: the equal-area slope `flow_path_equal_area_slope_m_per_m` handed over and read by Lutz as Jg with L the longest flow path, Snyder's L the longest flow path, Euler II from the PMAXTP depth-duration curve without `peak_position`, the whole-step checks of a design storm, Hydrolog's refusals and notices, `formula_versions` and `hydrolog_version`, the constants of 0.9.0, the envelope copy of Nogat `2bbb507`). 2026-11-15 (the pin `3ce7ee8` of Nogat's release set candidate-5, was `e5df06d`: of the modules Hydrograf calls only a docstring of `routing/network.py` changes, and the envelope copy is the same). 2026-11-15 (the pin `e5df06d` of Hydrolog's `develop`, 0.8.0.dev0 as set on 2026-11-14, after `9e2cb61` of Nogat's release set candidate-4: of the modules Hydrograf calls only two docstrings change). 2026-11-14 (the pin `9e2cb61` of Nogat's release set candidate-4, was `930915d`: the modules Hydrograf calls are unchanged; it reads the same envelope copy as Hydrograf and routes a flat reach as linear reservoirs). 2026-11-14 (audit against the code of 2026-11-14: the exchange format is Hydrograf's `MorphometricParameters` handed in the keys of Hydrolog's `WatershedParameters`; the provider lines of every hand-off (PMAXTP, G, SG) and the envelope copy of Nogat `b29eada`; the interpolation of the PMAXTP provenance; tc through `WatershedParameters.calculate_tc`, no `ConcentrationTime`; the Hydrolog imports of every module; the 27 probabilities; the inputs of the urban regression; `trace_main_channel`). 2026-11-11: the network hand-off with every control point a node, `J…` at a confluence and `P…` elsewhere, numbered from the closing section upward, the outlet `O` and the names and `node_provenance`; a second instance and a review instance run `930915d` with `develop` `a46adb4`; the names of the network hand-off after the two kinds of [ADR-080](../decisions/0080-network-delineation-at-control-points.md), and Hydrolog's `3aab136`; 2026-11-10: the hand-off of a network, ADR-080; Hydrolog `930915d` of `develop`, the release set candidate-3 of Nogat; was `759d7ef` of candidate-2, before it `4fad769`, the TR-55 rows of Hydrograf's covers and water at CN 98, which production then still ran
+**Ostatnia aktualizacja:** 2026-12-24 (the design depth is the user's, [ADR-099](../decisions/0099-the-users-design-depth-replaces-pmaxtp.md): Hydrograf no longer calls `thiessen_polygons`, `inverse_distance_weighting` and `EulerIIHyetograph`). 2026-12-24 (Hydrograf 0.10.0 pins the tag `v0.16.0`, Hydrolog 0.16.0, of Nogat's release set v0.11.0, within the range `>=0.16.0,<0.17`). 2026-12-13 (Hydrograf 0.8.4 kept the tag `v0.14.2` in Nogat's release set v0.9.0 (candidate-24) of the release round of 2026-12-13, within the unchanged range `>=0.11.0,<0.15`, and pins Obserwator `v3.10.0` itself; Hydrolog's own Obserwator pin (`v3.9.8`) belongs to its extras, which Hydrograf does not install; Hydrolog 0.14.2 validates the hand-off against the copy of Szkarpawa `v0.4.0` (Nogat's current file); Hydrograf's code does not change: the pin in the text, the table of changes and the repository section). 2026-12-11 (Hydrograf 0.8.3 pinned the tag `v0.14.2`, Hydrolog 0.14.2, Nogat's release set candidate-23 of the release round v0.8.0 of 2026-12-11, within the unchanged range `>=0.11.0,<0.15`: against `v0.14.1` only its Obserwator pin moves to `v3.9.8`, which Hydrograf pinned too; Hydrograf's code does not change: the pin in the text, the table of changes and the repository section). 2026-12-11 (Hydrograf 0.8.2 pinned the tag `v0.14.1`, Hydrolog 0.14.1, Nogat's release set candidate-22 of the release round v0.8.0 of 2026-12-11, range `>=0.11.0,<0.15` (was `>=0.11.0,<0.12`; during the patch the tag `v0.14.0`): Hydrograf's code does not change; 0.12.0 removes the deprecated names of the hyetograph (Hydrograf imports the new ones since 0.8.1), 0.13.0 moves its framework to Szkarpawa with `hydrolog.exceptions`, `hydrolog.catalog.NOTICES` and `hydrolog.nogat_formulas` under their names, 0.14.0 moves its general and meteorological statistics to Statystyk and Meteorolog, none of which Hydrograf imports, and brings the git dependencies Szkarpawa `v0.4.0`, Statystyk `v0.2.1` and Meteorolog `v0.1.1`, and 0.14.1 installs the Obserwator `v3.9.7` that Hydrograf pins too: the pin in the text, the table of changes and the repository section). 2026-12-03 (Hydrograf 0.8.1 pinned the tag `v0.11.1`, Hydrolog 0.11.1, Nogat's release set candidate-20 of the release round of 2026-12-03, within the unchanged range `>=0.11.0,<0.12` (was the commit `20b3f67` of Hydrolog's `hotfix/english-identifiers` on the patch's branch): Hydrograf imports the names of the hyetograph that 0.11.1 gives ([ADR-093](../decisions/0093-english-identifiers.md)), and against `20b3f67` the tag adds only its GUI's Open Graph tags and the Obserwator `v3.5.1` it installs, which Hydrograf pins too: the pin in the text, the table of changes and the repository section). 2026-12-01 (Hydrograf 0.8.0 pinned the tag `v0.11.0`, Hydrolog 0.11.0, Nogat's release set candidate-19 of the release round of 2026-12-01, range `>=0.11.0,<0.12` (was `>=0.10.0,<0.11`; REL-5.2, REL-5.6): against `v0.10.2` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions` and `nogat_formulas` are those of 0.10.2 and `catalog.NOTICES` gains only `job_cancelled`, the notice of a job of its new REST server, which Hydrograf does not run (0.11.0 adds `hydrolog server`, the REST interface of its catalog, makes its GUI that server's client and installs Obserwator by the tag `v3.5.0` that Hydrograf pins too): the pin in the text, the table of changes and the repository section). 2026-11-29 (Hydrograf 0.7.3 pinned the tag `v0.10.2`, Hydrolog 0.10.2, Nogat's release set candidate-18 of the release round of 2026-11-29, range `>=0.10.0,<0.11` unchanged (REL-6.4): against `v0.10.1` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions`, `catalog.NOTICES` and `nogat_formulas` are those of 0.10.1 (0.10.2 brings Nogat's GUI kit 1.4.0 and its chart readout over every series to its GUI, the copies of standard 1.4, `_errors.py` with `STANDARD_VERSION` 1.4 and the codes unchanged, and the Obserwator it installs, the tag `v3.3.2` that Hydrograf pins too): the pin in the text, the table of changes and the repository section). 2026-11-28 (Hydrograf 0.7.2 pinned the tag `v0.10.1`, Hydrolog 0.10.1, Nogat's release set candidate-17 of the release round of 2026-11-28, range `>=0.10.0,<0.11` unchanged (REL-6.4): against `v0.10.0` `runoff`, `precipitation`, `morphometry`, `time`, `exceptions`, `catalog.NOTICES` and `nogat_formulas` are those of 0.10.0 (0.10.1 changes only the Obserwator it installs, the tag `v3.3.1` that Hydrograf already pins): the pin in the text, the table of changes and the repository section). 2026-11-25 (Hydrograf 0.7.0 pinned the tag `v0.10.0`, Hydrolog 0.10.0, Nogat's release set candidate-16, range `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`; REL-5.2, REL-5.6): against `v0.9.1` `runoff`, `precipitation`, `morphometry`, `time` and `exceptions` are unchanged, `catalog.NOTICES` gains the notice `interval_not_computed` and `nogat_formulas` the coverage checks of Nogat CMP-6.11 with `FormulaSpec` unchanged, and its envelope copy is the same: the pin in the text, the table of changes and the repository section; the commit of the round is history). 2026-11-25 (Hydrograf 0.6.1 pinned the tag `v0.9.1`, Hydrolog 0.9.1, range `>=0.9.0,<0.10`, of the release round of 2026-11-24: the pin in the text, the table of changes and the repository section; the commit of the round is history). 2026-11-24 (`develop`, 0.6.1.dev0, pinned the commit `1b25a91` of Hydrolog's `hotfix/0.9.1`, Hydrolog 0.9.1, Nogat's release set candidate-13, range `>=0.9.0,<0.10` unchanged: against `v0.9.0` it changes only `__version__` and the Obserwator of its extras, 3.2.1, so nothing Hydrograf calls changes, and its envelope copy is the same). 2026-11-22 (Hydrograf 0.6.0 pins the tag `v0.9.0`, Hydrolog 0.9.0, range `>=0.9.0,<0.10`, of the release set of the release round of 2026-11-21: the pin in the text, the table of changes, the repository section and the example's `hydrolog_version`; the commits of the round are history). 2026-11-22 (the pin `64f6e21`, Hydrolog 0.9.0.dev6, the head of Hydrolog's `develop` in Nogat's release set candidate-11, was `56771c6` earlier that day and `dbbbdb5` before it: of the modules Hydrograf calls only the tables of `route network --output-dir` change, now `hydrolog_node-hydrograph_<id>.csv` (Nogat DEV-19.21), with the description of a node's `id` in `hydrolog-network/1`; Hydrolog's extras pin Obserwator `4bf0ce3`, its copy of Nogat's error registry is that of standard 1.1 (`STANDARD_VERSION` of `_errors.py`), and the envelope copy is the same). 2026-11-21 (the pin `dbbbdb5`, Hydrolog 0.9.0.dev5, the development pin of the release round of 2026-11-21; Hydrograf 0.5.0 to 0.5.2 pinned Hydrolog's tags, 0.5.2 `v0.8.1` of Nogat's release set candidate-10: the equal-area slope `flow_path_equal_area_slope_m_per_m` handed over and read by Lutz as Jg with L the longest flow path, Snyder's L the longest flow path, Euler II from the PMAXTP depth-duration curve without `peak_position`, the whole-step checks of a design storm, Hydrolog's refusals and notices, `formula_versions` and `hydrolog_version`, the constants of 0.9.0, the envelope copy of Nogat `2bbb507`). 2026-11-15 (the pin `3ce7ee8` of Nogat's release set candidate-5, was `e5df06d`: of the modules Hydrograf calls only a docstring of `routing/network.py` changes, and the envelope copy is the same). 2026-11-15 (the pin `e5df06d` of Hydrolog's `develop`, 0.8.0.dev0 as set on 2026-11-14, after `9e2cb61` of Nogat's release set candidate-4: of the modules Hydrograf calls only two docstrings change). 2026-11-14 (the pin `9e2cb61` of Nogat's release set candidate-4, was `930915d`: the modules Hydrograf calls are unchanged; it reads the same envelope copy as Hydrograf and routes a flat reach as linear reservoirs). 2026-11-14 (audit against the code of 2026-11-14: the exchange format is Hydrograf's `MorphometricParameters` handed in the keys of Hydrolog's `WatershedParameters`; the provider lines of every hand-off (PMAXTP, G, SG) and the envelope copy of Nogat `b29eada`; the interpolation of the PMAXTP provenance; tc through `WatershedParameters.calculate_tc`, no `ConcentrationTime`; the Hydrolog imports of every module; the 27 probabilities; the inputs of the urban regression; `trace_main_channel`). 2026-11-11: the network hand-off with every control point a node, `J…` at a confluence and `P…` elsewhere, numbered from the closing section upward, the outlet `O` and the names and `node_provenance`; a second instance and a review instance run `930915d` with `develop` `a46adb4`; the names of the network hand-off after the two kinds of [ADR-080](../decisions/0080-network-delineation-at-control-points.md), and Hydrolog's `3aab136`; 2026-11-10: the hand-off of a network, ADR-080; Hydrolog `930915d` of `develop`, the release set candidate-3 of Nogat; was `759d7ef` of candidate-2, before it `4fad769`, the TR-55 rows of Hydrograf's covers and water at CN 98, which production then still ran
 **Status:** ✅ Zaimplementowane (CP3+)
 
 ---
@@ -23,7 +23,7 @@ Umożliwić łatwą wymianę danych między Hydrografem (analizy przestrzenne GI
 │  - Obliczanie parametrów geometrycznych z boundary/cells        │
 │  - Obliczanie statystyk wysokości z DEM (zonal_stats)           │
 │  - Obliczanie CN z pokrycia terenu (cn_calculator + cn_tables)  │
-│  - Interpolacja opadów (IDW/Thiessen, Obserwator PMAXTP)        │
+│  - Opad projektowy: głębokość P [mm] podana przez użytkownika   │
 │  - Śledzenie głównego cieku (trace_main_channel)                │
 │                                                                 │
 │  OUTPUT: JSON zgodny ze schematem WatershedParameters           │
@@ -46,7 +46,7 @@ Umożliwić łatwą wymianę danych między Hydrografem (analizy przestrzenne GI
 │  - Transformacja opad→odpływ (splot)                            │
 │  - Wskaźniki kształtu zlewni                                    │
 │  - Krzywa hipsograficzna                                        │
-│  - Hietogramy (Beta, Block, Euler II)                           │
+│  - Hietogramy (Beta, Block; Euler II not used since 0.11.0)      │
 │                                                                 │
 │  INPUT: WatershedParameters.from_dict(json_data)                │
 └─────────────────────────────────────────────────────────────────┘
@@ -108,18 +108,17 @@ GUI Hydrologa („Wczytaj z Hydrografa” w „Hydrogramie zlewni”) czyta kope
 - `GET /api/v1/watershed/delineate` → `handoff`: sama zlewnia, bez opadu i wyniku;
 - the job `hydrograph generate` (`POST /api/v1/jobs`) → `handoff`: zlewnia z `runoff` (SCS-CN z użytym
   `tc_min`, n i K Nasha albo L, Lc, Ct, Cp Snydera, L being `flow_path_length_km`; AMC),
-  `rainfall` (opad projektowy PMAXTP z kształtem hietogramu: `alpha` and `beta` of Beta,
-  the depth-duration curve `depth_duration_mm` of Euler II, no `peak_position`; albo własny
+  `rainfall` (the user's design depth with the shape of the hietogram: `total_mm`,
+  `duration_min`, `alpha` and `beta` of Beta, no `peak_position`; albo własny
   szereg), `timestep_min` i `result` (Qmax, czas do szczytu, objętość, `computed_with` with
   Hydrolog's `version` and the `formula_versions` of the response). Wartości są te, których
   użyło obliczenie, bez zaokrągleń: `hydrograph generate` Hydrologa daje z nich ten sam
   wynik (`backend/tests/unit/test_handoff.py`).
 
 Pochodzenie (`provenance`): zlewnia z Hydrografa z ujściem i polami zmienionymi w trybie
-zaawansowanym (pole żądania `morphometry_origin`; bez niego `user`), the rainfall `pmaxtp`
-(POT, the probability, the duration, the request's point, `interpolation` `thiessen` for the
-watershed mean or `idw` at a point without a boundary, and `areal_reduction_factor` when the user
-gave one) or `user`,
+zaawansowanym (pole żądania `morphometry_origin`; bez niego `user`), the rainfall `user`
+(with `areal_reduction_factor` when the user gave one, `total_mm` then the reduced depth;
+until 0.11.0 a PMAXTP rainfall was `pmaxtp`, ADR-099),
 parametry odpływu (metoda tc, estymacja Nasha). W interfejsie: „Kopiuj do Hydrologa” i
 „Plik przekazania” pod sekcjami panelu „Zlewnia” (`frontend/js/handoff.js`).
 
@@ -133,9 +132,10 @@ n and K; `runoff` keeps them for the recomputation.
 Every hand-off carries the top-level `attribution` and `terms_notice` of Nogat DEV-20.6 and
 DEV-20.7 ([ADR-083](../decisions/0083-provider-attribution-in-every-product.md), [ADR-085](../decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md); the envelope copy of Nogat `2bbb507`): the lines the terms of the
 providers of its data require (`backend/core/attribution.py`), left out when there are none.
-A hydrograph with a PMAXTP rainfall, or with an own series copied from one
-(`custom_precipitation.derived_from`), carries the PMAXTP source, the processing note and the
-monograph in `attribution` and the link to the PMAXTP terms in `terms_notice`; a watershed of
+A hydrograph of the user's design depth carries no rainfall line; one of an own series
+exported by Obserwator (`custom_precipitation.derived_from`) carries IMGW-PIB's S and P in
+`attribution` and the link to the terms of danepubliczne.imgw.pl in `terms_notice` (`imgw`),
+or ČHMÚ's C and CP (`chmu`); a watershed of
 Hydrograf's data adds G (GUGiK: NMT, BDOT10k, with the dates of `instance.json` `sources`) and,
 with soil groups, SG (SoilGrids) to `attribution`. The hand-offs of a delineation and of a
 network carry G (and SG) and no `terms_notice`. Hydrolog shows the lines with the loaded data
@@ -304,7 +304,6 @@ from hydrolog import (
     SCSCN,
     BetaHyetograph,
     BlockHyetograph,
-    EulerIIHyetograph,
     HydrographGenerator,
     Hyetograph,
     HyetographResult,
@@ -315,7 +314,7 @@ from hydrolog import (
 ```
 
 **Przepływ danych:**
-1. Walidacja parametrów (duration, probability) and of the design storm before anything is computed (`_design_storm`): the duration must be a whole number of steps of `timestep_min` (to 1e-9 of it), else 400 `storm_not_whole_steps` (reason `not_multiple`); Euler II needs a step of at least 5 min, the first PMAXTP duration (`EULER_II_SHORTEST_MIN`), else 400 `euler_ii_step_below_curve` (reason `not_covered`) (Hydrolog ADR-0046, ADR-0042)
+1. Walidacja parametrów (`precipitation_mm`, `duration_min`) and of the design storm before anything is computed (`_design_storm`): the duration must be a whole number of steps of `timestep_min` (to 1e-9 of it), else 400 `storm_not_whole_steps` (reason `not_multiple`) (Hydrolog ADR-0046); a depth above the envelope of the world's greatest point rainfalls, 422 · D^0.475 mm with D in hours (Jennings 1950; `core/precipitation.py`), is a 400 `validation_error` at `/precipitation_mm` (ADR-099)
 2. Transformacja współrzędnych WGS84 → PL-1992
 3. Lokalizacja zlewni cząstkowej (CatchmentGraph + ST_Contains)
 4. BFS w górę sieci (traverse_upstream)
@@ -323,9 +322,9 @@ from hydrolog import (
 6. Budowa granicy zlewni (merge + Chaikin smoothing)
 7. Obliczenie CN z pokrycia terenu (land_cover + cn_tables)
 8. Budowa dict morfometrycznego (build_morph_dict_from_graph)
-9. Pobranie opadu: the watershed mean of `precipitation_data` by Thiessen polygons (**Hydrolog:** `thiessen_polygons`, [ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); without a boundary IDW at the point (**Hydrolog:** `inverse_distance_weighting`)
+9. Opad: the user's design depth P of the request, multiplied by the user's own `areal_reduction_factor` when given (ADR-099); Hydrograf holds no precipitation data
 10. **Hydrolog:** `WatershedParameters.from_dict()` → `calculate_tc()`
-11. **Hydrolog:** Hietogram (`_hyetograph`: Beta of the request's α and β, Block, or Euler II of the curve `_depth_duration_mm`) → `generate()`
+11. **Hydrolog:** Hietogram (`_hyetograph`: Beta of the request's α and β, or Block) → `generate()`
 12. **Hydrolog:** `HydrographGenerator` → `generate()`
 13. Budowa odpowiedzi JSON, with `hydrolog_version` and `formula_versions` (`core/formula_versions.py`)
 
@@ -333,11 +332,12 @@ A refusal of Hydrolog (`InvalidParameterError`) becomes a problem document throu
 
 **Parametry wejściowe:**
 - `latitude`, `longitude` - współrzędne WGS84
-- `duration` - czas trwania opadu: 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h
-- `probability` - the exceedance probability [%], one of the 27 PMAXTP values (0.01 to 99.9; `GET /api/v1/hydrograph/scenarios`)
-- `timestep_min` - krok czasowy (default: 5 min, 1–60): the duration of a PMAXTP storm must be a whole number of steps, and Euler II's step at least 5 min (the GUI sends none: 5 min divides every PMAXTP duration)
+- `precipitation_mm` - the design rainfall depth P [mm] the user enters for the duration (> 0; required with `duration_min` unless `custom_precipitation` is given)
+- `duration_min` - czas trwania opadu [min] (> 0, ≤ 4320 = 72 h; the GUI offers 5 min to 72 h)
+- `areal_reduction_factor` - the user's own areal reduction factor (0 < ARF ≤ 1, optional), which multiplies P
+- `timestep_min` - krok czasowy (default: 5 min, 1–60): the duration of a design storm must be a whole number of steps
 - `tc_method` - metoda tc: kirpich, nrcs, giandotti, faa, kerby, kerby_kirpich
-- `hyetograph_type` - typ hietogramu: beta, block, euler_ii
+- `hyetograph_type` - typ hietogramu: beta, block
 - `uh_model` - model hydrogramu jednostkowego: scs, snyder, nash
 - `nash_estimation` - metoda estymacji Nash IUH: from_lutz, from_urban_regression
 - `snyder_ct` - współczynnik opóźnienia Snydera (default: 1.5)
@@ -353,7 +353,7 @@ A refusal of Hydrolog (`InvalidParameterError`) becomes a problem document throu
 
 **Status:** ✅ Zaimplementowane
 
-Zwraca dostępne kombinacje parametrów hydrogramu (`durations`, `probabilities`, `tc_methods`, `hyetograph_types`, `uh_models`, `snyder_defaults`, `nash_estimation_methods`, `amc`, `custom_precipitation_max_steps`, `area_limit_km2`); the route is in `api/endpoints/hydrograph.py`.
+Zwraca dostępne kombinacje parametrów hydrogramu (`max_duration_min`, `tc_methods`, `hyetograph_types`, `uh_models`, `snyder_defaults`, `nash_estimation_methods`, `amc`, `custom_precipitation_max_steps`, `area_limit_km2`); the route is in `api/endpoints/hydrograph.py`.
 
 ### 8. Rozszerzenie endpointu watershed
 
@@ -385,12 +385,11 @@ builders of `hydrolog.testing`.
 
 | Moduł | Importy z Hydrologa | Zastosowanie |
 |-------|---------------------|--------------|
-| `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `EulerIIHyetograph`, `Hyetograph`, `HyetographResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
+| `api/endpoints/hydrograph.py` | `InvalidParameterError`, `WatershedParameters`, `BetaHyetograph`, `BlockHyetograph`, `Hyetograph`, `HyetographResult`, `AMC`, `SCSCN`, `HydrographGenerator`, `NashIUH` | Endpoint API generowania hydrogramu; tc through `WatershedParameters.calculate_tc` |
 | `core/hydrolog_notices.py` | `NOTICES` | Hydrolog's warnings of a hydrograph as the `notices` of its response, in Polish (E5b-06): a warning of Hydrolog is a `Warning` with `code()` and `details` whose code `NOTICES` lists, since its class `HydrologWarning` is only in the private `hydrolog._warnings` |
 | `core/hydrolog_refusals.py` | `InvalidParameterError` | Hydrolog's refusals of a formula's inputs as problem documents by the standard's reasons (`refusal`) |
-| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `interpolation`, `concentration`, `cn_lookup`, `cover_cn`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
+| `core/formula_versions.py` | `FormulaSpec`, the specs of `hyetograph`, `concentration`, `cn_lookup`, `cover_cn`, `scs_cn`, `unit_hydrograph`, `snyder_uh`, `nash_iuh`, `convolution`, `EQUAL_AREA_SLOPE` | The `formula_versions` of a hydrograph, of a delineated watershed and of the hand-off's `result.computed_with` (Nogat CMP-2.8) |
 | `core/divide_flow_path.py` | `equal_area_slope`, `InvalidParameterError` | The equal-area slope of the profile of the longest flow path, Lutz's Jg (`profile_equal_area_slope`) |
-| `core/precipitation.py` | `Station`, `thiessen_polygons`, `inverse_distance_weighting` | The PMAXTP design depth: the watershed mean, IDW at a point ([ADR-069](../decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)) |
 | `scripts/analyze_watershed.py` | `WatershedParameters`, `BetaHyetograph`, `SCSCN`, `HydrographGenerator`, `SCSUnitHydrograph` | Skrypt CLI pełnej analizy |
 | `core/cn_tables.py` | `AMC`, `SCSCN`, `cover_curve_number` | The CN of the land cover rows from Hydrolog's table of the BDOT10k classes ([ADR-097](../decisions/0097-one-rule-of-soil-group-and-curve-number.md)), the AMC conversion |
 | `core/land_cover.py` | `calculate_weighted_cn` | The area-weighted CN of a watershed |
@@ -479,9 +478,9 @@ Tc liczy wyłącznie Hydrolog: `_calculate_tc` (`api/endpoints/hydrograph.py`) b
 |-----|-----------|-----------|------|
 | Beta | `beta` | `hyetograph_alpha` (default: 2.0), `hyetograph_beta` (default: 5.0) | Rozkład beta — elastyczny kształt, peak zależny od alpha/beta |
 | Block | `block` | brak | Opad jednostajny (stała intensywność) |
-| Euler II | `euler_ii` | the PMAXTP depth-duration curve of the probability (`_depth_duration_mm`) | Euler type II of ATV-DVWK-A 118 (Hydrolog ADR-0042): the depth of each of the 16 PMAXTP durations (5 min–72 h) weighed as the design depth (the Thiessen mean over the watershed, IDW at the point without a boundary) and multiplied by the user's `areal_reduction_factor` when given; blocks Δh_j = h(jΔt) − h((j−1)Δt), h(0) = 0; the largest at the block from 0.3·D rounded down to the step (k = floor(0.3·n), n = D/Δt), the next ones before it back to t = 0, the rest after it, in the order of their durations; every m blocks around the peak hold h(mΔt) and the storm h(D); depths between the PMAXTP durations linear in ln D, nothing extrapolated |
+| Euler II | — | — | Not offered since 0.11.0 (ADR-099): Euler type II of ATV-DVWK-A 118 needs a depth-duration curve, which a single depth does not give; a user may enter an Euler II storm as an own series |
 
-Every hyetograph cuts the storm into n = D/Δt whole steps (Hydrolog ADR-0046): Hydrograf refuses a duration that is not a whole number of steps before it computes anything (400 `storm_not_whole_steps`, reason `not_multiple`), and an Euler II step below 5 min, where the curve starts (400 `euler_ii_step_below_curve`, reason `not_covered`). `EulerIIHyetograph(depth_duration_mm).generate(total_mm, duration_min, timestep_min)` refuses a `total_mm` other than h(D) by more than 0.005 mm; Hydrograf's total is the curve's own depth of D. Until 0.8.x Euler II took `peak_position=0.33` (alternating blocks of weights r^-0.7, the peak at 1/3 of the duration).
+Every hyetograph cuts the storm into n = D/Δt whole steps (Hydrolog ADR-0046): Hydrograf refuses a duration that is not a whole number of steps before it computes anything (400 `storm_not_whole_steps`, reason `not_multiple`).
 
 ---
 
@@ -547,8 +546,8 @@ curl -X POST http://localhost:8000/api/v1/jobs \
     "options": {
       "latitude": 52.23,
       "longitude": 21.01,
-      "duration": "1h",
-      "probability": 10,
+      "precipitation_mm": 45.0,
+      "duration_min": 60,
       "tc_method": "kirpich",
       "hyetograph_type": "beta"
     }
@@ -587,9 +586,11 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
     "longest_flow_path_geojson": {"type": "Feature", "geometry": {"type": "LineString", "coordinates": ["..."]}}
   },
   "precipitation": {
+    "source": "depth",
+    "design_depth_mm": 45.0,
+    "areal_reduction_factor": null,
     "total_mm": 45.0,
     "duration_min": 60.0,
-    "probability_percent": 10,
     "timestep_min": 5.0,
     "times_min": [0, 5, 10, "..."],
     "intensities_mm": [0.5, 1.2, 2.1, "..."]
@@ -616,13 +617,13 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
     "uh_model": "scs"
   },
   "hydrolog_version": "0.9.0",
-  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "kirpich": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "thiessen_precipitation": 1, "tr55_cn": 1, "uh_convolution": 1}
+  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "kirpich": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
 
 The response also carries `handoff` (above) and the provider lines `attribution` and
-`terms_notice` (`core/attribution.py`): with a PMAXTP rainfall the PMAXTP lines and the link
-to its terms, then G and SG of the watershed's data.
+`terms_notice` (`core/attribution.py`): G and SG of the watershed's data, and the lines of an
+own series exported by Obserwator (IMGW-PIB's S, P and the link to its terms, or ČHMÚ's).
 
 It also carries `notices` (E5b-06): the warnings Hydrolog gave while it computed the
 hydrograph (`outside_applicability`, a value outside the applicability range of a formula,
@@ -639,8 +640,8 @@ compiler lock (E5b-08), so a numba compile never takes them away from the hook.
 `hydrolog_version` is the version of the installed Hydrolog (`hydrolog_version()` of
 `core/handoff.py`), and `formula_versions` the `formula_version` of each of Hydrolog's
 formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8;
-`formula_versions(hydrograph_specs(...))` of `core/formula_versions.py`): the weighting of
-the PMAXTP grid and the hyetograph of a design storm, the SCS-CN retention and runoff, the
+`formula_versions(hydrograph_specs(...))` of `core/formula_versions.py`): the hyetograph of a
+design storm, the SCS-CN retention and runoff, the
 AMC conversion for AMC I and III, the time of concentration and the SCS unit hydrograph,
 Snyder's lag and curve or Nash's IUH with Lutz's or the urban estimation, and the
 convolution; on the full path joined by those of the delineated watershed. A watershed

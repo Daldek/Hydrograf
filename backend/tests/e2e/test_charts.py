@@ -5,8 +5,9 @@ delineated watershed (CLICK_CELL of ``test_watershed``) draws the hypsometric cu
 one bar per class of its land cover and soil groups; an own rainfall series of twelve
 5-minute steps (``RAIN_MM``, a CSV given to „Importuj CSV” of „Własna seria”) draws the
 hietogram and the hydrograph of the command ``hydrograph generate``, a job of the API
-(POST /api/v1/jobs, its result at GET /api/v1/jobs/<id>/result); a line of
-``test_profile`` draws the terrain profile.
+(POST /api/v1/jobs, its result at GET /api/v1/jobs/<id>/result); so does a design depth
+(``DESIGN_DEPTH_MM`` in the default hour) typed into „Opad projektowy P [mm]”, which
+starts no job while it is empty; a line of ``test_profile`` draws the terrain profile.
 
 The tests read what a person sees: the axes' tick labels (a time axis in minutes or
 hours, by its label), the bar under a zoomable chart (a lone „Przybliż” before a zoom;
@@ -56,9 +57,8 @@ HYDROGRAPH = job_started("hydrograph generate")
 # The own rainfall series [mm per 5 min]: a storm of an hour peaking in its fifth step
 RAIN_MM = (1, 2, 4, 8, 12, 8, 4, 2, 1, 0.5, 0.5, 0.5)
 RAIN_CSV = ("\n".join(str(depth) for depth in RAIN_MM) + "\n").encode()
-# The design depth typed into the form [mm], for an hour
+# The design depth typed into the form [mm], for its default duration of an hour [min]
 DESIGN_DEPTH_MM = 45
-DESIGN_DURATION = "1h"
 DESIGN_DURATION_MIN = 60
 JOB_START = r"/api/v1/jobs$"
 # The charts' names (their role img)
@@ -268,10 +268,7 @@ def delineate_watershed(tab: Tab) -> dict[str, Any]:
     page.get_by_role("radio", name="Jedna zlewnia", exact=True).click()
     wait_view(page)
     x, y = screen_point(page, *tab.site.cell_lnglat(*CLICK_CELL))
-    with (
-        page.expect_response(HYDROGRAPH) as started,
-        page.expect_response(DELINEATION) as answered,
-    ):
+    with page.expect_response(DELINEATION) as answered:
         if is_phone(page):
             page.touchscreen.tap(x, y)
         else:
@@ -279,9 +276,7 @@ def delineate_watershed(tab: Tab) -> dict[str, Any]:
     response = answered.value
     assert response.ok, f"delineation failed: {response.status} {response.text()}"
     wait_for_overlay(page, "watershed")
-    # The PMAXTP hydrograph the page asks for next, to its end (the site has no PMAXTP
-    # data)
-    job_result(page, started.value)
+    # No hydrograph follows: it waits for the design depth the user types
     tab.settle()
     answer: dict[str, Any] = response.json()["result"]
     return answer
@@ -333,22 +328,18 @@ def test_typed_design_depth_draws_its_storm_and_empty_one_starts_no_job(
     tab: Tab,
 ) -> None:
     page = tab.page
+    mark = tab.mark()
     delineate_watershed(tab)
     open_section(page, "acc-hyetograph")
-    mark = tab.mark()
-    page.get_by_role("radio", name="Opad projektowy", exact=True).click()
     depth = page.get_by_label("Opad projektowy P [mm]", exact=True)
     hint = page.locator("#hydro-depth-hint")
 
     # No depth, no job: the field says what is missing
-    expect(page.locator("#hydro-depth-err")).to_have_text("Podaj wartość.")
-    tab.settle()
     starts = [s for s in tab.sent_since(mark, JOB_START) if s.method == "POST"]
     assert starts == [], starts
-    # The hint asks for the catchment's mean and links IMGW-PIB's atlas, the source;
-    # Obserwator, the preview, is a link only where the deployment's GUI table names it
-    # (the site's names none)
-    expect(hint).to_contain_text("większej niż ok. 10 km² podaj średnią w zlewni")
+    expect(page.locator("#hydro-depth-err")).to_have_text("Podaj wartość.")
+    # The hint links IMGW-PIB's PMAXTP atlas, the source; Obserwator, the preview, is a
+    # link only where the deployment's GUI table names it (the site's names none)
     expect(hint).to_contain_text("Podgląd do użytku niekomercyjnego: Obserwator.")
     links = hint.get_by_role("link")
     expect(links).to_have_count(1)
@@ -356,7 +347,6 @@ def test_typed_design_depth_draws_its_storm_and_empty_one_starts_no_job(
     expect(links).to_have_attribute("href", "https://klimat.imgw.pl/opady-maksymalne")
     expect(links).to_have_attribute("target", "_blank")
 
-    page.get_by_label("Czas trwania", exact=True).select_option(DESIGN_DURATION)
     with page.expect_response(HYDROGRAPH) as started:
         depth.fill(str(DESIGN_DEPTH_MM))
     sent = started.value.request.post_data_json
@@ -381,7 +371,7 @@ def test_typed_design_depth_draws_its_storm_and_empty_one_starts_no_job(
     expect(page.locator("#hydro-depth-err")).to_be_hidden()
     expect(chart(page, HYETOGRAPH_CHART)).to_be_visible()
     expect(page.locator("#acc-hyetograph .chart-note")).to_have_text(
-        f"opad projektowy {DESIGN_DEPTH_MM} mm, {DESIGN_DURATION} · krok 5 min"
+        f"opad projektowy {DESIGN_DEPTH_MM} mm, 1 h · krok 5 min"
     )
     open_section(page, "acc-hydrograph")
     expect(chart(page, HYDROGRAPH_CHART)).to_be_visible()

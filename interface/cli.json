@@ -64,9 +64,8 @@
               "type": "string"
             },
             {
-              "default": 1.0,
-              "name": "--probability",
-              "required": false,
+              "name": "--precipitation-mm",
+              "required": true,
               "type": "number"
             },
             {
@@ -344,12 +343,6 @@
             {
               "default": false,
               "name": "--skip-overlays",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": false,
-              "name": "--skip-precipitation",
               "required": false,
               "type": "boolean"
             },
@@ -1207,39 +1200,6 @@
         }
       ],
       "name": "scripts.prepare_area"
-    },
-    {
-      "commands": [
-        {
-          "name": "scripts.preprocess_precipitation",
-          "options": [
-            {
-              "name": "--bbox",
-              "required": true,
-              "type": "string"
-            },
-            {
-              "default": 0.5,
-              "name": "--delay",
-              "required": false,
-              "type": "number"
-            },
-            {
-              "default": false,
-              "name": "--dry-run",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": 2.0,
-              "name": "--spacing",
-              "required": false,
-              "type": "number"
-            }
-          ]
-        }
-      ],
-      "name": "scripts.preprocess_precipitation"
     },
     {
       "commands": [
