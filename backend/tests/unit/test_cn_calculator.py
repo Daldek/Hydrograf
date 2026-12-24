@@ -71,7 +71,7 @@ class TestLandCoverFromKartograf:
     def test_the_cn_is_that_of_the_kinds_on_the_soil_with_wetlands_as_d(
         self, county, tmp_path
     ):
-        """On sandy loam (B): meadow 58, commercial 92, road 89, open space 69; bog D 78.
+        """On sandy loam (B): meadow 58, commercial 92, road 89, green 69; bog D 78.
 
         CN = 0.1*78 + 0.3*58 + 0.3*92 + 0.1*89 + 0.2*69 = 75.5
         """

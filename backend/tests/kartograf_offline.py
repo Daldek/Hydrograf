@@ -27,7 +27,10 @@ import numpy as np
 import pytest
 import rasterio
 import requests
-from kartograf import Edition, SkorowidzRecord
+from kartograf import Edition
+
+# Kartograf 0.14 does not name it in `kartograf.__all__`; the release after it does.
+from kartograf.providers.pl.skorowidz import SkorowidzRecord
 from rasterio.transform import from_bounds
 
 # What a GeoPackage starts with (a stand-in where no test reads the layers)

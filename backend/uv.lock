@@ -13,6 +13,12 @@ resolution-markers = [
     "python_full_version < '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+build-constraints = [
+    { name = "hatchling", specifier = "==1.33.0" },
+    { name = "setuptools", specifier = "==84.2.1" },
+]
+
 [[package]]
 name = "affine"
 version = "2.4.0"
@@ -1072,7 +1078,7 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.16.0" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" },
     { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.14.0" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
@@ -1116,7 +1122,7 @@ dev = [
 [[package]]
 name = "hydrolog"
 version = "0.16.0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?tag=v0.16.0#df37f7f8d7a1198c717df0d684c4519aac2fc756" }
+source = { git = "https://github.com/Daldek/Hydrolog.git?rev=00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0#00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3066,7 +3072,7 @@ wheels = [
 [[package]]
 name = "statystyk"
 version = "0.3.0"
-source = { git = "https://github.com/Daldek/Statystyk?rev=v0.3.0#bb1d869f8fc37d7f4182baff52afdedc79eb40d3" }
+source = { git = "https://github.com/Daldek/Statystyk?rev=5af5d041a0281df53e07a1ad61c41345c9621c41#5af5d041a0281df53e07a1ad61c41345c9621c41" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
@@ -3076,11 +3082,17 @@ dependencies = [
 [[package]]
 name = "szkarpawa"
 version = "0.6.0"
-source = { git = "https://github.com/Daldek/Szkarpawa?rev=v0.6.0#15139cbcf1652df40d0bd10ae85031b0d9d0c571" }
+source = { git = "https://github.com/Daldek/Szkarpawa?rev=783857e0d5419bad8da8d17c48b12d6de1e98059#783857e0d5419bad8da8d17c48b12d6de1e98059" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
+    { name = "tuga" },
 ]
+
+[[package]]
+name = "tuga"
+version = "0.1.0.dev0"
+source = { git = "https://github.com/Daldek/Tuga.git?rev=285d93f3077059b1f0ae81e812105654d8a7106b#285d93f3077059b1f0ae81e812105654d8a7106b" }
 
 [[package]]
 name = "typing-extensions"
