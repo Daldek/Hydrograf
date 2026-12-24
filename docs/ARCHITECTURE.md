@@ -138,6 +138,7 @@ Summary of the key ADRs:
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses withdrawn | The results manifest, its rows in „Warstwy” and the water of `terrain profile` and `point identify` removed until they return with their own plan; [ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part (decision 4) |
 | [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number | The CN of every BDOT10k class from Hydrolog's table; a gap of the soil data takes the nearest group and its share is reported (`soil_hsg.assumed`, `hsg_assumed_pct`); without soil data no CN and no default 75, a group from `soil.default_hsg`; the CN from Kartograf's data by the same rule |
+| [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, an API that is no administrator of the database | The API connects as `hydro_api`, no superuser; the service `migrate` runs the migrations as the administrator; the database only on an internal network; nginx and PostGIS without root and capabilities; every image by digest |
 
 ---
 
@@ -262,6 +263,7 @@ backend/
 │   ├── write_instance_info.py     # frontend/data/instance.json (hydrograf-instance/1): the area of the instance for the welcome screen and the guide, `sources` of its data (ADR-085)
 │   ├── backfill_flow_path_heads.py # Fills the flow path heads, overland segments and stream heads of migration 004 from the saved rasters
 │   ├── backfill_outlet_flow_dist.py # Fills stream_catchments.outlet_flow_dist_m (migration 003)
+│   ├── migrate_database.py        # As the administrator: PostGIS of a new image, the migrations, the role of the API (ADR-098)
 │   ├── generate_errors.py         # Generates core/_errors.py from the vendored error registry (ERR-3)
 │   ├── README.md                  # The scripts and their options
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
@@ -1779,189 +1781,21 @@ Each module keeps its own state in its closure; `js/network.js` that of the netw
 
 ### 5.1 Docker Compose Stack
 
-```yaml
-# docker-compose.yml
-services:
-  db:
-    image: postgis/postgis:16-3.4
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_db
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
-      # in development (docker-compose.override.yml), the secret db_password in
-      # production (docker-compose.prod.yml)
-      POSTGIS_GDAL_ENABLED_DRIVERS: ENABLE_ALL
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./docker/init_scripts:/docker-entrypoint-initdb.d:ro
-    # What a container prints names no request (Nogat DEV-12.7): a size cap suffices
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 2G
-          cpus: "2.0"
-    shm_size: 256m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      - FOWNER
-      - DAC_READ_SEARCH
-    command: >
-      postgres
-        -c shared_buffers=512MB
-        -c work_mem=16MB
-        -c maintenance_work_mem=256MB
-        -c effective_cache_size=1536MB
-        -c random_page_cost=1.1
-        -c jit=off
-        -c statement_timeout=120000
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hydro_user} -d ${POSTGRES_DB:-hydro_db}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+The files are the source: [`docker-compose.yml`](../docker-compose.yml) with one overlay. The
+rights of the containers are those of [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md).
 
-  api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
-    environment:
-      # The database of the db service; its password as the db's, from
-      # docker-compose.override.yml or docker-compose.prod.yml
-      POSTGRES_HOST: db
-      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DEM_DIR: ${DEM_DIR:-/data/nmt}
-      # The admin key (ADR-086). A deployment keeps it in one host file,
-      # ADMIN_API_KEY_HOST_FILE of .env (~/.config/nogat/keys/hydrograf-admin.key, mode
-      # 0640, group HYDROGRAF_SECRETS_GID), mounted below; given, the API reads it.
-      # ADMIN_API_KEY is for development only and wins over the file when set.
-      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
-      ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
-      # The ecosystem's GUIs for the menu „Aplikacje” (ADR-082); empty, the table
-      # `gui` of nogat.toml, and without it no menu
-      HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
-      # The deployment's nogat.toml, mounted below: with `[nogat.operator]` Hydrograf
-      # is a public service with its regulamin (ADR-084)
-      NOGAT_CONFIG: /config/nogat.toml
-      # Requests per client address and window [s] (DEV-15.9, ADR-084)
-      HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
-      HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
-      # The API's logs are /state/hydrograf/logs, mounted below (Nogat DEV-12.6)
-      NOGAT_STATE_DIR: /state
-      NUMBA_CACHE_DIR: /tmp/numba_cache
-      # GDAL's block cache [MB]: a network reads up to 1.4 GB of rasters once
-      # (ADR-080), which the default cache (5 % of the RAM) would keep a second time
-      GDAL_CACHEMAX: "64"
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    depends_on:
-      db:
-        condition: service_healthy
-    dns:
-      - 1.1.1.1
-      - 9.9.9.9
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 8G
-          cpus: "2.0"
-    # The container's user (UID 999) joins the group of the admin key file (mode 0640):
-    # HYDROGRAF_SECRETS_GID, the file's numeric group on the host; default the user's own
-    group_add:
-      - "${HYDROGRAF_SECRETS_GID:-999}"
-    volumes:
-      - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
-      # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
-      - ${HYDROGRAF_DATA_PATH:-./data}:/data
-      # The front end, read-only: the start page the API fills (api/endpoints/site.py,
-      # ADR-094) and the kit's regulamin template (core/terms.py); the instance's data
-      # and tiles inside it, at their tracked mountpoints, as nginx's
-      - ./frontend:/frontend:ro
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/frontend/data
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/frontend/tiles
-      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file, no
-      # regulamin)
-      - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
-      # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
-      # file, which ADMIN_API_KEY_FILE then does not name)
-      - ${ADMIN_API_KEY_HOST_FILE:-/dev/null}:/run/secrets/admin_api_key:ro
-      # The access, application and lifecycle logs, deleted by the API after 14 days
-      # (Nogat DEV-12.6): <state_dir>/hydrograf of the host, writable by UID 999 like
-      # data/ (the default ./state/hydrograf too)
-      - ${NOGAT_STATE_DIR:-./state}/hydrograf:/state/hydrograf
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    read_only: true
-    tmpfs:
-      - /tmp:size=2G  # BDOT10k downloads need ~1-2G temp space during bootstrap
+| Service | Image | User | Networks | Limits | What it holds |
+|---|---|---|---|---|---|
+| `db` | `postgis/postgis:16-3.7`, by digest | `999:999` | `db` (internal) | 2 GB, 2 CPU, 512 processes | the volume `postgres_data`; the administrator's password |
+| `migrate` | the API's | 999 | `db` | 512 MB, 1 CPU, 64 processes | both passwords; runs `scripts.migrate_database` and ends |
+| `api` | built from `backend/Dockerfile` | 999 | default, `db` | 8 GB, 2 CPU, 2,048 processes | the password of its own role; the admin key file, `/data`, `/cache`, `/state/hydrograf`, the front end read-only |
+| `nginx` | `nginx:1.31.11-alpine`, by digest | `101:101` | default | 128 processes | the front end, the instance's data and tiles and `docker/nginx.conf`, all read-only |
 
-  nginx:
-    image: nginx:alpine
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_nginx
-    ports:
-      - "127.0.0.1:${HYDROGRAF_PORT:-8080}:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html:ro
-      # The same directories as the API's, so an instance with its own data paths serves them.
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/usr/share/nginx/html/data:ro
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/usr/share/nginx/html/tiles:ro
-      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-      - CHOWN           # nginx needs to chown cache dirs
-      - SETUID          # master forks workers as nginx user
-      - SETGID
-    read_only: true
-    tmpfs:
-      - /tmp:size=10M
-      - /var/cache/nginx:size=50M
-      - /var/run:size=1M
-
-# The volume and the default network carry the compose project's name (`-p`), never a fixed
-# one, so every instance has its own.
-volumes:
-  postgres_data:
-```
+No container has a capability or may gain a privilege (`cap_drop: ALL`, `no-new-privileges`);
+`migrate`, `api` and `nginx` have a read-only root with `tmpfs` for what they write. `migrate`
+starts when `db` is healthy, `api` when `migrate` has succeeded, `nginx` when `api` is healthy.
+nginx listens on 8080 in its container and on `127.0.0.1:${HYDROGRAF_PORT:-8080}` of the host.
+The volume and the networks carry the name of the Compose project, so every instance has its own.
 
 ---
 
@@ -1972,13 +1806,13 @@ volumes:
 - **Stage 2 (runtime):** copies the installed packages from the builder; the production image has no gcc/git
 
 **`entrypoint.sh`:**
-- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`, with the URL of `core.config`); a one-off script with plain `docker run` and no database starts at once
+- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit); a one-off script with plain `docker run` and no database starts at once
 - Exec into the main process (uvicorn, or the one-off script)
 
 **Override pattern (dev/prod):**
-- `docker-compose.yml` — base file (db + api + nginx), without `--reload`, without a code bind mount
-- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database password of `.env` (`POSTGRES_PASSWORD`) for the db and the API
-- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database password only from the secret `db_password` (`SECRETS_DIR/db_password.txt`), which the db and the API read through `POSTGRES_PASSWORD_FILE`, so that no container's environment holds it
+- `docker-compose.yml` — base file (db + migrate + api + nginx), without `--reload`, without a code bind mount
+- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database passwords of `.env` (`POSTGRES_PASSWORD` of the administrator, `POSTGRES_API_PASSWORD` of the API's role)
+- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database passwords only from the secrets `db_password` (the administrator, for `db` and `migrate`) and `db_api_password` (the API's role, for `migrate` and `api`), files of `SECRETS_DIR`, so that no container's environment holds one
 - uvicorn always runs with `--no-access-log --log-level warning` (its access log would name the client); `api.main` writes the logs (§7.1)
 - Every container logs with Docker's `local` driver, at most 3 files of 1 MiB (Nogat DEV-12.7)
 
@@ -2038,7 +1872,7 @@ http {
     }
 
     server {
-        listen 80;
+        listen 8080;
         server_name localhost;
 
         # nginx w kontenerze nasluchuje na porcie 80 i nie zna zewnetrznego
@@ -2273,7 +2107,7 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 ### 5.3 Environments
 
 - **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only; the compose files do not publish its port, so the host does not reach it) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
-- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database password only from the secret `db_password` (`HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
+- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database passwords only from the secrets `db_password` and `db_api_password` (files of `HYDROGRAF_STAGING_SECRETS_DIR`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
 - **Production:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the full preprocessing data, one uvicorn process, `LOG_LEVEL=WARNING`, the admin key and the database password from Docker secrets, nginx on `127.0.0.1:${HYDROGRAF_PORT:-8080}` behind the Cloudflare Tunnel, which serves HTTPS (TLS in nginx itself: `docker/nginx-ssl.conf.template`, commented out in `docker-compose.prod.yml`); backups as in §9.
 
 ---
@@ -2330,8 +2164,9 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 ┌──────────────────────────▼──────────────────────────────┐
 │                      DATABASE LAYER                     │
 │  - Parameterised queries (SQLAlchemy text())            │
-│  - One user (POSTGRES_USER), statement_timeout 120 s    │
-│  - Password from a Docker secret in production          │
+│  - The API's own role, no superuser (ADR-098)           │
+│  - An internal network, statement_timeout 120 s         │
+│  - Passwords from Docker secrets in production          │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -2560,7 +2395,7 @@ The markers are `live` (real network services), `db` (PostGIS), `slow`, `benchma
 `.github/workflows/ci.yml` (Nogat DEV-7.7) runs on pushes and pull requests to `main` and `develop`, every Monday at 05:00 UTC (the audit only) and by hand:
 - `frontend-assets` — `python3 scripts/bump_asset_versions.py --check`
 - `gate` — `scripts/gate.sh` on `ubuntu-latest` with Python 3.12 (required) and 3.15 (reported, not blocking; it installs `libgdal-dev` first, so that Fiona builds); the commit checks run only on pull requests into `develop` and of `hotfix/*` into `main`
-- `db` — the tests marked `db` (not `benchmark`) against the service `postgis/postgis:16-3.4` after `alembic upgrade head`
+- `db` — the tests marked `db` (not `benchmark`) against the service `postgis/postgis:16-3.7`, as the API's role
 - `e2e` — the tests of `tests/e2e` against the same service, with `gdal-bin`, `python3-gdal` and `tippecanoe` from apt and Playwright's Chromium (`playwright install --with-deps chromium`)
 - `audit` — `pip-audit --strict` over the locked PyPI dependencies (`uv export --locked`), the ecosystem's own packages left out
 
@@ -2619,6 +2454,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 
 **Change history:**
 - 2.47 (2026-12-24): §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.10.0; §2.4.7 Hydrolog's tag `v0.16.0`; the limit of a sewer upload through nginx, 50 MB; §5.3 the port of `db` not published; the header and the footer 2.47
+- 2.47 (2026-12-24): the rights of the containers ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)): §5.1 a table in place of the copy of `docker-compose.yml`, the service `migrate`; §5.1.1 the entrypoint no longer migrates; §5.2 port 8080; §6.2 the role and the network.
 - 2.46 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §1.2 ADR-097; §2.1 `core/cn_tables.py`, `core/cn_calculator.py`, `utils/soil_groups.py` and migration 008; the header 2.46
 - 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44

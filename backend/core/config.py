@@ -172,6 +172,17 @@ def _raster_grid(path: str) -> tuple[tuple[int, int], Any] | None:
         return None
 
 
+def _password_of_file(variable: str, path: str) -> str:
+    """Return the text of the file ``path`` that ``variable`` names, else empty."""
+    if not path:
+        return ""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{variable} {path} is not UTF-8 text") from None
+    return text.rstrip("\n")
+
+
 class Settings(BaseSettings):
     """
     Application settings loaded from environment variables.
@@ -197,6 +208,12 @@ class Settings(BaseSettings):
     postgres_password_file: str = ""
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+
+    # The role the API connects as in Docker Compose (ADR-098), which
+    # scripts.migrate_database creates as the administrator; the API itself reads its
+    # role and password from POSTGRES_USER and POSTGRES_PASSWORD(_FILE) above
+    postgres_api_user: str = "hydro_api"
+    postgres_api_password_file: str = ""
 
     # API
     log_level: str = "INFO"
@@ -352,16 +369,19 @@ class Settings(BaseSettings):
         ValueError
             When the file is not UTF-8 text.
         """
-        path = self.postgres_password_file
-        if self.postgres_password or not path:
-            return self.postgres_password
-        try:
-            text = Path(path).read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            raise ValueError(
-                f"POSTGRES_PASSWORD_FILE {path} is not UTF-8 text"
-            ) from None
-        return text.rstrip("\n")
+        return self.postgres_password or _password_of_file(
+            "POSTGRES_PASSWORD_FILE", self.postgres_password_file
+        )
+
+    def api_role_password(self) -> str:
+        """Return the password that ``scripts.migrate_database`` gives the API's role.
+
+        The text of the file POSTGRES_API_PASSWORD_FILE names, read as in
+        :meth:`database_password`; empty without one.
+        """
+        return _password_of_file(
+            "POSTGRES_API_PASSWORD_FILE", self.postgres_api_password_file
+        )
 
     @property
     def database_url(self) -> str:

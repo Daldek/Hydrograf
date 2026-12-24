@@ -73,6 +73,14 @@
       "default": "",
       "secret": false
     },
+    "postgres_api_password_file": {
+      "default": "",
+      "secret": false
+    },
+    "postgres_api_user": {
+      "default": "hydro_api",
+      "secret": false
+    },
     "postgres_db": {
       "default": "hydro_db",
       "secret": false

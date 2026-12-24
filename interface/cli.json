@@ -1098,6 +1098,15 @@
     {
       "commands": [
         {
+          "name": "scripts.migrate_database",
+          "options": []
+        }
+      ],
+      "name": "scripts.migrate_database"
+    },
+    {
+      "commands": [
+        {
           "name": "scripts.prepare_area",
           "options": [
             {

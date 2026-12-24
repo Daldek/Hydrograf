@@ -103,6 +103,7 @@ and never rewrite the decision. An amendment is noted at the top of the amended 
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | accepted | 2026-12-12 |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses are withdrawn until they return with their own plan | accepted | 2026-12-15 |
 | [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number: Hydrolog's table, the nearest group in a gap, no CN without soil data | accepted | 2026-12-24 |
+| [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, and an API that is no administrator of the database | accepted | 2026-12-24 |
 
 ADR-043 was never written (the number was skipped). ADR-055 and ADR-056 (the traffic
 dashboard behind Basic Auth, then limited to the local network, both 2026-08-07) were
