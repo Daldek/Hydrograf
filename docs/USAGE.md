@@ -43,7 +43,7 @@ In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets
 page, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.11.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the operator's page)
 docker compose up -d --build   # PostGIS, API and nginx
@@ -682,8 +682,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.10.0, with Hydrolog v0.16.0,
-Obserwator v3.12.0 and Kartograf v0.14.0, is in Nogat's release set v0.11.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.11.0 comes with
+Hydrolog v0.17.0, Obserwator v3.12.1 and Kartograf v0.14.1.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).
