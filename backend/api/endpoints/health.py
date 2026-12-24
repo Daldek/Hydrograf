@@ -18,12 +18,13 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from api.envelope import TOOL
+from api.routing import DbRoute
 from core.database import get_db
 from core.version import get_version
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter()
+router = APIRouter(route_class=DbRoute)
 
 
 class HealthResponse(BaseModel):

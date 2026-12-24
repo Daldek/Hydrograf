@@ -96,6 +96,24 @@ def test_new_data_change_the_extent_and_no_answer_scans_again(engine, scans):
     assert _extent(engine) is None
 
 
+def test_the_extent_holds_the_bent_edge_of_a_wide_area(engine):
+    """The northern edge is farthest north at 19° E, between the corners."""
+    _write(engine, "TRUNCATE land_cover")
+    _wood(engine, 450_000)
+    _wood(engine, 549_000)
+    # The second point of the edge: on the axis of EPSG:2180
+    _wood(engine, 499_500)
+
+    extent = _extent(engine)
+    with engine.connect() as connection:
+        north = connection.execute(
+            text("SELECT max(ST_YMax(ST_Transform(geom, 4326))) FROM land_cover")
+        ).scalar_one()
+
+    assert extent is not None
+    assert extent[3] >= round(north, 6)
+
+
 def test_the_extents_of_the_start_serve_the_first_request(engine, scans):
     _wood(engine, 282_000)
 

@@ -50,7 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Breaking for a deployment with storm sewers: others see them only when the operator says so** ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)). The layer „Kanalizacja deszczowa” of the map and `/api/tiles/sewer/` (now 404) need **`HYDROGRAF_SEWER_PUBLIC=true`** in `.env`; set it when the terms of the network's owner allow it. With it the network is also the collection `hydrograf-sewer` of `/ogcapi/`, and no shared cache keeps its tiles. The delineation and the admin panel use the network either way.
-- `/ogcapi/collections` no longer reads whole tables: the extents are computed at the start of the API and again, beside the requests, when the data change.
+- `/ogcapi/collections` no longer reads whole tables: the extents are computed at the start of the API and again, beside the requests, when the data change. The extent of a wide area reaches its northern edge.
+- More than about 40 simultaneous requests no longer stand still for 30 s and end as 503: a route gives its database connection back before its answer is written.
+- `scripts/analyze_watershed.py` refuses a design depth above the greatest rainfalls on earth, as the API does, and `POST /api/admin/bootstrap/start` an unknown option, such as the removed `skip_precipitation` (it passed over it).
 - The tiles of `/ogcapi/` with data may be kept for an hour (`Cache-Control: public, max-age=3600`).
 - **Breaking for scripts and for a gate in front of the panel: the operator's routes moved from `/api/v1/admin/` to `/api/admin/`** ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), Nogat DEV-15.22). The former addresses answer 404 (401 without the admin key); the methods, bodies and answers are the same.
 

@@ -202,6 +202,16 @@ class TestBootstrapStart:
 
         time.sleep(0.2)
 
+    def test_a_removed_option_is_refused(self, app):
+        """An option the bootstrap has no more is named, not passed over (ADR-099)."""
+        response = TestClient(app).post(
+            "/api/admin/bootstrap/start",
+            json={"bbox": "20.8,52.1,21.2,52.4", "skip_precipitation": True},
+        )
+
+        assert response.status_code == 400
+        assert "/skip_precipitation" in response.text
+
     def test_start_with_invalid_bbox(self, app):
         """Start with invalid bbox returns 400."""
         client = TestClient(app)

@@ -28,12 +28,13 @@ from typing import Any, Literal, NotRequired, TypedDict, cast
 import psutil
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
 
 from api.dependencies.admin_auth import verify_admin_key
+from api.routing import DbRoute
 from api.traffic import Traffic
 from core.catchment_graph import (
     GRAPH_LOAD_TIMEOUT_S,
@@ -79,8 +80,12 @@ _STARTED = time.monotonic()
 # ---------------------------------------------------------------------------
 # Routers (all endpoints require admin auth)
 # ---------------------------------------------------------------------------
-router = APIRouter(dependencies=[Depends(verify_admin_key)], include_in_schema=False)
-core_router = APIRouter(dependencies=[Depends(verify_admin_key)])
+router = APIRouter(
+    dependencies=[Depends(verify_admin_key)],
+    include_in_schema=False,
+    route_class=DbRoute,
+)
+core_router = APIRouter(dependencies=[Depends(verify_admin_key)], route_class=DbRoute)
 
 
 # ---------------------------------------------------------------------------
@@ -824,7 +829,9 @@ class BootstrapStatusResponse(BaseModel):
 
 
 class BootstrapStartRequest(BaseModel):
-    """Bootstrap start request."""
+    """The options of a bootstrap; another one, such as a removed one, is refused."""
+
+    model_config = ConfigDict(extra="forbid")
 
     bbox: str | None = Field(default=None, description="Bounding box")
     sheets: list[str] | None = Field(default=None, description="Sheet codes")
