@@ -31,6 +31,7 @@ from api.endpoints import (
     gui,
     health,
     jobs,
+    ogcapi,
     server,
     site,
     tiles,
@@ -176,6 +177,7 @@ app.include_router(server.router, prefix=API_BASE, tags=["server"])
 app.include_router(jobs.router, prefix=API_BASE, tags=["jobs"])
 app.include_router(api_docs.router, prefix=API_BASE)
 app.include_router(tiles.router, prefix="/api", include_in_schema=False)
+app.include_router(ogcapi.router)
 app.include_router(feedback.router, prefix=API_BASE, tags=["Feedback"])
 app.include_router(gui.router, prefix=API_BASE, tags=["Ecosystem"])
 app.include_router(basemaps.router, prefix=API_BASE, tags=["Ecosystem"])

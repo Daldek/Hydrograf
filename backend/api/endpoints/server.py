@@ -51,6 +51,7 @@ class ServerService(BaseModel):
     tool: str = Field(TOOL, description="`hydrograf`")
     version: str = Field(..., description="The version of Hydrograf")
     api: dict[str, str] = Field(..., description='`{"1": "/api/v1"}`')
+    ogcapi: str = Field(..., description="The landing page of its OGC API")
     capabilities: list[str] = Field(..., description="What the server serves")
     gui: str = Field(..., description="The address of its GUI")
     terms: ServerTerms | None = Field(
@@ -78,6 +79,7 @@ def server_document() -> dict[str, Any]:
         "tool": TOOL,
         "version": get_version(),
         "api": {"1": API_BASE},
+        "ogcapi": "/ogcapi/",
         "capabilities": capabilities(),
         "gui": deployment_gui(get_settings()).get(TOOL) or "/",
     }

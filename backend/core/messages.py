@@ -54,6 +54,12 @@ MESSAGES: Final[dict[str, Message]] = {
         "See errors[] for each value.",
         "Szczegóły każdej wartości są w errors[].",
     ),
+    "unknown_collection": Message(
+        "Hydrograf has no collection {collection}.",
+        "Hydrograf nie ma kolekcji {collection}.",
+        "The collections are listed at /ogcapi/collections.",
+        "Kolekcje wymienia /ogcapi/collections.",
+    ),
     "route_not_found": Message(
         "No such route: {path}.",
         "Nie ma takiej trasy: {path}.",

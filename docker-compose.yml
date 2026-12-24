@@ -125,6 +125,7 @@ services:
       NOGAT_CONFIG: /config/nogat.toml
       # Requests per client address and window [s] (DEV-15.9, ADR-084)
       HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
+      HYDROGRAF_PROXY_PREFIX: ${HYDROGRAF_PROXY_PREFIX:-false}
       HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
       # The API's logs are /state/hydrograf/logs, mounted below (Nogat DEV-12.6)
       NOGAT_STATE_DIR: /state

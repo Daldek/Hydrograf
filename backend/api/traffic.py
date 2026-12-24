@@ -263,7 +263,7 @@ def client_address(request: Request) -> str:
     """Return the address of the client of ``request`` (see the module)."""
     peer = request.client.host if request.client else ""
     nearest = _address(peer) or peer
-    if not _is_proxy(peer):
+    if not is_proxy(peer):
         return nearest
     forwarded = [
         item.strip()
@@ -275,7 +275,7 @@ def client_address(request: Request) -> str:
         address = _address(item)
         if address is None:
             break
-        if not _is_proxy(address):
+        if not is_proxy(address):
             return address
         nearest = address
     return nearest
@@ -294,7 +294,7 @@ def _address(text: str | None) -> str | None:
     return str(address)
 
 
-def _is_proxy(text: str) -> bool:
+def is_proxy(text: str) -> bool:
     """Whether a hop at ``text`` is on a network of ``PROXY_NETWORKS``."""
     normal = _address(text)
     if normal is None:

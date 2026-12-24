@@ -25,7 +25,7 @@
 │  - Reverse Proxy                                                │
 │  - Static Files Serving                                         │
 │  - SSL Termination                                              │
-│  - Pages, /api/v1/, /api/tiles/ to FastAPI (X-Accel-Redirect)   │
+│  - Pages, /api/v1/, /api/tiles/, /ogcapi/ to FastAPI            │
 └───────────┬─────────────────────────────┬───────────────────────┘
             │                             │
             │ /api/v1/*, /api/tiles/*     │ /
@@ -140,6 +140,7 @@ Summary of the key ADRs:
 | [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number | The CN of every BDOT10k class from Hydrolog's table; a gap of the soil data takes the nearest group and its share is reported (`soil_hsg.assumed`, `hsg_assumed_pct`); without soil data no CN and no default 75, a group from `soil.default_hsg`; the CN from Kartograf's data by the same rule |
 | [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, an API that is no administrator of the database | The API connects as `hydro_api`, no superuser; the service `migrate` runs the migrations as the administrator; the database only on an internal network; nginx and PostGIS without root and capabilities; every image by digest |
 | [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | The user enters the design depth P [mm] for a duration (a beta or block hyetograph, an optional factor of his own) or an own series; no PMAXTP data in the database (migration 009), no precipitation step of the bootstrap, no `obserwator` dependency, no `precipitation depth`, `pmaxtp_grid` or Euler II; the form names IMGW-PIB's atlas and Obserwator only as places to look a depth up |
+| [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | The map's layers as OGC API – Tiles | `/ogcapi/` with the landing page, `conformance` and five collections: the streams of each threshold and the land cover; absolute links from `Host`, the scheme and, by `HYDROGRAF_PROXY_PREFIX`, the prefix of the proxy |
 
 ---
 
@@ -179,6 +180,7 @@ backend/
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
 │       ├── site.py                # The pages answered with X-Accel-Redirect, the start page /index.html with its Open Graph tags filled (ADR-094), /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
+│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance and the collections of the map's layers, with absolute links (ADR-100)
 │       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
@@ -302,7 +304,7 @@ backend/
 
 #### 2.2.0 The API at /api/v1 (ADR-091)
 
-The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b), the jobs of the long commands (§2.2.0c), the GUI's own routes (`/gui`, `/basemaps`, `/terms`, `/downloads`, `/feedback`; §2.2.1a to §2.2.1c) and the admin API `/api/v1/admin/*` (§2.2.8). Outside it stay `/health` (§2.2.1), the pages (§2.2.1b) and the map's MVT tiles at `/api/tiles/` (§2.2.7), the one path below `/api/` that is no part of the API. The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
+The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b), the jobs of the long commands (§2.2.0c), the GUI's own routes (`/gui`, `/basemaps`, `/terms`, `/downloads`, `/feedback`; §2.2.1a to §2.2.1c) and the admin API `/api/v1/admin/*` (§2.2.8). Outside it stay `/health` (§2.2.1), the pages (§2.2.1b) the OGC API at `/ogcapi/` ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)) and the map's MVT tiles at `/api/tiles/` (§2.2.7), the one path below `/api/` that is no part of the API. The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
 
 Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`): `GET` with its options in the query string (a list option as a repeated parameter) or `POST` with a JSON body, both checked by the command's Pydantic model (`models/schemas.py`). Every command reads only and needs no key.
 

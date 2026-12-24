@@ -4015,6 +4015,11 @@
             "title": "Gui",
             "type": "string"
           },
+          "ogcapi": {
+            "description": "The landing page of its OGC API",
+            "title": "Ogcapi",
+            "type": "string"
+          },
           "terms": {
             "anyOf": [
               {
@@ -4049,6 +4054,7 @@
         "required": [
           "version",
           "api",
+          "ogcapi",
           "capabilities",
           "gui",
           "attribution",

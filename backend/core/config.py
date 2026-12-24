@@ -252,6 +252,10 @@ class Settings(BaseSettings):
     hydrograf_request_limit: int = Field(300, ge=1)
     hydrograf_request_window: int = Field(60, ge=1)  # seconds
 
+    # Whether the proxy in front sets or clears X-Forwarded-Prefix, the path it serves
+    # Hydrograf under, for the absolute links of /ogcapi/ (Nogat AGI-6.9)
+    hydrograf_proxy_prefix: bool = False
+
     # The deployment's data_dir (DEV-18.2): the daily statistics are
     # <data_dir>/hydrograf/stats.jsonl (DEV-15.11)
     hydrograf_data_dir: str = "/data"

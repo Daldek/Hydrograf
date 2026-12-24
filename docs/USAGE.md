@@ -177,7 +177,8 @@ of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is a
 address the start page's `og:url` and `og:image` name, which a page without it leaves out,
 and the entry `obserwator` makes „Obserwator” in the hint under the design depth a link to
 its view „PMAXTP” at the clicked point, plain text without it; [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)),
-the public service (`NOGAT_CONFIG`, the
+the path a proxy serves Hydrograf under (`HYDROGRAF_PROXY_PREFIX=true` where the proxy sets or
+clears `X-Forwarded-Prefix` itself, for the links of `/ogcapi/`), the public service (`NOGAT_CONFIG`, the
 deployment's `nogat.toml`; `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
 requests in 60 s per client address by default; `HYDROGRAF_DATA_DIR`, the directory of the
 daily statistics, `/data` in Docker), the base maps (`HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`;
@@ -552,6 +553,7 @@ but `visitors`.
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer) | `GET /layers/availability` | database |
 | Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
+| The streams and the land cover for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API, five collections | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | Feedback: a text and the context of the view | `POST /feedback` | none |
 | The other GUIs of the ecosystem that this deployment runs, for the top bar's menu „Aplikacje” | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |
