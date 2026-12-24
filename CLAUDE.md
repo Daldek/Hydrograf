@@ -66,9 +66,12 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   before the commit (reference a new file without `?v=`; the script adds it): the pages load
   their assets as `?v=<content hash>` to get past the caches of Cloudflare and of the
   browsers. The gate and the CI job `frontend-assets` run it with `--check`.
+- Who may ask is decided in one place, `api/front.py` with Tuga's layer (ADR-101): the
+  clients' keys, the trusted proxy, the hosts. A credential comes only from a file, through
+  `core/credentials.py`, never from a variable that holds it (DEV-13.1).
 - Public service (ADR-084): the client's address never reaches the front end or any log,
-  not even in a traceback (DEV-15.10, DEV-12.5); it lives only in the memory of
-  `api/traffic.py`. `core/nogat_logging.py` is a copy of Nogat's module, never edited here.
+  not even in a traceback (DEV-12.5); it lives only in the memory of
+  `api/traffic.py` and of that layer. `core/nogat_logging.py` is a copy of Nogat's module, never edited here.
   The request limit, the daily totals and the jobs are per process, so the API runs one
   uvicorn process (no `--workers`); a change that needs more processes needs a shared
   store first.
@@ -107,8 +110,8 @@ operations. Production and the other deployment steps: `docs/USAGE.md`, "Deploy"
 ```
 backend/                 # the Python project: pyproject.toml, uv.lock, .venv (not a package)
 ├── api/                 # FastAPI: main.py, catalog.py, envelope.py, jobs.py, errors.py,
-│                        #   traffic.py, endpoints/, dependencies/
-├── core/                # business logic, config, database, errors, messages, _errors
+│                        #   front.py, traffic.py, endpoints/, dependencies/
+├── core/                # business logic, config, credentials, database, errors, messages
 ├── models/schemas.py    # Pydantic request and response models
 ├── scripts/             # preprocessing CLI (bootstrap.py is the orchestrator), README.md
 ├── utils/               # geometry, raster, sheet and NMT-coverage helpers, the Kartograf

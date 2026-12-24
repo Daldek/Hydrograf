@@ -1048,6 +1048,7 @@ dependencies = [
     { name = "scipy" },
     { name = "shapely" },
     { name = "sqlalchemy" },
+    { name = "tuga" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -1068,6 +1069,7 @@ dev = [
     { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "tuga", extra = ["testing"] },
 ]
 
 [package.metadata]
@@ -1102,6 +1104,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.12.0" },
     { name = "shapely", specifier = ">=2.0.2" },
     { name = "sqlalchemy", specifier = ">=2.0.25,<2.1" },
+    { name = "tuga", git = "https://github.com/Daldek/Tuga.git?rev=a79cb409e767606b1e65252dd1103fbc8c8a3433" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.27.0" },
 ]
 provides-extras = ["viz"]
@@ -1118,6 +1121,7 @@ dev = [
     { name = "pytest-benchmark", specifier = ">=4.0" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "ruff", specifier = ">=0.8" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=a79cb409e767606b1e65252dd1103fbc8c8a3433" },
 ]
 
 [[package]]
@@ -3082,6 +3086,12 @@ dependencies = [
 name = "tuga"
 version = "0.1.0.dev0"
 source = { git = "https://github.com/Daldek/Tuga.git?rev=a79cb409e767606b1e65252dd1103fbc8c8a3433#a79cb409e767606b1e65252dd1103fbc8c8a3433" }
+
+[package.optional-dependencies]
+testing = [
+    { name = "httpx" },
+    { name = "jsonschema" },
+]
 
 [[package]]
 name = "typing-extensions"

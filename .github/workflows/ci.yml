@@ -110,7 +110,7 @@ jobs:
           --health-cmd "pg_isready -U hydro_user -d hydro_test"
           --health-interval 10s --health-timeout 5s --health-retries 5
     env:
-      DATABASE_URL: postgresql://hydro_user:hydro_password@localhost:5432/hydro_test
+      DATABASE_URL: postgresql://hydro_user@localhost:5432/hydro_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
@@ -118,6 +118,10 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv sync --locked --all-extras
+      - name: The database's password, in a file only (DEV-13.1)
+        run: |
+          (umask 077; echo hydro_password > "$RUNNER_TEMP/db_password")
+          echo "POSTGRES_PASSWORD_FILE=$RUNNER_TEMP/db_password" >> "$GITHUB_ENV"
       - name: Database tests
         # The timing tests of tests/performance (marker `benchmark`) are not a check.
         run: uv run --no-sync pytest tests -m "db and not benchmark" -q
@@ -141,7 +145,7 @@ jobs:
           --health-cmd "pg_isready -U hydro_user -d hydro_test"
           --health-interval 10s --health-timeout 5s --health-retries 5
     env:
-      DATABASE_URL: postgresql://hydro_user:hydro_password@localhost:5432/hydro_test
+      DATABASE_URL: postgresql://hydro_user@localhost:5432/hydro_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
@@ -156,6 +160,10 @@ jobs:
         run: |
           uv sync --locked --all-extras
           uv run --no-sync playwright install --with-deps chromium
+      - name: The database's password, in a file only (DEV-13.1)
+        run: |
+          (umask 077; echo hydro_password > "$RUNNER_TEMP/db_password")
+          echo "POSTGRES_PASSWORD_FILE=$RUNNER_TEMP/db_password" >> "$GITHUB_ENV"
       - name: Browser tests
         # The fixture migrates a private database of its own (tests/scratch_db.py).
         run: uv run --no-sync pytest tests/e2e -m e2e -q
@@ -178,7 +186,7 @@ jobs:
         # add `--ignore-vuln <ID>` with a comment giving the reason (DEV-13.6).
         run: |
           skip=()
-          for p in kartograf obserwator hydrolog szkarpawa statystyk meteorolog \
+          for p in kartograf obserwator hydrolog szkarpawa statystyk meteorolog tuga \
                    retman archiwista hydraulik hydrograf; do
             skip+=(--no-emit-package "$p" --no-emit-package "nogat-$p")
           done

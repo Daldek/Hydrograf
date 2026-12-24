@@ -111,22 +111,31 @@ services:
       POSTGRES_USER: ${POSTGRES_API_USER:-hydro_api}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DEM_DIR: ${DEM_DIR:-/data/nmt}
-      # The admin key (ADR-086). A deployment keeps it in one host file,
-      # ADMIN_API_KEY_HOST_FILE of .env (~/.config/nogat/keys/hydrograf-admin.key, mode
-      # 0640, group HYDROGRAF_SECRETS_GID), mounted below; given, the API reads it.
-      # ADMIN_API_KEY is for development only and wins over the file when set.
-      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
-      ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
+      # The admin key (ADR-086, ADR-101): one host file, ADMIN_API_KEY_HOST_FILE of .env
+      # (~/.config/nogat/keys/hydrograf-admin.key, mode 0640, group
+      # HYDROGRAF_SECRETS_GID), mounted below. Without it this is blank, which the
+      # entrypoint takes for no key: every admin route refuses
+      HYDROGRAF_ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
       # The ecosystem's GUIs for the menu „Aplikacje” (ADR-082); empty, the table
       # `gui` of nogat.toml, and without it no menu
       HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
       # The deployment's nogat.toml, mounted below: with `[nogat.operator]` Hydrograf
       # is a public service with its regulamin (ADR-084)
       NOGAT_CONFIG: /config/nogat.toml
-      # Requests per client address and window [s] (DEV-15.9, ADR-084)
+      # The limits of one client (ADR-084, ADR-101): requests in a window [s], reports,
+      # active jobs
       HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
-      HYDROGRAF_PROXY_PREFIX: ${HYDROGRAF_PROXY_PREFIX:-false}
       HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
+      HYDROGRAF_FEEDBACK_LIMIT: ${HYDROGRAF_FEEDBACK_LIMIT:-5}
+      HYDROGRAF_JOB_LIMIT: ${HYDROGRAF_JOB_LIMIT:-2}
+      # The one trusted proxy (Nogat AGI-6.9): nginx, on the network `default` below,
+      # whose gateway is the host's side of the published port
+      HYDROGRAF_TRUSTED_PROXIES: ${HYDROGRAF_SUBNET:-10.87.80.0/24}
+      HYDROGRAF_PROXY_PREFIX: ${HYDROGRAF_PROXY_PREFIX:-false}
+      # The hosts it answers for beside localhost and its own address of `gui`, and the
+      # origins whose pages may read the API
+      HYDROGRAF_ALLOWED_HOSTS: ${HYDROGRAF_ALLOWED_HOSTS:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       # The API's logs are /state/hydrograf/logs, mounted below (Nogat DEV-12.6)
       NOGAT_STATE_DIR: /state
       NUMBA_CACHE_DIR: /tmp/numba_cache
@@ -174,7 +183,7 @@ services:
       # regulamin)
       - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
       # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
-      # file, which ADMIN_API_KEY_FILE then does not name)
+      # file, which HYDROGRAF_ADMIN_API_KEY_FILE then does not name)
       - ${ADMIN_API_KEY_HOST_FILE:-/dev/null}:/run/secrets/admin_api_key:ro
       # The access, application and lifecycle logs, deleted by the API after 14 days
       # (Nogat DEV-12.6): <state_dir>/hydrograf of the host, writable by UID 999 like
@@ -233,7 +242,12 @@ volumes:
   postgres_data:
 
 networks:
+  # A subnet of its own, so that the API can name it as the network of its proxy; another
+  # instance on the same host needs another one
   default:
+    ipam:
+      config:
+        - subnet: ${HYDROGRAF_SUBNET:-10.87.80.0/24}
   # No way out: the database reaches neither the internet nor the host's network
   db:
     internal: true

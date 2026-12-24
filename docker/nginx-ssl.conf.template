@@ -18,9 +18,9 @@ http {
     gzip on;
     gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf application/vnd.mapbox-vector-tile;
 
-    # No limit here: the API limits pages and routes per client address, which nginx
-    # appends to X-Forwarded-For on every proxied location (api/traffic.py, DEV-15.9,
-    # ADR-091); a forged address before it is not the right-most, so the API skips it.
+    # No limit here: the API limits pages and routes per client (api/traffic.py), without
+    # the clients' keys by its address, which nginx appends to X-Forwarded-For; a forged
+    # address before it is not the right-most, so the API skips it: see nginx.conf.
 
     # Docker's DNS, asked again every 10 s, so that a rebuilt api container is
     # followed without a reload: see nginx.conf.
@@ -79,23 +79,26 @@ http {
         add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
+        # What the API is told of a request (Nogat AGI-6.9, ADR-101), in one place for every
+        # proxied location: one with a proxy_set_header of its own would lose them all.
+        # Host keeps the port the client used, for the absolute links of /ogcapi/. The
+        # address of nginx's peer goes after those it was sent, the scheme is the proxy's
+        # in front or else nginx's own, and X-Forwarded-Prefix passes as it was sent: the
+        # API believes it only of a client with a key or where HYDROGRAF_PROXY_PREFIX says
+        # that the proxy in front sets or clears it.
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $client_scheme;
+
         # Tile proxy, the one path below /api/ outside the API /api/v1 (ADR-091)
         location ^~ /api/tiles/ {
             proxy_pass http://api_backend/api/tiles/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_read_timeout 15s;
         }
 
-        # OGC API (Nogat AGI-6.9): its links are absolute, so Host keeps the port the client
-        # used. X-Forwarded-Prefix passes as the proxy in front sent it; the API reads it
-        # only where HYDROGRAF_PROXY_PREFIX says that this proxy sets or clears it
+        # OGC API (Nogat AGI-6.9)
         location ^~ /ogcapi/ {
             proxy_pass http://api_backend;
-            proxy_set_header Host $http_host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $client_scheme;
-
             proxy_read_timeout 15s;
         }
 
@@ -107,8 +110,6 @@ http {
         }
         location = /admin/index.html {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_read_timeout 30s;
         }
         # CSP 'self' but img-src and connect-src admit the area map's base map (the first
@@ -151,8 +152,6 @@ http {
         # 429. While the API is down nginx sends the page's file itself.
         location ~* \.html$ {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_read_timeout 30s;
             error_page 502 504 = @page_file;
         }
@@ -196,17 +195,11 @@ http {
             client_max_body_size 50m;
 
             proxy_pass http://api_backend/api/v1/admin/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
             proxy_read_timeout 30s;
         }
         # Its bare base, an admin route of the API, without nginx's 301 (see nginx.conf)
         location = /api/v1/admin {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
         }
 
         # Frontend; an unknown path is 404, never the start page (Nogat DEV-15.20)
@@ -219,9 +212,6 @@ http {
         # Admin SSE stream (longer timeout for bootstrap)
         location = /api/v1/admin/bootstrap/stream {
             proxy_pass http://api_backend/api/v1/admin/bootstrap/stream;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Admin-Key $http_x_admin_key;
             proxy_read_timeout 3600s;
             proxy_buffering off;
         }
@@ -229,9 +219,6 @@ http {
         # The API (ADR-091); ^~ below /api/, as in nginx.conf
         location ^~ /api/v1/ {
             proxy_pass http://api_backend/api/v1/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
             proxy_connect_timeout 30s;
             proxy_send_timeout 30s;
             proxy_read_timeout 120s;
@@ -242,34 +229,23 @@ http {
         # nginx.conf)
         location ^~ /api/v1/docs/ {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
             add_header X-Frame-Options "DENY" always;
             add_header Referrer-Policy "strict-origin-when-cross-origin" always;
             add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         }
         location = /api/v1/docs {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
         }
 
         # Every other path below /api/ is the API's: the problem not_found (Nogat
         # DEV-15.20), never a page; see nginx.conf
         location ^~ /api/ {
             proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
         }
 
         # Health check
         location = /health {
             proxy_pass http://api_backend/health;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         }
     }
 }

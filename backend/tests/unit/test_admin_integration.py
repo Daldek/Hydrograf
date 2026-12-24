@@ -46,13 +46,15 @@ REFUSALS = [
 
 
 @pytest.fixture
-def server_key(monkeypatch):
-    """Set the server's key: ADMIN_API_KEY, empty for none."""
-    settings = get_settings()
-    monkeypatch.setattr(settings, "admin_api_key_file", "")
+def server_key(tmp_path, monkeypatch):
+    """Set the server's key in its file, empty for no file."""
+    path = tmp_path / "admin.key"
 
     def set_key(key: str) -> None:
-        monkeypatch.setattr(settings, "admin_api_key", key)
+        path.write_text(key)
+        path.chmod(0o600)
+        name = str(path) if key else None
+        monkeypatch.setattr(get_settings(), "hydrograf_admin_api_key_file", name)
 
     return set_key
 

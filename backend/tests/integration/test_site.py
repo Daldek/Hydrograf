@@ -105,7 +105,7 @@ def test_the_start_page_names_hydrograf_s_own_address(client, gui, address, base
 
     # The request's Host is no address to publish
     response = client.get(
-        "/index.html?basin=12&view=map", headers={"Host": "other.example"}
+        "/index.html?basin=12&view=map", headers={"Host": "localhost"}
     )
 
     assert response.status_code == 200

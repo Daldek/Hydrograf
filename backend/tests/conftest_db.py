@@ -11,11 +11,15 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
+
+from core.config import Settings
 
 # The API's role of a test database (ADR-098)
 API_ROLE = "hydro_api"
@@ -23,11 +27,28 @@ API_PASSWORD = "hydro_api_password"
 
 
 def _get_db_url() -> str:
-    """Get database URL from environment or default."""
-    return os.environ.get(
-        "DATABASE_URL",
-        "postgresql://hydro_user:hydro_password@localhost:5432/hydro_db",
-    )
+    """Get database URL from environment (as the API reads it) or default."""
+    if os.environ.get("DATABASE_URL"):
+        return Settings(_env_file=None).database_url
+    return "postgresql://hydro_user:hydro_password@localhost:5432/hydro_db"
+
+
+@contextmanager
+def environment_of(url: str) -> Iterator[dict[str, str]]:
+    """Yield the environment of a process on the database ``url``.
+
+    Its password is in a file alone, as the settings take it (Nogat DEV-13.1).
+    """
+    address = make_url(url)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as password:
+        password.write(address.password or "")
+        password.flush()
+        bare = address._replace(password=None)
+        yield {
+            **os.environ,
+            "DATABASE_URL": bare.render_as_string(hide_password=False),
+            "POSTGRES_PASSWORD_FILE": password.name,
+        }
 
 
 def _db_available() -> bool:
@@ -48,15 +69,17 @@ def prepare_database(url: str) -> None:
     In a process of its own: Alembic's ``env.py`` reads the database from the settings
     and configures logging, which must not leak into the test session.
     """
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8") as password:
+    with (
+        environment_of(url) as environment,
+        tempfile.NamedTemporaryFile("w", encoding="utf-8") as password,
+    ):
         password.write(API_PASSWORD)
         password.flush()
         subprocess.run(
             [sys.executable, "-m", "scripts.migrate_database"],
             cwd=pathlib.Path(__file__).resolve().parent.parent,
             env={
-                **os.environ,
-                "DATABASE_URL": url,
+                **environment,
                 "POSTGRES_API_USER": API_ROLE,
                 "POSTGRES_API_PASSWORD_FILE": password.name,
             },

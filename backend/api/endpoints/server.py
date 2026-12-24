@@ -1,12 +1,13 @@
 """
 What this server serves, ``GET /api/v1/server`` (``nogat-server/1``, AGI-6.7, ADR-091).
 
-One entry for Hydrograf: its version, its API's major and base (``{"1": "/api/v1"}``),
-its capabilities in its own words (the groups of its catalog, the catalog itself and
-the jobs), the address of its GUI (the deployment's ``[nogat] gui`` table names it,
-else ``/`` on this host), its regulamin with its version where the deployment names
-an operator, and the lines of the providers of its data. Latarnik and Goniec read it
-to find the API; a GUI finds its own API base here.
+One entry for Hydrograf: its version, its API's major and base, its capabilities in its
+own words (the groups of its catalog, the catalog itself and the jobs), its OGC API and
+the lines of the providers of its data. A server that shows its own page adds the
+address of its GUI (the deployment's ``[nogat] gui`` table names it, else the root of
+this host) and its regulamin with its version where the deployment names an operator; on
+one that serves a front (``api.front``) both are the front's. Every address on this host
+is relative to the document, so that it reads right behind any prefix.
 """
 
 from typing import Any
@@ -14,10 +15,10 @@ from typing import Any
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from api import API_BASE
 from api.catalog import COMMANDS
 from api.endpoints.site import service_lines
 from api.envelope import TOOL
+from api.front import front_keys
 from core.config import deployment_gui, get_settings
 from core.terms import URL, current_terms
 from core.version import get_version
@@ -25,6 +26,8 @@ from core.version import get_version
 router = APIRouter()
 
 SERVER_SCHEMA = "nogat-server/1"
+# The root of this host, seen from the document at /api/v1/server
+ROOT = "../../"
 
 
 def capabilities() -> list[str]:
@@ -41,7 +44,7 @@ def capabilities() -> list[str]:
 class ServerTerms(BaseModel):
     """The regulamin the service serves and its version."""
 
-    url: str = Field(..., description="Its address on this host")
+    url: str = Field(..., description="Its address, relative to this document")
     version: str = Field(..., description="Its version, e.g. 1.1")
 
 
@@ -50,12 +53,18 @@ class ServerService(BaseModel):
 
     tool: str = Field(TOOL, description="`hydrograf`")
     version: str = Field(..., description="The version of Hydrograf")
-    api: dict[str, str] = Field(..., description='`{"1": "/api/v1"}`')
+    api: dict[str, str] = Field(
+        ..., description='`{"1": "../v1"}`, relative to this document'
+    )
     ogcapi: str = Field(..., description="The landing page of its OGC API")
     capabilities: list[str] = Field(..., description="What the server serves")
-    gui: str = Field(..., description="The address of its GUI")
+    gui: str | None = Field(
+        None, description="The address of its GUI; absent on a server behind a front"
+    )
     terms: ServerTerms | None = Field(
-        None, description="Its regulamin, where the deployment names an operator"
+        None,
+        description="Its regulamin, where the deployment names an operator; absent on "
+        "a server behind a front",
     )
     attribution: list[str] = Field(
         ..., description="The attribution lines of its data's providers (DEV-20.6)"
@@ -78,14 +87,16 @@ def server_document() -> dict[str, Any]:
     service: dict[str, Any] = {
         "tool": TOOL,
         "version": get_version(),
-        "api": {"1": API_BASE},
-        "ogcapi": "/ogcapi/",
+        "api": {"1": "../v1"},
+        "ogcapi": f"{ROOT}ogcapi/",
         "capabilities": capabilities(),
-        "gui": deployment_gui(get_settings()).get(TOOL) or "/",
     }
-    terms = current_terms()
-    if terms is not None:
-        service["terms"] = {"url": URL, "version": terms.version}
+    if front_keys() is None:
+        service["gui"] = deployment_gui(get_settings()).get(TOOL) or ROOT
+        terms = current_terms()
+        if terms is not None:
+            url = f"{ROOT}{URL.removeprefix('/')}"
+            service["terms"] = {"url": url, "version": terms.version}
     service["attribution"] = list(lines.attribution)
     service["terms_notice"] = list(lines.terms_notice)
     return {"schema": SERVER_SCHEMA, "services": [service]}

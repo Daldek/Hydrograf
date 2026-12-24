@@ -1,5 +1,29 @@
 {
   "components": {
+    "responses": {
+      "ClientRefusal": {
+        "content": {
+          "application/problem+json": {
+            "example": {
+              "code": "unauthorized",
+              "detail": "The request carries no client key",
+              "details": {
+                "reason": "front_key_missing"
+              },
+              "hint": "Send the client's key as Authorization: Bearer <key>.",
+              "instance": "/api/v1/example",
+              "status": 401,
+              "title": "Authentication required",
+              "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
+            },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "description": "Unauthorized: a server with a file of its clients' keys got none (`front_key_missing`) or one it does not know (`front_key_invalid`)"
+      }
+    },
     "schemas": {
       "Basemap": {
         "description": "A base map the map offers (Nogat DEV-15.15, ADR-089).\n\nAn entry of the kit's catalogue `nogat-basemaps.json` the deployment allows, or\none of its own base maps (`basemap_extra`), which has no `minzoom`, `maxzoom`,\n`bounds` or `blocks`.",
@@ -3990,7 +4014,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "`{\"1\": \"/api/v1\"}`",
+            "description": "`{\"1\": \"../v1\"}`, relative to this document",
             "title": "Api",
             "type": "object"
           },
@@ -4011,9 +4035,16 @@
             "type": "array"
           },
           "gui": {
-            "description": "The address of its GUI",
-            "title": "Gui",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The address of its GUI; absent on a server behind a front",
+            "title": "Gui"
           },
           "ogcapi": {
             "description": "The landing page of its OGC API",
@@ -4029,7 +4060,7 @@
                 "type": "null"
               }
             ],
-            "description": "Its regulamin, where the deployment names an operator"
+            "description": "Its regulamin, where the deployment names an operator; absent on a server behind a front"
           },
           "terms_notice": {
             "description": "The terms lines of the same providers (DEV-20.7)",
@@ -4056,7 +4087,6 @@
           "api",
           "ogcapi",
           "capabilities",
-          "gui",
           "attribution",
           "terms_notice"
         ],
@@ -4067,7 +4097,7 @@
         "description": "The regulamin the service serves and its version.",
         "properties": {
           "url": {
-            "description": "Its address on this host",
+            "description": "Its address, relative to this document",
             "title": "Url",
             "type": "string"
           },
@@ -5064,6 +5094,19 @@
         "title": "WatershedResponse",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "ClientKey": {
+        "description": "The key of a front or a calling tool, on a server with a file of its clients' keys; another server asks for none",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "X-Admin-Key": {
+        "description": "The admin key of the deployment",
+        "in": "header",
+        "name": "X-Admin-Key",
+        "type": "apiKey"
+      }
     }
   },
   "info": {
@@ -5077,24 +5120,6 @@
       "post": {
         "description": "Cancel running bootstrap process.",
         "operationId": "bootstrap_cancel",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -5107,31 +5132,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -5223,6 +5223,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Bootstrap Cancel",
         "tags": [
           "Admin"
@@ -5233,24 +5242,6 @@
       "post": {
         "description": "Start bootstrap subprocess.\n\nRefused with 403 (``forbidden``, ``shared_store_read_only``) before any process\nstarts while ``HYDROGRAF_KARTOGRAF_ROOT`` names a shared store: the panel's\nbootstrap downloads by area, and a bootstrap from a set runs from the command\nline (ADR-067).",
         "operationId": "bootstrap_start",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5434,6 +5425,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Bootstrap Start",
         "tags": [
           "Admin"
@@ -5444,24 +5444,6 @@
       "get": {
         "description": "Get current bootstrap process status.",
         "operationId": "bootstrap_status",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -5473,31 +5455,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -5567,6 +5524,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Bootstrap Status",
         "tags": [
           "Admin"
@@ -5577,24 +5543,6 @@
       "get": {
         "description": "SSE stream of bootstrap log lines.",
         "operationId": "bootstrap_stream",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -5603,31 +5551,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -5698,6 +5621,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Bootstrap Stream",
         "tags": [
           "Admin"
@@ -5708,24 +5640,6 @@
       "post": {
         "description": "Upload and validate a boundary file. Returns metadata + filename.",
         "operationId": "upload_boundary",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -5843,6 +5757,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Upload Boundary",
         "tags": [
           "Admin"
@@ -5853,24 +5776,6 @@
       "post": {
         "description": "Execute cleanup by delegating to scripts.clean.execute_clean().\n\nUses the same logic as ``python -m scripts.clean`` CLI — single source\nof truth for table lists, directory paths, and cleanup order.",
         "operationId": "cleanup_execute",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5986,6 +5891,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Cleanup Execute",
         "tags": [
           "Admin"
@@ -5996,24 +5910,6 @@
       "get": {
         "description": "Estimate cleanup sizes for all targets.",
         "operationId": "cleanup_estimate",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -6024,31 +5920,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -6119,6 +5990,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Cleanup Estimate",
         "tags": [
           "Admin"
@@ -6155,22 +6035,6 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
             }
           }
         ],
@@ -6281,6 +6145,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "List Feedback",
         "tags": [
           "Admin"
@@ -6299,22 +6172,6 @@
             "schema": {
               "title": "Feedback Id",
               "type": "integer"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
             }
           }
         ],
@@ -6449,6 +6306,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Delete Feedback",
         "tags": [
           "Admin"
@@ -6465,22 +6331,6 @@
             "schema": {
               "title": "Feedback Id",
               "type": "integer"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
             }
           }
         ],
@@ -6625,6 +6475,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Update Feedback",
         "tags": [
           "Admin"
@@ -6635,24 +6494,6 @@
       "get": {
         "description": "System resource usage, the rows of the tables and the size of the data.",
         "operationId": "resources",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -6663,31 +6504,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -6758,6 +6574,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Resources",
         "tags": [
           "Admin"
@@ -6768,24 +6593,6 @@
       "delete": {
         "description": "Delete all sewer data from database and disk.",
         "operationId": "sewer_delete",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -6799,31 +6606,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -6893,6 +6675,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Sewer Delete",
         "tags": [
           "Admin"
@@ -6903,24 +6694,6 @@
       "put": {
         "description": "Toggle sewer processing and set source file path.\n\nUpdates config.yaml so the next pipeline run picks up the settings.",
         "operationId": "sewer_config_update",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7081,6 +6854,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Sewer Config Update",
         "tags": [
           "Admin"
@@ -7091,24 +6873,6 @@
       "get": {
         "description": "Get status of sewer data in the database and config.",
         "operationId": "sewer_status",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -7121,31 +6885,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -7216,6 +6955,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Sewer Status",
         "tags": [
           "Admin"
@@ -7226,24 +6974,6 @@
       "post": {
         "description": "Upload sewer network file (SHP/GPKG/GeoJSON).",
         "operationId": "sewer_upload",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -7361,6 +7091,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Sewer Upload",
         "tags": [
           "Admin"
@@ -7408,22 +7147,6 @@
               ],
               "description": "Last UTC day; default today",
               "title": "To"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
             }
           }
         ],
@@ -7532,6 +7255,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Daily Stats",
         "tags": [
           "Admin"
@@ -7542,24 +7274,6 @@
       "get": {
         "description": "Return the server and its checks: the database, the catchment graph, data_dir.",
         "operationId": "server_status",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Admin-Key",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Admin-Key"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -7570,31 +7284,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
           },
           "401": {
             "content": {
@@ -7665,6 +7354,15 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {
+            "X-Admin-Key": []
+          },
+          {
+            "ClientKey": [],
+            "X-Admin-Key": []
+          }
+        ],
         "summary": "Server Status",
         "tags": [
           "Admin"
@@ -7690,6 +7388,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -7737,6 +7438,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Basemap Entries",
         "tags": [
           "Ecosystem"
@@ -7758,6 +7465,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -7805,6 +7515,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "List Hydrograf's commands with their routes and effects.",
         "tags": [
           "commands"
@@ -7875,6 +7591,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -7922,6 +7641,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Describe one command, or every command, with its options, rules, examples and errors.",
         "tags": [
           "commands"
@@ -8043,6 +7768,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8090,6 +7818,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "List the terrain depressions by volume and area, optionally within a bounding box.",
         "tags": [
           "depressions"
@@ -8104,6 +7838,9 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8151,6 +7888,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Count Download",
         "tags": [
           "Public service"
@@ -8207,6 +7950,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8254,6 +8000,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Submit Feedback",
         "tags": [
           "Feedback"
@@ -8279,6 +8031,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8326,6 +8081,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Gui Addresses",
         "tags": [
           "Ecosystem"
@@ -8371,6 +8132,9 @@
               }
             },
             "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "404": {
             "content": {
@@ -8510,6 +8274,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Generate the design hydrograph of a watershed in Poland from a design rainfall depth or an own series.",
         "tags": [
           "hydrograph"
@@ -8530,6 +8300,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "429": {
             "content": {
@@ -8578,6 +8351,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "List the longest duration, the methods and the limits that `hydrograph generate` accepts.",
         "tags": [
           "hydrograph"
@@ -8586,7 +8365,7 @@
     },
     "/jobs": {
       "post": {
-        "description": "Starts `hydrograph generate` or `network delineate` with its options, as its synchronous route takes them in its body, and answers at once with the job's document and `Location: jobs/<id>`. Follow the job with `GET jobs/<id>` until it ends, then read `GET jobs/<id>/result`. A client holds at most 2 active jobs.",
+        "description": "Starts `hydrograph generate` or `network delineate` with its options, as its synchronous route takes them in its body, and answers at once with the job's document and `Location: jobs/<id>`. Follow the job with `GET jobs/<id>` until it ends, then read `GET jobs/<id>/result`. A client holds at most 2 active jobs, or as many as the deployment sets.",
         "operationId": "start_job",
         "requestBody": {
           "content": {
@@ -8643,6 +8422,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -8690,6 +8472,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Start a job of a long command.",
         "tags": [
           "jobs"
@@ -8756,6 +8544,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -8826,6 +8617,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Read a job's state.",
         "tags": [
           "jobs"
@@ -8892,6 +8689,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -8962,6 +8762,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Cancel a job.",
         "tags": [
           "jobs"
@@ -9018,6 +8824,9 @@
               }
             },
             "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "404": {
             "content": {
@@ -9112,6 +8921,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Read a job's result once it has ended.",
         "tags": [
           "jobs"
@@ -9133,6 +8948,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -9180,6 +8998,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Report which optional map layers hold data on this server.",
         "tags": [
           "layers"
@@ -9201,6 +9025,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -9248,6 +9075,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "List the flow accumulation thresholds of the stream network and of the sub-catchments.",
         "tags": [
           "layers"
@@ -9293,6 +9126,9 @@
               }
             },
             "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "404": {
             "content": {
@@ -9432,6 +9268,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Delineate a network of subcatchments, reaches and junctions above a closing section and control points.",
         "tags": [
           "network"
@@ -9487,6 +9329,9 @@
               }
             },
             "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "404": {
             "content": {
@@ -9579,6 +9424,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Preview the network of a closing section and control points: where they snap, the tree and the outlines.",
         "tags": [
           "network"
@@ -9681,6 +9532,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -9771,6 +9625,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Report what Hydrograf knows at a point: coordinates, terrain, waters, land cover and sub-catchment.",
         "tags": [
           "point"
@@ -9792,6 +9652,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -9839,6 +9702,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Describe what this server serves.",
         "tags": [
           "server"
@@ -9860,6 +9729,9 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -9907,6 +9779,12 @@
             "description": "Internal error"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Terms Info",
         "tags": [
           "Public service"
@@ -9963,6 +9841,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -10053,6 +9934,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Sample the terrain elevation along a line.",
         "tags": [
           "terrain"
@@ -10166,6 +10053,9 @@
               }
             },
             "description": "Invalid input"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
           },
           "404": {
             "content": {
@@ -10282,6 +10172,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
         "tags": [
           "watershed"
@@ -10377,6 +10273,9 @@
             },
             "description": "Invalid input"
           },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -10468,6 +10367,12 @@
             "description": "Store unavailable"
           }
         },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
         "summary": "List the sub-catchments a precomputed delineation of a point merges, by their depth from the outlet.",
         "tags": [
           "watershed"

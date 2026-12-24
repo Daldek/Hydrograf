@@ -16,7 +16,7 @@ Prerequisites: Git and [Docker](https://docs.docker.com/get-docker/) with the Co
 ```bash
 git clone --branch v0.10.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
-cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD and ADMIN_API_KEY
+cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD and ADMIN_API_KEY_HOST_FILE
 docker compose up -d --build
 curl -fsS http://localhost:8080/health
 ```

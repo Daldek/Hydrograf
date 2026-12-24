@@ -87,5 +87,6 @@ EXPOSE 8000
 
 ENTRYPOINT ["/app/entrypoint.sh"]
 # uvicorn prints no access line (it would name the client) and nothing below a warning;
-# api.main writes the logs of Nogat DEV-12.4 to DEV-12.8
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--log-level", "warning"]
+# api.main writes the logs of Nogat DEV-12.4 to DEV-12.8. It leaves a proxy's headers to
+# the app, which reads them once (api/front.py)
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log", "--log-level", "warning"]

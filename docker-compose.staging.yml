@@ -37,6 +37,8 @@ services:
       # the API's own role from its secret, as in the production overlay
       POSTGRES_DB: ${HYDROGRAF_STAGING_DB:-hydro_db}
       POSTGRES_PASSWORD_FILE: /run/secrets/db_api_password
+      # nginx on the staging network, as in docker-compose.yml
+      HYDROGRAF_TRUSTED_PROXIES: ${HYDROGRAF_STAGING_SUBNET:-10.87.81.0/24}
       # The Kartograf store shared with Archiwista (ADR-066), mounted below.
       HYDROGRAF_KARTOGRAF_ROOT: /kartograf
     secrets:
@@ -80,5 +82,9 @@ volumes:
 networks:
   default:
     name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_default
+    # Not production's; another staging project on the host needs another one
+    ipam: !override
+      config:
+        - subnet: ${HYDROGRAF_STAGING_SUBNET:-10.87.81.0/24}
   db:
     name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_db

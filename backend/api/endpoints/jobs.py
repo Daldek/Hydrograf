@@ -4,7 +4,8 @@ The routes of the jobs, ``/api/v1/jobs`` (AGI-6.10, ``nogat-job/1``, ADR-091).
 ``POST /api/v1/jobs`` starts a job of a long command of the catalog with its options
 (checked as its synchronous route checks them) and answers ``202`` with the job's
 document and the relative ``Location: jobs/<id>``; a client holds at most 2 active
-jobs (``api.traffic``). ``GET /api/v1/jobs/<id>`` answers the document,
+jobs (HYDROGRAF_JOB_LIMIT, ``api.front``). ``GET /api/v1/jobs/<id>`` answers the
+document,
 ``GET /api/v1/jobs/<id>/result`` what the command's route would answer once the job
 has ended (the envelope of a succeeded or cancelled job, the problem of a failed one),
 ``409 conflict`` before (``job_running``) and for a job a restart interrupted
@@ -18,12 +19,13 @@ from fastapi import APIRouter, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
+from tuga import caller
 
 from api import catalog
 from api.envelope import Envelope
 from api.errors import hydrograf_problem, problem_responses
 from api.jobs import JobDocument, JobStart, JobStore
-from api.traffic import Traffic, client_address, too_many_jobs
+from api.traffic import too_many_jobs
 from core.errors import ConflictError, InvalidRequestError
 
 router = APIRouter()
@@ -56,7 +58,7 @@ def _store(request: Request) -> JobStore:
         "synchronous route takes them in its body, and answers at once with the "
         "job's document and `Location: jobs/<id>`. Follow the job with `GET "
         "jobs/<id>` until it ends, then read `GET jobs/<id>/result`. A client holds "
-        "at most 2 active jobs."
+        "at most 2 active jobs, or as many as the deployment sets."
     ),
     responses={
         202: {"content": {"application/json": {"example": _JOB_EXAMPLE}}},
@@ -84,11 +86,12 @@ def start_job(request: Request, start: JobStart) -> Response:
                 for item in error.errors(include_url=False)
             ]
         ) from error
-    traffic: Traffic = request.app.state.traffic
-    slot = traffic.jobs.take(client_address(request))
+    slot = caller(request.scope).start_job()
     if slot is None:
-        return too_many_jobs(request, traffic.jobs)
-    job = _store(request).start(command, options, slot)
+        return too_many_jobs(request)
+    with slot:
+        job = _store(request).start(command, options, slot)
+        slot.keep()
     return JSONResponse(
         job.document(), status_code=202, headers={"Location": f"jobs/{job.id}"}
     )

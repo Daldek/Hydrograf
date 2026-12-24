@@ -1,142 +1,109 @@
-"""The admin key of every admin route (Nogat DEV-15.13, ADR-086)."""
+"""The admin key of every admin route (Nogat DEV-13.1, DEV-15.22; ADR-086, ADR-101)."""
 
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from api.dependencies.admin_auth import _check_admin_key, verify_admin_key
+from api.dependencies.admin_auth import verify_admin_key
 from api.errors import install_error_handlers
 from core.config import get_settings
-from core.errors import UnauthorizedError
 
 
-def _build_probe_app() -> FastAPI:
-    """Minimal app with one route protected by the real admin dependency."""
+@pytest.fixture
+def probe() -> TestClient:
+    """A client of an app with one route behind the admin key."""
     app = FastAPI()
     install_error_handlers(app)
 
-    @app.get("/api/v1/admin/probe", dependencies=[Depends(verify_admin_key)])
-    def probe():
+    @app.get("/probe", dependencies=[Depends(verify_admin_key)])
+    def route():
         return {"ok": True}
 
-    return app
+    return TestClient(app)
 
 
-class TestExpectedKeyNotClientSettable:
-    """Regression: `expected_key` must never be a client-settable query parameter.
-
-    It was a test seam declared as a keyword-only param on the dependency; FastAPI
-    exposed it as an optional query parameter, letting a client supply both sides of
-    the comparison (`?expected_key=x` + header `X-Admin-Key: x`) — a full auth bypass.
-    """
-
-    def test_expected_key_absent_from_openapi(self):
-        schema = _build_probe_app().openapi()
-        params = schema["paths"]["/api/v1/admin/probe"]["get"].get("parameters", [])
-        names = {p["name"] for p in params}
-        assert "expected_key" not in names
-
-    def test_query_expected_key_cannot_bypass_auth(self, monkeypatch):
-        settings = get_settings()
-        monkeypatch.setattr(settings, "admin_api_key", "real-secret")
-        monkeypatch.setattr(settings, "admin_api_key_file", "")
-        client = TestClient(_build_probe_app())
-
-        bypass = client.get(
-            "/api/v1/admin/probe?expected_key=pwned",
-            headers={"X-Admin-Key": "pwned"},
-        )
-        assert bypass.status_code == 401
-        assert bypass.json()["details"]["reason"] == "admin_key_invalid"
-
-        legit = client.get(
-            "/api/v1/admin/probe", headers={"X-Admin-Key": "real-secret"}
-        )
-        assert legit.status_code == 200
+@pytest.fixture
+def named_file(tmp_path, monkeypatch):
+    """The file HYDROGRAF_ADMIN_API_KEY_FILE names; not written yet."""
+    path = tmp_path / "admin.key"
+    monkeypatch.setattr(get_settings(), "hydrograf_admin_api_key_file", str(path))
+    return path
 
 
-class TestVerifyAdminKey:
-    """Tests for verify_admin_key dependency."""
-
-    def test_valid_key_passes(self):
-        """Valid key matching expected_key should not raise."""
-        _check_admin_key(x_admin_key="secret123", expected_key="secret123")
-
-    def test_missing_key_raises_unauthorized(self):
-        """Missing header with configured key should raise ``unauthorized``."""
-        with pytest.raises(UnauthorizedError) as exc_info:
-            _check_admin_key(x_admin_key=None, expected_key="secret123")
-        assert exc_info.value.code == "unauthorized"
-        assert exc_info.value.details["reason"] == "admin_key_missing"
-
-    def test_wrong_key_raises_unauthorized(self):
-        """Wrong key should raise ``unauthorized`` (reason ``admin_key_invalid``)."""
-        with pytest.raises(UnauthorizedError) as exc_info:
-            _check_admin_key(x_admin_key="wrong", expected_key="secret123")
-        assert exc_info.value.code == "unauthorized"
-        assert exc_info.value.details["reason"] == "admin_key_invalid"
-
-    def test_empty_key_raises_unauthorized(self):
-        """Empty string as header value with configured key counts as missing."""
-        with pytest.raises(UnauthorizedError) as exc_info:
-            _check_admin_key(x_admin_key="", expected_key="secret123")
-        assert exc_info.value.details["reason"] == "admin_key_missing"
+def write(path, text: str, mode: int = 0o600) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    path.chmod(mode)
 
 
-def _server_key(monkeypatch, key: str = "", file: str = "") -> None:
-    settings = get_settings()
-    monkeypatch.setattr(settings, "admin_api_key", key)
-    monkeypatch.setattr(settings, "admin_api_key_file", file)
+def reason(probe: TestClient, key: str | bytes | None) -> str | None:
+    """The reason of the refusal of ``key``; None when it opens the route."""
+    response = probe.get("/probe", headers={} if key is None else {"X-Admin-Key": key})
+    if response.status_code == 200:
+        return None
+    assert response.status_code == 401
+    assert response.json()["code"] == "unauthorized"
+    return str(response.json()["details"]["reason"])
 
 
-def _reason(supplied: str | None) -> str:
-    with pytest.raises(UnauthorizedError) as exc_info:
-        verify_admin_key(x_admin_key=supplied)
-    assert exc_info.value.code == "unauthorized"
-    return str(exc_info.value.details["reason"])
+@pytest.mark.parametrize("sent", [None, "", "anything"])
+def test_a_server_without_a_key_refuses_every_request(probe, sent):
+    assert reason(probe, sent) == "admin_key_not_configured"
 
 
-class TestConfiguredKey:
-    """Where the server's key comes from: ADMIN_API_KEY, else ADMIN_API_KEY_FILE."""
+def test_the_key_of_the_named_file(probe, named_file):
+    write(named_file, "file-key\n")
 
-    @pytest.mark.parametrize("supplied", [None, "", "anything"])
-    def test_a_server_without_a_key_refuses_every_request(self, monkeypatch, supplied):
-        _server_key(monkeypatch)
+    assert reason(probe, "file-key") is None
+    assert reason(probe, "another") == "admin_key_invalid"
+    assert reason(probe, "klucz-ż".encode()) == "admin_key_invalid"
+    assert reason(probe, "") == "admin_key_missing"
+    assert reason(probe, None) == "admin_key_missing"
 
-        assert _reason(supplied) == "admin_key_not_configured"
 
-    def test_the_key_of_the_file(self, tmp_path, monkeypatch):
-        key_file = tmp_path / "admin.key"
-        key_file.write_text("file-secret-key\n")
-        _server_key(monkeypatch, file=str(key_file))
+def test_the_fixed_file_comes_first(probe, named_file, tmp_path, monkeypatch):
+    write(named_file, "named-key\n")
+    write(tmp_path / "nogat" / "keys" / "hydrograf-admin.key", "fixed-key\n")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
 
-        verify_admin_key(x_admin_key="file-secret-key")
+    assert reason(probe, "fixed-key") is None
+    assert reason(probe, "named-key") == "admin_key_invalid"
 
-    @pytest.mark.parametrize("content", [None, "", " \n"])
-    def test_a_missing_or_blank_file_is_no_key(self, tmp_path, monkeypatch, content):
-        key_file = tmp_path / "admin.key"
-        if content is not None:
-            key_file.write_text(content)
-        _server_key(monkeypatch, file=str(key_file))
 
-        assert _reason("anything") == "admin_key_not_configured"
+def test_a_key_in_a_variable_opens_nothing(probe, named_file, monkeypatch):
+    write(named_file, "file-key\n")
+    monkeypatch.setenv("ADMIN_API_KEY", "former-key")
+    assert reason(probe, "former-key") == "admin_key_invalid"
 
-    def test_the_file_is_read_on_every_request(self, tmp_path, monkeypatch):
-        """A rotated key file applies at once, without a restart."""
-        key_file = tmp_path / "admin.key"
-        key_file.write_text("old-key\n")
-        _server_key(monkeypatch, file=str(key_file))
-        verify_admin_key(x_admin_key="old-key")
+    monkeypatch.setattr(get_settings(), "hydrograf_admin_api_key", "env-key")
+    assert reason(probe, "env-key") == "admin_key_not_configured"
+    assert reason(probe, "file-key") == "admin_key_not_configured"
 
-        key_file.write_text("new-key\n")
 
-        assert _reason("old-key") == "admin_key_invalid"
-        verify_admin_key(x_admin_key="new-key")
+@pytest.mark.parametrize(
+    ("content", "mode"), [(None, 0), ("", 0o600), (" \n", 0o600), ("a-key\n", 0o644)]
+)
+def test_a_file_that_cannot_be_used_is_no_key(probe, named_file, content, mode):
+    if content is not None:
+        write(named_file, content, mode)
 
-    def test_admin_api_key_comes_before_the_file(self, tmp_path, monkeypatch):
-        key_file = tmp_path / "admin.key"
-        key_file.write_text("file-key\n")
-        _server_key(monkeypatch, key="env-key", file=str(key_file))
+    assert reason(probe, "a-key") == "admin_key_not_configured"
 
-        verify_admin_key(x_admin_key="env-key")
-        assert _reason("file-key") == "admin_key_invalid"
+
+def test_the_file_is_read_on_every_request(probe, named_file):
+    """A rotated key file applies at once, without a restart."""
+    write(named_file, "old-key\n")
+    assert reason(probe, "old-key") is None
+
+    write(named_file, "new-key\n")
+
+    assert reason(probe, "old-key") == "admin_key_invalid"
+    assert reason(probe, "new-key") is None
+
+
+def test_the_query_names_no_key(probe, named_file):
+    write(named_file, "file-key\n")
+
+    response = probe.get("/probe?expected_key=pwned", headers={"X-Admin-Key": "pwned"})
+
+    assert response.json()["details"]["reason"] == "admin_key_invalid"

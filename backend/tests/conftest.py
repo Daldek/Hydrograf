@@ -7,6 +7,7 @@ used across unit and integration tests.
 
 import inspect
 import json
+import os
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,6 +15,17 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+
+# Read when api.main is first imported: the host of the TestClient's requests, and the
+# network of nginx, from which the tests' requests of a proxy come
+os.environ["HYDROGRAF_ALLOWED_HOSTS"] = "testserver"
+os.environ["HYDROGRAF_TRUSTED_PROXIES"] = "127.0.0.1,172.18.0.0/16"
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_keys_of_the_account(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Hide the key files of the account that runs the tests (``core.credentials``)."""
+    os.environ["XDG_CONFIG_HOME"] = str(tmp_path_factory.mktemp("config"))
 
 
 @pytest.fixture(autouse=True)
@@ -28,11 +40,12 @@ def _private_kartograf_store(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
-    """Give every test the request limit and daily totals of a new process (ADR-084).
+    """Give every test the limits and daily totals of a new process (ADR-084).
 
     The suite's requests all come from one client address, so one shared limit would
     refuse them after the first 300; the statistics go to the session's temporary
-    directory, never to ``/data``.
+    directory, never to ``/data``. The middleware is made again too, with its layer,
+    which counts the active jobs (``api.front``).
     """
     from api.main import app
     from api.traffic import Traffic
@@ -40,6 +53,7 @@ def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
 
     data_dir = tmp_path_factory.getbasetemp() / "data"
     app.state.traffic = Traffic(Settings(hydrograf_data_dir=str(data_dir)))
+    app.middleware_stack = None
 
 
 @contextmanager
