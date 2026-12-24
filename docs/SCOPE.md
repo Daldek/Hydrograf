@@ -355,7 +355,7 @@ This document defines precisely:
 
 #### 3.1.1 Digital Elevation Model (DEM, Polish NMT)
 
-**Source:** GUGiK through Kartograf 0.14.0 (`DownloadManager.download_sheets` into the Kartograf store `cache/kartograf/`, `MetadataCache`; automatic download of the DEM sheets)
+**Source:** GUGiK through Kartograf 0.14.1 (`DownloadManager.download_sheets` into the Kartograf store `cache/kartograf/`, `MetadataCache`; automatic download of the DEM sheets)
 **Format:** ARC/INFO ASCII GRID → VRT mosaic
 **Resolution:** 5 m (Kartograf `GugikProvider(resolution="5m")`, vertical datum EVRF2007; `bootstrap --resolution 1m` selects 1 m)
 **Coordinate system:** EPSG:2180 (PL-1992)
@@ -377,7 +377,7 @@ This document defines precisely:
 
 #### 3.1.2 Land Cover
 
-**Sources:** GUGiK - BDOT10k (through Kartograf 0.14.0, `download_landcover`: automatic download of the whole package of each district, Polish *powiat*, into the store)
+**Sources:** GUGiK - BDOT10k (through Kartograf 0.14.1, `download_landcover`: automatic download of the whole package of each district, Polish *powiat*, into the store)
 **Format:** GeoPackage
 **Coordinate system:** EPSG:2180
 **Extent:** The districts that cover the bbox
@@ -423,7 +423,7 @@ This document defines precisely:
 
 #### 3.1.4 Precipitation Data
 
-**Source:** IMGW - the Pmax_PT atlas through Obserwator (IMGWTools until its v3.0.0; pinned at tag `v3.12.0`, 3.12.0, package `obserwator`)
+**Source:** IMGW - the Pmax_PT atlas through Obserwator (IMGWTools until its v3.0.0; pinned at tag `v3.12.1`, 3.12.1, package `obserwator`)
 **Format:** Points of a regular grid, not meteorological stations: one request to IMGW per point
 **Spatial extent:** The grid points within the bbox of the analysis, 2 km apart (`--spacing` of `scripts/preprocess_precipitation.py`, bootstrap step 6 uses 2.0)
 **Parameters:**
@@ -442,7 +442,7 @@ This document defines precisely:
 
 #### 3.1.5 Soil Data (HSG)
 
-**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.14.0, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
+**Source:** ISRIC SoilGrids (clay, sand and silt of the layers of 0-100 cm) through Kartograf 0.14.1, which classifies the USDA texture of each layer and gives each cell the hydrologic soil group of its least permeable layer ([ADR-079](decisions/0079-soil-groups-from-the-least-permeable-layer.md); `soil.hsg_depth_rule: topsoil` takes the 0-5 cm layer)
 **Format:** GeoTIFF (the HSG raster of Poland, a version of the Kartograf store) → polygons → PostGIS (table `soil_hsg`)
 **Attributes:** Hydrologic Soil Group (A/B/C/D)
 **Preprocessing:**
@@ -534,8 +534,8 @@ This document defines precisely:
 - Alembic (database migrations)
 **Own libraries:**
 - Hydrolog 0.16.0 (tag `v0.16.0`, range `>=0.16.0,<0.17`; hydrological calculations)
-- Kartograf 0.14.0 (tag `v0.14.0`, range `>=0.14.0,<0.15`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
-- Obserwator 3.12.0 (IMGWTools until its v3.0.0; tag `v3.12.0`, range `>=3.12.0,<4`, package `obserwator`; design precipitation from IMGW)
+- Kartograf 0.14.1 (tag `v0.14.1`, range `>=0.14.1,<0.15`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
+- Obserwator 3.12.1 (IMGWTools until its v3.0.0; tag `v3.12.1`, range `>=3.12.1,<4`, package `obserwator`; design precipitation from IMGW)
 - Hydrograf 0.10.0 pins the tags Obserwator `v3.12.0`, Hydrolog `v0.16.0` and Kartograf `v0.14.0` of Nogat's release set v0.11.0 (REL-5.3, REL-6.4), and its ranges start at them.
 - Hydrograf 0.8.4 pinned the tags Obserwator `v3.10.0`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13 (REL-5.3, REL-6.4), within unchanged ranges.
 - Hydrograf 0.8.3 pins the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11 (REL-5.3, REL-6.4), within unchanged ranges.

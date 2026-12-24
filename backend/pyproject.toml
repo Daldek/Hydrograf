@@ -59,10 +59,10 @@ dependencies = [
     # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
     # the calculations of Hydrolog. Each range starts at the release pinned in
     # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
-    # 3.12.0 (one below 3.11.1 fails against IMGW-PIB's hydro-back or spends hours on
-    # FMI's refusals), Kartograf 0.14 and Hydrolog 0.16, whose next release is pending.
-    "obserwator>=3.12.0,<4",
-    "kartograf>=0.14.0,<0.15",
+    # 3.12.1 (one below it takes PMAXTP from the former atlas of 1986-2015), Kartograf
+    # 0.14.1 and Hydrolog 0.16, whose next release is pending.
+    "obserwator>=3.12.1,<4",
+    "kartograf>=0.14.1,<0.15",
     "hydrolog>=0.16.0,<0.17",
     "requests>=2.31",
     # Process monitoring, utilities, caching
@@ -108,8 +108,8 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # release tags, Hydrolog at its commit in the set while its release is pending, with its
 # git dependencies Szkarpawa and Statystyk (and Szkarpawa's Tuga) at the commits it pins.
 # The release pull request puts Hydrolog's tag back (REL-2.1).
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.0" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.0" }
+obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.1" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "00b15bfd7dcb1883ec6e8cab3c06e55794c10cb0" }
 
 [tool.ruff]

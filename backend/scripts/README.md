@@ -9,8 +9,7 @@ leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022
   `.venv/bin/python -m scripts.<name>` (or `uv run python -m scripts.<name>`).
 - A running PostgreSQL/PostGIS database with the Alembic migrations applied (`bootstrap.py` does
   both).
-- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.14.0` (0.14.0, Nogat's release set
-  v0.11.0) in `backend/pyproject.toml` (range `>=0.14.0,<0.15`, installed by `uv sync --locked`; details in
+- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.14.1` (0.14.1) in `backend/pyproject.toml` (range `>=0.14.1,<0.15`, installed by `uv sync --locked`; details in
   [docs/integrations/KARTOGRAF.md](../../docs/integrations/KARTOGRAF.md)):
   - NMT (DEM): elevation data from GUGiK
   - BDOT10k: one GeoPackage package per county (*powiat*) from GUGiK, every layer; the land cover
@@ -1039,8 +1038,8 @@ them group D (ADR-078).
 
 ### `preprocess_precipitation.py`: IMGW precipitation
 
-Downloads the PMAXTP maximum precipitation of IMGW (through Obserwator 3.12.0, the package
-`obserwator` pinned by its tag `v3.12.0`, range `>=3.12.0,<4`) for a grid of points inside a
+Downloads the PMAXTP maximum precipitation of IMGW (through Obserwator 3.12.1, the package
+`obserwator` pinned by its tag `v3.12.1`, range `>=3.12.1,<4`) for a grid of points inside a
 bounding box and stores every scenario, 16 durations x 27 probabilities = 432 per point, in the table
 `precipitation_data`.
 
