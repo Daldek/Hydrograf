@@ -97,6 +97,7 @@ uv run alembic upgrade head             # in backend/: migrations
 uv run uvicorn api.main:app --reload    # in backend/: API on :8000
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"   # one-off preprocessing
 uv run python -m scripts.generate_interface   # in backend/: interface/ (Nogat AGI-4.5) after a change of the API, the catalog, the settings or the registry; --check fails when stale
+uv run python -m scripts.generate_schemas     # in backend/: schemas/hydrograf-*.schema.json (AGI-4.1) after a change of a result model
 ```
 
 Python 3.12 or newer. The default run and the gate leave out the markers `live`, `db`,

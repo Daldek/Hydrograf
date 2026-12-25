@@ -33,6 +33,7 @@ from api.traffic import Traffic
 from core.config import Settings
 from core.database import get_db
 from core.usage import DailyUsage
+from tests.stand_in import StandIn
 
 # The hops of a request through the Cloudflare Tunnel or Latarnik: the proxy on the
 # host sends the client's address in X-Forwarded-For, nginx appends its own peer, that
@@ -88,7 +89,7 @@ def held_jobs(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
     def hold(options: object, db: object) -> Outcome:
         release.wait(60)
-        return Outcome({})
+        return StandIn({})
 
     command = dataclasses.replace(catalog.BY_NAME["hydrograph generate"], run=hold)
     monkeypatch.setitem(catalog.BY_NAME, command.name, command)

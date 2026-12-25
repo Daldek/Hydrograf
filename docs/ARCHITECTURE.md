@@ -280,11 +280,12 @@ backend/
 │   ├── backfill_outlet_flow_dist.py # Fills stream_catchments.outlet_flow_dist_m (migration 003)
 │   ├── migrate_database.py        # As the administrator: PostGIS of a new image, the migrations, the role of the API (ADR-098)
 │   ├── generate_errors.py         # Generates core/_errors.py from the vendored error registry (ERR-3)
+│   ├── generate_schemas.py        # Generates schemas/hydrograf-<kind>-1.schema.json, the schema of each command's document, from its model (Nogat AGI-4.1)
 │   ├── README.md                  # The scripts and their options
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
 │
 ├── migrations/
-│   └── versions/                  # 001–008: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097)
+│   └── versions/                  # 001–010: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097), 009 no PMAXTP depths (ADR-099), 010 data_origins (ADR-105)
 │
 ├── utils/
 │   ├── __init__.py

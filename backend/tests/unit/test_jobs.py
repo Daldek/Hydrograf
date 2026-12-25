@@ -37,6 +37,7 @@ from api.main import app
 from core.errors import InvalidRequestError, NoDataError, UnsupportedError
 from core.version import get_version
 from models.schemas import HydrographRequest
+from tests.stand_in import StandIn
 
 JOBS = "/api/v1/jobs"
 COMMAND = "hydrograph generate"
@@ -48,7 +49,7 @@ OPTIONS = {
 }
 START = {"command": COMMAND, "options": OPTIONS}
 # What a run gives, and the result and notices of its envelope
-OUTCOME = Outcome(
+OUTCOME = StandIn(
     {"peak_discharge_m3s": 12.5},
     notices=[
         Notice(
