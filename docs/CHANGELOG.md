@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The example answers of `hydrograph generate` in `docs/integrations/HYDROLOG.md` and `docs/DATA_MODEL.md` hold what Hydrolog computes from their inputs. They were made up and contradicted each other: 45 mm at CN 72 gave 28.5 mm of runoff, where the method gives 5.1 mm.
+
 ### Security
 
 - **Breaking: the admin key and the database's password come only from files** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat DEV-13.1). `ADMIN_API_KEY` and `ADMIN_API_KEY_FILE` are **no longer read: without the new setting the admin panel refuses every key**.

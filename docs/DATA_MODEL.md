@@ -973,7 +973,7 @@ class DelineateRequest(BaseModel):
     "main_stream_geojson": {...},
     "longest_flow_path_geojson": {...},
     "divide_flow_path_geojson": {...},
-    "formula_versions": {"equal_area_slope": 1, "tr55_cn": 1}
+    "formula_versions": {"cover_cn": 1, "equal_area_slope": 1, "tr55_cn": 1}
   },
   "stream": { "segment_idx": 42, "strahler_order": 3, "length_m": 523.4, "upstream_area_km2": 12.8 },
   "upstream_segment_indices": [42, 43, 44],
@@ -1054,23 +1054,23 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
     "duration_min": 60,
     "timestep_min": 5,
     "times_min": [5, 10, 15, ..., 60],
-    "intensities_mm": [1.0, 2.5, 6.0, ..., 0.0],
-    "effective_mm": [0.0, 0.0, 0.4, ..., 0.0]
+    "intensities_mm": [3.74, 8.11, 9.13, ..., 0.0],
+    "effective_mm": [0.0, 0.0, 0.03, ..., 0.0]
   },
   "hydrograph": {
-    "times_min": [0, 5, 10, ..., 240],
-    "discharge_m3s": [0, 2.3, 15.8, ..., 0.5],
-    "peak_discharge_m3s": 42.3,
-    "time_to_peak_min": 75,
-    "total_volume_m3": 156780
+    "times_min": [0, 5, 10, 15, 20, 25, ..., 275],
+    "discharge_m3s": [0, 0, 0, 0.03, 1.11, 5.02, ..., 0],
+    "peak_discharge_m3s": 145.5,
+    "time_to_peak_min": 70,
+    "total_volume_m3": 536977
   },
   "water_balance": {
     "total_precip_mm": 45.0,
-    "total_effective_mm": ...,
-    "runoff_coefficient": ...,
+    "total_effective_mm": 5.37,
+    "runoff_coefficient": 0.119,
     "cn_used": 72.4,
-    "retention_mm": ...,
-    "initial_abstraction_mm": ...
+    "retention_mm": 96.8,
+    "initial_abstraction_mm": 19.4
   },
   "metadata": {
     "tc_min": 68.5,
@@ -1087,8 +1087,8 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   "notices": [
     {"level": "warning", "code": "outside_applicability", "message": "Hydrogram jednostkowy SCS: powierzchnia zlewni = 100 km² – powyżej zakresu stosowania 0–51,8 km². Wynik może być niewiarygodny."}
   ],
-  "hydrolog_version": "0.9.0",
-  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
+  "hydrolog_version": "0.17.0",
+  "formula_versions": {"beta_hyetograph": 1, "cover_cn": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
 
