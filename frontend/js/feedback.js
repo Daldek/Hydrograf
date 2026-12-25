@@ -145,7 +145,8 @@
             message: message,
             context: {
                 view: currentView(),
-                station: null,
+                provider: null,
+                station_code: null,
                 parameters: readParameters(),
             },
         };

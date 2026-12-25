@@ -5,8 +5,13 @@ Tiny synthetic windows of pyflwdir D8 codes (1 E, 2 SE, 4 S, 8 SW, 16 W, 32 NW, 
 per cell (1 the polygon itself, 2 and 3 its neighbours).
 """
 
-import numpy as np
+import contextlib
 
+import geopandas as gpd
+import numpy as np
+from shapely.geometry import Point, box
+
+from scripts import diagnose_catchment_exits
 from scripts.diagnose_catchment_exits import (
     NODATA,
     OUTFLOW,
@@ -113,3 +118,31 @@ def test_flow_that_comes_back_into_the_polygon_is_told_apart():
 
     assert reenters(d8, member, (2, 2))
     assert not reenters(d8, member, (2, 4))
+
+
+def test_the_csv_is_rfc_4180_with_an_empty_cell_for_a_gap(tmp_path, monkeypatch):
+    square = box(0, 0, 100, 100)
+    source = tmp_path / "in.gpkg"
+    gpd.GeoDataFrame({"id": ["a"]}, geometry=[square], crs="EPSG:2180").to_file(source)
+    monkeypatch.setattr(
+        diagnose_catchment_exits, "open_rasters", lambda *_: contextlib.nullcontext()
+    )
+    monkeypatch.setattr(
+        diagnose_catchment_exits,
+        "diagnose_polygon",
+        lambda *_: (
+            [{"geometry": Point(0, 0)}],
+            [{"geometry": square}],
+            {"cell_area_km2": 1.5, "outlet_exit_km2": None, "receiver": "b, ż"},
+        ),
+    )
+    table = tmp_path / "out.csv"
+
+    diagnose_catchment_exits.diagnose(
+        source, None, "id", [], tmp_path / "out.gpkg", table, tmp_path, 0.1
+    )
+
+    assert (
+        table.read_bytes()
+        == ('id,cell_area_km2,outlet_exit_km2,receiver\r\na,1.5,,"b, ż"\r\n').encode()
+    )

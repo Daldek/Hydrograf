@@ -753,15 +753,15 @@ def _land_cover_columns(
                 result[f"q_weighted_mm_p{p}"] = round(
                     weighted_runoff_mm(stats["complexes"], p), 2
                 )
-        result["lc_without_hsg_pct"] = stats["hsg_assumed_pct"]
+        result["lc_without_hsg_pct"] = stats["hsg_assumed_percent"]
         by_category = {c["category"]: c for c in stats["categories"]}
         for category, stem, _ in LAND_COVER_CLASSES:
             entry = by_category.get(category)
-            result[f"lc_{stem}_pct"] = 0.0 if entry is None else entry["percentage"]
+            result[f"lc_{stem}_pct"] = 0.0 if entry is None else entry["area_percent"]
             result[f"lc_{stem}_cn"] = None if entry is None else entry["cn_value"]
     soils = build_hsg_stats(query_boundary, db)
     if soils is not None:
-        by_group = {c.group: c.percentage for c in soils.categories}
+        by_group = {c.group: c.area_percent for c in soils.categories}
         for group, _ in HSG_CLASSES:
             result[f"hsg_{group.lower()}_pct"] = round(by_group.get(group, 0.0), 1)
     return result

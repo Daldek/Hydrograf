@@ -42,7 +42,7 @@ def watershed() -> dict[str, Any]:
         flow_path_slope_m_per_m=0.0115,
         compactness_coefficient=1.3,
         circularity_ratio=0.6,
-        relief_ratio=14.4,
+        relief_ratio_m_per_km=14.4,
     )
     return {
         "morphometry": morphometry.model_dump(),

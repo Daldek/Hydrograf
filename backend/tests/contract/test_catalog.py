@@ -380,7 +380,7 @@ def held_hydrograph(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
 
     def run(options: Any, db: Any) -> Outcome:
         assert release.wait(timeout=30)
-        return StandIn({"hydrograph": {"peak_discharge_m3s": 1.5}})
+        return StandIn({"hydrograph": {"peak_discharge_m3_per_s": 1.5}})
 
     command = dataclasses.replace(BY_NAME["hydrograph generate"], run=run)
     monkeypatch.setitem(catalog.BY_NAME, command.name, command)
@@ -431,7 +431,7 @@ def test_result_of_a_job_is_the_envelope_of_its_command(client, held_hydrograph)
     assert (body["command"], body["status"]) == ("hydrograph generate", "ok")
     assert body["result"] == {
         "schema": "hydrograf-hydrograph/1",
-        "hydrograph": {"peak_discharge_m3s": 1.5},
+        "hydrograph": {"peak_discharge_m3_per_s": 1.5},
     }
 
 

@@ -48,8 +48,9 @@ def client():
         app.dependency_overrides.clear()
 
 
-def _present(document: dict[str, Any]) -> dict[str, Any]:
-    return {RENAMED.get(name, name): value for name, value in document.items()}
+def _former(document: dict[str, Any]) -> dict[str, Any]:
+    old = {present: name for name, present in RENAMED.items()}
+    return {old.get(name, name): value for name, value in document.items()}
 
 
 def _instance(directory: Path, **nmt: Any) -> str:
@@ -77,45 +78,69 @@ def _raster(path: Path, crs: Any, values: np.ndarray) -> Path:
 
 
 class TestRequests:
-    def test_a_morphometry_in_the_present_names_gives_the_same_hydrograph(self, client):
+    def test_a_morphometry_in_the_old_names_gives_the_same_hydrograph(self, client):
         """Passed over, the forest would be 0 % and Lutz's K another one."""
         options = {
             "uh_model": "nash",
             "nash_estimation": "from_lutz",
             "morphometry": _morphometry(),
         }
-        old = _post(client, **options)
-        new = _post(client, **{**options, "morphometry": _present(_morphometry())})
+        new = _post(client, **options)
+        old = _post(client, **{**options, "morphometry": _former(_morphometry())})
 
-        assert (old.status_code, new.status_code) == (200, 200), new.text
-        expected, result = old.json()["result"], new.json()["result"]
-        assert result["metadata"]["nash_forest_pct"] == 47.9
+        assert (old.status_code, new.status_code) == (200, 200), old.text
+        expected, result = new.json()["result"], old.json()["result"]
+        assert result["metadata"]["nash_forest_percent"] == 47.9
         assert result["hydrograph"] == expected["hydrograph"]
         assert result["handoff"]["payload"] == expected["handoff"]["payload"]
 
     def test_the_present_name_counts_beside_the_old_one(self):
         both = {**_morphometry(), "forest_pct": 1.0, "forest_percent": 2.0}
 
-        assert MorphometricParameters(**both).forest_pct == 2.0
+        assert MorphometricParameters(**both).forest_percent == 2.0
 
     def test_a_changed_field_is_named_either_way(self):
-        origin = MorphometryOrigin(**OUTLET, changed=["cn", "forest_percent"])
+        origin = MorphometryOrigin(**OUTLET, changed=["cn", "forest_pct"])
 
-        assert origin.changed == ["cn", "forest_pct"]
+        assert origin.changed == ["cn", "forest_percent"]
         with pytest.raises(ValueError, match="więcej niż raz"):
             MorphometryOrigin(**OUTLET, changed=["forest_pct", "forest_percent"])
 
     @pytest.mark.parametrize(
-        ("given", "station"),
+        ("given", "read"),
         [
-            ({"station": "149180010"}, "149180010"),
-            ({"provider": "IMGW", "station_code": "149180010"}, "IMGW:149180010"),
-            ({"station_code": "0-203-1-001000"}, "0-203-1-001000"),
-            ({"provider": None, "station_code": None}, None),
+            ({"provider": "IMGW", "station_code": "149180010"}, ("IMGW", "149180010")),
+            ({"station": "IMGW:149180010"}, ("IMGW", "149180010")),
+            ({"station": "149180010"}, (None, "149180010")),
+            ({"station_code": "0-203-1-001000"}, (None, "0-203-1-001000")),
+            ({"station": None}, (None, None)),
         ],
     )
-    def test_a_report_names_its_station_either_way(self, given, station):
-        assert FeedbackContext(view="browse", **given).station == station
+    def test_a_report_names_its_station_either_way(self, given, read):
+        context = FeedbackContext(view="browse", **given)
+
+        assert (context.provider, context.station_code) == read
+        assert "station" not in context.model_dump()
+
+
+class TestWrittenNames:
+    def test_metres_per_kilometre_are_the_former_per_mille(self):
+        """The two relief indices took a unit into the name, not another number."""
+        morphometry = {**_morphometry(), "relief_ratio": 14.4, "divide_slope": 8.1}
+
+        read = MorphometricParameters(**morphometry)
+
+        assert read.relief_ratio_m_per_km == 14.4
+        assert read.divide_slope_m_per_km == 8.1
+
+    def test_no_document_has_an_old_name(self):
+        """Neither the schemas nor the OpenAPI document and the catalog's examples."""
+        root = Path(__file__).resolve().parents[3]
+        paths = [*root.glob("schemas/*.schema.json")]
+        paths += [root / "interface" / n for n in ("openapi.json", "catalog.json")]
+        texts = [path.read_text(encoding="utf-8") for path in paths]
+
+        assert [old for old in RENAMED if any(f'"{old}"' in t for t in texts)] == []
 
 
 class TestRastersOfTwoSystems:

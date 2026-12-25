@@ -50,7 +50,7 @@ OPTIONS = {
 START = {"command": COMMAND, "options": OPTIONS}
 # What a run gives, and the result and notices of its envelope
 OUTCOME = StandIn(
-    {"peak_discharge_m3s": 12.5},
+    {"peak_discharge_m3_per_s": 12.5},
     notices=[
         Notice(
             level="warning",
@@ -59,7 +59,7 @@ OUTCOME = StandIn(
         )
     ],
 )
-RESULT = {"schema": "hydrograf-hydrograph/1", "peak_discharge_m3s": 12.5}
+RESULT = {"schema": "hydrograf-hydrograph/1", "peak_discharge_m3_per_s": 12.5}
 NOTICES = [
     {
         "level": "warning",

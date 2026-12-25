@@ -556,7 +556,7 @@ MESSAGES: Final[dict[str, Message]] = {
         "cannot exceed 100% of the watershed.",
         "Metoda Lutza: udział terenów zurbanizowanych U i udział lasów W razem nie "
         "mogą przekroczyć 100% powierzchni zlewni.",
-        "Correct urban_pct or forest_pct (advanced mode).",
+        "Correct urban_percent or forest_percent (advanced mode).",
         "Popraw udział terenów zurbanizowanych albo lasów (tryb zaawansowany).",
     ),
     "kerby_kirpich_overland_not_shorter": Message(

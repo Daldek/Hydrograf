@@ -512,7 +512,7 @@ GET /terms.html                — the regulamin of the deployment (text/html); 
 POST /api/v1/downloads         — 204: count one file the interface saved (the daily total downloads)
 
 POST /api/v1/feedback
-{"message": "…", "context": {"view": "select", "station": null, "parameters": {...}}}
+{"message": "…", "context": {"view": "select", "provider": null, "station_code": null, "parameters": {...}}}
 Response: 200 {"id": 41, "status": "ok"}; any other member, at the top or in context: 400 validation_error
 
 Over a limit: 429, Retry-After: <s>; a page: a Polish HTML page; a route: the problem
@@ -764,12 +764,12 @@ hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
   `outside_unverified_range` for a typical range without a published source; Hydrolog's English
   message for a code it does not word); [] without warnings; a Snyder hydrograph leaves out
   those of the tc it does not use (E5b-06)
-  hydrolog_version, formula_versions: Hydrolog's version and {spec name: formula_version} of
+  computed_with: the tool, its version and formula_versions, {spec name: formula_version} of
   each of its formulas the hydrograph depends on (core/formula_versions.py, Nogat CMP-2.8): the
   hyetograph, the SCS-CN retention and runoff, the AMC
   conversion, the tc and the unit hydrograph or Nash's estimation, the convolution, and, for a
   delineated watershed, its tr55_cn and equal_area_slope; the hand-off's result.computed_with
-  carries both
+  is the same; formula_versions stands beside it too
 Problems (application/problem+json with command): the 400 of the options' model at the start of
           the job (errors[].pointer /body/options/…), every other one as the failed job's result
 Response: 400 validation_error (application/problem+json), e.g. for the rainfall series or a
@@ -1081,7 +1081,7 @@ def record_envelope_mm(duration_min: float) -> float:
 def get_land_cover_for_boundary(boundary: Polygon | MultiPolygon, db: Session) -> dict | None:
     """The land cover of the watershed and the area-weighted CN of its soil-cover
     complexes (ADR-075, ADR-097): categories, total_area_m2, weighted_cn (None without soil
-    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes;
+    groups), weighted_imperviousness, forest_percent, urban_percent, hsg_assumed_percent, complexes;
     None without land cover."""
 
 def determine_cn(boundary, db, config_cn=None, use_kartograf=True, cache_dir=None,
@@ -2156,6 +2156,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.54 (2026-12-25): the names of Nogat's data model are written (DAT-10.2, DAT-7.3): §2.2
 - 2.53 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)) and the system of heights (Nogat DAT-5.2): §1.2, §2.1, §2.2.0a, §2.2.5
 - 2.52 (2026-12-24): the map's layers for another page ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)): `layers describe`, `layers image`, `layers export`, the collections `hydrograf-terrain` and `hydrograf-sewer`, `HYDROGRAF_SEWER_PUBLIC`: §1.2, §2.1, §2.2.0a, §2.2.3a
 - 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a

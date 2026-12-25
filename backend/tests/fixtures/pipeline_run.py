@@ -386,7 +386,7 @@ class FakeDatabase:
             total = sum(areas.values())
             return self._result(
                 SimpleNamespace(
-                    hsg_group=g, total_area_m2=a, percentage=a / total * 100
+                    hsg_group=g, total_area_m2=a, area_percent=a / total * 100
                 )
                 for g, a in sorted(areas.items(), key=lambda item: -item[1])
                 if a > 0

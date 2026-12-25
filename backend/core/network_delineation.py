@@ -1269,10 +1269,12 @@ def _element_watershed(
         **channel,
         "length_to_centroid_km": length_to_centroid_km,
         **{key: shape_indices.get(key) for key in _SHAPE_INDICES},
-        "relief_ratio": (
+        "relief_ratio_m_per_km": (
             round(relief_m / math.sqrt(area_km2), 4) if area_km2 > 0 else None
         ),
-        "divide_slope": round(relief_m / perimeter_km, 4) if perimeter_km > 0 else None,
+        "divide_slope_m_per_km": round(relief_m / perimeter_km, 4)
+        if perimeter_km > 0
+        else None,
         "hypsometric_integral": (
             round((elev_mean - elev_min) / relief_m, 4) if relief_m > 0 else None
         ),
@@ -1290,8 +1292,8 @@ def _element_watershed(
     if land_cover is not None:
         morphometry["cn"] = land_cover.weighted_cn
         morphometry["imperviousness"] = round(land_cover.weighted_imperviousness, 3)
-        morphometry["forest_pct"] = land_cover.forest_pct
-        morphometry["urban_pct"] = land_cover.urban_pct
+        morphometry["forest_percent"] = land_cover.forest_percent
+        morphometry["urban_percent"] = land_cover.urban_percent
     curve = hypsometric_curve([histogram]) if histogram is not None else []
     return WatershedResponse(
         boundary_geojson={

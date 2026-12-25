@@ -1445,7 +1445,7 @@ def _run(args: argparse.Namespace) -> Result:
             "cn": found["morphometry"]["cn"],
             "tc_min": found["hydrograph"]["tc_min"],
             "precipitation_mm": args.precipitation_mm,
-            "peak_discharge_m3s": peak,
+            "peak_discharge_m3_per_s": peak,
             "output_dir": str(args.output_dir),
         },
         tr(

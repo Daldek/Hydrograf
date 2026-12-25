@@ -30,8 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The origin of the loaded data** ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md), Nogat DAT-7.1): `provenance list` (`GET /api/v1/provenance/list`) names the files each loaded set was made from, with the provider, the dataset, the version, the SHA-256, the time and the run. Data loaded before have an unknown origin until they are loaded again. **Migration 010** adds the table and gives three `updated_at` columns their zone (their values are read as UTC); it loads nothing again and rewrites no row.
-- **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed. A field that Nogat's data model renames stands under both names, the old one `deprecated`.
-- `hydrograph generate` says in `computed_with` what computed the hydrograph (Nogat DAT-7.3): the tool, its version and the versions of its formulas. `hydrolog_version` stays beside it as the old name.
+- **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed.
+- `hydrograph generate` says in `computed_with` what computed the hydrograph (Nogat DAT-7.3): the tool, its version and the versions of its formulas.
 - Moments are written in UTC with `Z` (DAT-3.1) in the reports, the status of the admin panel and the files of the scripts.
 - **Hydrograf behind a front such as Latarnik** ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md), Nogat AGI-6.13; [USAGE „Behind a front”](USAGE.md#behind-a-front)): with a file of its clients' keys the server answers only requests with one of them (`HYDROGRAF_FRONT_KEY_FILE`, `docker-compose.front.yml`). Each key is one client of the limits, for which there are the new settings `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` beside `HYDROGRAF_REQUEST_LIMIT`. Without the file nobody is asked for a key.
 - Two commands for a front that shows Hydrograf's map (Nogat ECO-120): `instance describe` (`GET /api/v1/instance/describe`) gives the description of the instance's data, `/data/instance.json` member for member, and `layers attribution` (`GET /api/v1/layers/attribution`) the providers' lines of the map's layers, those of `GET /api/v1/terms`. Both former addresses stay.
@@ -52,7 +52,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
-- **The names of Nogat's data model are read, the old ones are still written** (DAT-1.1). The morphometry of `hydrograph generate` may have `forest_percent`, `urban_percent`, `relief_ratio_m_per_km` and `divide_slope_m_per_km`, and `morphometry_origin.changed` may name them; a report of „Zgłoś uwagę” may name its station by `provider` and `station_code`.
+- **Breaking: the API, the exports and the hand-off write the names of Nogat's data model** (DAT-10.2). The numbers are the same.
+  | Before | Now |
+  |---|---|
+  | `discharge_m3s`, `peak_discharge_m3s` | `discharge_m3_per_s`, `peak_discharge_m3_per_s` |
+  | `forest_pct`, `urban_pct`, `hsg_assumed_pct`, `nash_forest_pct`, `nash_urban_pct` | `forest_percent`, `urban_percent`, `hsg_assumed_percent`, `nash_forest_percent`, `nash_urban_percent` |
+  | `percentage` of a land cover class and a soil group | `area_percent` |
+  | `relief_ratio`, `divide_slope` | `relief_ratio_m_per_km`, `divide_slope_m_per_km` |
+  | `hydrolog_version` | `computed_with.version` |
+  | `station` of a report's context | `provider`, `station_code` |
+  The morphometry and `morphometry_origin.changed` of a request, and `station`, may still have the old names. The hand-off needs a Hydrolog that reads `forest_percent` and `urban_percent`: 0.17 and older refuse it.
+- The CSV of `scripts.diagnose_catchment_exits` has CRLF line ends on every system (DAT-6.2).
 - **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
 - Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.
 - A raster of heights that names both of its systems (`EPSG:2180+9651`) is read; `process_dem --units-file` and `check_stream_directions` refused it.

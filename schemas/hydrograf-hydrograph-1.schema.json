@@ -46,18 +46,10 @@
           "type": "string"
         },
         "area_percent": {
-          "description": "Area percentage [%]",
+          "description": "Share of the area [%]",
           "maximum": 100,
           "minimum": 0,
-          "title": "Percentage",
-          "type": "number"
-        },
-        "percentage": {
-          "deprecated": true,
-          "description": "The old name of `area_percent`",
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Percentage",
+          "title": "Area Percent",
           "type": "number"
         },
         "area_m2": {
@@ -69,26 +61,11 @@
       },
       "required": [
         "group",
+        "area_percent",
         "area_m2"
       ],
       "title": "HsgCategory",
-      "type": "object",
-      "allOf": [
-        {
-          "anyOf": [
-            {
-              "required": [
-                "area_percent"
-              ]
-            },
-            {
-              "required": [
-                "percentage"
-              ]
-            }
-          ]
-        }
-      ]
+      "type": "object"
     },
     "HsgStats": {
       "description": "Soil hydrological group statistics.",
@@ -130,29 +107,13 @@
           "items": {
             "type": "number"
           },
-          "title": "Discharge M3S",
-          "type": "array"
-        },
-        "discharge_m3s": {
-          "deprecated": true,
-          "description": "The old name of `discharge_m3_per_s`",
-          "items": {
-            "type": "number"
-          },
-          "title": "Discharge M3S",
+          "title": "Discharge M3 Per S",
           "type": "array"
         },
         "peak_discharge_m3_per_s": {
           "description": "Peak discharge [m3/s]",
           "minimum": 0,
-          "title": "Peak Discharge M3S",
-          "type": "number"
-        },
-        "peak_discharge_m3s": {
-          "deprecated": true,
-          "description": "The old name of `peak_discharge_m3_per_s`",
-          "minimum": 0,
-          "title": "Peak Discharge M3S",
+          "title": "Peak Discharge M3 Per S",
           "type": "number"
         },
         "time_to_peak_min": {
@@ -170,41 +131,13 @@
       },
       "required": [
         "times_min",
+        "discharge_m3_per_s",
+        "peak_discharge_m3_per_s",
         "time_to_peak_min",
         "total_volume_m3"
       ],
       "title": "HydrographInfo",
-      "type": "object",
-      "allOf": [
-        {
-          "anyOf": [
-            {
-              "required": [
-                "discharge_m3_per_s"
-              ]
-            },
-            {
-              "required": [
-                "discharge_m3s"
-              ]
-            }
-          ]
-        },
-        {
-          "anyOf": [
-            {
-              "required": [
-                "peak_discharge_m3_per_s"
-              ]
-            },
-            {
-              "required": [
-                "peak_discharge_m3s"
-              ]
-            }
-          ]
-        }
-      ]
+      "type": "object"
     },
     "HydrographMetadata": {
       "description": "Metadata for hydrograph generation.",
@@ -315,21 +248,7 @@
           ],
           "default": null,
           "description": "Share of forest W in Lutz's estimation [%]",
-          "title": "Nash Forest Pct"
-        },
-        "nash_forest_pct": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `nash_forest_percent`",
-          "title": "Nash Forest Pct"
+          "title": "Nash Forest Percent"
         },
         "nash_urban_percent": {
           "anyOf": [
@@ -342,21 +261,7 @@
           ],
           "default": null,
           "description": "Share of urbanised land U in Lutz's estimation [%]",
-          "title": "Nash Urban Pct"
-        },
-        "nash_urban_pct": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `nash_urban_percent`",
-          "title": "Nash Urban Pct"
+          "title": "Nash Urban Percent"
         },
         "nash_urban_fraction": {
           "anyOf": [
@@ -438,18 +343,10 @@
           "type": "string"
         },
         "area_percent": {
-          "description": "Area percentage [%]",
+          "description": "Share of the area [%]",
           "maximum": 100,
           "minimum": 0,
-          "title": "Percentage",
-          "type": "number"
-        },
-        "percentage": {
-          "deprecated": true,
-          "description": "The old name of `area_percent`",
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Percentage",
+          "title": "Area Percent",
           "type": "number"
         },
         "area_m2": {
@@ -476,26 +373,11 @@
       },
       "required": [
         "category",
+        "area_percent",
         "area_m2"
       ],
       "title": "LandCoverCategory",
-      "type": "object",
-      "allOf": [
-        {
-          "anyOf": [
-            {
-              "required": [
-                "area_percent"
-              ]
-            },
-            {
-              "required": [
-                "percentage"
-              ]
-            }
-          ]
-        }
-      ]
+      "type": "object"
     },
     "LandCoverStats": {
       "description": "Land cover statistics for a watershed.",
@@ -534,30 +416,14 @@
           "description": "Share of forest [%] (Lutz's W)",
           "maximum": 100,
           "minimum": 0,
-          "title": "Forest Pct",
-          "type": "number"
-        },
-        "forest_pct": {
-          "deprecated": true,
-          "description": "The old name of `forest_percent`",
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Forest Pct",
+          "title": "Forest Percent",
           "type": "number"
         },
         "urban_percent": {
           "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
           "maximum": 100,
           "minimum": 0,
-          "title": "Urban Pct",
-          "type": "number"
-        },
-        "urban_pct": {
-          "deprecated": true,
-          "description": "The old name of `urban_percent`",
-          "maximum": 100,
-          "minimum": 0,
-          "title": "Urban Pct",
+          "title": "Urban Percent",
           "type": "number"
         },
         "hsg_assumed_percent": {
@@ -573,64 +439,20 @@
           ],
           "default": null,
           "description": "Share of the land cover whose soil group is assumed [%]: the soil data have a gap there, filled with the nearest group (or with the operator's group). Null without soil groups or when the database does not record it",
-          "title": "Hsg Assumed Pct"
-        },
-        "hsg_assumed_pct": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "maximum": 100,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `hsg_assumed_percent`",
-          "title": "Hsg Assumed Pct"
+          "title": "Hsg Assumed Percent"
         }
       },
       "required": [
         "categories",
-        "weighted_imperviousness"
+        "weighted_imperviousness",
+        "forest_percent",
+        "urban_percent"
       ],
       "title": "LandCoverStats",
-      "type": "object",
-      "allOf": [
-        {
-          "anyOf": [
-            {
-              "required": [
-                "forest_percent"
-              ]
-            },
-            {
-              "required": [
-                "forest_pct"
-              ]
-            }
-          ]
-        },
-        {
-          "anyOf": [
-            {
-              "required": [
-                "urban_percent"
-              ]
-            },
-            {
-              "required": [
-                "urban_pct"
-              ]
-            }
-          ]
-        }
-      ]
+      "type": "object"
     },
     "MorphometricParameters": {
-      "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_pct, urban_pct : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
+      "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_percent, urban_percent : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
       "properties": {
         "area_km2": {
           "description": "Watershed area [km2]",
@@ -772,23 +594,7 @@
           ],
           "default": null,
           "description": "Share of forest [%] (Lutz's W)",
-          "title": "Forest Pct"
-        },
-        "forest_pct": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "maximum": 100,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `forest_percent`",
-          "title": "Forest Pct"
+          "title": "Forest Percent"
         },
         "urban_percent": {
           "anyOf": [
@@ -803,23 +609,7 @@
           ],
           "default": null,
           "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
-          "title": "Urban Pct"
-        },
-        "urban_pct": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "maximum": 100,
-              "minimum": 0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `urban_percent`",
-          "title": "Urban Pct"
+          "title": "Urban Percent"
         },
         "source": {
           "anyOf": [
@@ -949,22 +739,8 @@
             }
           ],
           "default": null,
-          "description": "Relief ratio R = ΔH/√A [‰]",
-          "title": "Relief Ratio"
-        },
-        "relief_ratio": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `relief_ratio_m_per_km`",
-          "title": "Relief Ratio"
+          "description": "Relief ratio R = ΔH/√A [m/km]",
+          "title": "Relief Ratio M Per Km"
         },
         "divide_slope_m_per_km": {
           "anyOf": [
@@ -976,22 +752,8 @@
             }
           ],
           "default": null,
-          "description": "Divide slope Rp = ΔH/P [‰]",
-          "title": "Divide Slope"
-        },
-        "divide_slope": {
-          "deprecated": true,
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The old name of `divide_slope_m_per_km`",
-          "title": "Divide Slope"
+          "description": "Divide slope Rp = ΔH/P [m/km]",
+          "title": "Divide Slope M Per Km"
         },
         "asymmetry_coefficient": {
           "anyOf": [
@@ -1605,12 +1367,6 @@
       "$ref": "#/$defs/ComputedWith",
       "description": "What computed the hydrograph"
     },
-    "hydrolog_version": {
-      "deprecated": true,
-      "description": "The old name of `computed_with.version`",
-      "title": "Hydrolog Version",
-      "type": "string"
-    },
     "formula_versions": {
       "additionalProperties": {
         "type": "integer"
@@ -1633,7 +1389,6 @@
     "attribution",
     "terms_notice",
     "computed_with",
-    "hydrolog_version",
     "formula_versions"
   ],
   "type": "object"

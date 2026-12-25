@@ -459,7 +459,7 @@
             );
             Hydrograf.charts.renderHydrographChart(
                 'chart-hydrograph', result.hydrograph.times_min,
-                result.hydrograph.discharge_m3s,
+                result.hydrograph.discharge_m3_per_s,
                 { file: 'hydrograf_hydrograph_' + stem + '.png', lines: result }
             );
 
@@ -467,7 +467,7 @@
             var summary = document.getElementById('hydro-summary');
             summary.textContent = '';
             [
-                ['Qmax', result.hydrograph.peak_discharge_m3s.toFixed(2) + ' m\u00b3/s', 'peak_discharge_m3s'],
+                ['Qmax', result.hydrograph.peak_discharge_m3_per_s.toFixed(2) + ' m\u00b3/s', 'peak_discharge_m3_per_s'],
                 ['tp', result.hydrograph.time_to_peak_min.toFixed(0) + ' min', 'time_to_peak_min'],
                 ['V', result.hydrograph.total_volume_m3.toFixed(0) + ' m\u00b3', 'total_volume_m3'],
             ].forEach(function (stat) {
@@ -587,11 +587,11 @@
             rows.push(['Nash N', meta.nash_n.toFixed(2), 'nash_n']);
             rows.push(['Nash K', meta.nash_k_min.toFixed(1) + ' min', 'nash_k_min']);
         }
-        if (meta.nash_forest_pct != null) {
-            rows.push(['Lasy W', meta.nash_forest_pct.toFixed(1) + '%', 'nash_forest_pct']);
+        if (meta.nash_forest_percent != null) {
+            rows.push(['Lasy W', meta.nash_forest_percent.toFixed(1) + '%', 'nash_forest_percent']);
         }
-        if (meta.nash_urban_pct != null) {
-            rows.push(['Tereny zurbanizowane U', meta.nash_urban_pct.toFixed(1) + '%', 'nash_urban_pct']);
+        if (meta.nash_urban_percent != null) {
+            rows.push(['Tereny zurbanizowane U', meta.nash_urban_percent.toFixed(1) + '%', 'nash_urban_percent']);
         }
         if (meta.nash_urban_fraction != null) {
             rows.push(['Urbanizacja U', (meta.nash_urban_fraction * 100).toFixed(1) + '%', 'nash_urban_fraction']);

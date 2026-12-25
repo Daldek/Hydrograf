@@ -84,19 +84,19 @@ class TestSummarizeComplexes:
         result = summarize_complexes(rows)
 
         assert result["weighted_cn"] == 53.0
-        assert result["hsg_assumed_pct"] == 0.0
+        assert result["hsg_assumed_percent"] == 0.0
         assert result["total_area_m2"] == 100 * HA
         assert result["categories"] == [
             {
                 "category": "las",
                 "area_m2": 60 * HA,
-                "percentage": 60.0,
+                "area_percent": 60.0,
                 "cn_value": 38.3,
             },
             {
                 "category": "grunt_orny",
                 "area_m2": 40 * HA,
-                "percentage": 40.0,
+                "area_percent": 40.0,
                 "cn_value": 75.0,
             },
         ]
@@ -118,7 +118,7 @@ class TestSummarizeComplexes:
         result = summarize_complexes(rows)
 
         assert result["weighted_cn"] == 51.0
-        assert result["hsg_assumed_pct"] == 20.0
+        assert result["hsg_assumed_percent"] == 20.0
         arable = next(c for c in result["categories"] if c["category"] == "grunt_orny")
         # (30*75 + 12.5*63 + 7.5*75) / 50
         assert arable["cn_value"] == 72.0
@@ -133,7 +133,7 @@ class TestSummarizeComplexes:
 
         result = summarize_complexes(rows)
 
-        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (55.0, 25.0)
+        assert (result["weighted_cn"], result["hsg_assumed_percent"]) == (55.0, 25.0)
 
     def test_an_unrecorded_gap_is_not_reported_as_none(self):
         """The soil groups of an older import do not tell what was assumed."""
@@ -141,7 +141,7 @@ class TestSummarizeComplexes:
 
         result = summarize_complexes(rows)
 
-        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (55.0, None)
+        assert (result["weighted_cn"], result["hsg_assumed_percent"]) == (55.0, None)
 
     @pytest.mark.parametrize(
         ("rows", "cn_values"),
@@ -166,7 +166,7 @@ class TestSummarizeComplexes:
         assert result["weighted_cn"] is None
         assert result["complexes"] == []
         assert [c["cn_value"] for c in result["categories"]] == cn_values
-        assert [c["percentage"] for c in result["categories"]] == [70.0, 30.0]
+        assert [c["area_percent"] for c in result["categories"]] == [70.0, 30.0]
 
     def test_source_of_a_row_selects_its_cover(self):
         """Commercial pieces of zabudowa_przemysłowa are TR-55 commercial (B 92)."""
@@ -183,7 +183,7 @@ class TestSummarizeComplexes:
             {
                 "category": "zabudowa_przemysłowa",
                 "area_m2": 20 * HA,
-                "percentage": 100.0,
+                "area_percent": 100.0,
                 "cn_value": 90.0,
             }
         ]
@@ -195,7 +195,7 @@ class TestSummarizeComplexes:
         result = summarize_complexes(rows)
 
         assert result["total_area_m2"] == 10 * HA
-        assert result["hsg_assumed_pct"] == 0.0
+        assert result["hsg_assumed_percent"] == 0.0
         assert result["weighted_cn"] == pytest.approx((30 + 77) / 2, abs=0.05)
 
     def test_weighted_imperviousness_and_lutz_shares(self):
@@ -217,7 +217,7 @@ class TestSummarizeComplexes:
         result = summarize_complexes(rows)
 
         # Of 300 ha: forest 100 (33.33%), built-up 25 and roads 12 (12.33%)
-        assert (result["forest_pct"], result["urban_pct"]) == (33.3, 12.3)
+        assert (result["forest_percent"], result["urban_percent"]) == (33.3, 12.3)
         assert result["weighted_imperviousness"] == pytest.approx(
             12 * 0.95 / 300, abs=1e-3
         )
@@ -304,7 +304,7 @@ class TestDetermineCN:
         )
 
         assert (cn, source) == (40.0, "database_land_cover")  # 0.6*30 + 0.4*55
-        assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}
+        assert details == {"stats": {"las": 100.0}, "hsg_assumed_percent": 0.0}
 
     def test_without_data_there_is_no_default_cn(self, sample_boundary, mock_db):
         mock_db.execute.return_value.fetchall.return_value = [_row("las", 100)]
@@ -328,4 +328,4 @@ class TestDetermineCN:
         )
 
         assert (cn, source) == (55.0, "kartograf_hsg")
-        assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}
+        assert details == {"stats": {"las": 100.0}, "hsg_assumed_percent": 0.0}

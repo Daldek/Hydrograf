@@ -593,7 +593,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                             "duration_min": 60.0,
                         },
                         "hydrograph": {
-                            "peak_discharge_m3s": 7.866,
+                            "peak_discharge_m3_per_s": 7.866,
                             "time_to_peak_min": 310.0,
                         },
                     },

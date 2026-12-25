@@ -1,15 +1,14 @@
 """
 The fields whose names change with Nogat's data model (DAT-4.1, DAT-10.2).
 
-A reader learns a new name before any writer uses it (DAT-1.1): what Hydrograf takes
-from others, the morphometry of a hydrograph request, may have either name. It still
-writes the old ones.
+Hydrograf writes the present names. What it takes from others, the morphometry of a
+hydrograph request, may have the old ones for good (DAT-1.2).
 """
 
 from collections.abc import Mapping
 from typing import Any, Final
 
-# The old name, which Hydrograf writes, and the present one of each field. The numbers
+# The old name and the present one of each field. The numbers
 # are the same: metres per kilometre are per mille.
 RENAMED: Final[Mapping[str, str]] = {
     "discharge_m3s": "discharge_m3_per_s",
@@ -23,23 +22,19 @@ RENAMED: Final[Mapping[str, str]] = {
     "divide_slope": "divide_slope_m_per_km",
     "relief_ratio": "relief_ratio_m_per_km",
 }
-_WRITTEN: Final = {new: old for old, new in RENAMED.items()}
 
 
-def written_name(name: str) -> str:
-    """Return the name under which Hydrograf writes a field given by either name."""
-    return _WRITTEN.get(name, name)
+def present_name(name: str) -> str:
+    """Return the present name of a field given by either name."""
+    return RENAMED.get(name, name)
 
 
-def with_written_names(document: Any) -> Any:
-    """Return an object with its fields under the names Hydrograf writes.
+def with_present_names(document: Any) -> Any:
+    """Return an object with its fields under their present names.
 
     Where a document has both names of a field, the present one counts.
     """
-    if not isinstance(document, Mapping) or _WRITTEN.keys().isdisjoint(document):
+    if not isinstance(document, Mapping) or RENAMED.keys().isdisjoint(document):
         return document
-    renamed = {_WRITTEN[name]: document[name] for name in document if name in _WRITTEN}
-    return {
-        **{name: value for name, value in document.items() if name not in _WRITTEN},
-        **renamed,
-    }
+    read = {RENAMED[name]: value for name, value in document.items() if name in RENAMED}
+    return {**read, **{k: v for k, v in document.items() if k not in RENAMED}}

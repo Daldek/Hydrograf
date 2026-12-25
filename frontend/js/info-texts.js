@@ -349,7 +349,7 @@
             sources: 'USDA-SCS 1986 (TR-55); USDA-NRCS 2004 (NEH 630-9, NEH 630-10); USDA-NRCS 2009 (NEH 630-7); Ponce i Hawkins 1996',
             guide: 'o-cn',
         },
-        hsg_assumed_pct: {
+        hsg_assumed_percent: {
             title: 'Luki w danych o glebie',
             definition: 'Udział pokrycia terenu zlewni, pod którym SoilGrids nie ma danych (miasta, wody): komórka bez danych dostaje grupę HSG najbliższej komórki z danymi.',
             unit: '%',
@@ -436,7 +436,7 @@
         },
 
         // ── Rzeźba terenu ──────────────────────────────────────────────
-        relief_ratio: {
+        relief_ratio_m_per_km: {
             title: 'Wskaźnik rzeźby – spadek zlewni ψ (Meltona)',
             symbol: 'R',
             definition: 'Deniwelacja zlewni odniesiona do pierwiastka z jej powierzchni, czyli do boku kwadratu o tej samej powierzchni. W metodyce KZGW (2017) to średni spadek zlewni ψ, w literaturze anglojęzycznej – wskaźnik Meltona ($R/1000$).',
@@ -447,7 +447,7 @@
             sources: 'KZGW 2017; Melton 1965 (za Chen i in. 2022); Wilford i in. 2004; Millard i in. 2006; Baścik 2006',
             guide: 'o-relief_ratio',
         },
-        divide_slope: {
+        divide_slope_m_per_km: {
             title: 'Spadek działu wodnego',
             symbol: 'R_p',
             definition: 'Deniwelacja zlewni odniesiona do długości jej granicy (obwodu) – średni spadek działu wodnego, zwany też wskaźnikiem urzeźbienia działu wodnego.',
@@ -836,7 +836,7 @@
         },
 
         // ── Hydrogram: wyniki ──────────────────────────────────────────
-        peak_discharge_m3s: {
+        peak_discharge_m3_per_s: {
             title: 'Przepływ maksymalny',
             symbol: 'Q_{max}',
             definition: 'Największa rzędna hydrogramu odpływu bezpośredniego w ujściu – bez przepływu bazowego.',
@@ -913,7 +913,7 @@
             reading: '$K$ jest skalą czasu odpowiedzi zlewni (zbiornik liniowy: retencja $S = K·Q$): przy stałym $N$ hydrogram chwilowy rozciąga się proporcjonalnie do $K$ – opóźnienie $N·K$ rośnie, a szczyt maleje jak $1/K$.',
             sources: 'Nash 1957; Chow i in. 1988',
         },
-        nash_forest_pct: {
+        nash_forest_percent: {
             title: 'Udział lasów w zlewni',
             symbol: 'W',
             definition: 'Udział powierzchni leśnych w powierzchni zlewni według pokrycia terenu (klasa „las”, tereny leśne BDOT10k PTLZ), z dokładnością do 0,1 %; użyty jako $W$ w metodzie Lutza.',
@@ -923,7 +923,7 @@
             reading: 'Lasy wydłużają czas do szczytu hydrogramu chwilowego ($t_p ∝ e^{0,004 W}$; np. o 22 % przy 50 % lasów), więc szczyt jest późniejszy i niższy.',
             sources: 'Lutz 1984 (za KZGW 2017 i Assmann 1999); KZGW 2017',
         },
-        nash_urban_pct: {
+        nash_urban_percent: {
             title: 'Udział terenów zurbanizowanych w zlewni',
             symbol: 'U',
             definition: 'Udział terenów zabudowanych i komunikacyjnych (zabudowa, drogi i place utwardzone) w powierzchni zlewni według pokrycia terenu, z dokładnością do 0,1 %; użyty jako $U$ w metodzie Lutza.',

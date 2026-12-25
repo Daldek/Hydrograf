@@ -175,7 +175,7 @@ def test_a_delineated_watershed_gets_the_values_of_the_panel(
             differences.append(
                 (outlet_idx, "outlet_elevation_m", panel.outlet.elevation_m, row)
             )
-        shares = {c.category: c.percentage for c in panel.land_cover_stats.categories}
+        shares = {c.category: c.area_percent for c in panel.land_cover_stats.categories}
         exported = {
             category: row[f"lc_{category}_pct"]
             for category, *_ in LAND_COVER
