@@ -1127,7 +1127,7 @@
                 "type": "null"
               }
             ],
-            "description": "Chorley lemniscate ratio Cl = 0.5*L/A",
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
             "title": "Lemniscate Ratio"
           },
           "length_km": {
@@ -2177,6 +2177,20 @@
             },
             "title": "Categories",
             "type": "array"
+          },
+          "covered_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the watershed that the land cover covers [%]: below 100 at the border of Poland, where BDOT10k ends, and beside a county that was not loaded. The CN and the shares are those of this part",
+            "title": "Covered Percent"
           },
           "forest_pct": {
             "description": "Share of forest [%] (Lutz's W)",
@@ -3318,7 +3332,7 @@
                 "type": "null"
               }
             ],
-            "description": "Chorley lemniscate ratio Cl = 0.5*L/A",
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
             "title": "Lemniscate Ratio"
           },
           "length_km": {
@@ -4176,7 +4190,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
+            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
             "title": "Code",
             "type": "string"
           },
@@ -5764,7 +5778,7 @@
             "type": "string"
           },
           "snap_distance_m": {
-            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode, whose boundary starts at the clicked cell, the end of the point's segment at 10 000 m2 moved onto the boundary",
+            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode the centre of the cell of the point",
             "minimum": 0.0,
             "title": "Snap Distance M",
             "type": "number"
@@ -6137,6 +6151,18 @@
           "outlet": {
             "$ref": "#/components/schemas/OutletInfo",
             "description": "Outlet point information"
+          },
+          "reaches_data_edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The watershed meets the edge of the terrain's data elsewhere than at its outlet, so land beyond the edge may drain into it and the area, the lengths and the discharge may be too small; null when it was not checked",
+            "title": "Reaches Data Edge"
           }
         },
         "required": [

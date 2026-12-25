@@ -42,6 +42,7 @@ from hydrolog import InvalidParameterError, equal_area_slope
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 from rasterio.windows import transform as window_transform
+from scipy import ndimage
 
 from core.hydrology import D8_DIRECTIONS
 
@@ -90,15 +91,62 @@ class WatershedFlowPaths:
         Equal-area slope of the profile of the longest flow path [m/m]
         (``profile_equal_area_slope``); None without the DEM, or where it cannot
         be measured.
+    reaches_data_edge : bool | None
+        The watershed meets the edge of the DEM's data elsewhere than at its outlet
+        (``reaches_data_edge``), so land beyond it may drain in; None without the DEM.
     """
 
     longest: FlowPath | None
     divide: FlowPath | None
     divide_is_longest: bool = False
     equal_area_slope_m_per_m: float | None = None
+    reaches_data_edge: bool | None = None
 
 
 NO_FLOW_PATHS = WatershedFlowPaths(longest=None, divide=None)
+
+
+def reaches_data_edge(
+    member: np.ndarray, valid: np.ndarray, outlet: tuple[int, int]
+) -> bool:
+    """Say whether a watershed meets the edge of the data elsewhere than at its outlet.
+
+    The edge is that of the area without data which reaches the frame of the arrays,
+    and the frame itself: a hole that the data enclose, such as the drain point of an
+    endorheic lake, is no edge. The stretch of the edge at the outlet does not count:
+    there the water leaves the data.
+
+    Parameters
+    ----------
+    member : np.ndarray
+        Cells of the watershed (bool, 2-D).
+    valid : np.ndarray
+        Cells with data (bool), on the grid of ``member``; the arrays end where the
+        raster does or a cell or more beyond the watershed.
+    outlet : tuple[int, int]
+        Row and column of the outlet of the watershed.
+
+    Returns
+    -------
+    bool
+        True when a stretch of the edge lies in the watershed away from the outlet.
+    """
+    eight = np.ones((3, 3), dtype=bool)
+    # A frame of cells without data joins the areas without data that reach the frame
+    missing = np.pad(~valid, 1, constant_values=True)
+    beside = ndimage.binary_dilation(missing, structure=eight)[1:-1, 1:-1]
+    beside &= member
+    if not beside.any():
+        return False
+    areas, count = ndimage.label(missing, structure=eight)
+    if count > 1:
+        missing = areas == areas[0, 0]
+        beside = ndimage.binary_dilation(missing, structure=eight)[1:-1, 1:-1]
+        beside &= member
+    stretches, _ = ndimage.label(beside, structure=eight)
+    row, col = outlet
+    around = stretches[max(row - 2, 0) : row + 3, max(col - 2, 0) : col + 3]
+    return bool(np.any(beside & ~np.isin(stretches, around[around > 0])))
 
 
 def trace_flow_path(
@@ -522,9 +570,20 @@ def watershed_flow_paths(
         if dem is not None and longest is not None
         else None
     )
+    at_edge = None
+    if dem is not None:
+        outlet = next(cell for cell in reversed(longest_cells) if member[cell])
+        valid = (
+            np.ones(dem.shape, dtype=bool) if dem_nodata is None else dem != dem_nodata
+        )
+        at_edge = reaches_data_edge(member, valid, outlet)
+        del valid
     if divide_head is None:
         return WatershedFlowPaths(
-            longest=longest, divide=None, equal_area_slope_m_per_m=slope
+            longest=longest,
+            divide=None,
+            equal_area_slope_m_per_m=slope,
+            reaches_data_edge=at_edge,
         )
     if divide_head == longest_head:
         return WatershedFlowPaths(
@@ -532,6 +591,7 @@ def watershed_flow_paths(
             divide=None,
             divide_is_longest=longest is not None,
             equal_area_slope_m_per_m=slope,
+            reaches_data_edge=at_edge,
         )
     divide_cells = trace_flow_path(divide_head, member, fdir, flow_dist)
     on_longest = set(longest_cells)
@@ -547,5 +607,8 @@ def watershed_flow_paths(
             own_end_m=float(flow_dist[divide_cells[meet]]),
         )
     return WatershedFlowPaths(
-        longest=longest, divide=divide, equal_area_slope_m_per_m=slope
+        longest=longest,
+        divide=divide,
+        equal_area_slope_m_per_m=slope,
+        reaches_data_edge=at_edge,
     )

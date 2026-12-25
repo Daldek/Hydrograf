@@ -567,7 +567,10 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `watershe
   "terms_notice": []
 }
 The envelope's notices: [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]
-above 500 m; [] otherwise
+above 500 m; land_cover_incomplete when the land cover covers less than 99% of the watershed
+(land_cover_stats.covered_percent); reaches_data_edge when the watershed meets the edge of the
+terrain's data elsewhere than at its outlet (watershed.reaches_data_edge); [] otherwise.
+`hydrograph generate` gives the same notices when it delineates the watershed itself
 
 Errors (application/problem+json):
 - 404 not_found: no sub-catchment at this point
@@ -888,11 +891,11 @@ GET /api/tiles/landcover/{z}/{x}/{y}.pbf
 GET /api/tiles/sewer/{z}/{x}/{y}.pbf
 
 Response: Mapbox Vector Tiles (PBF)
+Errors: 404 not_found (reason unknown_tile): z is not 0 to 24, or the level has no such x or y
+(the sewer layer answers an empty tile outside the levels 9 to 20)
 ```
 The tiles stay at `/api/tiles/` (`api/endpoints/tiles.py`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), the one path below `/api/` outside `/api/v1`: they are no command and no part of the API (no envelope, not in the OpenAPI document), the map's URLs and caches key them, and they keep their own limit (ten times the general one, §2.2.1b) and their quiet access log (§7.1). Their thresholds, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
-Errors: 404 not_found (reason unknown_tile): z is not 0 to 24, or the level has no such x or y
-(the sewer layer answers an empty tile outside the levels 9 to 20)
 GET /api/v1/layers/thresholds
 
 Response: 200 OK; the envelope of `layers thresholds`, its result:
@@ -1076,7 +1079,8 @@ def record_envelope_mm(duration_min: float) -> float:
 def get_land_cover_for_boundary(boundary: Polygon | MultiPolygon, db: Session) -> dict | None:
     """The land cover of the watershed and the area-weighted CN of its soil-cover
     complexes (ADR-075, ADR-097): categories, total_area_m2, weighted_cn (None without soil
-    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes;
+    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes,
+    covered_percent (the share of the watershed that has a land cover);
     None without land cover."""
 
 def determine_cn(boundary, db, config_cn=None, use_kartograf=True, cache_dir=None,
