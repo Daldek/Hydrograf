@@ -4355,6 +4355,7 @@ class Unit:
 _SUFFIX_WORDS: Final[Mapping[str, str | None]] = {
     "%": "percent",
     "d": "days",
+    "degC d": "degc_days",
     "mo": "months",
     "a": "years",
     "B": "bytes",
@@ -4414,6 +4415,11 @@ _ACCEPTED = Source(
 _FACTORS = Source(
     citation=_SP811,
     locator="Appendix B.8, factors in bold are exact (international foot, inch, mile)",
+    url=_SP811_URL,
+)
+_KNOT = Source(
+    citation=_SP811,
+    locator="section 5.2, Table 9: 1 knot = 1 nautical mile per hour = (1852/3600) m/s",
     url=_SP811_URL,
 )
 _ACRE = Source(
@@ -4506,6 +4512,8 @@ UNITS: Final[Mapping[str, Unit]] = MappingProxyType(
             _unit("ft", "[ft_i]", "ft", "length", _FOOT, _FACTORS),
             _unit("mi", "[mi_i]", "mi", "length", 5280 * _FOOT, _FACTORS),
             _unit("m3", "m3", "m3", "volume", 1, _PREFIX),
+            _unit("dam3", "dam3", "dam3", "volume", 10**3, _PREFIX),
+            _unit("hm3", "hm3", "hm3", "volume", 10**6, _PREFIX),
             _unit("m3/s", "m3/s", "m3 s-1", "discharge", 1, _PREFIX),
             _unit("l/s", "l/s", "l s-1", "discharge", Fraction(1, 1000), _ACCEPTED),
             _unit("ft3/s", "[ft_i]3/s", "ft3 s-1", "discharge", _FOOT**3, _FACTORS),
@@ -4526,6 +4534,10 @@ UNITS: Final[Mapping[str, Unit]] = MappingProxyType(
                 Fraction(1, 1000 * _HOUR),
                 _ACCEPTED,
             ),
+            _unit(
+                "km/h", "km/h", "km h-1", "velocity", Fraction(1000, _HOUR), _ACCEPTED
+            ),
+            _unit("kn", "[kn_i]", "knot", "velocity", Fraction(1852, _HOUR), _KNOT),
             _unit("m/m", "m/m", "1", "ratio", 1, _PREFIX),
             _unit("m/km", "m/km", "m km-1", "ratio", Fraction(1, 1000), _PREFIX),
             # The water equivalent of snow per depth of snow, as IMGW-PIB gives it.
@@ -4573,6 +4585,15 @@ UNITS: Final[Mapping[str, Unit]] = MappingProxyType(
                 "rate of temperature",
                 Fraction(1, 24 * _HOUR),
                 _CELSIUS,
+            ),
+            _unit(
+                "degC d",
+                "K.d",
+                "K day",
+                "temperature over time",
+                24 * _HOUR,
+                _CELSIUS,
+                name="degC_d",
             ),
             _unit("kg/m3", "kg/m3", "kg m-3", "density", 1, _PREFIX),
             _unit("g/kg", "g/kg", "g kg-1", "salinity", 1, _PREFIX),
