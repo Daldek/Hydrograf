@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.13.0.dev0"
+version = "0.15.0.dev0"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -56,9 +56,9 @@ dependencies = [
     # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
     # range starts at the minor release pinned in `[tool.uv.sources]`, at its development
     # versions while that release is pending (REL-5.6), with the upper bound of REL-5.2:
-    # Kartograf 0.16 and Hydrolog 0.18.
-    "kartograf>=0.16.0.dev0,<0.17",
-    "hydrolog>=0.18.0.dev0,<0.19",
+    # Kartograf 0.17 and Hydrolog 0.19.
+    "kartograf>=0.17.0.dev0,<0.18",
+    "hydrolog>=0.19.0.dev0,<0.20",
     # Who may ask the server: the clients' keys, the proxy, the hosts (AGI-6.9, AGI-6.13)
     "tuga>=0.1.0,<0.2",
     "requests>=2.31",
@@ -103,12 +103,12 @@ package = false
 build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-33 (REL-5.3, REL-6.4): Kartograf and Hydrolog, with its git
-# dependencies Szkarpawa and Statystyk, at their commits in the set while their releases
-# are pending; Tuga at the tag Szkarpawa pins.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "094d1119377d8fb1773976ef01f776647cf4b28f" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "2eeb9f2f3debce0848c4f78a380b12cc78e15372" }
-tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.0" }
+# Nogat's release set candidate-35 (REL-5.3, REL-6.4): Kartograf and Hydrolog, with its git
+# dependencies Szkarpawa and Statystyk, and Tuga at their commits in the set while their
+# releases are pending.
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "3d7416801c1735ab134700238e519c340ffaad5c" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "aaeb013ad1e27cb024d92a2561d053fb5f6fa8de" }
+tuga = { git = "https://github.com/Daldek/Tuga.git", rev = "f8d81baa920f53b2eea13e48db4d48c263012cc9" }
 
 [tool.ruff]
 target-version = "py312"
