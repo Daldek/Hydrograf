@@ -796,6 +796,41 @@ tiles.
 
 ---
 
+### `delineate_dem.py`: the watershed of a point on a DEM file
+
+The outline of a watershed and the file of its parameters for Hydrolog, from one raster of the
+terrain, without a database and without a download. A sheet of Kartograf goes in as it is:
+
+```bash
+kartograf elevation download --product nmt --country pl --sheet-system 1992 \
+    --bbox 21.0310,50.8893,21.0312,50.8895 --crs EPSG:4326 \
+    --resolution 1m --vertical-crs EVRF2007 --output-dir nmt --prj
+.venv/bin/python -m scripts.delineate_dem --input-file nmt/M-34-43-A-c-1-3.asc \
+    --latitude 50.8894 --longitude 21.0311 --output-dir watershed
+hydrolog tc watershed --watershed-file watershed/hydrograf_watershed.json --method kirpich
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--input-file`, `-i` | required | the DEM in EPSG:2180: ASC, GeoTIFF or VRT |
+| `--latitude`, `--longitude` | required | the point (WGS84) |
+| `--output-dir`, `-o` | required | the directory of the results |
+| `--snap-distance-m` | 50 | the point moves to the cell of the largest flow accumulation within it |
+| `--hydro-resolution-m` | 5 | the cell of the flow directions; a finer DEM is averaged onto it |
+| `--threshold-m2` | 10000 | the catchment area at which a stream begins (the channel, the overland segment) |
+
+It writes `hydrograf_watershed.gpkg` (the layers `outline` and `outlet`, EPSG:2180),
+`hydrograf_watershed.json` (Hydrolog's `WatershedParameters`) and, when the directory of the DEM has
+an `ATTRIBUTION.txt`, its lines into both the JSON and a file. The DEM goes through the steps of
+`process_dem` in a temporary directory, and the parameters are measured by the code of the panel.
+Look at two things: how far the outlet moved (`outlet_moved_m`), and the warning
+`dem_ends_in_watershed`: the watershed reaches the end of the data, so a part of it may lie on the
+next sheet.
+
+Streams of BDOT10k are not burned in, so a culvert under an embankment can turn the flow. There is
+no CN: give it to Hydrolog with `--cn`. `hydraulik model build` with `--landcover-file` and
+`--hsg-file` computes one for the outline (`infiltration.curve_number.mean`).
+
 ### `export_catchment_parameters.py`: the parameters of the panel for given polygons
 
 Computes, for every polygon of a layer, what the panel „Zlewnia” shows in „Parametry

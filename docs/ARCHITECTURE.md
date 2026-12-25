@@ -276,6 +276,7 @@ backend/
 │   ├── analyze_watershed.py       # Watershed analysis (CLI)
 │   ├── check_stream_directions.py # Diagnostic of the flow direction of the burned BDOT10k lines by the rules of ADR-077 (GeoPackage); does not change the pipeline
 │   ├── diagnose_catchment_exits.py # Where the NMT D8 flow leaves given polygons: exits with destination, area, share (GeoPackage)
+│   ├── delineate_dem.py           # The watershed of a point on a DEM file, without a database: its outline and Hydrolog's parameters
 │   ├── export_catchment_parameters.py # The panel's basic parameters, shape indices and land cover for given polygons (GeoPackage)
 │   ├── download_sewer.py          # Loads the sewer network from a file (SHP/GPKG/GeoJSON; the source types wfs, database and url are refused), CRS validation, EPSG:2180. Returns the tuple (points_gdf, lines_gdf), either None when absent
 │   ├── write_instance_info.py     # frontend/data/instance.json (hydrograf-instance/1): the area of the instance for the welcome screen and the guide, `sources` of its data (ADR-085)

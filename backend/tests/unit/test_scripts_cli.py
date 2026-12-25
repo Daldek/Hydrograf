@@ -57,6 +57,7 @@ PROGRAM = Program(
 REQUIRED = {
     "analyze_watershed": "--latitude 52 --longitude 17 --precipitation-mm 40",
     "bootstrap": "--bbox 16.90,51.40,16.95,51.45",
+    "delineate_dem": "--input-file x.tif --latitude 52 --longitude 17 --output-dir a",
     "download_dem": "--sheet N-34-131-C-c-2-1",
     "download_landcover": "--teryt 1465",
     "prepare_area": "--latitude 52 --longitude 17",
