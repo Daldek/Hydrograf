@@ -53,7 +53,7 @@ from core.cell_parameters import (
     overland_segments,
 )
 from core.constants import PIPELINE_THRESHOLDS_M2
-from core.data_origins import network_origins, record_origins
+from core.data_origins import file_origins, network_origins, record_origins
 from core.db_bulk import (
     insert_bdot_streams,
     insert_catchments,
@@ -1590,6 +1590,13 @@ def process_dem(
         dem_origins, burned_origins = network_origins(
             input_path, made_from, burn_streams_path, burned_from
         )
+        others = [Path(building_gpkg)] if building_gpkg is not None else []
+        if waterbody_mode not in ("auto", "none"):
+            others.append(Path(waterbody_mode))
+        if topology is not None and sewer_config is not None:
+            sewers = sewer_config["sewer"]
+            others.append(Path(sewers.get("source", sewers)["path"]))
+        other_origins = file_origins(file for file in others if file.is_file())
         with get_db_session() as db:
             # The network of the database is no longer the one of a run by PGW
             # units: that run and its pointer go in the transaction of the delete.
@@ -1603,7 +1610,7 @@ def process_dem(
             record_origins(
                 db,
                 "streams",
-                [*dem_origins, *burned_origins],
+                [*dem_origins, *burned_origins, *other_origins],
                 whole=clear_existing,
             )
             if clear_active_run(output_dir):

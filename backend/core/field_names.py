@@ -34,11 +34,16 @@ def written_name(name: str) -> str:
 def with_written_names(document: Any) -> Any:
     """Return an object with its fields under the names Hydrograf writes.
 
-    Where a document has both names of a field, the present one counts.
+    Where a document has both names of a field, the present one counts, unless it is
+    null: a null hides no value.
     """
     if not isinstance(document, Mapping) or _WRITTEN.keys().isdisjoint(document):
         return document
-    renamed = {_WRITTEN[name]: document[name] for name in document if name in _WRITTEN}
+    renamed = {
+        old: document[name]
+        for name, old in _WRITTEN.items()
+        if name in document and (document[name] is not None or old not in document)
+    }
     return {
         **{name: value for name, value in document.items() if name not in _WRITTEN},
         **renamed,

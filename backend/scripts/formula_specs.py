@@ -94,7 +94,9 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         name="slopes_m_per_km",
         function="core.watershed_service.build_morph_dict_from_graph",
         definition="Relief of a watershed over the root of its area and over its "
-        "perimeter [m/km]",
+        "perimeter [m/km]; core.network_delineation._element_watershed gives them by "
+        "the same rule to a watershed closed at its point and to the elements of a "
+        "network",
         convention=_convention(
             day="none",
             gaps="no height in the watershed gives no index",

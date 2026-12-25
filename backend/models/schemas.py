@@ -1823,6 +1823,8 @@ class FeedbackContext(BaseModel):
         if not isinstance(data, dict) or "station_code" not in data:
             return data
         rest = {k: v for k, v in data.items() if k not in ("station_code", "provider")}
+        if data["station_code"] is None and rest.get("station") is not None:
+            return rest
         parts = [data.get("provider"), data["station_code"]]
         station = ":".join(str(part) for part in parts if part is not None)
         return {**rest, "station": station or None}

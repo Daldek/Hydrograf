@@ -9,7 +9,7 @@ sewer network, has its SHA-256 alone. ``provenance list`` gives the rows.
 
 import hashlib
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path, PurePosixPath
@@ -29,6 +29,17 @@ LoadedSet = Literal[
 LOADED_SETS: Final[tuple[LoadedSet, ...]] = get_args(LoadedSet)
 
 _VERSIONS: Final = "versions"
+
+# The id of a provider by the name Kartograf writes in its place (DAT-2.3); any other
+# name is its id
+_PROVIDER_IDS: Final[Mapping[str, str]] = {
+    "CAMELS-PL": "CAMELS",
+    "Copernicus CLMS": "CLMS",
+    "EMODnet": "EMODNET",
+    "GUGiK": "GUGIK",
+    "MaRu": "MARU",
+    "PGW Wody Polskie": "PGW",
+}
 
 
 @dataclass(frozen=True)
@@ -95,8 +106,7 @@ def file_origin(path: Path) -> Origin:
         return Origin(_sha256(path))
     return Origin(
         sha256=side.sha256 or _sha256(path),
-        # Kartograf wrote the provider's name, „GUGiK”, before its id
-        provider=side.provider.upper() if side.provider else None,
+        provider=_PROVIDER_IDS.get(side.provider or "", side.provider or None),
         dataset=side.dataset_key or side.dataset,
         version=_store_version(path, (side.extra or {}).get("link_target")),
         area_code=side.unit,
