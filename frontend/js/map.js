@@ -691,10 +691,13 @@
         return absolute('/api/tiles/streams/{z}/{x}/{y}.pbf?threshold=' + threshold);
     }
 
-    /** The first zoom of a threshold's streams (tiles_metadata.json), 0 without the metadata. */
+    // The first zoom of the API's tiles of the streams
+    var STREAMS_FIRST_ZOOM = 7;
+
+    /** The first zoom of a threshold's streams: of tiles_metadata.json, else of the API's tiles. */
     function streamsMinZoom(threshold) {
         var meta = window.Hydrograf._tilesMeta || {};
-        if (!meta.min_zoom) return 0;
+        if (!meta.min_zoom) return STREAMS_FIRST_ZOOM;
         var zooms = meta.threshold_min_zoom || {};
         return zooms[String(threshold)] || meta.min_zoom;
     }
@@ -729,7 +732,7 @@
             var source = {
                 type: 'vector',
                 tiles: [streamsTiles(threshold)],
-                minzoom: meta.min_zoom || 0,
+                minzoom: meta.min_zoom || STREAMS_FIRST_ZOOM,
                 maxzoom: 18,
                 attribution: 'Linie spływu (flow acc)',
             };

@@ -900,6 +900,7 @@ GET /api/tiles/landcover/{z}/{x}/{y}.pbf
 GET /api/tiles/sewer/{z}/{x}/{y}.pbf
 
 Response: Mapbox Vector Tiles (PBF)
+Empty below level 7 (the sewer: outside the levels 9 to 20). A query ends after 5 s
 ```
 The tiles stay at `/api/tiles/` (`api/endpoints/tiles.py`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), the one path below `/api/` outside `/api/v1`: they are no command and no part of the API (no envelope, not in the OpenAPI document), the map's URLs and caches key them, and they keep their own limit (ten times the general one, §2.2.1b) and their quiet access log (§7.1). Their thresholds, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```

@@ -14,6 +14,7 @@ jumps between zoom levels.
 """
 
 import logging
+from typing import Final
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import text
@@ -36,6 +37,30 @@ _CACHE_HIT = {"Cache-Control": "public, max-age=86400"}
 _CACHE_MISS = {"Cache-Control": "no-store"}
 # The network of an owner's own terms: no shared cache keeps it
 _CACHE_SEWER = {"Cache-Control": "private, no-store"}
+# The first level with tiles of the streams, the catchments and the land cover
+FIRST_ZOOM: Final = 7
+# SEC-008: a slow query of a tile gives its connection back
+_TIMEOUT = text("SET LOCAL statement_timeout = '5s'")
+
+
+def _empty() -> Response:
+    """Return the tile of a level without tiles."""
+    return Response(
+        content=_EMPTY_MVT,
+        media_type="application/x-protobuf",
+        headers=_CACHE_MISS,
+    )
+
+
+def _within_limits(z: int, db: Session) -> bool:
+    """Say whether a tile of a whole layer is drawn, and bound the time of its query.
+
+    Below ``FIRST_ZOOM`` a tile holds whole tables; the map asks for none there.
+    """
+    if z < FIRST_ZOOM:
+        return False
+    db.execute(_TIMEOUT)
+    return True
 
 
 def _tile_to_bbox_3857(z: int, x: int, y: int) -> tuple[float, float, float, float]:
@@ -63,9 +88,11 @@ def get_streams_mvt(
     Serve stream network as Mapbox Vector Tiles (MVT/protobuf).
 
     Streams are filtered by flow accumulation threshold and styled
-    by Strahler order on the client side.
+    by Strahler order on the client side. Below ``FIRST_ZOOM`` a tile is empty.
     """
     xmin, ymin, xmax, ymax = _tile_to_bbox_3857(z, x, y)
+    if not _within_limits(z, db):
+        return _empty()
 
     row = db.execute(
         text("""
@@ -125,9 +152,11 @@ def get_catchments_mvt(
 
     Each sub-catchment is the drainage area of a single stream segment.
     Filtered by flow accumulation threshold, styled by Strahler order
-    on the client side.
+    on the client side. Below ``FIRST_ZOOM`` a tile is empty.
     """
     xmin, ymin, xmax, ymax = _tile_to_bbox_3857(z, x, y)
+    if not _within_limits(z, db):
+        return _empty()
 
     # Min polygon area to include in tiles (filters raster micro-fragments)
     min_geom_area = 50  # m² in EPSG:2180
@@ -191,9 +220,11 @@ def get_landcover_tile(
     Serve land cover data as Mapbox Vector Tiles (MVT/protobuf).
 
     Land cover polygons from BDOT10k classification are styled by
-    category on the client side.
+    category on the client side. Below ``FIRST_ZOOM`` a tile is empty.
     """
     xmin, ymin, xmax, ymax = _tile_to_bbox_3857(z, x, y)
+    if not _within_limits(z, db):
+        return _empty()
 
     row = db.execute(
         text("""
@@ -262,8 +293,7 @@ def get_sewer_mvt(
 
     xmin, ymin, xmax, ymax = _tile_to_bbox_3857(z, x, y)
 
-    # SEC-008: Prevent slow queries from blocking the connection pool
-    db.execute(text("SET LOCAL statement_timeout = '5s'"))
+    db.execute(_TIMEOUT)
 
     row = db.execute(
         text("""
