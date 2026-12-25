@@ -16,8 +16,8 @@ temporary directory in ``--work-dir`` (default: the system temporary directory).
 Usage:
     python -m scripts.generate_dem_tiles \
         --input-file ../data/nmt/dem_mosaic.vrt \
-        --output-dir ../frontend/data/dem_tiles \
-        --meta-output ../frontend/data/dem_tiles.json \
+        --output-dir ../instance/data/dem_tiles \
+        --meta-output ../instance/data/dem_tiles.json \
         --source-crs EPSG:2180
 """
 
@@ -278,8 +278,8 @@ def build_parser() -> Parser:
         ),
         examples=(
             "--input-file ../data/nmt/dem_mosaic.vrt "
-            "--output-dir ../frontend/data/dem_tiles "
-            "--meta-output ../frontend/data/dem_tiles.json --source-crs EPSG:2180",
+            "--output-dir ../instance/data/dem_tiles "
+            "--meta-output ../instance/data/dem_tiles.json --source-crs EPSG:2180",
         ),
     )
     add_raster(parser, tr("raster NMT (GeoTIFF, VRT)", "the DEM (GeoTIFF, VRT)"))

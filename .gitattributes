@@ -2,7 +2,7 @@
 * text=auto eol=lf
 # Vendored libraries are byte-exact: their `integrity` and SHA-256 hashes cover the
 # upstream bytes.
-frontend/vendor/** -text
+backend/api/admin_page/vendor/** -text
 # Obserwator's series exports as `series export` writes them (CRLF rows), byte for byte.
 backend/tests/fixtures/obserwator/** -text
 # The answers of the outside services recorded for the browser tests, as they came

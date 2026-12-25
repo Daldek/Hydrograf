@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from api.dependencies.admin_auth import verify_admin_key
-from api.endpoints.admin import FRONTEND_TILES, _DirSizes, router
+from api.endpoints.admin import INSTANCE_TILES, _DirSizes, router
 from core.database import get_db
 from scripts.clean import DB_TABLES
 
@@ -246,7 +246,7 @@ class TestResources:
     ):
         mock_cg.return_value = MagicMock(loaded=False)
         app.dependency_overrides[get_db] = lambda: _make_mock_db()
-        walking = _sizes_of(lambda path: None if path == FRONTEND_TILES else 5.0)
+        walking = _sizes_of(lambda path: None if path == INSTANCE_TILES else 5.0)
 
         with patch("api.endpoints.admin._DIR_SIZES", walking):
             data = TestClient(app).get("/api/admin/resources").json()

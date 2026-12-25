@@ -1,5 +1,7 @@
 # ADR-082: Nogat's app menu and hand-off: the GUIs from HYDROGRAF_GUI, the kit through one module
 
+> **Superseded by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**: its menu. The page is the front's.
+
 > **Amended by [ADR-084](0084-public-service-terms-limit-and-statistics.md) (2026-11-13):** when HYDROGRAF_GUI is empty, the table `gui` comes
 > from `[nogat] gui` of the `nogat.toml` named by NOGAT_CONFIG.
 

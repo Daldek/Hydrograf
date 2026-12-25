@@ -31,11 +31,11 @@
       "secret": true
     },
     "frontend_data_dir": {
-      "default": "/frontend/data",
+      "default": "/instance/data",
       "secret": false
     },
     "frontend_tiles_dir": {
-      "default": "/frontend/tiles",
+      "default": "/instance/tiles",
       "secret": false
     },
     "hydrograf_admin_api_key_file": {
@@ -44,18 +44,6 @@
     },
     "hydrograf_allowed_hosts": {
       "default": "",
-      "secret": false
-    },
-    "hydrograf_basemaps": {
-      "default": null,
-      "secret": false
-    },
-    "hydrograf_data_dir": {
-      "default": "/data",
-      "secret": false
-    },
-    "hydrograf_feedback_limit": {
-      "default": 5,
       "secret": false
     },
     "hydrograf_front_key_file": {
@@ -96,10 +84,6 @@
     },
     "log_level": {
       "default": "INFO",
-      "secret": false
-    },
-    "nogat_basemaps": {
-      "default": null,
       "secret": false
     },
     "nogat_config": {

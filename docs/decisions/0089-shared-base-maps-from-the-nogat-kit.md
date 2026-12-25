@@ -1,5 +1,7 @@
 # ADR-089: The base maps from Nogat's kit: its catalogue, its switcher, the settings and a static CSP
 
+> **Superseded by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**. The page is the front's.
+
 > **Amended by [ADR-092](0092-the-map-on-maplibre-gl-js.md) (2026-11-25):** the map is MapLibre GL JS 6.14.0's, so the kit's
 > `maplibreBasemap` draws every entry (point 2: no Leaflet adapter, no MapLibre GL 4.7.1);
 > the credit is in MapLibre's credit control (point 4); `connect-src` names the flood hazard

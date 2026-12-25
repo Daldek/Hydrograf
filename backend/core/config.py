@@ -31,10 +31,6 @@ from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE
 
 logger = logging.getLogger(__name__)
 
-# The kit of the front end: frontend/nogat/ beside backend/ in a checkout, and the same
-# directory of frontend/, mounted at /frontend beside /app in the API container
-KIT_DIR = Path(__file__).resolve().parents[2] / "frontend" / "nogat"
-
 # A registry name of the ecosystem in lower case, a key of the table `gui` (DEV-15.4)
 _GUI_NAME = re.compile(r"[a-z][a-z0-9-]*")
 
@@ -97,11 +93,8 @@ def _checked_gui(table: object, source: str) -> dict[str, str]:
 def nogat_table(path: str, section: str = "nogat") -> dict[str, Any]:
     """Return a section of the ``nogat.toml`` at ``path`` (DEV-18.1).
 
-    Hydrograf reads two tables of ``[nogat]``: ``operator``, who runs a deployment
-    open to others (the regulamin, DEV-15.7, ADR-084), and ``gui`` when HYDROGRAF_GUI
-    is not set; ``state_dir`` of ``[hydrograf]`` and ``[nogat]`` (``state_dir()``);
-    and their ``basemaps``, ``basemap_mirrors`` and ``basemap_extra``
-    (``core.basemaps``, DEV-15.15).
+    Hydrograf reads the table ``gui`` of ``[nogat]`` when HYDROGRAF_GUI is not set, and
+    ``state_dir`` of ``[hydrograf]`` and ``[nogat]`` (``state_dir()``).
     An empty path, an empty file (the Docker default mounts ``/dev/null``), a missing
     section or a file that cannot be read or parsed give an empty table; the last two,
     and a section that is not a table, are logged. The file is read once per process
@@ -125,11 +118,11 @@ def nogat_table(path: str, section: str = "nogat") -> dict[str, Any]:
 
 
 def deployment_gui(settings: "Settings") -> dict[str, str]:
-    """Return the GUIs of the deployment (DEV-15.4, DEV-18.1; ADR-082, ADR-084).
+    """Return the GUIs of the deployment (DEV-18.1).
 
     HYDROGRAF_GUI when it is set, else the table ``gui`` of ``[nogat]`` in the
-    ``nogat.toml`` of NOGAT_CONFIG, else an empty table. A table of the file that the
-    menu cannot use is logged and ignored.
+    ``nogat.toml`` of NOGAT_CONFIG, else an empty table. A wrong table of the file is
+    logged and ignored.
     """
     if settings.hydrograf_gui.strip():
         return gui_table(settings.hydrograf_gui)
@@ -251,52 +244,38 @@ class Settings(BaseSettings):
     # (docs/USAGE.md "Data and licensing"); without it no public answer holds it
     hydrograf_sewer_public: bool = False
 
-    # Frontend data served by nginx under /data/ (mounted in the API container);
-    # holds instance.json and the BDOT10k water bodies the API reads
-    frontend_data_dir: str = "/frontend/data"
+    # The files the pipeline makes for the map and the description of the instance
+    # (core/map_files.py, core/data_sources.py), mounted in the API container
+    frontend_data_dir: str = "/instance/data"
 
-    # The pre-generated tiles nginx serves under /tiles/ (scripts/generate_tiles.py),
-    # mounted in the API container too
-    frontend_tiles_dir: str = "/frontend/tiles"
+    # The pre-generated tiles of the streams (scripts/generate_tiles.py), mounted too
+    frontend_tiles_dir: str = "/instance/tiles"
 
-    # The GUIs of the deployment that the app menu of the top bar lists (ADR-082): the
-    # table `gui` of `[nogat]` in nogat.toml (DEV-15.4, DEV-18.1) as a JSON object,
-    # read by gui_table(); empty, the table of NOGAT_CONFIG's file (deployment_gui())
+    # The addresses of the deployment's GUIs, of which the server answers for its own
+    # name (api/front.py): the table `gui` of `[nogat]` in nogat.toml (DEV-18.1) as a
+    # JSON object; empty, the table of NOGAT_CONFIG's file (deployment_gui())
     hydrograf_gui: str = ""
 
-    # The nogat.toml of the deployment (DEV-18.1): its `[nogat]` tables `operator`, for
-    # the regulamin (DEV-15.7, ADR-084), and `gui`, and the base maps of `[hydrograf]`
-    # and `[nogat]` (core.basemaps); empty, none is read
+    # The nogat.toml of the deployment (DEV-18.1): `gui` and `state_dir`; empty, none is
+    # read
     nogat_config: str = ""
 
     # The limits of one client, its key or without the clients' keys its address
     # (AGI-6.9, ADR-084, ADR-101): requests of pages and API routes in a window, map
-    # tiles ten times as many; reports of „Zgłoś uwagę” in 5 minutes; active jobs. A
+    # tiles ten times as many; active jobs. A
     # front is one client: its deployment sets them for all its visitors
     hydrograf_request_limit: int = Field(300, ge=1)
     hydrograf_request_window: int = Field(60, ge=1)  # seconds
-    hydrograf_feedback_limit: int = Field(5, ge=1)
     hydrograf_job_limit: int = Field(2, ge=1)
 
     # Whether the proxy in front sets or clears X-Forwarded-Prefix, the path it serves
     # Hydrograf under, for the absolute links of /ogcapi/ (Nogat AGI-6.9)
     hydrograf_proxy_prefix: bool = False
 
-    # The deployment's data_dir (DEV-18.2): the daily statistics are
-    # <data_dir>/hydrograf/stats.jsonl (DEV-15.11)
-    hydrograf_data_dir: str = "/data"
-
     # The deployment's state_dir (DEV-18.1, DEV-18.2), resolved by state_dir(): the
     # server's logs are <state_dir>/hydrograf/logs (DEV-12.6)
     hydrograf_state_dir: str = ""
     nogat_state_dir: str = ""
-
-    # The base maps the map offers (Nogat DEV-15.15, ADR-089), resolved by
-    # core.basemaps: ids of the kit's catalogue joined by `,`; the first of
-    # HYDROGRAF_BASEMAPS, NOGAT_BASEMAPS, `basemaps` of `[hydrograf]` or `[nogat]` in
-    # nogat.toml and every entry; set but empty, none; unset, not given
-    hydrograf_basemaps: str | None = None
-    nogat_basemaps: str | None = None
 
     @field_validator("hydrograf_gui")
     @classmethod

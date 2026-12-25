@@ -1,7 +1,7 @@
 # Preprocessing scripts
 
 Scripts that prepare the input data once, before the system runs. The API serves only what they
-leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022).
+leave in PostGIS, in `instance/data/` and in `instance/tiles/` (ADR-021, ADR-022).
 
 ## Requirements
 
@@ -30,8 +30,8 @@ leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022
 | `cache/kartograf_meta.db` | the Kartograf metadata cache (SQLite; a local disk, not a network share) |
 | `data/nmt/` | the VRT mosaic `dem_mosaic.vrt` (and `reprojected/`), the intermediate rasters `dem_mosaic_*` |
 | `data/hydro/` | `hydro_merged.gpkg`: the BDOT10k hydro layers of the area, for stream burning |
-| `frontend/data/` | overlays (PNG, JSON), the DEM tile pyramid, GeoJSON exports, `instance.json` (the area of the instance for the welcome screen) |
-| `frontend/tiles/` | MVT tiles |
+| `instance/data/` | overlays (PNG, JSON), the DEM tile pyramid, GeoJSON exports, `instance.json` (the description of the instance) |
+| `instance/tiles/` | MVT tiles |
 
 `data/` and `cache/` are ignored by Git. The store needs a file system with hard links (not FAT,
 exFAT or SMB); `prepare_area.py` keeps its own store in `<output-dir>/kartograf`.
@@ -102,7 +102,7 @@ pipeline continues when one fails, with a notice in the result.
 | 2 | downloads the NMT sheets of the area into the Kartograf store (`download_dem.download_sheets`); from a set: the pinned sheets, nothing downloaded | - |
 | 3 | processes the DEM: the VRT mosaic of the sheets of step 2, the BDOT10k hydro layers for stream burning, `process_dem` (`stream_network`, `stream_catchments`) | - |
 | 4 | downloads the BDOT10k packages of the counties of the mosaic and imports them into `land_cover`; from a set: the pinned packages | `--no-landcover` |
-| 5 | HSG: the raster of Poland of `soil.hsg_depth_rule` (a version of the store), clipped to the mosaic, polygonized into `soil_hsg`, the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D (ADR-078); from a set: the pinned raster of the rule and the pinned packages. The map layer `frontend/data/soil_hsg.geojson` is simplified by 5 m | `--no-hsg` |
+| 5 | HSG: the raster of Poland of `soil.hsg_depth_rule` (a version of the store), clipped to the mosaic, polygonized into `soil_hsg`, the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D (ADR-078); from a set: the pinned raster of the rule and the pinned packages. The map layer `instance/data/soil_hsg.geojson` is simplified by 5 m | `--no-hsg` |
 | 6 | depressions (blue spots) from the filled DEM | `--no-depressions` |
 | 7 | MVT tiles (`tippecanoe`) | `--no-tiles` |
 | 8 | DEM and stream overlays (PNG) and the DEM tile pyramid | `--no-overlays` |
@@ -266,7 +266,7 @@ box of the private store) serves every project of the store. `soil.hsg_depth_rul
 such a set with its raster of 0–5 cm.
 
 **The description of the instance:** after a run whose steps 1 to 3 passed the bootstrap writes
-`frontend/data/instance.json` (see [`write_instance_info.py`](#write_instance_infopy-the-description-of-the-instance)),
+`instance/data/instance.json` (see [`write_instance_info.py`](#write_instance_infopy-the-description-of-the-instance)),
 which the welcome screen and the guide read to name the data area, and whose `sources` (the dates of
 the NMT, BDOT10k and SoilGrids files the run used) the API reads for the line G of GUGiK's data. A
 failure to write it is a warning; the run does not fail.
@@ -327,7 +327,7 @@ request and only the rest is downloaded. The accumulation thresholds of step 3 a
 
 ### `clean.py`: remove generated data
 
-Removes the processed rasters, the frontend assets, the tiles and, on request, the database tables
+Removes the processed rasters, the map's files, the tiles and, on request, the database tables
 and the download cache, to prepare a clean run of `bootstrap.py`.
 
 ```bash
@@ -363,9 +363,9 @@ cd backend
 | `rasters` | the NMT rasters (`*.tif`, `*.vrt` in `data/nmt/`) |
 | `hydro` | the merged BDOT10k hydro data (`data/hydro/`) |
 | `boundary` | the boundary files of the area (`data/boundary/`) |
-| `overlays` | PNG and JSON overlays (also `instance.json`) and the DEM tile pyramid (`frontend/data/`) |
-| `geojson` | the GeoJSON exports (`frontend/data/*.geojson`) |
-| `tiles` | MVT tiles and mbtiles (`frontend/tiles/`) |
+| `overlays` | PNG and JSON overlays (also `instance.json`) and the DEM tile pyramid (`instance/data/`) |
+| `geojson` | the GeoJSON exports (`instance/data/*.geojson`) |
+| `tiles` | MVT tiles and mbtiles (`instance/tiles/`) |
 | `db` | truncates the tables `stream_network`, `stream_catchments`, `bdot_streams`, `depressions`, `land_cover`, `soil_hsg`, `sewer_nodes` and `sewer_network` |
 | `cache` | the large products of the Kartograf store that Kartograf fetches again (`cache/kartograf/nmt` and `cache/kartograf/landcover`), `cache/kartograf_meta.db*`, and the directories of the 0.7.0 layout, whole: `cache/nmt`, `cache/bdot10k`, `cache/soil_hsg` (nothing reads them any more, ADR-061). The HSG raster of Poland, its SoilGrids inputs and the marker of the store stay: they are small, Poland-wide and reusable. A shared store (`HYDROGRAF_KARTOGRAF_ROOT`, ADR-066) stays whole |
 
@@ -384,15 +384,13 @@ cd backend
 
 ### `write_instance_info.py`: the description of the instance
 
-Writes `frontend/data/instance.json`, which the welcome screen (`js/welcome.js`) and the guide
-`/guide/` (`js/instance.js`) read to name the data area of the instance, and whose `sources`
+Writes `instance/data/instance.json`, which `GET /api/v1/instance/describe` gives and a front's page reads to name the data area, and whose `sources`
 the API reads to date the line G of GUGiK's data (Nogat DEV §20, `core.data_sources`). The bootstrap
 writes it at the end of a run; this script (re)writes it for data that already exist, without a run.
-Without the file the front end shows a neutral text („Obszar danych: ten, który mapa pokazuje po
-otwarciu”).
+Without the file that command answers 404 `no_data`.
 
 ```bash
-# Inside the API container of the instance (/data and /frontend/data are its mounts)
+# Inside the API container of the instance (/data and /instance/data are its mounts)
 docker exec hydro_api python -m scripts.write_instance_info \
     --area-name "zlewnia Kaczawy do Legnicy" \
     --geometry /data/boundary/area.gpkg \
@@ -417,7 +415,7 @@ docker exec hydro2_api python -m scripts.write_instance_info --area-name "obszar
 | `--resolution` | NMT resolution, `1m` or `5m` | the set's NMT segment, else the cell of `nmt/dem_mosaic.tif` (or `.vrt`) |
 | `--hsg-depth-rule` | the rule of the soil groups of the data, `soil.hsg_depth_rule` of their run: `least-permeable` or `topsoil` | the rule that `bootstrap_set.json` records, else unknown |
 | `--data-dir` | the bootstrap's output directory (`bootstrap_set.json`, `nmt/`) | `../data/` (`/data` in the container) |
-| `--frontend-data` | the directory nginx serves as `/data/` | `../frontend/data/` (`/frontend/data` in the container) |
+| `--frontend-data` | the directory of the map's files | `../instance/data/` (`/instance/data` in the container) |
 | `--nmt` | NMT sheets, or directories of the store that hold them | none |
 | `--nmt-sheets` | a file of the sheet codes used, one per line: only these sheets of `--nmt` | every sheet of `--nmt` |
 | `--bdot10k` | BDOT10k packages (`.gpkg`), or directories that hold them | none |

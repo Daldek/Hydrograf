@@ -18,16 +18,6 @@ pytestmark = [pytest.mark.db, requires_db]
 LINE = "LINESTRING(282000 356000, 283000 357500, 285000 358000)"
 WOOD = "MULTIPOLYGON(((282000 356000, 285000 356000, 285000 359000, 282000 356000)))"
 THRESHOLDS = (10000, 100000)
-MAP_TILES = {
-    **{
-        f"hydrograf-streams-{threshold}": (
-            f"/api/tiles/streams/{{z}}/{{x}}/{{y}}.pbf?threshold={threshold}"
-        )
-        for threshold in (10000, 100000, 1000000, 10000000)
-    },
-    "hydrograf-land-cover": "/api/tiles/landcover/{z}/{x}/{y}.pbf",
-    SEWER.id: "/api/tiles/sewer/{z}/{x}/{y}.pbf",
-}
 
 
 @pytest.fixture(autouse=True)
@@ -83,10 +73,11 @@ def client():
 
 
 @pytest.mark.parametrize("collection", [*sorted(COLLECTIONS), SEWER.id])
-def test_every_tile_of_the_limits_is_the_one_of_the_map(client, collection):
+def test_the_tiles_of_the_limits_hold_the_layers_of_the_collection(client, collection):
     tiles = f"/ogcapi/collections/{collection}/tiles/WebMercatorQuad"
     limits = client.get(tiles).json()["tileMatrixSetLimits"]
     drawn = 0
+    layers = {**COLLECTIONS, SEWER.id: SEWER}[collection].layers
     for limit in limits:
         z = int(limit["tileMatrix"])
         if z > 14:
@@ -94,12 +85,15 @@ def test_every_tile_of_the_limits_is_the_one_of_the_map(client, collection):
         for row in range(limit["minTileRow"], limit["maxTileRow"] + 1):
             for col in range(limit["minTileCol"], limit["maxTileCol"] + 1):
                 own = client.get(f"{tiles}/{z}/{row}/{col}")
-                map_tile = client.get(MAP_TILES[collection].format(z=z, x=col, y=row))
 
-                assert own.content == map_tile.content
-                assert own.status_code == (200 if map_tile.content else 204)
+                assert own.status_code == (200 if own.content else 204)
                 if own.content:
                     drawn += 1
+                    # A layer of a tile begins with its name (field 1 of the message)
+                    assert any(
+                        b"\x0a" + bytes([len(name)]) + name.encode() in own.content
+                        for name in layers
+                    )
                     assert own.headers["content-type"] == (
                         "application/vnd.mapbox-vector-tile"
                     )
