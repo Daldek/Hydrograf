@@ -1,7 +1,7 @@
 # Obserwator: the removed integration
 
 **Version:** 2.0
-**Date:** 2026-12-24 (Hydrograf 0.11.0: the integration is removed, ADR-099; this document is
+**Date:** 2026-12-24 (Hydrograf 0.12.0: the integration is removed, ADR-099; this document is
 its record and replaces the description of the integration, version 1.18 of 2026-12-24, which
 Git keeps).
 **Status:** Removed
@@ -10,7 +10,7 @@ Git keeps).
 
 ## 1. What changed
 
-Until 0.11.0 Hydrograf depended on [Obserwator](https://github.com/Daldek/Obserwator)
+Until 0.12.0 Hydrograf depended on [Obserwator](https://github.com/Daldek/Obserwator)
 (IMGWTools until its v3.0.0; the distribution `obserwator`, last pinned at the tag `v3.12.0`,
 range `>=3.12.0,<4`): step 6 of the bootstrap fetched IMGW-PIB's PMAXTP maximum precipitation
 of a grid of points through `fetch_pmaxtp` into the table `precipitation_data`, and the
