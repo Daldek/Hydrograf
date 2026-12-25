@@ -37,6 +37,17 @@ def _write_dem(path, cells=((1.0, 2.0), (3.0, 4.0)), **profile):
     return path
 
 
+# EPSG:2180 in the words of ArcGIS, as the .prj beside an .asc has them
+_ESRI_CS92 = (
+    'PROJCS["ETRS_1989_Poland_CS92",GEOGCS["GCS_ETRS_1989",DATUM["D_ETRS_1989",'
+    'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],'
+    'UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+    'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",-5300000.0],'
+    'PARAMETER["Central_Meridian",19.0],PARAMETER["Scale_Factor",0.9993],'
+    'PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]'
+)
+
+
 class TestRequireDem:
     """A DEM that would be read as another terrain is refused."""
 
@@ -48,6 +59,7 @@ class TestRequireDem:
             {"crs": None},
             # Heights of the national system, as GDAL writes it of a sheet of GUGiK
             {"crs": "EPSG:2180+9651"},
+            {"crs": _ESRI_CS92},
         ],
     )
     def test_metres_of_pl_1992_are_taken(self, tmp_path, header):
@@ -58,6 +70,8 @@ class TestRequireDem:
         [
             ({"crs": "EPSG:2177"}, "reproject it first"),
             ({"crs": "EPSG:4326"}, "reproject it first"),
+            # The name of PL-1992 with another false easting
+            ({"crs": _ESRI_CS92.replace("500000.0", "400000.0")}, "reproject it first"),
             # PL-2000 without a CRS, as every .asc, and in a mosaic told another CRS
             (
                 {"crs": None, "transform": from_origin(6_500_000, 5_800_000, 1, 1)},
