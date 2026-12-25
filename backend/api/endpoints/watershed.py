@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import rasterio
 from shapely import wkb
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
@@ -339,13 +340,19 @@ def _nearest_stored(
         nearest cell that a stored sub-catchment holds: on the stream nearest the
         point, in its unit, else in the next units down the flow. ``area_km2`` alone
         when no cell within 50 m along the stream is stored. None when the point lies
-        in no unit and without the rasters of the network delineation.
+        in no unit of this threshold, as where the water leaves the terrain before it
+        reaches a stream, and without the rasters that say so.
     """
     click = Click("point", point_2180.x, point_2180.y)
+    settings = get_settings()
+    labels_path = settings.resolve_subcatchment_labels_path(threshold_m2)
+    if labels_path is None:
+        return None
+    with rasterio.open(labels_path) as labels:
+        if next(labels.sample([(click.x, click.y)]))[0] <= 0:
+            return None
     try:
-        with open_network_rasters(get_settings()) as (rasters, _):
-            if next(rasters.labels.sample([(click.x, click.y)]))[0] <= 0:
-                return None
+        with open_network_rasters(settings) as (rasters, _):
             transform = rasters.labels.transform
             cell_km2 = rasters.cellsize_m**2 / 1_000_000
             cells = int(next(rasters.acc.sample([(click.x, click.y)]))[0])
