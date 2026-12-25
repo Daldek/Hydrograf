@@ -105,6 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - affine 3 and pyflwdir 0.6 ([ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md)): Hydrograf and Archiwista install in one environment again. A pipeline run gives the same rasters, streams and sub-catchments; the distance to the outlet differs in the last bits of a float32.
 - The documents say what an operator must know about the origin of two optional files, the MPHP10k catchments and a sewer network, before a service shows them ([USAGE „Data and licensing”](USAGE.md#data-and-licensing)).
 - Kartograf is pinned at its tag `v0.14.1` within `>=0.14.1,<0.15` (REL-5.3); nothing Hydrograf uses changes in it.
+- The code between two releases carries the development version `0.13.0.dev0` (Nogat REL-1.1); it
+  called itself 0.11.0, a release it is not.
 
 ## [0.11.0] - 2026-12-24
 
