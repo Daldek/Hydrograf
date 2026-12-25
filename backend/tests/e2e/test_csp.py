@@ -154,7 +154,9 @@ def _open_admin_map(tab: Tab) -> Response:
     assert response is not None
     page.get_by_label("Klucz administratora", exact=True).fill(ADMIN_KEY)
     page.get_by_role("button", name="Zaloguj", exact=True).click()
-    page.locator("#bbox-map-open").click()
+    # A slow machine starts the map after a pause that `settle` takes for the end
+    with page.expect_request(re.compile(r"^https://mapy\.geoportal\.gov\.pl/")):
+        page.locator("#bbox-map-open").click()
     expect(page.get_by_role("dialog", name="Wybierz obszar na mapie")).to_be_visible()
     tab.settle()
     return response
