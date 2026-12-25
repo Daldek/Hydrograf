@@ -561,6 +561,8 @@ def insert_depressions(
     depressions: Iterable[dict[str, Any]],
     srid: int = 2180,
     batch_rows: int = INSERT_BATCH_ROWS,
+    *,
+    replace: bool = False,
 ) -> int:
     """
     Insert depressions into PostGIS using COPY bulk loading, in batches.
@@ -579,18 +581,14 @@ def insert_depressions(
         SRID of the geometry (default: 2180)
     batch_rows : int
         Depressions copied at a time
+    replace : bool
+        Delete the former depressions in the same transaction
 
     Returns
     -------
     int
         Number of depressions inserted
     """
-    rows = iter(depressions)
-    first = next(rows, None)
-    if first is None:
-        logger.info("No depressions to insert")
-        return 0
-
     logger.info("Inserting depressions into database...")
 
     raw_conn = db_session.connection().connection
@@ -599,6 +597,8 @@ def insert_depressions(
     # Bulk import can take minutes — disable statement_timeout
     cursor.execute("SET statement_timeout = 0")
     raw_conn.commit()
+    if replace:
+        cursor.execute("DELETE FROM depressions")
 
     # Create temp table (drop first for safety)
     cursor.execute("DROP TABLE IF EXISTS temp_depressions_import")
@@ -613,7 +613,7 @@ def insert_depressions(
     """)
 
     total = 0
-    for batch in itertools.batched(itertools.chain([first], rows), batch_rows):
+    for batch in itertools.batched(depressions, batch_rows):
         tsv_buffer = io.StringIO()
         for dep in batch:
             tsv_buffer.write(
@@ -852,8 +852,6 @@ def _run(args: argparse.Namespace) -> Result:
         for _ in scan:
             pass
     else:
-        from sqlalchemy import text
-
         from core.database import get_db_session
         from core.db_bulk import override_statement_timeout
 
@@ -864,12 +862,7 @@ def _run(args: argparse.Namespace) -> Result:
                 timeout_s=600,
             ),
         ):
-            if args.force:
-                logger.info("Clearing existing depressions...")
-                db.execute(text("TRUNCATE TABLE depressions"))
-                db.commit()
-
-            insert_depressions(db, scan)
+            insert_depressions(db, scan, replace=args.force)
 
     # Generate overlay if requested
     files = []

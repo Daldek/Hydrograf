@@ -1005,7 +1005,7 @@ def step_depressions(output_dir: Path) -> str:
     # The scan computes the depressions tile by tile while they are inserted.
     scan = compute_depressions(str(dem_path), str(filled_path))
     with get_db_session() as db:
-        n_inserted = insert_depressions(db, scan)
+        n_inserted = insert_depressions(db, scan, replace=True)
 
     # Generate overlay PNG
     data_dir = INSTANCE_DIR / "data"
