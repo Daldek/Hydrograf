@@ -32,9 +32,14 @@ def present_name(name: str) -> str:
 def with_present_names(document: Any) -> Any:
     """Return an object with its fields under their present names.
 
-    Where a document has both names of a field, the present one counts.
+    Where a document has both names of a field, the present one counts, unless it is
+    null: a null hides no value.
     """
     if not isinstance(document, Mapping) or RENAMED.keys().isdisjoint(document):
         return document
-    read = {RENAMED[name]: value for name, value in document.items() if name in RENAMED}
-    return {**read, **{k: v for k, v in document.items() if k not in RENAMED}}
+    read = {
+        present: document[old]
+        for old, present in RENAMED.items()
+        if old in document and document.get(present) is None
+    }
+    return {**{k: v for k, v in document.items() if k not in RENAMED}, **read}

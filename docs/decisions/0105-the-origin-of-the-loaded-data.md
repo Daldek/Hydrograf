@@ -24,7 +24,9 @@ moments with their zone (DAT-3.1); three columns had none.
 1. `data_origins` (migration 010) has for each file its set (`streams`, `bdot_streams`, `land_cover`,
    `soil_hsg`, `depressions`, `sewers`), `provider`, `dataset`, `version`, `area_code`, `sha256`,
    `loaded_at` and `run_id`. They come from the file's Kartograf metadata; a file without it, such as
-   the operator's sewer network, has its SHA-256 alone, never its path.
+   the operator's sewer network, has its SHA-256 alone, never its path. The network names every
+   file it was made from: the heights, the burned lines, the PGW units, the analysis area and the
+   catchments of a run by units, the buildings, the water bodies and the sewers.
 2. A set loaded before the migration gets one row that names nothing: its origin is unknown and is
    shown so. Nothing is loaded again.
 3. The command `provenance list` gives the rows as `provenance` with `producer` and `inputs`.

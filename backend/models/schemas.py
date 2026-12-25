@@ -1826,10 +1826,12 @@ class FeedbackContext(BaseModel):
         """Take a station given in one text by its provider and code (Nogat DAT-2.1)."""
         if not isinstance(data, dict) or "station" not in data:
             return data
-        rest = {k: v for k, v in data.items() if k != "station"}
         station = data["station"]
-        if "station_code" in data or not isinstance(station, str):
-            return rest if station is None or "station_code" in data else data
+        rest = {k: v for k, v in data.items() if k != "station"}
+        if station is None or rest.get("station_code") is not None:
+            return rest
+        if not isinstance(station, str):
+            return data
         provider, separator, code = station.partition(":")
         if not separator:
             return {**rest, "station_code": station}

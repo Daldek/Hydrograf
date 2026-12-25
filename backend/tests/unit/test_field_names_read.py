@@ -99,6 +99,11 @@ class TestRequests:
 
         assert MorphometricParameters(**both).forest_percent == 2.0
 
+    def test_a_null_under_the_present_name_hides_no_value(self):
+        both = {**_morphometry(), "forest_pct": 1.0, "forest_percent": None}
+
+        assert MorphometricParameters(**both).forest_percent == 1.0
+
     def test_a_changed_field_is_named_either_way(self):
         origin = MorphometryOrigin(**OUTLET, changed=["cn", "forest_pct"])
 
@@ -114,6 +119,8 @@ class TestRequests:
             ({"station": "149180010"}, (None, "149180010")),
             ({"station_code": "0-203-1-001000"}, (None, "0-203-1-001000")),
             ({"station": None}, (None, None)),
+            ({"station": "IMGW:1", "station_code": None}, ("IMGW", "1")),
+            ({"station": "IMGW:1", "station_code": "2"}, (None, "2")),
         ],
     )
     def test_a_report_names_its_station_either_way(self, given, read):

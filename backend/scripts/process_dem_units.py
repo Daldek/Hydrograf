@@ -55,7 +55,7 @@ from scipy.ndimage import find_objects
 
 from core.active_run import write_active_run
 from core.constants import PIPELINE_THRESHOLDS_M2
-from core.data_origins import network_origins, record_origins
+from core.data_origins import file_origins, network_origins, record_origins
 from core.database import get_db_engine, get_db_session
 from core.db_bulk import (
     insert_bdot_streams,
@@ -849,6 +849,9 @@ def process_dem_units(
                 dem_origins, burned_origins = network_origins(
                     input_path, made_from, burn_streams_path, burned_from
                 )
+                # The units, their area and catchments, the buildings, the water bodies
+                known = {input_path, burn_streams_path and Path(burn_streams_path)}
+                other_origins = file_origins(set(source_paths) - known)
                 with _stage(stats, "publish"), get_db_session() as db:
                     stats.update(
                         publish_run(
@@ -856,7 +859,7 @@ def process_dem_units(
                             run_id,
                             segments,
                             catchments,
-                            [*dem_origins, *burned_origins],
+                            [*dem_origins, *burned_origins, *other_origins],
                         )
                     )
                 published = True

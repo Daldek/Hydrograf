@@ -62,6 +62,24 @@ class TestFileOrigins:
         assert _digest(root / origin.version / sheet.name) == origin.sha256
         assert file_origin(root / origin.version / sheet.name) == origin
 
+    @pytest.mark.parametrize(
+        ("written", "provider"),
+        [
+            ("GUGiK", "GUGIK"),
+            ("PGW Wody Polskie", "PGW"),
+            ("Copernicus CLMS", "CLMS"),
+            ("PGW", "PGW"),
+            ("ISRIC", "ISRIC"),
+        ],
+    )
+    def test_a_provider_has_its_id_not_its_name(
+        self, tmp_path, monkeypatch, written, provider
+    ):
+        side = MagicMock(provider=written, sha256="a" * 64, extra={})
+        monkeypatch.setattr("kartograf.read_sidecar", lambda path: side)
+
+        assert file_origin(tmp_path / "pgw.gpkg").provider == provider
+
     def test_a_file_without_metadata_has_its_sum_alone(self, tmp_path):
         file = tmp_path / "kanalizacja.gpkg"
         file.write_bytes(b"siec")
