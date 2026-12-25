@@ -162,7 +162,7 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 
 ### 3.2 ~~Tabela: `precipitation_data`~~ — REMOVED (ADR-099)
 
-> **Migration `009_no_pmaxtp_depths.py` (Hydrograf 0.11.0)** deletes its PMAXTP rows and drops the table when no other row is left. The table held IMGW-PIB's PMAXTP maximum precipitation of a grid of points (16 durations × 27 probabilities, source `IMGW_PMAXTP`), which bootstrap step 6 fetched through Obserwator and from which the hydrograph took a watershed's design depth (ADR-069). Hydrograf holds no precipitation data since: the design depth P [mm] for a duration is the user's (ADR-099). The downgrade of 009 recreates the empty table as migration 001 did.
+> **Migration `009_no_pmaxtp_depths.py` (Hydrograf 0.12.0)** deletes its PMAXTP rows and drops the table when no other row is left. The table held IMGW-PIB's PMAXTP maximum precipitation of a grid of points (16 durations × 27 probabilities, source `IMGW_PMAXTP`), which bootstrap step 6 fetched through Obserwator and from which the hydrograph took a watershed's design depth (ADR-069). Hydrograf holds no precipitation data since: the design depth P [mm] for a duration is the user's (ADR-099). The downgrade of 009 recreates the empty table as migration 001 did.
 
 ---
 

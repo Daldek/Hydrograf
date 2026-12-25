@@ -5,7 +5,18 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-25
+
+A minor release that **every deployment must prepare**: read [USAGE „Upgrading to 0.12.0”](USAGE.md#upgrading-to-0120) before the first start. In short:
+
+- **Copy the database first** (`pg_dump`). The first start moves it to PostGIS 3.7 and migration 009 deletes the PMAXTP depths; only the copy leads back.
+- **Keys and passwords come from files**: the admin key, the database's password and a new one for the API's own role, `db_api_password.txt`.
+- **Name the addresses** Hydrograf is opened under: its own in the table `gui`, the others in `HYDROGRAF_ALLOWED_HOSTS`. Any other name gets 403.
+- **The operator's routes are under `/api/admin/`**, no longer `/api/v1/admin/`: a gate in front of the panel has to protect the new addresses.
+- The storm sewers show only with `HYDROGRAF_SEWER_PUBLIC=true`.
+- **Curve numbers and flows rise on loam, silt loam and silt**, now soil group C, once bootstrap step 5 has run again. An instance older than 0.11.0 has to run it once in any case.
+
+For a client of the API: Hydrograf gives no design rainfall (PMAXTP) any more; send `precipitation_mm` with `duration_min`, or an own series. A field `hydrograph generate` does not have is refused.
 
 ### Security
 
@@ -23,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: no other origin reads the API** (`CORS_ORIGINS` is empty; it was four local addresses). An origin named there may read, not write.
 - The API believes `X-Forwarded-For` only from its own nginx (new `HYDROGRAF_TRUSTED_PROXIES`, which Compose sets), no longer from every private address. The network between them has a fixed subnet, `HYDROGRAF_SUBNET` (`10.87.80.0/24`): a second instance on the host needs another one. **A deployment with its own copy of `nginx.conf`** needs the three `proxy_set_header` lines at the top of its server and none inside a location.
 - **Breaking for every deployment: the API is no administrator of the database** ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)). It connects as a role of its own, `hydro_api`, which is no superuser and owns only the tables of the pipeline; it was the superuser that owns the database. The new Compose service `migrate` runs the migrations as the administrator and sets up the role before the API starts; the API's container no longer gets the administrator's password. An existing deployment needs one new secret, `db_api_password.txt` (in development `POSTGRES_API_PASSWORD`).
-- **The database moves to PostgreSQL 16.16 with PostGIS 3.7** (`postgis/postgis:16-3.7`; it was 16.4 of 2024 with PostGIS 3.4). `migrate` updates an existing database when it first starts. There is no way back but a copy made before: follow [USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100).
+- **The database moves to PostgreSQL 16.16 with PostGIS 3.7** (`postgis/postgis:16-3.7`; it was 16.4 of 2024 with PostGIS 3.4). `migrate` updates an existing database when it first starts. There is no way back but a copy made before: follow [USAGE „Upgrading”](USAGE.md#upgrading-to-0120).
 - nginx 1.31.11 runs without root and listens on 8080 in its container (the port on the host is the same): a deployment's own copy of `nginx.conf` needs `listen 8080;`. The database also starts without root, neither container has a capability any more, and the database is only on an internal network, without a way to the internet.
 - Every image is named by its digest, `uv` in the Dockerfile and the databases of CI included.
 
@@ -43,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Panel: the source „PMAXTP”, the rainfall distribution „Euler II” and the export „Punkty PMAXTP (GeoJSON)”.
   - Guide and slides: the PMAXTP chapters and results, the nine screenshots that showed them or their source lines, and `docs/Hydrograf-prezentacja.pdf`; a browser prints the slides. The guide explains where a design depth may come from.
   - Bootstrap: the step „Opady IMGW” with `--skip-precipitation`, `skip_precipitation` of the admin panel's API, `scripts/preprocess_precipitation.py` and the dependency on Obserwator.
-  - **Database, at the next start of a deployment:** migration 009 deletes the PMAXTP rows of `precipitation_data`, and the table when no other row is left. Only a copy of the database made before brings them back ([USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100)). Reports and the sewer network stay; a user's series was never stored.
+  - **Database, at the next start of a deployment:** migration 009 deletes the PMAXTP rows of `precipitation_data`, and the table when no other row is left. Only a copy of the database made before brings them back ([USAGE „Upgrading”](USAGE.md#upgrading-to-0120)). Reports and the sewer network stay; a user's series was never stored.
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
@@ -76,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: `hydrograph generate` refuses a field it does not have** with 400 `validation_error` that names the field; until now it was ignored, and the hydrograph was that of the defaults.
 - affine 3 and pyflwdir 0.6 ([ADR-062](decisions/0062-keep-affine-below-3-until-pyflwdir-release.md)): Hydrograf and Archiwista install in one environment again. A pipeline run gives the same rasters, streams and sub-catchments; the distance to the outlet differs in the last bits of a float32.
 - The documents say what an operator must know about the origin of two optional files, the MPHP10k catchments and a sewer network, before a service shows them ([USAGE „Data and licensing”](USAGE.md#data-and-licensing)).
-- Kartograf is pinned at its tag `v0.14.1` within `>=0.14.1,<0.15` (REL-5.3); nothing Hydrograf uses changes in it.
+- Kartograf is pinned at its release tag `v0.15.0` within `>=0.15.0,<0.16` (REL-5.3; it was `v0.14.1`): loam, silt loam and silt are soil group C there as in Hydrolog, in place of B. The groups of an existing database, and with them its curve numbers, change when its soils are downloaded again (bootstrap step 5).
 
 ## [0.11.0] - 2026-12-24
 
@@ -1527,7 +1538,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Daldek/Hydrograf/compare/v0.8.4...v0.9.0
