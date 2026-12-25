@@ -639,6 +639,38 @@ class TestACellTheStoringLeftOut:
         assert refused.details["nearest_distance_m"] == 10.0
         assert 0 < refused.details["nearest_area_km2"] < refused.details["area_km2"]
 
+    def test_a_cell_in_no_unit_of_the_threshold_is_not_called_left_out(
+        self, run, graph, settings, monkeypatch, tmp_path
+    ):
+        # The water leaves the terrain before it reaches a stream of the threshold: a
+        # unit of the finest threshold holds the cell, none of this one
+        coarse = tmp_path / "labels.tif"
+        with (
+            rasterio.open(
+                settings.resolve_pipeline_raster(f"10_subcatchments_{UNITS}")
+            ) as units,
+            rasterio.open(coarse, "w", **units.profile) as empty,
+        ):
+            empty.write(np.zeros(units.shape, units.dtypes[0]), 1)
+        found = type(settings).resolve_pipeline_raster
+        monkeypatch.setattr(
+            type(settings),
+            "resolve_pipeline_raster",
+            lambda self, name: (
+                str(coarse) if name == "10_subcatchments_1000000" else found(self, name)
+            ),
+        )
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+
+        def stored(x, y, threshold_m2, db):
+            raise ValueError("no sub-catchment")
+
+        monkeypatch.setattr(graph, "find_catchment_at_point", stored)
+        with pytest.raises(NotFoundError) as refused:
+            _catchment_at(Point(run.cell_centre_xy(100, 85)), 1_000_000, graph, None)
+
+        assert refused.value.details["reason"] == "no_catchment_at_point"
+
     def test_a_stream_left_out_as_a_whole_is_named_without_a_place(
         self, run, graph, settings, monkeypatch
     ):
