@@ -48,7 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
 ### Changed
-- **The filters of `depressions list` carry their units** (Nogat DEV-8.2). The former names work until 0.15.0: the answer has the notice `deprecated`, OpenAPI marks them `deprecated`, the catalog lists the new ones alone; both names with different values are refused. The catalog says that `bbox` is in degrees.
+-- **Where two NMT sheets overlap, the newer flight gives the height**, then the sheet with the smaller cells, then the later path. It was the later path with GDAL's `gdalbuildvrt` and the first sheet of the list without it. Without `gdalbuildvrt` a mosaic of mixed resolutions also has the finest cells, as with it. Sheets that do not overlap give the same mosaic; the order of the sheets in `dem_mosaic.vrt` can change, so a stopped run by PGW units starts again.
+ **The filters of `depressions list` carry their units** (Nogat DEV-8.2). The former names work until 0.15.0: the answer has the notice `deprecated`, OpenAPI marks them `deprecated`, the catalog lists the new ones alone; both names with different values are refused. The catalog says that `bbox` is in degrees.
 
   | Before | Now |
   |---|---|
