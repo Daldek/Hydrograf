@@ -68,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `HYDROGRAF_FEEDBACK_LIMIT`, `HYDROGRAF_DATA_DIR` | ignored; `HYDROGRAF_DATA_PATH` stays for the rasters |
 
   A gate in front of the operator's page needs no `/api/v1/admin/*` any more. `/ogcapi/` answers a tile outside the levels of its collection with 204.
-- **Breaking: the names that 0.14.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
+- **Breaking: the names that 0.13.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
 
 ### Changed
 

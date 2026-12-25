@@ -189,7 +189,7 @@ class TestDepressionsEndpoint:
         app.dependency_overrides.clear()
 
     def test_an_unknown_filter_is_refused_never_ignored(self, client):
-        """The names before 0.14.0 would give the depressions of every size."""
+        """The names before 0.13.0 would give the depressions of every size."""
         response = client.get("/api/v1/depressions/list?min_area=5")
 
         assert response.status_code == 400
