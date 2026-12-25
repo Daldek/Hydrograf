@@ -409,14 +409,15 @@ def _estimate_nash_params(
                 method="from_lutz",
             )
         lutz = _lutz_inputs(morph_dict)
+        # By position: Hydrolog renames the arguments of the two shares, not their order
         nash = NashIUH.from_lutz(
-            L_km=flow_path_length,
-            Lc_km=length_to_centroid,
-            slope=equal_area_slope,
-            manning_n=lutz["manning_n"],
-            urban_pct=lutz["urban_percent"],
-            forest_pct=lutz["forest_percent"],
-            area_km2=morph_dict["area_km2"],
+            flow_path_length,
+            length_to_centroid,
+            equal_area_slope,
+            lutz["manning_n"],
+            lutz["urban_percent"],
+            lutz["forest_percent"],
+            morph_dict["area_km2"],
         )
         nash_meta["forest_percent"] = lutz["forest_percent"]
         nash_meta["urban_percent"] = lutz["urban_percent"]
@@ -1005,7 +1006,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 rainfall=handoff_rainfall,
                 provenance=provenance,
                 result=hydrograph_result(
-                    hydro_result.peak_discharge_m3s,
+                    hydro_result.peak_discharge_m3_per_s,
                     hydro_result.time_to_peak_min,
                     hydro_result.total_volume_m3,
                     versions,
@@ -1036,9 +1037,10 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             hydrograph=HydrographInfo(
                 times_min=hydro_result.hydrograph.times_min.tolist(),
                 discharge_m3_per_s=[
-                    round(x, 4) for x in hydro_result.hydrograph.discharge_m3s.tolist()
+                    round(x, 4)
+                    for x in hydro_result.hydrograph.discharge_m3_per_s.tolist()
                 ],
-                peak_discharge_m3_per_s=round(hydro_result.peak_discharge_m3s, 3),
+                peak_discharge_m3_per_s=round(hydro_result.peak_discharge_m3_per_s, 3),
                 time_to_peak_min=round(hydro_result.time_to_peak_min, 1),
                 total_volume_m3=round(hydro_result.total_volume_m3, 0),
             ),
@@ -1075,7 +1077,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         )
 
         logger.info(
-            f"Hydrograph generated: Qmax={hydro_result.peak_discharge_m3s:.2f} m3/s, "
+            "Hydrograph generated: "
+            f"Qmax={hydro_result.peak_discharge_m3_per_s:.2f} m3/s, "
             f"tp={hydro_result.time_to_peak_min:.0f} min, "
             f"V={hydro_result.total_volume_m3:.0f} m3"
         )

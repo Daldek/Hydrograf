@@ -619,7 +619,7 @@ def generate_hydrograph(
                 timestep_min=timestep,
             )
             result = generator.generate(precip_series)
-            Qmax = result.peak_discharge_m3s
+            Qmax = result.peak_discharge_m3_per_s
             Q_mm = result.total_effective_mm  # Całkowity odpływ efektywny [mm]
         else:
             # Uproszczona metoda dla krótkich opadów
@@ -647,9 +647,9 @@ def generate_hydrograph(
         hydro_result = generator.generate(precip_design)
         # Wyniki z zagnieżdżonego obiektu hydrograph
         hydrograph_times = hydro_result.hydrograph.times_min.tolist()
-        hydrograph_q = hydro_result.hydrograph.discharge_m3s.tolist()
+        hydrograph_q = hydro_result.hydrograph.discharge_m3_per_s.tolist()
         Q_design = hydro_result.total_effective_mm
-        Qmax_design = hydro_result.peak_discharge_m3s
+        Qmax_design = hydro_result.peak_discharge_m3_per_s
         time_to_peak_hydro = hydro_result.time_to_peak_min
     else:
         # Uproszczona metoda
@@ -658,7 +658,11 @@ def generate_hydrograph(
         runoff_result = scs.effective_precipitation(P_design)
         Q_design = runoff_result.total_effective_mm
         hydrograph_times = uh_result.times_min.tolist()
-        hydrograph_q = (uh_result.ordinates_m3s * Q_design).tolist()
+        # Hydrolog's release with the new names has no old one beside this
+        name = "ordinates_m3_per_s"
+        if not hasattr(uh_result, name):
+            name = "ordinates_m3s"
+        hydrograph_q = (getattr(uh_result, name) * Q_design).tolist()
         Qmax_design = max(hydrograph_q)
         time_to_peak_hydro = t_peak
 

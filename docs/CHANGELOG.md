@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `relief_ratio`, `divide_slope` | `relief_ratio_m_per_km`, `divide_slope_m_per_km` |
   | `hydrolog_version` | `computed_with.version` |
   | `station` of a report's context | `provider`, `station_code` |
-  The morphometry and `morphometry_origin.changed` of a request, and `station`, may still have the old names. The hand-off needs a Hydrolog that reads `forest_percent` and `urban_percent`: 0.17 and older refuse it.
+  The morphometry and `morphometry_origin.changed` of a request, and `station`, may still have the old names. This version needs a Hydrolog with the names of the data model: 0.17 and older have none and refuse the hand-off.
 - The CSV of `scripts.diagnose_catchment_exits` has CRLF line ends on every system (DAT-6.2).
 - **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
 - Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.

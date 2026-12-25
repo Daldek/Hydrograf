@@ -655,7 +655,10 @@ class TestShortAndFlatReaches:
 
         routed = route_network(network=completed).result.to_dict()
 
-        peaks = {n["id"]: n["peak_m3s"] for n in routed["nodes"]}
+        # `peak_m3s` until Hydrolog's release that writes the present name
+        peaks = {
+            n["id"]: n.get("peak_m3_per_s", n.get("peak_m3s")) for n in routed["nodes"]
+        }
         assert peaks["O"] > 0
         assert peaks["R1"] == pytest.approx(peaks["J1"], rel=0.05)
 
