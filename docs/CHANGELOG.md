@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A watershed of `watershed delineate` without a threshold ends at the point** (amends ADR-050). Its boundary and area were right, but the outlet, `elevation_min_m`, the longest flow path, the main channel and the other parameters came from the whole segment of the stream under the point and reached down to its end; an outlet outside the boundary was moved onto the nearest point of the boundary, a hillside. Now everything is measured from the cells above the point. The flow path gets shorter by the way from the point to the end of its segment, so the time of concentration and the hydrograph change too, most in small watersheds. A point beside a stream has no main channel (`channel_length_km` null), where the stream below it was given before. This mode now needs the rasters of the network delineation: 503 `network_rasters_missing` without them. The mode with `threshold_m2` is unchanged.
 
 ### Changed
+- **`scripts/analyze_watershed.py` computes a storm no longer than the time of concentration as `hydrograph generate` does**: the Beta hyetograph convolved with the unit hydrograph. It took such a storm to fall at once, so its peak was too high and did not depend on the duration. `method` of the results is always `convolution`.
 - **Breaking: the API, the exports and the hand-off write the names of Nogat's data model** (DAT-10.2). The numbers are the same.
   | Before | Now |
   |---|---|

@@ -527,9 +527,8 @@ def generate_hydrograph(
     """Generate the runoff hydrograph of the design storm.
 
     The design storm is the depth ``config.precipitation_mm`` [mm] the user gives for
-    ``config.duration_min`` (ADR-099). A storm no longer than the concentration time
-    falls at once (the unit hydrograph times the effective rainfall); a longer one is
-    a Beta hyetograph convolved with the unit hydrograph.
+    ``config.duration_min`` (ADR-099), a Beta hyetograph convolved with the unit
+    hydrograph, as ``hydrograph generate`` computes it by default.
 
     Raises
     ------
@@ -546,7 +545,6 @@ def generate_hydrograph(
     logger.info("=" * 60)
 
     from hydrolog import (
-        SCSCN,
         BetaHyetograph,
         HydrographGenerator,
         SCSUnitHydrograph,
@@ -570,12 +568,7 @@ def generate_hydrograph(
     logger.info(f"Czas trwania opadu: {duration_min} min")
     logger.info(f"Opad projektowy: {P_design:.1f} mm")
 
-    # Dla długich opadów używamy konwolucji z hietogramem
-    use_convolution = duration_min > tc_min
-    if use_convolution:
-        logger.info("Metoda: Konwolucja z hietogramem Beta (alpha=2, beta=5)")
-    else:
-        logger.info("Metoda: Opad chwilowy (duration <= tc)")
+    logger.info("Metoda: Konwolucja z hietogramem Beta (alpha=2, beta=5)")
 
     # Unit hydrograph (do wyświetlania parametrów)
     uh = SCSUnitHydrograph(area_km2=area_km2, tc_min=tc_min)
@@ -611,22 +604,14 @@ def generate_hydrograph(
     # Oblicz scenariusze
     scenarios = []
     for P_mm in P_values:
-        if use_convolution:
-            # Generuj hietogram i hydrogram z konwolucją
-            precip_series = hyetograph.generate(
-                total_mm=P_mm,
-                duration_min=duration_min,
-                timestep_min=timestep,
-            )
-            result = generator.generate(precip_series)
-            Qmax = result.peak_discharge_m3_per_s
-            Q_mm = result.total_effective_mm  # Całkowity odpływ efektywny [mm]
-        else:
-            # Uproszczona metoda dla krótkich opadów
-            scs = SCSCN(cn=cn)
-            eff_result = scs.effective_precipitation(P_mm)
-            Q_mm = eff_result.total_effective_mm
-            Qmax = q_peak_unit * Q_mm
+        precip_series = hyetograph.generate(
+            total_mm=P_mm,
+            duration_min=duration_min,
+            timestep_min=timestep,
+        )
+        result = generator.generate(precip_series)
+        Qmax = result.peak_discharge_m3_per_s
+        Q_mm = result.total_effective_mm  # Całkowity odpływ efektywny [mm]
 
         scenarios.append(
             {
@@ -638,33 +623,18 @@ def generate_hydrograph(
         logger.info(f"  P={P_mm:.0f}mm -> Q={Q_mm:.1f}mm, Qmax={Qmax:.2f}m³/s")
 
     # Generuj pełny hydrogram dla opadu projektowego
-    if use_convolution:
-        precip_design = hyetograph.generate(
-            total_mm=P_design,
-            duration_min=duration_min,
-            timestep_min=timestep,
-        )
-        hydro_result = generator.generate(precip_design)
-        # Wyniki z zagnieżdżonego obiektu hydrograph
-        hydrograph_times = hydro_result.hydrograph.times_min.tolist()
-        hydrograph_q = hydro_result.hydrograph.discharge_m3_per_s.tolist()
-        Q_design = hydro_result.total_effective_mm
-        Qmax_design = hydro_result.peak_discharge_m3_per_s
-        time_to_peak_hydro = hydro_result.time_to_peak_min
-    else:
-        # Uproszczona metoda
-        uh_result = uh.generate(timestep_min=timestep)
-        scs = SCSCN(cn=cn)
-        runoff_result = scs.effective_precipitation(P_design)
-        Q_design = runoff_result.total_effective_mm
-        hydrograph_times = uh_result.times_min.tolist()
-        # Hydrolog's release with the new names has no old one beside this
-        name = "ordinates_m3_per_s"
-        if not hasattr(uh_result, name):
-            name = "ordinates_m3s"
-        hydrograph_q = (getattr(uh_result, name) * Q_design).tolist()
-        Qmax_design = max(hydrograph_q)
-        time_to_peak_hydro = t_peak
+    precip_design = hyetograph.generate(
+        total_mm=P_design,
+        duration_min=duration_min,
+        timestep_min=timestep,
+    )
+    hydro_result = generator.generate(precip_design)
+    # Wyniki z zagnieżdżonego obiektu hydrograph
+    hydrograph_times = hydro_result.hydrograph.times_min.tolist()
+    hydrograph_q = hydro_result.hydrograph.discharge_m3_per_s.tolist()
+    Q_design = hydro_result.total_effective_mm
+    Qmax_design = hydro_result.peak_discharge_m3_per_s
+    time_to_peak_hydro = hydro_result.time_to_peak_min
 
     logger.info(
         f"Hydrogram: Qmax={Qmax_design:.2f} m³/s, "
@@ -679,8 +649,8 @@ def generate_hydrograph(
         "timestep_min": timestep,
         "cn": cn,
         "duration_min": duration_min,
-        "method": "convolution" if use_convolution else "instantaneous",
-        "hyetograph": "Beta(2,2)" if use_convolution else None,
+        "method": "convolution",
+        "hyetograph": "Beta(2,5)",
         "scenarios": scenarios,
         "design_storm": {
             "P_mm": round(P_design, 1),
