@@ -3,7 +3,7 @@
 > **Amended by [ADR-099](0099-the-users-design-depth-replaces-pmaxtp.md) (2026-12-24):** the command `precipitation depth` (point 4) is
 > removed with PMAXTP, leaving 13 commands; `hydrograph generate` takes the user's
 > `precipitation_mm` and `duration_min` instead of `duration` and `probability`, a
-> documented break of the minor 0.11.0.
+> documented break of the minor 0.12.0.
 
 **Date:** 2026-11-25
 **Status:** accepted (2026-11-24; Nogat ECO-095 and AGI §6 of the standard in preparation,
