@@ -65,6 +65,7 @@ _WATERSHED_KEYS: Final = {
     "elevation_min_m": "elevation_min_m",
     "elevation_max_m": "elevation_max_m",
     "elevation_mean_m": "elevation_mean_m",
+    "vertical_crs": "vertical_crs",
     "mean_slope_m_per_m": "mean_slope_m_per_m",
     "channel_length_km": "channel_length_km",
     "channel_slope_m_per_m": "channel_slope_m_per_m",
@@ -133,7 +134,8 @@ def watershed_parameters(morphometry: Mapping[str, Any], name: str) -> dict[str,
     -------
     dict[str, Any]
         ``name`` and the known values of ``WatershedParameters``, among them the
-        longest flow path and its slope and the overland segment (the inputs of tc);
+        longest flow path and its slope, the overland segment (the inputs of tc) and
+        the system of the heights (``vertical_crs``);
         ``length_to_centroid_km`` becomes ``Lc_km``. The other fields of the
         morphometry (shape and relief indices, the hydraulic length, the
         imperviousness) have no key in Hydrolog's watershed, and ``source`` and

@@ -602,7 +602,9 @@ class TestDelineatedWatershedHandoff:
             outlet=OutletInfo(**OUTLET, elevation_m=256.77),
             area_km2=134.97,
             hydrograph_available=True,
-            morphometry=MorphometricParameters(**_morphometry()),
+            morphometry=MorphometricParameters(
+                **_morphometry(), vertical_crs="EPSG:9651"
+            ),
         )
 
         lines = ProviderLines(attribution=("Źródło: GUGiK (test)",))
@@ -626,6 +628,7 @@ class TestDelineatedWatershedHandoff:
             "elevation_min_m": 256.77,
             "elevation_max_m": 722.68,
             "elevation_mean_m": 418.93,
+            "vertical_crs": "EPSG:9651",
             "mean_slope_m_per_m": 0.135824,
             "channel_length_km": 21.3978,
             "channel_slope_m_per_m": 0.016872,

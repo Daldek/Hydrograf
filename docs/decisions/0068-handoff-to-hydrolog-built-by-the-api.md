@@ -45,7 +45,7 @@ PMAXTP depth only when the provenance names its point, probability and duration.
 Option D. `core/handoff.py` writes `nogat-handoff/1` (the vendored
 `schemas/nogat/handoff-1.schema.json`) with one subcatchment `Z1` flowing to the outlet
 `OUT`, as Hydrolog's „Hydrogram zlewni” writes and opens it; the watershed in the keys of
-`WatershedParameters` (`length_to_centroid_km` as `Lc_km`, without `source` and `crs`),
+`WatershedParameters` (`length_to_centroid_km` as `Lc_km`, with `vertical_crs`, without `source` and `crs`),
 named after its outlet („Zlewnia 51,01679° N, 15,88923° E”). `POST
 /api/delineate-watershed` returns `handoff` without rainfall and result; `POST
 /api/generate-hydrograph` returns `handoff` with the runoff the generator used (tc for
