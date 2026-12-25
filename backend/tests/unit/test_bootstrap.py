@@ -28,12 +28,12 @@ class TestParseBbox:
 
     def test_insufficient_values_raises(self):
         """Fewer than 4 values raises ValueError."""
-        with pytest.raises(ValueError, match="4 wartosci"):
+        with pytest.raises(ValueError, match="4 values"):
             parse_bbox("16.9,52.3,17.1")
 
     def test_too_many_values_raises(self):
         """More than 4 values raises ValueError."""
-        with pytest.raises(ValueError, match="4 wartosci"):
+        with pytest.raises(ValueError, match="4 values"):
             parse_bbox("16.9,52.3,17.1,52.5,99.0")
 
     def test_non_numeric_raises(self):

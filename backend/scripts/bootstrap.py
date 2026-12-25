@@ -11,21 +11,21 @@ Usage:
     python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 
     # By sheet codes
-    python -m scripts.bootstrap --sheets N-34-131-C-c-2-1 N-34-131-C-c-2-2
+    python -m scripts.bootstrap --sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2
 
     # From a closed set of an Archiwista project (ADR-067): nothing is downloaded
     python -m scripts.bootstrap --project /srv/projects/kaczawa --set "Hydrograf 2020"
 
-    # Dry run (show plan without executing; with --project: after every check)
-    python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --dry-run
+    # The plan alone (with --project: after every check)
+    python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --check
 
-    # Skip optional steps
+    # Leave out optional steps
     python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" \
-        --skip-depressions --skip-tiles
+        --no-depressions --no-tiles
 
 With HYDROGRAF_KARTOGRAF_ROOT set (a Kartograf store that Archiwista writes and
-Hydrograf only reads) only --project and --set are allowed: --bbox, --sheets and
---boundary-file would download, and are refused (exit 12, forbidden). A refusal
+Hydrograf only reads) only --project and --set are allowed: --bbox, --sheet and
+--geometry would download, and are refused (exit 12, forbidden). A refusal
 ends with the error document hydrograf-error/1 as the last line of standard error
 and the exit code of the Nogat registry.
 """
@@ -34,23 +34,36 @@ import argparse
 import json
 import logging
 import os
-import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any
 
 from shapely.geometry import box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from core._errors import BY_CODE
 from core.active_run import active_run_raster
 from core.cn_tables import HSG_GROUPS
 from core.data_sources import BDOT10K, NMT, SOILGRIDS
-from core.errors import HydrografError, InvalidRequestError
+from core.errors import NoDataError
+from scripts._cli import (
+    Parser,
+    Remark,
+    Result,
+    on_path,
+    program_missing,
+    refused,
+    require_path,
+    run,
+    run_program,
+    tr,
+)
+from scripts._options import add_scale, add_units_options, add_waterbodies
 from scripts.write_instance_info import (
     build_instance_info,
     data_sources,
@@ -80,18 +93,13 @@ from utils.nmt_coverage import (
 )
 from utils.soil_groups import CELL_M, SoilPiece, soil_polygons
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 # Directories — derive BACKEND_DIR from __file__ so it works both
 # in dev (Hydrograf/backend/scripts/bootstrap.py) and Docker (/app/scripts/bootstrap.py)
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BACKEND_DIR.parent
-FRONTEND_DIR = PROJECT_ROOT / "frontend"
+INSTANCE_DIR = PROJECT_ROOT / "instance"
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_CACHE_DIR = PROJECT_ROOT / "cache"
 # <output>/bootstrap_set.json: the set of an Archiwista project that a run took its
@@ -101,7 +109,7 @@ DEFAULT_CACHE_DIR = PROJECT_ROOT / "cache"
 SET_RECORD_NAME = "bootstrap_set.json"
 SET_RECORD_SCHEMA = "hydrograf-bootstrap-set/1"
 
-# The map layer of the soil groups (frontend/data/soil_hsg.geojson) simplifies the
+# The map layer of the soil groups (instance/data/soil_hsg.geojson) simplifies the
 # polygons by 5 m and writes 6 decimal digits (about 0.1 m): the wetlands (ADR-078)
 # bring the outlines of BDOT10k into soil_hsg, which made the layer of h07 14.7 MB
 # instead of 0.3 MB. The table keeps the exact polygons.
@@ -113,20 +121,29 @@ SYM_ACTIVE = "\u25cf"  # bullet
 SYM_FAIL = "\u2717"  # cross
 SYM_SKIP = "\u2013"  # en-dash
 
-# Pipeline step names
-STEP_NAMES = [
-    "Infrastruktura",  # 1
-    "Pobieranie NMT",  # 2
-    "Przetwarzanie NMT",  # 3
-    "Pokrycie terenu",  # 4
-    "Dane glebowe HSG",  # 5
-    "Depresje",  # 6
-    "Kafelki MVT",  # 7
-    "Overlay PNG",  # 8
-    "Uruchom serwer",  # 9
-]
+# The pipeline's steps, 1 to 9: the id of the JSON document, the Polish and the
+# English name
+STEPS = (
+    ("infra", "Infrastruktura", "Infrastructure"),
+    ("nmt", "Pobieranie NMT", "NMT download"),
+    ("dem", "Przetwarzanie NMT", "NMT processing"),
+    ("landcover", "Pokrycie terenu", "Land cover"),
+    ("hsg", "Dane glebowe HSG", "Soil groups HSG"),
+    ("depressions", "Zagłębienia terenu", "Depressions"),
+    ("tiles", "Kafelki MVT", "MVT tiles"),
+    ("overlays", "Obrazy PNG", "PNG images"),
+    ("serve", "Uruchomienie serwera", "Start of the server"),
+)
 
-TOTAL_STEPS = len(STEP_NAMES)
+TOTAL_STEPS = len(STEPS)
+
+DEFAULT_CONFIG_FILE = "config.yaml"
+
+
+def step_name(step: int) -> str:
+    """Return the name of a step in the language of the run."""
+    _, pl, en = STEPS[step - 1]
+    return tr(pl, en)
 
 
 class StepTracker:
@@ -138,13 +155,14 @@ class StepTracker:
         self.details: list[str] = [""] * total
         self.timings: list[float] = [0.0] * total
         self.errors: list[str] = []
+        self.failure: Exception | None = None  # what stopped the run
         for s in skipped:
             self.statuses[s - 1] = "skip"
 
     def start(self, step: int) -> float:
         """Mark the step as running and return its start time."""
         self.statuses[step - 1] = "active"
-        self._print_status()
+        print(self.line(step), flush=True)
         return time.time()
 
     def done(self, step: int, t0: float, detail: str = ""):
@@ -152,49 +170,38 @@ class StepTracker:
         self.timings[step - 1] = time.time() - t0
         self.statuses[step - 1] = "done"
         self.details[step - 1] = detail
-        self._print_status()
+        print(self.line(step), flush=True)
 
-    def fail(self, step: int, t0: float, error: str):
-        """Mark the step as failed and record the error."""
+    def fail(
+        self, step: int, t0: float, error: str, *, failure: Exception | None = None
+    ):
+        """Mark the step as failed; a ``failure`` stops the run."""
+        self.failure = failure
         self.timings[step - 1] = time.time() - t0
         self.statuses[step - 1] = "fail"
         self.details[step - 1] = error
-        self.errors.append(f"[{step}/{self.total}] {STEP_NAMES[step - 1]}: {error}")
-        self._print_status()
+        self.errors.append(f"[{step}/{self.total}] {step_name(step)}: {error}")
+        print(self.line(step), flush=True)
 
     def is_skipped(self, step: int) -> bool:
         """Return whether the step was skipped."""
         return self.statuses[step - 1] == "skip"
 
-    def _print_status(self):
-        lines = []
-        for i in range(self.total):
-            num = f"[{i + 1}/{self.total}]"
-            name = STEP_NAMES[i]
-            status = self.statuses[i]
-            detail = self.details[i]
-            elapsed = self.timings[i]
+    def line(self, step: int) -> str:
+        """Return the line of a step: its number, name and outcome (AGI-3.18)."""
+        detail = self.details[step - 1]
+        symbol, suffix = {
+            "done": (SYM_DONE, f"{detail:<40s} {self.timings[step - 1]:>6.1f}s"),
+            "active": (SYM_ACTIVE, "..."),
+            "fail": (SYM_FAIL, detail),
+            "skip": (SYM_SKIP, tr("pominięty", "left out")),
+            None: (" ", ""),
+        }[self.statuses[step - 1]]
+        return f"[{step}/{self.total}] {symbol} {step_name(step):<22s} {suffix}"
 
-            if status == "done":
-                sym = SYM_DONE
-                suffix = f"{detail:<40s} {elapsed:>6.1f}s"
-            elif status == "active":
-                sym = SYM_ACTIVE
-                suffix = "..."
-            elif status == "fail":
-                sym = SYM_FAIL
-                suffix = detail
-            elif status == "skip":
-                sym = SYM_SKIP
-                suffix = "pominiety"
-            else:
-                sym = " "
-                suffix = ""
-
-            lines.append(f"{num} {sym} {name:<22s} {suffix}")
-
-        print("\n".join(lines), flush=True)
-        print()
+    def lines(self) -> list[str]:
+        """Return the lines of all steps."""
+        return [self.line(step) for step in range(1, self.total + 1)]
 
 
 def parse_bbox(bbox_str: str) -> tuple[float, float, float, float]:
@@ -202,15 +209,13 @@ def parse_bbox(bbox_str: str) -> tuple[float, float, float, float]:
     parts = [float(x.strip()) for x in bbox_str.split(",")]
     if len(parts) != 4:
         raise ValueError(
-            "bbox wymaga 4 wartosci "
-            f"(min_lon,min_lat,max_lon,max_lat), "
-            f"otrzymano {len(parts)}"
+            f"bbox takes 4 values (min_lon,min_lat,max_lon,max_lat), not {len(parts)}"
         )
     min_lon, min_lat, max_lon, max_lat = parts
     if not min_lon < max_lon:
-        raise ValueError(f"bbox: min_lon ({min_lon}) musi byc < max_lon ({max_lon})")
+        raise ValueError(f"bbox: min_lon ({min_lon}) is not below max_lon ({max_lon})")
     if not min_lat < max_lat:
-        raise ValueError(f"bbox: min_lat ({min_lat}) musi byc < max_lat ({max_lat})")
+        raise ValueError(f"bbox: min_lat ({min_lat}) is not below max_lat ({max_lat})")
     return tuple(parts)  # type: ignore[return-value]
 
 
@@ -291,38 +296,35 @@ def resolve_boundary_file(
     return sheets, bbox
 
 
-def print_header(
+def header(
     bbox: tuple[float, float, float, float],
     sheets: list[str],
     port: int,
     boundary_file: Path | None = None,
     inputs: SetInputs | None = None,
-):
-    """Print bootstrap header with configuration summary."""
+) -> str:
+    """Return what a run is about: its area, sheets and port."""
     min_lon, min_lat, max_lon, max_lat = bbox
-    sep = "=" * 58
     area = (
         f"{min_lon:.3f}\u00b0E\u2013{max_lon:.3f}\u00b0E, "
         f"{min_lat:.3f}\u00b0N\u2013{max_lat:.3f}\u00b0N"
     )
     source = ""
     if boundary_file is not None:
-        source = f"  Plik granicy: {boundary_file}\n"
+        source = f"  {tr('Plik granicy', 'Boundary file')}: {boundary_file}\n"
     if inputs is not None:
         source = (
-            f"  Projekt: {inputs.project.name} ({inputs.project.directory})\n"
-            f"  Zestaw: {inputs.pin_set.name}\n"
+            f"  {tr('Projekt', 'Project')}: {inputs.project.name} "
+            f"({inputs.project.directory})\n"
+            f"  {tr('Zestaw', 'Set')}: {inputs.pin_set.name}\n"
         )
-    header = (
-        f"{sep}\n"
-        f"  Hydrograf Bootstrap\n"
+    return (
+        f"Hydrograf Bootstrap\n"
         f"{source}"
-        f"  Obszar: {area}\n"
-        f"  Arkusze: {len(sheets)}\n"
+        f"  {tr('Obszar', 'Area')}: {area}\n"
+        f"  {tr('Arkusze', 'Sheets')}: {len(sheets)}\n"
         f"  Port: {port}\n"
-        f"{sep}\n"
     )
-    print(header)
 
 
 def update_env_file(key: str, value: str):
@@ -375,13 +377,15 @@ def step_infra() -> str:
     venv_python = BACKEND_DIR / ".venv" / "bin" / "python"
 
     if not venv_python.exists():
-        logger.info("Tworzenie .venv...")
-        subprocess.run(["uv", "sync", "--locked"], check=True, cwd=str(BACKEND_DIR))
-        details.append(".venv utworzony")
+        logger.info("Creating .venv...")
+        run_program(["uv", "sync", "--locked"], cwd=BACKEND_DIR)
+        details.append(tr(".venv utworzony", ".venv created"))
     else:
         details.append(".venv OK")
 
     # 1b. Docker DB
+    if on_path("docker") is None:
+        raise program_missing("docker")
     result = subprocess.run(
         ["docker", "compose", "ps", "--status", "running", "--format", "{{.Name}}"],
         capture_output=True,
@@ -392,14 +396,10 @@ def step_infra() -> str:
     running_containers = running.split("\n") if running else []
 
     if "hydro_db" not in running_containers:
-        logger.info("Uruchamianie bazy danych...")
-        subprocess.run(
-            ["docker", "compose", "up", "-d", "db"],
-            check=True,
-            cwd=str(PROJECT_ROOT),
-        )
+        logger.info("Starting the database...")
+        run_program(["docker", "compose", "up", "-d", "db"], cwd=PROJECT_ROOT)
         # Wait for PostgreSQL to accept connections
-        logger.info("Czekanie na gotowość PostgreSQL...")
+        logger.info("Waiting for PostgreSQL...")
         deadline = time.time() + 60
         while time.time() < deadline:
             ready = subprocess.run(
@@ -420,19 +420,15 @@ def step_infra() -> str:
                 break
             time.sleep(2)
         else:
-            raise RuntimeError("Baza danych nie uruchomila sie w 60s")
-        details.append("DB uruchomiona")
+            raise RuntimeError("the database did not start in 60 s")
+        details.append(tr("baza uruchomiona", "database started"))
     else:
-        details.append("DB OK")
+        details.append(tr("baza OK", "database OK"))
 
     # 1c. Alembic migrations
-    logger.info("Uruchamianie migracji Alembic...")
-    subprocess.run(
-        [str(venv_python), "-m", "alembic", "upgrade", "head"],
-        check=True,
-        cwd=str(BACKEND_DIR),
-    )
-    details.append("migracje OK")
+    logger.info("Running the migrations...")
+    run_program([str(venv_python), "-m", "alembic", "upgrade", "head"], cwd=BACKEND_DIR)
+    details.append(tr("migracje OK", "migrations OK"))
 
     return ", ".join(details)
 
@@ -457,7 +453,7 @@ def step_download_nmt(
     from scripts.download_dem import download_sheets
 
     if not sheets:
-        raise ValueError("Pusta lista arkuszy NMT — nic do pobrania")
+        raise ValueError("the list of NMT sheets is empty")
 
     report = download_sheets(
         sheets,
@@ -467,11 +463,11 @@ def step_download_nmt(
         resolution=resolution,
     )
 
-    detail = f"{len(report.paths)}/{len(sheets)} arkuszy"
-    if report.no_coverage:
-        detail += f", {len(report.no_coverage)} bez pokrycia"
-    if report.unverified:
-        detail += f", {len(report.unverified)} niezweryfikowanych"
+    detail = f"{len(report.paths)}/{len(sheets)} {tr('arkuszy', 'sheets')}"
+    if missing := len(report.no_coverage):
+        detail += tr(f", {missing} bez pokrycia", f", {missing} without coverage")
+    if unverified := len(report.unverified):
+        detail += tr(f", {unverified} niezweryfikowanych", f", {unverified} unverified")
 
     return report.paths, detail
 
@@ -483,7 +479,8 @@ def step_set_nmt(inputs: SetInputs) -> tuple[list[Path], str]:
     SHA-256 before step 1, and a version path never changes.
     """
     files = list(inputs.sheets.values())
-    return files, f"{len(files)}/{len(files)} arkuszy z zestawu"
+    count = f"{len(files)}/{len(files)}"
+    return files, tr(f"{count} arkuszy z zestawu", f"{count} sheets of the set")
 
 
 def _merged_hydro(packages: list[Path], output_path: Path) -> Path | None:
@@ -627,10 +624,10 @@ def step_process_dem(
         )
         burn_path = None
 
-    # Export BDOT10k to GeoJSON for frontend
+    # Export BDOT10k to GeoJSON for the map
     if burn_path:
         try:
-            frontend_data = FRONTEND_DIR / "data"
+            frontend_data = INSTANCE_DIR / "data"
             frontend_data.mkdir(parents=True, exist_ok=True)
             bdot_result = export_bdot_geojson(
                 burn_path, frontend_data, clip_bbox_2180=mosaic_bbox_2180
@@ -665,7 +662,11 @@ def step_process_dem(
 
     cells = stats.get("valid_cells", 0)
     streams = stats.get("stream_segments", 0)
-    burn_info = f", burn={burn_path.name} ({stream_burning})" if burn_path else ""
+    burn_info = (
+        f", burn={burn_path.name} ({stream_burning})"
+        if burn_path
+        else tr(", bez wypalania cieków BDOT10k", ", no BDOT10k streams burned")
+    )
     if fill_enclosed_nodata:
         burn_info += (
             f", enclosed nodata filled ({stats.get('enclosed_nodata_cells', 0)} cells)"
@@ -714,10 +715,11 @@ def step_landcover(
 
     bdot_paths = _bdot10k_packages(sheets, cache_dir, mosaic_bbox_2180, bdot10k)
     if not bdot_paths:
-        logger.warning("Nie znaleziono powiatów dla podanego obszaru")
-        return "0 obiektów, 0 powiatów"
+        logger.warning("No counties found for the area")
+        return tr("0 obiektów, 0 powiatów", "0 features, 0 counties")
 
     total_features = 0
+    failed = []
     for teryt, gpkg in sorted(bdot_paths.items()):
         try:
             lc_stats = import_landcover(
@@ -727,9 +729,18 @@ def step_landcover(
             total_features += lc_stats.get("records_inserted", 0)
             _record(used, BDOT10K, [gpkg])
         except Exception as e:
-            logger.warning(f"Land cover dla TERYT {teryt}: {e}")
+            logger.warning(f"Land cover of TERYT {teryt}: {e}")
+            failed.append(teryt)
 
-    return f"{total_features} obiektów, {len(bdot_paths)} powiatów"
+    imported = len(bdot_paths) - len(failed)
+    detail = tr(
+        f"{total_features} obiektów, {imported} powiatów",
+        f"{total_features} features, {imported} counties",
+    )
+    if failed:
+        listed = ", ".join(failed)
+        detail += tr(f", nie wczytano: {listed}", f", not imported: {listed}")
+    return detail
 
 
 def step_soil_hsg(
@@ -792,21 +803,26 @@ def step_soil_hsg(
                 cache=open_metadata_cache(cache_dir),
             )
         except KartografError as e:
-            return f"pominięto (SoilGrids: {describe_error(e)})"
+            return f"{tr('pominięto', 'left out')} (SoilGrids: {describe_error(e)})"
 
         if not report.files:
             reasons = "; ".join(f"{f.unit}: {f.error}" for f in report.failed)
-            return f"pominięto (SoilGrids: {reasons})"
+            return f"{tr('pominięto', 'left out')} (SoilGrids: {reasons})"
         hsg_path = report.files[0].file.path
 
     # --- 2. The soil polygons of the project bbox (utils/soil_groups.py) ---
     bbox_2180 = mosaic_bbox_2180 or sheets_bbox_2180(sheets)
     min_x, min_y, max_x, max_y = bbox_2180
     if min(max_x - min_x, max_y - min_y) < CELL_M:
-        return "pominięto (bbox zbyt mały dla HSG)"
+        return tr(
+            "pominięto (bbox zbyt mały dla HSG)", "left out (bbox too small for HSG)"
+        )
     soils = soil_polygons(hsg_path, bbox_2180, default_hsg)
     if not soils:
-        return "brak danych HSG w obszarze: bez CN, dopóki nie podasz soil.default_hsg"
+        return tr(
+            "brak danych HSG w obszarze: bez CN, dopóki nie podasz soil.default_hsg",
+            "no HSG data in the area: no CN until you give soil.default_hsg",
+        )
 
     # --- 3. The soil under the wetlands is group D (ADR-078) ---
     wetland_packages: list[Path] = []
@@ -852,7 +868,7 @@ def step_soil_hsg(
     _record(used, SOILGRIDS, [hsg_path])
     _record(used, BDOT10K, wetland_packages)
 
-    # --- 5. Export GeoJSON for frontend ---
+    # --- 5. Export GeoJSON for the map ---
     try:
         import json
 
@@ -878,7 +894,7 @@ def step_soil_hsg(
                     }
                 )
 
-        frontend_data = FRONTEND_DIR / "data"
+        frontend_data = INSTANCE_DIR / "data"
         frontend_data.mkdir(parents=True, exist_ok=True)
         with open(frontend_data / "soil_hsg.geojson", "w") as f:
             json.dump({"type": "FeatureCollection", "features": rows}, f)
@@ -891,7 +907,8 @@ def step_soil_hsg(
         g = r["hsg_group"]
         groups[g] = groups.get(g, 0) + 1
     summary = ", ".join(f"{g}: {c}" for g, c in sorted(groups.items()))
-    return f"{len(records)} poligonów ({summary}), {wetlands_detail}"
+    polygons = tr("poligonów", "polygons")
+    return f"{len(records)} {polygons} ({summary}), {wetlands_detail}"
 
 
 def _soils_with_wetlands(
@@ -921,7 +938,9 @@ def _soils_with_wetlands(
         logger.warning("HSG: no BDOT10k packages for the wetlands: %s", e)
         packages = {}
     if not packages:
-        return soils, "bez mokradeł (brak paczek BDOT10k)"
+        return soils, tr(
+            "bez mokradeł (brak paczek BDOT10k)", "no wetlands (no BDOT10k packages)"
+        )
 
     wetlands = []
     for teryt, gpkg in sorted(packages.items()):
@@ -943,13 +962,13 @@ def _soils_with_wetlands(
         wet_km2,
         WETLAND_HSG,
     )
-    return pieces, f"mokradła {wet_km2:.2f} km² → {WETLAND_HSG}"
+    return pieces, f"{tr('mokradła', 'wetlands')} {wet_km2:.2f} km² → {WETLAND_HSG}"
 
 
 def _saved_raster(nmt_dir: Path, name: str) -> Path | None:
     """Return the raster ``dem_mosaic_<name>`` of the network of step 3, or None.
 
-    A run by PGW units (``--units``) leaves its VRT mosaics in the run directory that
+    A run by PGW units (ADR-071) leaves its VRT mosaics in the run directory that
     ``active_run.json`` of ``nmt_dir`` points at (``core.active_run``); a run of the
     whole raster saves GeoTIFFs in ``nmt_dir`` and removes that pointer. So the run's
     VRT when the pointer is valid and the run has the raster, else the GeoTIFF.
@@ -980,17 +999,16 @@ def step_depressions(output_dir: Path) -> str:
         dem_path = nmt_dir / "dem_mosaic.vrt"
     if filled_path is None:
         raise FileNotFoundError(
-            f"Brak filled DEM: {nmt_dir / 'dem_mosaic_02_filled.tif'}. "
-            "Upewnij sie ze krok 3 ukonczyl sie z save_intermediates=True"
+            f"no filled DEM {nmt_dir / 'dem_mosaic_02_filled.tif'}: step 3 saves it"
         )
 
     # The scan computes the depressions tile by tile while they are inserted.
     scan = compute_depressions(str(dem_path), str(filled_path))
     with get_db_session() as db:
-        n_inserted = insert_depressions(db, scan)
+        n_inserted = insert_depressions(db, scan, replace=True)
 
     # Generate overlay PNG
-    data_dir = FRONTEND_DIR / "data"
+    data_dir = INSTANCE_DIR / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     generate_overlay(
@@ -999,23 +1017,19 @@ def step_depressions(output_dir: Path) -> str:
         str(data_dir / "depressions.json"),
     )
 
-    return f"{n_inserted} depresji"
+    return tr(f"{n_inserted} zagłębień", f"{n_inserted} depressions")
 
 
 def step_tiles() -> str:
     """Step 7: Generate MVT tiles (requires tippecanoe)."""
-    venv_tippecanoe = BACKEND_DIR / ".venv" / "bin" / "tippecanoe"
-    if not venv_tippecanoe.exists() and not shutil.which("tippecanoe"):
-        logger.warning(
-            "tippecanoe nie znalezione — pomijam kafelki MVT. "
-            "Zainstaluj: pip install tippecanoe"
-        )
-        return "brak tippecanoe"
+    if on_path("tippecanoe") is None:
+        logger.warning("tippecanoe not found, no MVT tiles: pip install tippecanoe")
+        return tr("brak tippecanoe", "no tippecanoe")
 
-    tiles_dir = FRONTEND_DIR / "tiles"
+    tiles_dir = INSTANCE_DIR / "tiles"
     tiles_dir.mkdir(parents=True, exist_ok=True)
 
-    subprocess.run(
+    run_program(
         [
             sys.executable,
             "-m",
@@ -1023,8 +1037,7 @@ def step_tiles() -> str:
             "--output-dir",
             str(tiles_dir),
         ],
-        check=True,
-        cwd=str(BACKEND_DIR),
+        cwd=BACKEND_DIR,
     )
 
     return "OK"
@@ -1037,7 +1050,7 @@ def step_overlays(output_dir: Path) -> str:
     from scripts.generate_streams_overlay import generate_overlay as streams_overlay
 
     nmt_dir = output_dir / "nmt"
-    data_dir = FRONTEND_DIR / "data"
+    data_dir = INSTANCE_DIR / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     generated = []
@@ -1099,7 +1112,7 @@ def step_overlays(output_dir: Path) -> str:
         )
         generated.append("streams")
 
-    return ", ".join(generated) if generated else "brak danych"
+    return ", ".join(generated) if generated else tr("brak danych", "no data")
 
 
 def export_bdot_geojson(
@@ -1107,7 +1120,7 @@ def export_bdot_geojson(
     output_dir: Path,
     clip_bbox_2180: tuple[float, float, float, float] | None = None,
 ) -> str:
-    """Export BDOT10k hydro layers from GPKG to GeoJSON for frontend map.
+    """Export BDOT10k hydro layers from GPKG to GeoJSON for the map.
 
     If clip_bbox_2180 is provided, clips features to the bbox (EPSG:2180)
     before export — keeps only features intersecting the analysis area.
@@ -1151,7 +1164,7 @@ def export_bdot_geojson(
         merged.to_file(output_dir / "bdot_streams.geojson", driver="GeoJSON")
         streams_count = len(merged)
 
-    return f"{lakes_count} zbiorników, {streams_count} cieków"
+    return f"{lakes_count} water bodies, {streams_count} streams"
 
 
 def step_serve(port: int) -> str:
@@ -1159,18 +1172,14 @@ def step_serve(port: int) -> str:
     if port != 8080:
         update_env_file("HYDROGRAF_PORT", str(port))
 
-    subprocess.run(
-        ["docker", "compose", "up", "-d"],
-        check=True,
-        cwd=str(PROJECT_ROOT),
-    )
+    run_program(["docker", "compose", "up", "-d"], cwd=PROJECT_ROOT)
 
     url = f"http://localhost:{port}/health"
     if wait_for_health(url, timeout=30):
         return f"http://localhost:{port}"
     else:
-        logger.warning(f"Health check nie odpowiedzial na {url}")
-        return f"http://localhost:{port} (brak health)"
+        logger.warning(f"The health check did not answer at {url}")
+        return f"http://localhost:{port} ({tr('brak health', 'no health')})"
 
 
 # ---------------------------------------------------------------------------
@@ -1229,8 +1238,7 @@ def run_pipeline(
             detail = step_infra()
             tracker.done(1, t0, detail)
         except Exception as e:
-            tracker.fail(1, t0, str(e))
-            logger.error(f"Krok 1 (infrastruktura) nie powiodl sie: {e}")
+            tracker.fail(1, t0, str(e), failure=e)
             return tracker
 
     # Step 2: Download NMT (CRITICAL)
@@ -1245,10 +1253,7 @@ def run_pipeline(
                 )
             tracker.done(2, t0, detail)
         except Exception as e:
-            tracker.fail(2, t0, describe_error(e))
-            logger.error(
-                f"Krok 2 (pobieranie NMT) nie powiodl sie: {describe_error(e)}"
-            )
+            tracker.fail(2, t0, describe_error(e), failure=e)
             return tracker
 
     # Variable populated by step 3 and forwarded to steps 4-5
@@ -1287,8 +1292,7 @@ def run_pipeline(
             )
             tracker.done(3, t0, detail)
         except Exception as e:
-            tracker.fail(3, t0, str(e))
-            logger.error(f"Krok 3 (przetwarzanie NMT) nie powiodl sie: {e}")
+            tracker.fail(3, t0, str(e), failure=e)
             return tracker
 
     # Step 4: Land cover (OPTIONAL)
@@ -1306,7 +1310,6 @@ def run_pipeline(
             tracker.done(4, t0, detail)
         except Exception as e:
             tracker.fail(4, t0, describe_error(e))
-            logger.warning(f"Krok 4 (pokrycie terenu): {describe_error(e)}")
 
     # Step 5: HSG (OPTIONAL)
     if not tracker.is_skipped(5):
@@ -1326,7 +1329,6 @@ def run_pipeline(
             tracker.done(5, t0, detail)
         except Exception as e:
             tracker.fail(5, t0, str(e))
-            logger.warning(f"Krok 5 (HSG): {e}")
 
     # Step 6: Depressions (OPTIONAL)
     if not tracker.is_skipped(6):
@@ -1336,7 +1338,6 @@ def run_pipeline(
             tracker.done(6, t0, detail)
         except Exception as e:
             tracker.fail(6, t0, str(e))
-            logger.warning(f"Krok 6 (depresje): {e}")
 
     # Step 7: MVT tiles (OPTIONAL)
     if not tracker.is_skipped(7):
@@ -1346,7 +1347,6 @@ def run_pipeline(
             tracker.done(7, t0, detail)
         except Exception as e:
             tracker.fail(7, t0, str(e))
-            logger.warning(f"Krok 7 (kafelki MVT): {e}")
 
     # Step 8: Overlay PNG (OPTIONAL)
     if not tracker.is_skipped(8):
@@ -1356,7 +1356,6 @@ def run_pipeline(
             tracker.done(8, t0, detail)
         except Exception as e:
             tracker.fail(8, t0, str(e))
-            logger.warning(f"Krok 8 (overlay PNG): {e}")
 
     # Step 9: Start server (OPTIONAL)
     if not tracker.is_skipped(9):
@@ -1366,12 +1365,11 @@ def run_pipeline(
             tracker.done(9, t0, detail)
         except Exception as e:
             tracker.fail(9, t0, str(e))
-            logger.warning(f"Krok 9 (serwer): {e}")
 
     return tracker
 
 
-def dry_run(
+def plan(
     sheets: list[str],
     output_dir: Path,
     cache_dir: Path,
@@ -1379,126 +1377,137 @@ def dry_run(
     skips: set[int],
     inputs: SetInputs | None = None,
     hsg_depth_rule: str = DEFAULT_HSG_DEPTH_RULE,
-):
-    """Show what would be done without executing (with a set: after every check)."""
-    print("\nDRY RUN — plan wykonania:\n")
-    print(f"  Output dir: {output_dir}")
-    print(f"  Cache dir:  {cache_dir}\n")
-
-    tippecanoe_status = "(dostepne)" if shutil.which("tippecanoe") else "(NIEDOSTEPNE)"
+) -> str:
+    """Return what a run would do (with a set: after every check)."""
+    count, store = len(sheets), store_dir(cache_dir)
+    found = on_path("tippecanoe") is not None
+    layers = f"{hsg_depth_rule}: {HSG_DEPTH_RULES[hsg_depth_rule].segment}"
     steps = [
-        "Infrastruktura: .venv, docker compose up -d db, alembic upgrade head",
-        f"Pobieranie NMT: {len(sheets)} arkuszy do {store_dir(cache_dir) / 'nmt'}",
-        "Przetwarzanie NMT: mozaika VRT, "
-        "stream_network, stream_catchments (ZAWSZE od zera)",
-        f"Pokrycie terenu: BDOT10k per powiat (z {len(sheets)} arkuszy), "
-        f"magazyn {store_dir(cache_dir)}",
-        f"Dane glebowe HSG: SoilGrids przez Kartograf (calculate_hsg, "
-        f"{hsg_depth_rule}: {HSG_DEPTH_RULES[hsg_depth_rule].segment}), "
-        "pod mokradłami BDOT10k grupa D",
-        "Depresje: blue spots z filled DEM",
-        f"Kafelki MVT: tippecanoe {tippecanoe_status}",
-        f"Overlay PNG: DEM + streams do {FRONTEND_DIR / 'data'}",
-        f"Uruchom serwer: docker compose up -d, port {port}",
+        ".venv, docker compose up -d db, alembic upgrade head",
+        tr(
+            f"{count} arkuszy do {store / 'nmt'}",
+            f"{count} sheets into {store / 'nmt'}",
+        ),
+        tr(
+            "mozaika VRT, stream_network, stream_catchments (zawsze od zera)",
+            "VRT mosaic, stream_network, stream_catchments (always anew)",
+        ),
+        tr(
+            f"BDOT10k per powiat (z {count} arkuszy), magazyn {store}",
+            f"BDOT10k by county (of {count} sheets), store {store}",
+        ),
+        tr(
+            f"SoilGrids przez Kartograf ({layers}), pod mokradłami BDOT10k grupa D",
+            f"SoilGrids through Kartograf ({layers}), group D under the wetlands",
+        ),
+        tr("z wypełnionego NMT", "from the filled DEM"),
+        f"tippecanoe ({tr('jest', 'found') if found else tr('brak', 'missing')})",
+        tr(
+            f"NMT i cieki do {INSTANCE_DIR / 'data'}",
+            f"the DEM and the streams into {INSTANCE_DIR / 'data'}",
+        ),
+        f"docker compose up -d, port {port}",
+    ]
+    lines = [
+        "Plan (--check):",
+        f"  {tr('Katalog danych', 'Data directory')}: {output_dir}",
+        f"  {tr('Katalog cache', 'Cache directory')}: {cache_dir}",
     ]
     if inputs is not None:
-        print_set(inputs)
+        lines += _set_lines(inputs)
         steps[1:5] = _set_steps(inputs)
-
-    for i, desc in enumerate(steps, 1):
+    for i, text in enumerate(steps, 1):
         skip = SYM_SKIP if i in skips else " "
-        print(f"  [{i}/{TOTAL_STEPS}] {skip} {desc}")
+        lines.append(f"  [{i}/{TOTAL_STEPS}] {skip} {step_name(i)}: {text}")
+    return "\n".join(lines)
 
-    print()
 
-
-def print_set(inputs: SetInputs) -> None:
-    """Print what a set gives the run, below the header (the human-readable output)."""
+def _set_lines(inputs: SetInputs) -> list[str]:
+    """Return what a set gives the run, for a person."""
     pin_set = inputs.pin_set
     state = (
-        f"zamknięty {pin_set.closed_at} przez {pin_set.closed_by}"
-        if pin_set.closed_at is not None
-        else "zamknięty (bez daty zamknięcia: zestaw sprzed stanu zestawów)"
-    )
-    source = "z pliku projektu" if pin_set.pins_sha256 else "obliczony"
-    area = inputs.project.area
-    print(f"  Stan:        {state}")
-    print(f"  Obszar:      {inputs.area} (SHA-256 {area.sha256 if area else '-'})")
-    print(f"  pins_sha256: {inputs.digest} ({source})")
-    print(f"  Magazyn:     {inputs.root}")
-    print(
-        f"  Piny:        {len(pin_set.pins)}; piny Kartografa sprawdzone (SHA-256), "
-        f"nieużywane: {len(inputs.unused)}; innych producentów: {inputs.foreign}"
-    )
-    for segment, codes in inputs.finer_sheets.items():
-        print(
-            f"  NMT {segment} zamiast {nmt_segment(inputs.resolution)} "
-            f"({len(codes)} ark.): {', '.join(codes)}"
+        tr(
+            f"zamknięty {pin_set.closed_at} przez {pin_set.closed_by}",
+            f"closed {pin_set.closed_at} by {pin_set.closed_by}",
         )
-    print()
+        if pin_set.closed_at is not None
+        else tr(
+            "zamknięty (bez daty zamknięcia: zestaw sprzed stanu zestawów)",
+            "closed (no date: a set from before the sets had a state)",
+        )
+    )
+    source = (
+        tr("z pliku projektu", "from the project file")
+        if pin_set.pins_sha256
+        else tr("obliczony", "computed")
+    )
+    area = inputs.project.area
+    pins, unused = len(pin_set.pins), len(inputs.unused)
+    return [
+        f"  {tr('Stan:  ', 'State: ')}      {state}",
+        f"  {tr('Obszar:', 'Area:  ')}      {inputs.area} "
+        f"(SHA-256 {area.sha256 if area else '-'})",
+        f"  pins_sha256: {inputs.digest} ({source})",
+        f"  {tr('Magazyn:', 'Store:  ')}     {inputs.root}",
+        tr(
+            f"  Piny:        {pins}; piny Kartografa sprawdzone (SHA-256), "
+            f"nieużywane: {unused}; innych producentów: {inputs.foreign}",
+            f"  Pins:        {pins}; Kartograf's checked (SHA-256), unused: {unused}; "
+            f"of other producers: {inputs.foreign}",
+        ),
+        *(
+            tr(
+                f"  NMT {segment} zamiast {nmt_segment(inputs.resolution)} "
+                f"({len(codes)} ark.): {', '.join(codes)}",
+                f"  NMT {segment} in place of {nmt_segment(inputs.resolution)} "
+                f"({len(codes)} sheets): {', '.join(codes)}",
+            )
+            for segment, codes in inputs.finer_sheets.items()
+        ),
+    ]
 
 
 def _set_steps(inputs: SetInputs) -> list[str]:
-    """Return the dry-run lines of steps 2 to 5 of a run from a set."""
+    """Return the plan of steps 2 to 5 of a run from a set."""
     counties = ", ".join(inputs.counties) or "-"
-    which = "powiaty mozaiki (PRG)" if inputs.counties_checked else "paczki zestawu"
+    which = (
+        tr("powiaty mozaiki (PRG)", "counties of the mosaic (PRG)")
+        if inputs.counties_checked
+        else tr("paczki zestawu", "packages of the set")
+    )
     hsg = inputs.hsg.relative_to(inputs.root).as_posix() if inputs.hsg else "-"
     finer = "".join(
-        f", w tym {len(codes)} ark. z {segment} (uśrednione do {inputs.resolution})"
+        tr(
+            f", w tym {len(codes)} ark. z {segment} (uśrednione do "
+            f"{inputs.resolution})",
+            f", of them {len(codes)} of {segment} (averaged to {inputs.resolution})",
+        )
         for segment, codes in inputs.finer_sheets.items()
     )
+    segment, count = nmt_segment(inputs.resolution), len(inputs.sheets)
+    area = len(inputs.required_sheets)
     return [
-        f"NMT z zestawu, {nmt_segment(inputs.resolution)}: {len(inputs.sheets)} ark."
-        f" (obszar projektu: {len(inputs.required_sheets)} ark.){finer}, "
-        "bez pobierania",
-        "Przetwarzanie NMT: mozaika VRT z wersji zestawu, "
-        "stream_network, stream_catchments (ZAWSZE od zera)",
-        f"Pokrycie terenu: BDOT10k z zestawu, {which}: {counties}",
-        f"Dane glebowe HSG: raster z zestawu {hsg}, "
-        "pod mokradłami paczek zestawu grupa D",
+        tr(
+            f"z zestawu, {segment}: {count} ark. (obszar projektu: {area} ark.)"
+            f"{finer}, bez pobierania",
+            f"from the set, {segment}: {count} sheets (area of the project: {area})"
+            f"{finer}, no download",
+        ),
+        tr(
+            "mozaika VRT z wersji zestawu, stream_network, stream_catchments (zawsze "
+            "od zera)",
+            "VRT mosaic of the set's versions, stream_network, stream_catchments "
+            "(always anew)",
+        ),
+        tr(
+            f"BDOT10k z zestawu, {which}: {counties}",
+            f"BDOT10k of the set, {which}: {counties}",
+        ),
+        tr(
+            f"raster z zestawu {hsg}, pod mokradłami paczek zestawu grupa D",
+            f"raster of the set {hsg}, group D under the wetlands of its packages",
+        ),
     ]
-
-
-# The longest list of pins or units a refusal prints for a person; the error document
-# holds all of them.
-REFUSAL_LIST_LIMIT = 20
-
-
-def fail(error: HydrografError) -> NoReturn:
-    """End the bootstrap on a refusal (AGI-3.3).
-
-    Standard error gets the Polish message, its hint and the first pins or units of
-    the error for a person, then, as its last line, the error document
-    ``hydrograf-error/1`` in English; the exit code is the registry's.
-    """
-    print(f"BŁĄD: {error.text('pl')}", file=sys.stderr)
-    hint = error.hint_text("pl")
-    if hint is not None:
-        print(f"Wskazówka: {hint}", file=sys.stderr)
-    for key in ("pins", "units"):
-        items = error.details.get(key) or []
-        for item in items[:REFUSAL_LIST_LIMIT]:
-            print(f"  {item}", file=sys.stderr)
-        if len(items) > REFUSAL_LIST_LIMIT:
-            print(f"  … i {len(items) - REFUSAL_LIST_LIMIT} więcej", file=sys.stderr)
-    document = json.dumps(error.document(), ensure_ascii=False, separators=(",", ":"))
-    print(document, file=sys.stderr, flush=True)
-    sys.exit(BY_CODE[error.code].exit_code or 1)
-
-
-class _Parser(argparse.ArgumentParser):
-    """The parser of the bootstrap: a wrong argument ends with the error document."""
-
-    def error(self, message: str) -> NoReturn:
-        """Print the usage, then refuse with ``validation_error`` (exit 2)."""
-        self.print_usage(sys.stderr)
-        fail(
-            InvalidRequestError(
-                "bootstrap_arguments_invalid",
-                reason="invalid_arguments",
-                cause=message,
-            )
-        )
 
 
 def _utc_now() -> str:
@@ -1543,425 +1552,355 @@ def write_set_record(
     os.replace(partial, path)
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Build CLI argument parser."""
-    parser = _Parser(
-        description="Jednokomendowy setup srodowiska Hydrograf",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    bbox = '--bbox "20.8,52.1,21.2,52.4"'
+    parser = Parser(
+        "bootstrap",
+        tr(
+            "Przygotowuje Hydrograf dla obszaru: dane, baza, kafelki i serwer.",
+            "Prepares Hydrograf for an area: the data, the database, the tiles and the "
+            "server.",
+        ),
+        more=tr(
+            "Z ustawionym HYDROGRAF_KARTOGRAF_ROOT (magazyn Archiwisty, tylko do "
+            "odczytu) działa tylko --project z --set.",
+            "With HYDROGRAF_KARTOGRAF_ROOT set (Archiwista's store, read only) only "
+            "--project with --set works.",
+        ),
+        examples=(
+            f"{bbox} --check",
+            "--sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2",
+            '--project ../projects/kaczawa --set "Hydrograf 2020" --check',
+            f"{bbox} --no-depressions --no-tiles",
+        ),
+        check=tr(
+            "sprawdź dane i pokaż plan; niczego nie pobieraj ani nie zapisuj",
+            "check the inputs and show the plan; download and write nothing",
+        ),
+        old_check=("--dry-run",),
     )
-
-    # Required (mutually exclusive)
-    area_group = parser.add_mutually_exclusive_group(required=True)
-    area_group.add_argument(
+    parser.section(
+        tr("obszar (jedna z czterech opcji)", "the area (one of the four options)")
+    )
+    parser.option(
         "--bbox",
-        type=str,
-        help='Bounding box WGS84: "min_lon,min_lat,max_lon,max_lat"',
+        tr(
+            "prostokąt WGS84: min_lon,min_lat,max_lon,max_lat",
+            "box in WGS84: min_lon,min_lat,max_lon,max_lat",
+        ),
+        unit="deg",
+        metavar="BOX",
     )
-    area_group.add_argument(
-        "--sheets",
-        nargs="+",
-        metavar="SHEET",
-        help="Godla arkuszy: N-34-131-C-c-2-1 N-34-131-C-c-2-2",
+    parser.many(
+        "--sheet",
+        tr("godła arkuszy, np. N-34-131-C-c-2-1", "sheet codes, N-34-131-C-c-2-1"),
+        old=("--sheets",),
+        metavar="CODE",
     )
-    area_group.add_argument(
-        "--boundary-file",
-        type=Path,
-        help="Vector boundary file (SHP/ZIP, GPKG, GeoJSON)",
+    parser.option(
+        "--geometry",
+        tr(
+            "plik granicy (SHP/ZIP, GPKG, GeoJSON)",
+            "boundary file (SHP/ZIP, GPKG, GeoJSON)",
+        ),
+        old=("--boundary-file",),
+        kind=Path,
     )
-    area_group.add_argument(
+    parser.option(
         "--project",
-        type=Path,
-        metavar="PATH",
-        help=(
-            "Katalog projektu Archiwisty (albo jego archiwista-project.json): dane "
-            "Kartografa tylko z zamkniętego zestawu --set, sprawdzone SHA-256, bez "
-            "pobierania (ADR-067)"
+        tr(
+            "katalog projektu Archiwisty: dane tylko z zamkniętego zestawu --set, "
+            "sprawdzone SHA-256, bez pobierania (ADR-067)",
+            "directory of an Archiwista project: data from the closed set --set "
+            "alone, checked by SHA-256, no download (ADR-067)",
         ),
-    )
-    parser.add_argument(
-        "--set",
-        metavar="NAME",
-        help="Zestaw projektu --project (wielkość liter bez znaczenia)",
-    )
-
-    # Optional
-    parser.add_argument(
-        "--scale",
-        type=str,
-        default="1:10000",
-        choices=["1:10000", "1:25000", "1:50000", "1:100000"],
-        help="Skala mapy (default: 1:10000)",
-    )
-    parser.add_argument(
-        "--boundary-layer",
-        type=str,
-        default=None,
-        help="Layer name for GPKG files (default: first layer)",
-    )
-    parser.add_argument(
-        "--area-name",
-        default=None,
-        help="Name of the data area on the welcome screen (instance.json); default "
-        "the Archiwista project's name, else the boundary file's stem",
-    )
-    parser.add_argument(
-        "--output",
-        type=str,
-        default=None,
-        help=f"Katalog wyjsciowy (default: {DEFAULT_DATA_DIR})",
-    )
-    parser.add_argument(
-        "--cache-dir",
-        type=Path,
-        default=None,
-        help=(
-            "Directory for cached raw downloads: the Kartograf store is "
-            f"<cache-dir>/kartograf (default: {DEFAULT_CACHE_DIR})"
-        ),
-    )
-    parser.add_argument(
-        "--units",
-        type=Path,
-        metavar="PGW.gpkg",
-        help=(
-            "Kartograf PGW GeoPackage: step 3 processes the NMT mosaic by its PGW "
-            "units (ADR-071): one fill of the whole grid, the routing on disk, the "
-            "same results; the units are clipped to the area of --boundary-file or "
-            "--project"
-        ),
-    )
-    parser.add_argument(
-        "--units-catchments",
-        type=Path,
-        metavar="CATCHMENTS.gpkg",
-        help=(
-            "With --units: catchments (e.g. the MPHP catchments of the area) grouped "
-            "into the units, each to the PGW unit it overlaps most; their keys are "
-            "recorded with the units"
-        ),
-    )
-    parser.add_argument(
-        "--units-catchments-layer",
-        type=str,
-        default=None,
-        help="With --units-catchments: layer name (default: first layer)",
-    )
-    parser.add_argument(
-        "--units-catchments-key",
-        type=str,
-        default="ID_HYD_10",
-        help="With --units-catchments: field of the unique key (default: ID_HYD_10)",
-    )
-    parser.add_argument(
-        "--units-scratch-dir",
-        type=Path,
-        default=None,
+        kind=Path,
         metavar="DIR",
-        help=(
-            "With --units: the scratch of step 3 (the fill of the whole grid and "
-            "the routing rasters, removed after a run) in DIR"
+    )
+    parser.one_of("--bbox", "--sheet", "--geometry", "--project", required=True)
+    parser.option(
+        "--set",
+        tr(
+            "zestaw projektu (wielkość liter bez znaczenia)",
+            "set of the project (letter case does not matter)",
+        ),
+        metavar="NAME",
+    )
+    parser.needs("--project", "--set")
+    parser.needs("--set", "--project")
+    parser.option(
+        "--layer",
+        tr(
+            "warstwa pliku granicy (domyślnie pierwsza)",
+            "layer of the boundary file (default: the first)",
+        ),
+        old=("--boundary-layer",),
+    )
+    parser.option(
+        "--area-name",
+        tr(
+            "nazwa obszaru na ekranie powitalnym (domyślnie nazwa projektu albo pliku "
+            "granicy)",
+            "name of the area on the welcome screen (default: that of the project or "
+            "of the boundary file)",
         ),
     )
-    parser.add_argument(
-        "--no-resume",
-        action="store_true",
-        help=(
-            "With --units: begin a new run even when a stopped or failed run with "
-            "the same inputs and settings could be resumed"
-        ),
-    )
-    parser.add_argument(
-        "--allow-uncovered",
-        action="store_true",
-        help=(
-            "Warn instead of refusing when the NMT sheets leave part of the area, or "
-            "a hole inside their mosaic, without data (ADR-076); with "
-            "dem.fill_enclosed_nodata the enclosed holes are interpolated (ADR-073)"
-        ),
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        default=8080,
-        help="Port HTTP (default: 8080)",
-    )
-
-    # Skip flags
-    skip_group = parser.add_argument_group("Pomijanie krokow")
-    skip_group.add_argument(
-        "--skip-infra",
-        action="store_true",
-        help="Pomin .venv/Docker/Alembic",
-    )
-    skip_group.add_argument(
-        "--skip-landcover",
-        action="store_true",
-        help="Pomin pokrycie terenu",
-    )
-    skip_group.add_argument(
-        "--skip-hsg",
-        action="store_true",
-        help="Pomin dane glebowe HSG",
-    )
-    skip_group.add_argument(
-        "--skip-depressions",
-        action="store_true",
-        help="Pomin depresje",
-    )
-    skip_group.add_argument(
-        "--skip-tiles",
-        action="store_true",
-        help="Pomin kafelki MVT",
-    )
-    skip_group.add_argument(
-        "--skip-overlays",
-        action="store_true",
-        help="Pomin overlay PNG",
-    )
-    skip_group.add_argument(
-        "--skip-serve",
-        action="store_true",
-        help="Pomin uruchomienie serwera",
-    )
-
-    parser.add_argument(
+    parser.section(tr("dane", "the data"))
+    parser.option(
         "--resolution",
-        type=str,
+        tr("rozdzielczość NMT; 1m jest wolna", "resolution of the NMT; 1m is slow"),
+        choices=("1m", "5m"),
         default="5m",
-        choices=["1m", "5m"],
-        help="Rozdzielczość NMT: 1m (wysoka, wolna) lub 5m (domyślna, szybka)",
     )
-
-    # Waterbody options
-    wb_group = parser.add_argument_group("Zbiorniki wodne")
-    wb_group.add_argument(
-        "--waterbody-mode",
-        type=str,
-        default="none",
-        help='Tryb obslugi zbiornikow: "auto" (BDOT10k klasyfikacja), '
-        '"none" (pomin), lub sciezka do pliku .gpkg/.shp '
-        "(wszystkie traktowane jako endoreiczne). Default: none",
+    add_scale(parser)
+    parser.switch(
+        "--allow-uncovered",
+        tr(
+            "ostrzeż zamiast odmawiać, gdy arkusze NMT zostawiają część obszaru bez "
+            "danych (ADR-076)",
+            "warn instead of refusing when the NMT sheets leave part of the area "
+            "without data (ADR-076)",
+        ),
     )
-    wb_group.add_argument(
-        "--waterbody-min-area",
-        type=float,
-        default=None,
-        help="Min. powierzchnia zbiornika (m²). Zbiorniki mniejsze sa ignorowane.",
+    parser.option(
+        "--output-dir",
+        tr("katalog danych", "directory of the data"),
+        old=("--output",),
+        short="-o",
+        kind=Path,
+        default=DEFAULT_DATA_DIR,
     )
-
-    # Sewer integration
-    sewer_group = parser.add_argument_group("Kanalizacja deszczowa")
-    sewer_group.add_argument(
+    parser.option(
+        "--cache-dir",
+        tr(
+            "katalog pobrań, z magazynem Kartografa w kartograf/ (domyślnie "
+            "paths.cache_dir konfiguracji)",
+            "directory of the downloads, with the Kartograf store in kartograf/ "
+            "(default: paths.cache_dir of the configuration)",
+        ),
+        kind=Path,
+    )
+    parser.option(
+        "--config-file",
+        tr("plik konfiguracji YAML", "the YAML configuration file"),
+        old=("--config",),
+        default=DEFAULT_CONFIG_FILE,
+        metavar="FILE",
+    )
+    parser.option(
+        "--port",
+        tr("port HTTP serwera", "HTTP port of the server"),
+        kind=int,
+        default=8080,
+    )
+    parser.section(tr("kroki (--no-X pomija krok)", "steps (--no-X leaves one out)"))
+    for name, text in (
+        ("infra", tr("krok 1: .venv, Docker, migracje", "step 1: .venv, Docker, DB")),
+        ("landcover", tr("krok 4: pokrycie terenu", "step 4: land cover")),
+        ("hsg", tr("krok 5: grupy glebowe HSG", "step 5: soil groups (HSG)")),
+        ("depressions", tr("krok 6: zagłębienia terenu", "step 6: depressions")),
+        ("tiles", tr("krok 7: kafelki MVT", "step 7: MVT tiles")),
+        ("overlays", tr("krok 8: obrazy PNG", "step 8: PNG images")),
+        ("serve", tr("krok 9: start serwera", "step 9: start of the server")),
+    ):
+        parser.switch(
+            f"--{name}", text, default=True, old={f"--skip-{name}": f"--no-{name}"}
+        )
+    add_waterbodies(parser)
+    parser.section(tr("kanalizacja deszczowa", "storm sewer"))
+    parser.switch(
         "--sewer-enabled",
-        action="store_true",
+        tr(
+            "uwzględnij kanalizację (domyślnie sewer.enabled konfiguracji)",
+            "take the sewer into account (default: sewer.enabled of the configuration)",
+        ),
         default=None,
-        help="Wlacz integracje kanalizacji deszczowej",
     )
-    sewer_group.add_argument(
-        "--sewer-source",
-        type=str,
-        default=None,
-        help="Sciezka do pliku z siecia kanalizacyjna (GPKG/SHP/GeoJSON)",
+    parser.option(
+        "--sewer-file",
+        tr(
+            "plik sieci (GPKG, SHP, GeoJSON)",
+            "file of the network (GPKG, SHP, GeoJSON)",
+        ),
+        old=("--sewer-source",),
     )
-    sewer_group.add_argument(
+    parser.option(
         "--sewer-layer",
-        type=str,
-        default=None,
-        help="Nazwa warstwy linii w pliku wielowarstwowym",
+        tr("warstwa linii tego pliku", "layer of the lines of that file"),
     )
-
-    # Configuration file
-    parser.add_argument(
-        "--config",
-        default="config.yaml",
-        help="Sciezka do pliku konfiguracyjnego YAML (default: config.yaml)",
+    add_units_options(
+        parser,
+        tr(
+            "GeoPackage PGW Kartografa: krok 3 liczy jednostkami, z tym samym wynikiem",
+            "Kartograf's PGW GeoPackage: step 3 works by units, with the same results",
+        ),
     )
-
-    # Dry run
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Tylko pokaz co zostanie zrobione",
-    )
-
     return parser
 
 
-def main():
-    """Run the bootstrap pipeline."""
-    parser = build_parser()
-    args = parser.parse_args()
-    if (args.project is None) != (args.set is None):
-        parser.error("--project and --set go together")
-    if args.units is not None and not args.units.is_file():
-        parser.error(f"PGW units GeoPackage does not exist: {args.units}")
-    if args.units is not None:
-        # The layers step 3 reads, refused now and in the dry run, not after the mosaic
-        from core.unit_ownership import check_pgw_file
-
-        try:
-            check_pgw_file(args.units)
-        except ValueError as e:
-            parser.error(str(e))
-    if args.units is None and (
-        args.units_catchments or args.units_scratch_dir or args.no_resume
-    ):
-        parser.error(
-            "--units-catchments, --units-scratch-dir and --no-resume need --units"
-        )
-    if args.units_catchments is not None and not args.units_catchments.is_file():
-        parser.error(f"Catchment file does not exist: {args.units_catchments}")
-    if args.units_catchments is None and args.units_catchments_layer:
-        parser.error("--units-catchments-layer needs --units-catchments")
-    if args.project is None:
-        # --bbox, --sheets and --boundary-file download: never into a shared store
-        try:
-            refuse_shared_store()
-        except HydrografError as error:
-            fail(error)
-
-    # Load YAML pipeline configuration (merged with defaults)
-    sys.path.insert(0, str(BACKEND_DIR))
+def _configuration(path: str) -> dict[str, Any]:
+    """Return the pipeline's YAML configuration, its values checked."""
     from core.config import load_config
     from core.hydrology import STREAM_BURNING_MODES
 
-    config = load_config(args.config)
-    logger.info(f"Konfiguracja zaladowana z: {args.config}")
-
-    stream_burning = config["dem"]["stream_burning"]
-    if stream_burning not in STREAM_BURNING_MODES:
-        parser.error(
-            f"dem.stream_burning in {args.config} must be one of "
-            f"{', '.join(STREAM_BURNING_MODES)}, not {stream_burning!r}"
+    if path != DEFAULT_CONFIG_FILE:
+        require_path("--config-file", Path(path))
+    config = load_config(path)
+    logger.info(f"Configuration: {path}")
+    dem, soil = config["dem"], config["soil"]
+    for name, value, allowed in (
+        ("dem.stream_burning", dem["stream_burning"], STREAM_BURNING_MODES),
+        ("soil.hsg_depth_rule", soil["hsg_depth_rule"], tuple(HSG_DEPTH_RULES)),
+        ("soil.default_hsg", soil["default_hsg"], (None, *HSG_GROUPS)),
+    ):
+        if value not in allowed:
+            listed = ", ".join("null" if v is None else v for v in allowed)
+            raise refused(
+                f"{name} in {path} must be one of {listed}, not {value!r}",
+                "--config-file",
+            )
+    if not isinstance(dem["fill_enclosed_nodata"], bool):
+        raise refused(
+            f"dem.fill_enclosed_nodata in {path} must be true or false, "
+            f"not {dem['fill_enclosed_nodata']!r}",
+            "--config-file",
         )
-    logger.info("Stream burning: %s", stream_burning)
-    fill_enclosed_nodata = config["dem"]["fill_enclosed_nodata"]
-    if not isinstance(fill_enclosed_nodata, bool):
-        parser.error(
-            f"dem.fill_enclosed_nodata in {args.config} must be true or false, "
-            f"not {fill_enclosed_nodata!r}"
-        )
-    logger.info("Enclosed nodata filled: %s", fill_enclosed_nodata)
-    hsg_depth_rule = config["soil"]["hsg_depth_rule"]
-    if not isinstance(hsg_depth_rule, str) or hsg_depth_rule not in HSG_DEPTH_RULES:
-        parser.error(
-            f"soil.hsg_depth_rule in {args.config} must be one of "
-            f"{', '.join(HSG_DEPTH_RULES)}, not {hsg_depth_rule!r}"
-        )
-    default_hsg = config["soil"]["default_hsg"]
-    if default_hsg is not None and default_hsg not in HSG_GROUPS:
-        parser.error(
-            f"soil.default_hsg in {args.config} must be null or one of "
-            f"{', '.join(HSG_GROUPS)}, not {default_hsg!r}"
-        )
+    logger.info("Stream burning: %s", dem["stream_burning"])
+    logger.info("Enclosed nodata filled: %s", dem["fill_enclosed_nodata"])
     logger.info(
-        "Soil groups (HSG): %s, without soil data: %s", hsg_depth_rule, default_hsg
+        "Soil groups (HSG): %s, without soil data: %s",
+        soil["hsg_depth_rule"],
+        soil["default_hsg"],
     )
+    return config
 
-    # Resolve output directory
-    output_dir = Path(args.output) if args.output else DEFAULT_DATA_DIR
-    output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resolve cache directory
+def _left_out(args: argparse.Namespace) -> set[int]:
+    """Return the numbers of the steps a run leaves out."""
+    return {
+        number
+        for number, (name, _, _) in enumerate(STEPS, 1)
+        if getattr(args, name, True) is False
+    }
+
+
+def _area(
+    args: argparse.Namespace,
+) -> tuple[list[str], tuple[float, float, float, float], BaseGeometry]:
+    """Return the sheets and the box of the area, and what the mosaic must cover."""
+    from kartograf import ParseError as KartografParseError
+    from kartograf import ValidationError as KartografValidationError
+
+    from core.boundary import load_boundary
+
+    if args.geometry:
+        require_path("--geometry", args.geometry)
+    try:
+        if args.geometry:
+            sheets, bbox = resolve_boundary_file(args.geometry, args.scale, args.layer)
+        else:
+            sheets, bbox = resolve_sheets(
+                parse_bbox(args.bbox) if args.bbox else None,
+                args.sheet or None,
+                args.scale,
+            )
+    except (ValueError, KartografValidationError, KartografParseError) as error:
+        name = "--geometry" if args.geometry else "--sheet" if args.sheet else "--bbox"
+        raise refused(error, name) from error
+    if not sheets:
+        raise NoDataError("no_sheets", reason="no_sheets")
+    if args.geometry:
+        return sheets, bbox, area_2180(load_boundary(args.geometry, args.layer))
+    if args.sheet:
+        return sheets, bbox, unary_union([sheet_frame(sheet) for sheet in sheets])
+    return sheets, bbox, area_2180(box(*bbox))
+
+
+def _set_inputs(
+    args: argparse.Namespace, cache_dir: Path, skips: set[int], hsg_depth_rule: str
+) -> SetInputs:
+    """Return the checked inputs of a set: every check of ADR-067, before step 1."""
+    from core.boundary import load_boundary
+
+    inputs = set_inputs(
+        args.project,
+        args.set,
+        resolution=args.resolution,
+        cache_dir=cache_dir,
+        landcover=4 not in skips,
+        hsg=5 not in skips,
+        hsg_depth_rule=hsg_depth_rule,
+    )
+    # ADR-076: the sheets of the set cover the area and enclose no hole
+    check_nmt_coverage(
+        area_2180(load_boundary(inputs.area)),
+        inputs.sheets,
+        scale=SHEET_SCALE,
+        resolution=args.resolution,
+        allow_uncovered=args.allow_uncovered,
+    )
+    logger.info(
+        "Bootstrap from a set: %s",
+        json.dumps(inputs.identity(), ensure_ascii=False),
+    )
+    return inputs
+
+
+def _run(args: argparse.Namespace) -> Result:
+    if args.units_file is not None:
+        # The layers step 3 reads, refused now and in the plan, not after the mosaic
+        from core.unit_ownership import check_pgw_file
+
+        try:
+            check_pgw_file(args.units_file)
+        except ValueError as error:
+            raise refused(error, "--units-file") from error
+    if args.project is None:
+        # --bbox, --sheet and --geometry download: never into a shared store
+        refuse_shared_store()
+
+    config = _configuration(args.config_file)
+    stream_burning = config["dem"]["stream_burning"]
+    fill_enclosed_nodata = config["dem"]["fill_enclosed_nodata"]
+    hsg_depth_rule = config["soil"]["hsg_depth_rule"]
+
+    output_dir = args.output_dir
     cache_dir = args.cache_dir or Path(
         config.get("paths", {}).get("cache_dir", str(DEFAULT_CACHE_DIR))
     )
     if not cache_dir.is_absolute():
         cache_dir = PROJECT_ROOT / cache_dir
     cache_dir = cache_dir.resolve()
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    # Collect skip flags → step numbers
-    skips: set[int] = set()
-    if args.skip_infra:
-        skips.add(1)
-    if args.skip_landcover:
-        skips.add(4)
-    if args.skip_hsg:
-        skips.add(5)
-    if args.skip_depressions:
-        skips.add(6)
-    if args.skip_tiles:
-        skips.add(7)
-    if args.skip_overlays:
-        skips.add(8)
-    if args.skip_serve:
-        skips.add(9)
-
-    from core.boundary import load_boundary
+    skips = _left_out(args)
 
     inputs: SetInputs | None = None
     # The area the NMT mosaic must cover, checked after step 2 (ADR-076)
     coverage_area: BaseGeometry | None = None
     if args.project is not None:
-        # Every check of ADR-067 before step 1: the project, the set, every pin
-        try:
-            inputs = set_inputs(
-                args.project,
-                args.set,
-                resolution=args.resolution,
-                cache_dir=cache_dir,
-                landcover=4 not in skips,
-                hsg=5 not in skips,
-                hsg_depth_rule=hsg_depth_rule,
-            )
-            # ADR-076: the sheets of the set cover the area and enclose no hole
-            check_nmt_coverage(
-                area_2180(load_boundary(inputs.area)),
-                inputs.sheets,
-                scale=SHEET_SCALE,
-                resolution=args.resolution,
-                allow_uncovered=args.allow_uncovered,
-            )
-        except HydrografError as error:
-            fail(error)
-        logger.info(
-            "Bootstrap from a set: %s",
-            json.dumps(inputs.identity(), ensure_ascii=False),
-        )
-        sheets = list(inputs.sheets)
-        bbox = inputs.area_bbox_wgs84
+        with tempfile.TemporaryDirectory(prefix="hydrograf-check-") as nowhere:
+            # The answers of the county register go into the cache; a plan makes none
+            kept = cache_dir.is_dir() or not args.check
+            answers = cache_dir if kept else Path(nowhere)
+            inputs = _set_inputs(args, answers, skips, hsg_depth_rule)
+        sheets, bbox = list(inputs.sheets), inputs.area_bbox_wgs84
     else:
-        # Parse bbox, resolve sheets, or load boundary file
-        from kartograf import ParseError as KartografParseError
-        from kartograf import ValidationError as KartografValidationError
+        sheets, bbox, coverage_area = _area(args)
 
-        try:
-            if args.boundary_file:
-                sheets, bbox = resolve_boundary_file(
-                    args.boundary_file, args.scale, args.boundary_layer
-                )
-            else:
-                bbox_parsed = parse_bbox(args.bbox) if args.bbox else None
-                sheets, bbox = resolve_sheets(bbox_parsed, args.sheets, args.scale)
-        except (ValueError, KartografValidationError, KartografParseError) as e:
-            parser.error(str(e))
-
-        if not sheets:
-            logger.error("Nie znaleziono arkuszy dla podanego obszaru")
-            sys.exit(1)
-
-        if args.boundary_file:
-            coverage_area = area_2180(
-                load_boundary(args.boundary_file, args.boundary_layer)
-            )
-        elif args.sheets:
-            coverage_area = unary_union([sheet_frame(sheet) for sheet in sheets])
-        else:
-            coverage_area = area_2180(box(*bbox))
-
-    # Print header
-    print_header(
-        bbox,
-        sheets,
-        args.port,
-        boundary_file=getattr(args, "boundary_file", None),
-        inputs=inputs,
-    )
-
-    if args.dry_run:
-        dry_run(
+    about = header(bbox, sheets, args.port, boundary_file=args.geometry, inputs=inputs)
+    document: dict[str, Any] = {
+        "bbox": list(bbox),
+        "sheets": sheets,
+        "output_dir": str(output_dir),
+        "cache_dir": str(cache_dir),
+        "set": inputs.identity() if inputs is not None else None,
+    }
+    if args.check:
+        document["steps"] = [
+            {"step": name, "status": "skip" if number in skips else "planned"}
+            for number, (name, _, _) in enumerate(STEPS, 1)
+        ]
+        steps = plan(
             sheets,
             output_dir,
             cache_dir,
@@ -1970,14 +1909,17 @@ def main():
             inputs=inputs,
             hsg_depth_rule=hsg_depth_rule,
         )
-        return
+        return Result(document, f"{about}{steps}")
+    print(about)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    cache_dir.mkdir(parents=True, exist_ok=True)
 
     # Build sewer config: CLI flags override config.yaml
     sewer_config = config.get("sewer", {})
-    if args.sewer_enabled:
-        sewer_config["enabled"] = True
-    if args.sewer_source:
-        sewer_config.setdefault("source", {})["path"] = args.sewer_source
+    if args.sewer_enabled is not None:
+        sewer_config["enabled"] = args.sewer_enabled
+    if args.sewer_file:
+        sewer_config.setdefault("source", {})["path"] = args.sewer_file
         sewer_config["source"]["type"] = "file"
     if args.sewer_layer:
         sewer_config.setdefault("source", {})["lines_layer"] = args.sewer_layer
@@ -2006,15 +1948,15 @@ def main():
 
     # The PGW units are the units of the analysis area, where the run has one
     units_area: tuple[Path, str | None] | None = None
-    if args.units is not None:
+    if args.units_file is not None:
         if inputs is not None:
             units_area = (inputs.area, None)
-        elif args.boundary_file:
-            units_area = (args.boundary_file, args.boundary_layer)
+        elif args.geometry:
+            units_area = (args.geometry, args.layer)
     units_catchments: tuple[Path, str | None, str] | None = None
-    if args.units_catchments is not None:
+    if args.units_catchments_file is not None:
         units_catchments = (
-            args.units_catchments,
+            args.units_catchments_file,
             args.units_catchments_layer,
             args.units_catchments_key,
         )
@@ -2029,54 +1971,60 @@ def main():
         args.port,
         skips,
         waterbody_mode=args.waterbody_mode,
-        waterbody_min_area_m2=args.waterbody_min_area,
+        waterbody_min_area_m2=args.waterbody_min_area_m2,
         resolution=args.resolution,
         sewer_config=full_sewer_config,
         inputs=inputs,
         stream_burning=stream_burning,
-        units_path=args.units,
+        units_path=args.units_file,
         units_area=units_area,
         units_scratch_dir=args.units_scratch_dir,
         units_catchments=units_catchments,
-        units_resume=not args.no_resume,
+        units_resume=args.resume,
         fill_enclosed_nodata=fill_enclosed_nodata,
         coverage_area=coverage_area,
         scale=args.scale,
         allow_uncovered=args.allow_uncovered,
         hsg_depth_rule=hsg_depth_rule,
         used=used,
-        default_hsg=default_hsg,
+        default_hsg=config["soil"]["default_hsg"],
     )
-    total_elapsed = time.time() - total_start
+    elapsed = time.time() - total_start
 
-    # Final summary
-    print(f"{'=' * 58}")
-    print(f"  Czas calkowity: {total_elapsed:.1f}s")
-    if tracker.errors:
-        print(f"\n  Bledy ({len(tracker.errors)}):")
-        for err in tracker.errors:
-            print(f"    {SYM_FAIL} {err}")
-    print(f"{'=' * 58}")
-
-    # Exit with error if critical steps failed
-    critical_failed = any(
-        tracker.statuses[i] == "fail"
-        for i in range(3)  # steps 1-3
-    )
     if inputs is not None:
         write_set_record(
             record,
             inputs,
             started_at=started_at,
             finished_at=_utc_now(),
-            status="failed" if critical_failed else "ok",
+            status="ok" if tracker.failure is None else "failed",
             stream_burning=stream_burning,
             fill_enclosed_nodata=fill_enclosed_nodata,
             hsg_depth_rule=soil_rule,
         )
-    if critical_failed:
-        sys.exit(1)
+    if tracker.failure is not None:
+        raise tracker.failure
     write_instance(args, inputs, soil_rule, used)
+
+    document["steps"] = [
+        {
+            "step": name,
+            "status": tracker.statuses[index],
+            "elapsed_s": round(tracker.timings[index], 1),
+        }
+        for index, (name, _, _) in enumerate(STEPS)
+    ]
+    total = tr(f"Czas całkowity: {elapsed:.1f} s", f"Total time: {elapsed:.1f} s")
+    return Result(
+        document,
+        "\n".join([*tracker.lines(), total]),
+        [Remark("step_failed", error, error) for error in tracker.errors],
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the bootstrap pipeline."""
+    run(build_parser, _run, argv)
 
 
 def write_instance(
@@ -2085,24 +2033,24 @@ def write_instance(
     hsg_depth_rule: str | None,
     used: dict[str, set[Path]] | None = None,
 ) -> None:
-    """Write ``frontend/data/instance.json`` after a run whose steps 1 to 3 passed.
+    """Write ``instance/data/instance.json`` after a run whose steps 1 to 3 passed.
 
-    The area is the set's project area, else ``--boundary-file``; a run by ``--bbox``
-    or ``--sheets`` has no boundary, so no area in km². ``hsg_depth_rule`` is the rule
+    The area is the set's project area, else ``--geometry``; a run by ``--bbox`` or
+    ``--sheet`` has no boundary, so no area in km². ``hsg_depth_rule`` is the rule
     of the soil groups of step 5 (None: the step was skipped). The sources are the
     products of the files the run used (``used``), dated from their Kartograf
     metadata, over those of the file written before (a skipped step keeps its
     product's entry). The file only describes the instance to users and dates the
     line G of the API: a failure to write it is a warning, not a failed run.
     """
-    boundary = inputs.area if inputs is not None else args.boundary_file
-    frontend_data = FRONTEND_DIR / "data"
+    boundary = inputs.area if inputs is not None else args.geometry
+    frontend_data = INSTANCE_DIR / "data"
     try:
         info = build_instance_info(
             generated_at=_utc_now(),
             area_name=args.area_name,
             boundary=boundary,
-            boundary_layer=None if inputs is not None else args.boundary_layer,
+            boundary_layer=None if inputs is not None else args.layer,
             set_identity=inputs.identity() if inputs is not None else None,
             nmt_resolution_m=resolution_m(args.resolution),
             hsg_depth_rule=hsg_depth_rule,
@@ -2114,7 +2062,7 @@ def write_instance(
     except (OSError, ValueError) as e:
         logger.warning(f"instance.json not written: {e}")
         return
-    logger.info(f"Opis instancji: {path}")
+    logger.info(f"Description of the instance: {path}")
 
 
 if __name__ == "__main__":

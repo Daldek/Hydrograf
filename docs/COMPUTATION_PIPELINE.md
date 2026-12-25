@@ -46,7 +46,7 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 
 ### 1.2a Burning and smoothing the streams, endorheic lakes
 
-**Functions:** `burn_streams_into_dem()`, `smooth_streams_monotonic()`, `classify_endorheic_lakes()` (`core/hydrology.py`; with `--burn-streams`)
+**Functions:** `burn_streams_into_dem()`, `smooth_streams_monotonic()`, `classify_endorheic_lakes()` (`core/hydrology.py`; with `--streams-file`)
 - Burning: the BDOT10k lines of `dem.stream_burning` (`all`: OT_SWRS_L, OT_SWKN_L, OT_SWRM_L; `main`: the main watercourses) and the water bodies (OT_PTWP_A) are lowered by `burn_depth_m` (2 m).
 - Direction of a burned line ([ADR-077](decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md), `_line_directions`), on the burned DEM; the first rule that decides it:
   1. the mouth: along the lines of its MPHP watercourse K, towards the nearest node where a line whose MPHP identifier is a proper prefix of K (its receiver) begins or ends;

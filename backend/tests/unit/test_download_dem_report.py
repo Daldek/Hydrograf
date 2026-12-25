@@ -84,7 +84,7 @@ class TestDownloadSheetsReport:
             download_sheets([], tmp_path / "k", tmp_path / "m.db")
 
     def test_missing_metadata_cache_directory_raises(self, tmp_path):
-        with pytest.raises(NmtDownloadError, match="nie istnieje"):
+        with pytest.raises(NmtDownloadError, match="does not exist"):
             download_sheets([S1], tmp_path / "k", tmp_path / "absent" / "m.db")
 
     def test_invalid_sheet_code_raises_kartograf_parse_error(self, tmp_path):

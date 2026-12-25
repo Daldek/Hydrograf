@@ -15,6 +15,7 @@ from core.land_cover import (
     determine_cn,
     get_land_cover_for_boundary,
     summarize_complexes,
+    with_coverage,
 )
 
 HA = 10_000.0  # m2
@@ -304,7 +305,11 @@ class TestDetermineCN:
         )
 
         assert (cn, source) == (40.0, "database_land_cover")  # 0.6*30 + 0.4*55
-        assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}
+        assert details == {
+            "stats": {"las": 100.0},
+            "hsg_assumed_pct": 0.0,
+            "covered_percent": 100.0,
+        }
 
     def test_without_data_there_is_no_default_cn(self, sample_boundary, mock_db):
         mock_db.execute.return_value.fetchall.return_value = [_row("las", 100)]
@@ -319,8 +324,8 @@ class TestDetermineCN:
         self, mock_kartograf, sample_boundary, mock_db, tmp_path
     ):
         mock_db.execute.return_value.fetchall.return_value = []
-        mock_kartograf.return_value = summarize_complexes(
-            [_row("las", 100), _row("las", 100, "B")]
+        mock_kartograf.return_value = with_coverage(
+            summarize_complexes([_row("las", 100), _row("las", 100, "B")]), 160 * HA
         )
 
         cn, source, details = determine_cn(
@@ -328,4 +333,8 @@ class TestDetermineCN:
         )
 
         assert (cn, source) == (55.0, "kartograf_hsg")
-        assert details == {"stats": {"las": 100.0}, "hsg_assumed_pct": 0.0}
+        assert details == {
+            "stats": {"las": 100.0},
+            "hsg_assumed_pct": 0.0,
+            "covered_percent": 62.5,
+        }

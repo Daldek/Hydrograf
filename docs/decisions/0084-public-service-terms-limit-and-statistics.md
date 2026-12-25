@@ -1,5 +1,7 @@
 # ADR-084: Hydrograf as a public service: the regulamin, the request limit in the app, logs without addresses, daily totals and a form without contact
 
+> **Superseded in part by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**: the regulamin, the pages, the daily totals and the reports are the front's. The limits and the logs stay.
+
 > **Amended by [ADR-099](0099-the-users-design-depth-replaces-pmaxtp.md) (2026-12-24):** the regulamin keeps no block `pmaxtp`: Hydrograf
 > holds no PMAXTP data, and the service's lines are G and SG.
 

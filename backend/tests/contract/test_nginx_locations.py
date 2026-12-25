@@ -1,18 +1,11 @@
 """
-Contract: nginx answers an unknown path with 404, never the start page (DEV-15.20).
+Contract: nginx passes everything to the API and serves no file (ADR-104).
 
 The locations of `docker/nginx.conf` and of its TLS variant
 `docker/nginx-ssl.conf.template` are read and a path is matched as nginx matches it: the
 exact location (`=`), else nginx's 301 to a proxied folder for the folder's name without
-its slash, else the longest prefix, which ends the search when it is `^~`, else the
-first regular expression in the file's order, else that longest prefix. Every path below
-`/api/` is the API's, which answers the problem `not_found` for a route it does not have
-and checks the admin key first at and below `/api/admin` and `/api/v1/admin`: no regular
-expression of the static files takes such a path. The kit's API page at `/api/v1/docs/`
-(Nogat AGI-6.12) and its two files reach the API, whose CSP alone they carry, and the
-page's address without its slash the API's 308. `location /` sends a file or a folder's
-`index.html` and is 404 otherwise; FastAPI's former `/docs` and `/redoc` were never the
-site's, so they stay the front end's.
+its slash, else the longest prefix. An unknown path is the API's problem `not_found`
+(Nogat DEV-15.20), and `/api/admin` its admin route, which checks the key first.
 """
 
 import re
@@ -76,72 +69,33 @@ def _match(locations: list[Location], path: str) -> Location:
             directive.startswith("proxy_pass ") for directive in location.directives
         ):
             return Location("301", location.argument, ())
-    prefixes = [
-        location
-        for location in locations
-        if location.modifier in ("", "^~") and path.startswith(location.argument)
-    ]
-    longest = max(prefixes, key=lambda location: len(location.argument))
-    if longest.modifier == "^~":
-        return longest
-    for location in locations:
-        if location.modifier in ("~", "~*"):
-            flags = re.IGNORECASE if location.modifier == "~*" else 0
-            if re.search(location.argument, path, flags):
-                return location
-    return longest
+    return max(
+        (
+            one
+            for one in locations
+            if path.startswith(one.argument) and one.modifier != "="
+        ),
+        key=lambda location: len(location.argument),
+    )
 
 
 @pytest.mark.parametrize("name", CONFIGURATIONS)
 @pytest.mark.parametrize(
     ("path", "expected"),
     [
-        # Unknown paths below /api/: the API, whatever their ending
-        ("/api/", "^~ /api/"),
-        ("/api/no-such-route", "^~ /api/"),
-        ("/api/delineate-watershed", "^~ /api/"),
-        ("/api/no-such-file.js", "^~ /api/"),
-        ("/api/no-such-page.html", "^~ /api/"),
-        ("/api/v1/no-such-route.css", "^~ /api/v1/"),
-        ("/api/admin", "= /api/admin"),
-        ("/api/admin/no-such-route.js", "^~ /api/admin/"),
-        ("/api/admin/no-such-tile.pbf", "^~ /api/admin/"),
-        ("/api/v1/admin", "^~ /api/v1/"),
-        ("/api/v1/admin/resources", "^~ /api/v1/"),
-        # The API's own locations keep winning
-        ("/api/v1/watershed/delineate", "^~ /api/v1/"),
-        ("/api/admin/resources", "^~ /api/admin/"),
-        ("/api/admin/bootstrap/stream", "= /api/admin/bootstrap/stream"),
-        ("/api/v1/admin/status", "^~ /api/v1/"),
-        ("/api/tiles/streams/10/560/330.pbf", "^~ /api/tiles/"),
-        ("/ogcapi/", "^~ /ogcapi/"),
-        ("/ogcapi/collections", "^~ /ogcapi/"),
-        ("/health", "= /health"),
-        # The API page and its files (Nogat AGI-6.12), not the static .js and .css
-        ("/api/v1/docs", "= /api/v1/docs"),
-        ("/api/v1/docs/", "^~ /api/v1/docs/"),
-        ("/api/v1/docs/nogat-api-docs.js", "^~ /api/v1/docs/"),
-        ("/api/v1/docs/nogat-api-docs.css", "^~ /api/v1/docs/"),
-        ("/api/v1/openapi.json", "^~ /api/v1/"),
-        # The pages, the files and the former guide
         ("/", "/"),
-        ("/guide/", "/"),
-        ("/index.html", "~* \\.html$"),
-        ("/terms.html", "~* \\.html$"),
-        ("/admin", "= /admin"),
-        ("/admin/", "/"),
-        ("/admin/index.html", "= /admin/index.html"),
-        ("/admin/admin.js", "~ ^/admin/.+\\.(css|js)$"),
-        ("/instrukcja/index.html", "~ ^/instrukcja(?:/(\\S*))?$"),
-        ("/js/app.js", "~* \\.(css|js|mjs|ico|svg)$"),
-        ("/nogat/og-image.png", "/"),
-        ("/data/instance.json", "^~ /data/"),
-        ("/tiles/tiles_metadata.json", "^~ /tiles/"),
-        # Any other path: location /, 404 without a file
-        ("/no-such-page", "/"),
-        ("/healthz", "/"),
-        ("/docs", "/"),
-        ("/redoc", "/"),
+        ("/no-such-page.html", "/"),
+        ("/health", "/"),
+        ("/admin", "/"),
+        ("/admin/shell.js", "/"),
+        ("/ogcapi/collections", "/"),
+        ("/api/v1/watershed/delineate", "/"),
+        ("/api/v1/docs", "/"),
+        ("/api/v1/admin", "/"),
+        ("/api/no-such-route.css", "/"),
+        ("/api/admin", "= /api/admin"),
+        ("/api/admin/sewer/upload", "^~ /api/admin/"),
+        ("/api/admin/bootstrap/stream", "= /api/admin/bootstrap/stream"),
     ],
 )
 def test_a_path_reaches_its_location(name, path, expected):
@@ -149,43 +103,14 @@ def test_a_path_reaches_its_location(name, path, expected):
 
 
 @pytest.mark.parametrize("name", CONFIGURATIONS)
-def test_every_location_below_api_ends_the_search(name):
-    below_api = [
-        location
-        for location in _locations(name)
-        if location.argument.startswith("/api/")
-    ]
-
-    assert {location.modifier for location in below_api} <= {"^~", "="}
-    assert "^~ /api/" in {location.name for location in below_api}
+def test_every_location_is_the_api_s(name):
+    for location in _locations(name):
+        # Without a URI, so the API sees the path it was asked
+        assert "proxy_pass http://api_backend;" in location.directives, location
+        # One of its own would drop those of the server, the client's address among them
+        own = [d for d in location.directives if d.startswith(("proxy_set", "add_"))]
+        assert own == [], location
 
 
-@pytest.mark.parametrize("name", CONFIGURATIONS)
-def test_every_other_path_below_api_is_passed_to_the_api(name):
-    api = next(location for location in _locations(name) if location.name == "^~ /api/")
-
-    # Without a URI, so the API sees the path it was asked and names it as instance
-    assert "proxy_pass http://api_backend;" in api.directives
-
-
-@pytest.mark.parametrize("name", CONFIGURATIONS)
-def test_the_static_files_have_no_fallback_to_the_start_page(name):
-    static = next(location for location in _locations(name) if location.name == "/")
-
-    assert [d for d in static.directives if d.startswith("try_files")] == [
-        "try_files $uri $uri/ =404;"
-    ]
-
-
-@pytest.mark.parametrize("name", CONFIGURATIONS)
-def test_the_api_page_carries_the_apis_policy_alone(name):
-    page = next(
-        location for location in _locations(name) if location.name == "^~ /api/v1/docs/"
-    )
-    headers = {d.split()[1] for d in page.directives if d.startswith("add_header ")}
-
-    # A header of its own keeps the server's off, the map's CSP among them; the API
-    # sends the page's CSP and nosniff, so nginx repeats neither
-    assert headers
-    assert not headers & {"Content-Security-Policy", "X-Content-Type-Options"}
-    assert "proxy_pass http://api_backend;" in page.directives
+def test_there_is_no_front_end():
+    assert not (REPOSITORY / "frontend").exists()

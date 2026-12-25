@@ -16,7 +16,9 @@ catchment counted from the graph (D11). Each element is measured from its cells 
 the boundaries are one coverage of all elements simplified together (D9); each reach
 gets the difference of the flow distances of its ends as its length, the NMT at its
 ends for its slope and a check length along the BDOT10k lines (D10). No flow
-directions are computed: the rasters are the pipeline's.
+directions are computed: the rasters are the pipeline's. The precise mode of
+``watershed delineate`` measures the watershed of its point the same way
+(measure_basin).
 """
 
 import logging
@@ -92,6 +94,8 @@ from core.watershed_service import (
     catchments_bounds,
     compute_watershed_length,
     flow_path_geojson,
+    get_main_channel_feature_collection,
+    main_channel_above,
 )
 from core.zonal_stats import ZonalSummary, zonal_summary
 from models.schemas import (
@@ -1076,6 +1080,101 @@ def element_summary(grid: NetworkGrid, elements: np.ndarray) -> ZonalSummary:
     )
 
 
+def measure_basin(
+    cg: CatchmentGraph,
+    db: Session,
+    window: Window,
+    mask: np.ndarray,
+    outlet: tuple[int, int],
+    boundary: BaseGeometry,
+    settings: Settings | None = None,
+) -> WatershedResponse:
+    """Measure the watershed of a cell as an element of a network (precise mode).
+
+    Everything comes from the cells that drain to the outlet cell, so nothing reaches
+    below it: the unit of the outlet counts only with its part above.
+
+    Parameters
+    ----------
+    cg : CatchmentGraph
+        The loaded catchment graph.
+    db : Session
+        Database session: the streams, the land cover and the soil groups.
+    window : Window
+        Rows and columns of the rasters that hold the watershed and its outlet unit.
+    mask : np.ndarray
+        The cells of the watershed in ``window`` (bool).
+    outlet : tuple[int, int]
+        The outlet cell in ``window``.
+    boundary : BaseGeometry
+        The boundary of the watershed, EPSG:2180.
+    settings : Settings, optional
+        Where the rasters are; ``get_settings()`` by default.
+
+    Returns
+    -------
+    WatershedResponse
+        As an element's, with the main channel by segment of the stream network.
+
+    Raises
+    ------
+    NotFoundError
+        ``no_catchment_at_point``: the outlet cell belongs to no unit.
+    StoreUnavailableError
+        ``network_rasters_missing``, ``raster_grids_differ``.
+    """
+    with open_network_rasters(settings or get_settings()) as (rasters, _):
+        grid = NetworkGrid(read_cells(rasters, window, slope=False), window, rasters)
+        labels = grid.cells.labels
+        if labels is None:
+            raise ValueError("The window holds no labels")
+        label = int(labels[outlet])
+        unit = cg.lookup_by_segment_idx(DEFAULT_THRESHOLD_M2, label)
+        if unit is None:
+            raise NotFoundError(
+                "no_catchment_at_point",
+                reason="no_catchment_at_point",
+                threshold_m2=DEFAULT_THRESHOLD_M2,
+            )
+        # The units above drain through the stream cells of the outlet's unit; a cell
+        # beside the stream has only a part of its own unit above it
+        unit_stream = labels == label
+        unit_stream &= grid.cells.acc >= rasters.threshold_cells
+        parts: dict[int, float] = {}
+        units = np.empty(0, dtype=np.int64)
+        nodes: list[int] = []
+        if unit_stream[outlet]:
+            total = int(np.count_nonzero(unit_stream))
+            unit_stream &= mask
+            parts[unit] = int(np.count_nonzero(unit_stream)) / total
+            upstream = cg.traverse_upstream(unit)
+            units = upstream[upstream != unit]
+            nodes = cg.trace_main_channel(unit, upstream)["main_channel_nodes"]
+        del unit_stream, labels
+        grid.keep_stream_labels()
+        summary = element_summary(grid, mask.astype(np.int16))
+        terrain, area_km2 = terrain_of(summary, 1, rasters.cellsize_m)
+        rows, cols = (slice(0, size) for size in mask.shape)
+        watershed = _element_watershed(
+            grid,
+            (rows, cols),
+            mask,
+            outlet,
+            terrain,
+            area_km2,
+            summary.histograms.get(1),
+            _drainage(cg, units, parts, area_km2),
+            boundary,
+            db,
+        )
+        x, y = grid.centre(outlet)
+    channel = get_main_channel_feature_collection(cg, nodes, DEFAULT_THRESHOLD_M2, db)
+    watershed.main_stream_geojson = (
+        main_channel_above(channel, label, x, y) if channel is not None else None
+    )
+    return watershed
+
+
 def _measure_elements(
     grid: NetworkGrid,
     cg: CatchmentGraph,
@@ -1320,6 +1419,7 @@ def _element_watershed(
         ),
         longest_flow_path_geojson=flow_path_geojson(paths.longest, "longest_flow_path"),
         divide_flow_path_geojson=flow_path_geojson(paths.divide, "divide_flow_path"),
+        reaches_data_edge=paths.reaches_data_edge,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=morphometry.get("cn") is not None,

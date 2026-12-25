@@ -1,6 +1,6 @@
 """The pointer file to the active run by PGW units (ADR-071).
 
-A published run of ``process_dem --units`` leaves its rasters as VRT mosaics in
+A published run of ``process_dem --units-file`` leaves its rasters as VRT mosaics in
 ``<output_dir>/unit_runs/<run token>/``. The file ``<output_dir>/active_run.json``
 points at the run whose network the database holds::
 

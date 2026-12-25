@@ -45,15 +45,10 @@ it.
 - **Python environment.** Use the `backend/.venv` that uv creates, through `uv run`; the
   gate runs `ruff format --check`, `ruff check`, `mypy` and `pytest` with a coverage floor
   (`fail_under` in `backend/pyproject.toml`).
-- **Front end.** The look follows the Nogat visual identity (ADR-065): colours, fonts,
-  radii and shadows only through `frontend/css/tokens.css`, a copy of Nogat's
-  `design/tokens.css` that is not edited here, like the copies of Nogat's GUI kit in
-  `frontend/nogat/` (ADR-082); third-party libraries are vendored in `frontend/vendor/`
-  with their `integrity`, never loaded from a CDN. After changing a JS or
-  CSS file of `frontend/` or adding a `<script>` or `<link>`, run
-  `python3 scripts/bump_asset_versions.py`, which writes the `?v=<content hash>` of the own
-  files into the HTML pages (and into the imports of `js/nogat.js`); the gate and CI check
-  it with `--check`.
+- **The operator's page.** `backend/api/admin_page/` is plain HTML, CSS and JavaScript without a
+  build step. Colours, fonts, radii and shadows come only from its `tokens.css`, a copy of Nogat's
+  `design/tokens.css` that is not edited here; MapLibre is vendored in `vendor/` as published.
+  Every address in the page is relative. The page for people is not here (ADR-104).
 
 ## Contributor License Agreement (CLA)
 

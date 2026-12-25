@@ -54,35 +54,35 @@ the value of the attribute that decided its category (``PTZB:przem.-skład.``,
 
 An import replaces, in one transaction, the rows of the area of the package (the rows
 whose interior point lies in one of its polygons), so importing a package again leaves
-the table as it was; ``--clear-existing`` deletes the whole table first.
+the table as it was; ``--force`` deletes the whole table first.
 
 Usage
 -----
     cd backend
     uv run python -m scripts.import_landcover --help
     uv run python -m scripts.import_landcover \
-        --input ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
+        --input-file ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
 
 Examples
 --------
-    # Dry run (show what would be imported)
-    uv run python -m scripts.import_landcover --input <package>.gpkg --dry-run
+    # Show what would be imported
+    uv run python -m scripts.import_landcover --input-file <package>.gpkg --check
 
     # Delete the land cover of every county before the import
-    uv run python -m scripts.import_landcover --input <package>.gpkg --clear-existing
+    uv run python -m scripts.import_landcover --input-file <package>.gpkg --force
 """
 
 import argparse
 import logging
 import re
-import sys
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from core.config import get_settings
+from scripts._cli import Parser, Result, run, tr
 from utils.soil_groups import SoilPiece
 
 if TYPE_CHECKING:
@@ -90,12 +90,6 @@ if TYPE_CHECKING:
     from shapely.geometry.base import BaseGeometry
     from sqlalchemy.engine import Connection
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 
@@ -293,13 +287,11 @@ def read_gpkg_layers(
         if match is None:
             continue
         code = match.group(1)
-        try:
-            gdf = gpd.read_file(
-                gpkg_path, layer=layer_name, columns=_READ_COLUMNS, bbox=_in_box(bbox)
-            )
-        except Exception as e:
-            logger.warning("  %s: failed to read - %s", code, e)
-            continue
+        # A layer that cannot be read stops the import: without the forests, say, the
+        # CN would be that of the rest
+        gdf = gpd.read_file(
+            gpkg_path, layer=layer_name, columns=_READ_COLUMNS, bbox=_in_box(bbox)
+        )
         if len(gdf) > 0:
             layers[code] = gdf
             logger.info("  %s: %d features", code, len(gdf))
@@ -886,97 +878,71 @@ def import_landcover(
     return stats
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Import land cover data from GeoPackage to PostgreSQL/PostGIS",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    package = "../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg"
+    parser = Parser(
+        "import_landcover",
+        tr(
+            "Wczytuje pokrycie terenu z paczki powiatowej BDOT10k do bazy.",
+            "Imports the land cover of a BDOT10k county package into the database.",
+        ),
+        examples=(f"--input-file {package} --check", f"--input-file {package}"),
+        check=tr(
+            "policz, co zostałoby wczytane; niczego nie zapisuj",
+            "count what would be imported; write nothing",
+        ),
+        old_check=("--dry-run",),
     )
-
-    # Input
-    parser.add_argument(
-        "--input",
-        "-i",
-        type=str,
+    parser.option(
+        "--input-file",
+        tr("paczka powiatu (.gpkg)", "the county package (.gpkg)"),
+        old=("--input", "-i"),
+        kind=Path,
         required=True,
-        help="Path to GeoPackage file (.gpkg)",
+        exists=True,
     )
-
-    # Options
-    parser.add_argument(
+    parser.option(
         "--batch-size",
-        type=int,
+        tr("liczba wierszy w jednym zapisie", "rows per insert"),
+        kind=int,
         default=1000,
-        help="Records per database batch (default: 1000)",
     )
-    parser.add_argument(
-        "--clear-existing",
-        action="store_true",
-        help="Delete the land cover of every county before the import",
+    parser.flag(
+        "--force",
+        tr(
+            "najpierw usuń pokrycie terenu wszystkich powiatów",
+            "first delete the land cover of every county",
+        ),
+        old=("--clear-existing",),
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Only show what would be imported",
-    )
-
     return parser
 
 
-def main():
-    """Run the land cover import script."""
-    parser = build_parser()
-
-    args = parser.parse_args()
-
-    input_path = Path(args.input)
-    if not input_path.exists():
-        logger.error(f"Input file not found: {input_path}")
-        sys.exit(1)
-
-    # Log configuration
-    logger.info("=" * 60)
-    logger.info("Land Cover Import Script")
-    logger.info("=" * 60)
-    logger.info(f"Input: {input_path}")
-    logger.info(f"Batch size: {args.batch_size}")
-    logger.info(f"Clear existing: {args.clear_existing}")
-    logger.info("=" * 60)
-
-    # Run import
+def _run(args: argparse.Namespace) -> Result:
     start_time = time.time()
+    stats = import_landcover(
+        input_path=args.input_file,
+        batch_size=args.batch_size,
+        dry_run=args.check,
+        clear_existing=args.force,
+    )
+    logger.info("Done in %.1fs", time.time() - start_time)
+    prepared, inserted = stats["records_prepared"], stats["records_inserted"]
+    return Result(
+        stats,
+        tr(f"Plan (--check): wierszy {prepared}", f"Plan (--check): {prepared} rows")
+        if args.check
+        else tr(
+            f"Wczytane wiersze: {inserted}, zastąpione: {stats['records_replaced']}",
+            f"Rows imported: {inserted}, replaced: {stats['records_replaced']}",
+        ),
+    )
 
-    try:
-        stats = import_landcover(
-            input_path=input_path,
-            batch_size=args.batch_size,
-            dry_run=args.dry_run,
-            clear_existing=args.clear_existing,
-        )
-    except ImportError as e:
-        logger.error(f"Missing dependency: {e}")
-        logger.error(
-            "Run `uv sync --locked` in backend/ to install geopandas and fiona."
-        )
-        sys.exit(1)
-    except Exception as e:
-        logger.error(f"Import failed: {e}")
-        sys.exit(1)
 
-    elapsed = time.time() - start_time
-
-    # Summary
-    logger.info("=" * 60)
-    logger.info("Import complete!")
-    logger.info("=" * 60)
-    logger.info(f"  Layers read: {stats['layers_read']}")
-    logger.info(f"  Features total: {stats['features_total']}")
-    logger.info(f"  Records prepared: {stats['records_prepared']}")
-    logger.info(f"  Records inserted: {stats['records_inserted']}")
-    logger.info(f"  Records replaced: {stats['records_replaced']}")
-    logger.info(f"  Time elapsed: {elapsed:.1f}s")
-    logger.info("=" * 60)
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the land cover import script."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

@@ -1,18 +1,14 @@
 """
-Tests of the deployment's GUIs for the app menu (HYDROGRAF_GUI, GET /api/v1/gui,
-ADR-082).
+Tests of the deployment's addresses (HYDROGRAF_GUI, ADR-082, ADR-101).
 
-The value is the table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) as a JSON object;
-the settings refuse one the menu cannot use, and the route serves it as it is, `{}`
-without it.
+The value is the table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) as a JSON object:
+the server answers for the host of its own entry, and the settings refuse a value that
+is no table of addresses.
 """
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import api.endpoints.gui
-from api.main import app
 from core.config import Settings, deployment_gui, gui_table, nogat_table
 
 TABLE = (
@@ -76,25 +72,6 @@ class TestGuiTable:
         monkeypatch.setenv("HYDROGRAF_GUI", TABLE)
 
         assert gui_table(Settings().hydrograf_gui) == gui_table(TABLE)
-
-
-class TestGuiRoute:
-    def _get(self, monkeypatch, value):
-        settings = Settings(hydrograf_gui=value)
-        monkeypatch.setattr(api.endpoints.gui, "get_settings", lambda: settings)
-        return TestClient(app).get("/api/v1/gui")
-
-    def test_route_serves_the_table(self, monkeypatch):
-        response = self._get(monkeypatch, TABLE)
-
-        assert response.status_code == 200
-        assert response.json() == gui_table(TABLE)
-
-    def test_route_without_the_variable_serves_an_empty_table(self, monkeypatch):
-        response = self._get(monkeypatch, "")
-
-        assert response.status_code == 200
-        assert response.json() == {}
 
 
 class TestDeploymentGui:

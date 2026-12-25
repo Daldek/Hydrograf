@@ -136,7 +136,7 @@ Hydrograf passes `root=` or `output_dir=` and `cache=` explicitly** and none rel
 | BDOT10k packages (bootstrap steps 3 and 4, `prepare_area`, the land cover of the CN calculation, the `download_landcover` script) | store, `download_landcover(product="bdot10k", root=)` | a county is 100 MB or more and is reused by the pipeline and by the CN calculation |
 | HSG raster of Poland (bootstrap step 5) | store, `calculate_hsg(root=, bbox=, depth_rule="least-permeable")` (`soil.hsg_depth_rule`, [ADR-079](../decisions/0079-soil-groups-from-the-least-permeable-layer.md); `topsoil`: `depth="0-5cm"`) | fetched once, `reused` after |
 | HSG raster of one analysis (`core.cn_calculator.soil_groups`) | plain files, `calculate_hsg(output_dir=<temporary directory>, depth_rule="least-permeable", cache=False)` | used once; the inputs go to Kartograf's staging directory and nothing stays |
-| `prepare_area` | its own store `<output>/kartograf` | a stand-alone script with a working directory |
+| `prepare_area` | its own store `<output-dir>/kartograf` | a stand-alone script with a working directory |
 
 The store of the pipeline is `<cache_dir>/kartograf` (`paths.cache_dir`, default `cache/`;
 `bootstrap --cache-dir`). The store that `HYDROGRAF_KARTOGRAF_ROOT` names, shared with Archiwista,
@@ -197,7 +197,7 @@ of one flight share one inode. The sidecar holds, among others: `dataset`
   `ksat` and the `depth` of every source file.
 
 A version is written once; a second run answers `local` and transfers nothing, `update="force"`
-(`--no-skip-existing`) fetches again and answers `unchanged` when the content is the same or writes a
+(`--force`) fetches again and answers `unchanged` when the content is the same or writes a
 new version. Hydrograf uses no other update mode: it does not fetch newer flights
 (`update="upgrade"`).
 
@@ -344,24 +344,24 @@ while `HYDROGRAF_KARTOGRAF_ROOT` is set (`forbidden`, `shared_store_read_only`; 
 
 ```bash
 cd backend
-python -m scripts.download_dem --lat 52.23 --lon 21.01 --buffer 5 \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
-python -m scripts.download_dem --sheets N-34-131-C-c-2-1 N-34-131-C-c-2-2 \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+python -m scripts.download_dem --latitude 52.23 --longitude 21.01 --buffer-km 5 \
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
+python -m scripts.download_dem --sheet N-34-131-C-c-2-1,N-34-131-C-c-2-2 \
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 python -m scripts.download_dem --geometry ../data/boundary.gpkg \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 ```
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--lat`, `--lon`, `--buffer` | the centre (WGS84) and the buffer radius in km | buffer 5 |
-| `--sheets` | sheet codes to download | - |
+| `--latitude`, `--longitude`, `--buffer-km` | the centre (WGS84) and the buffer radius in km | buffer 5 |
+| `--sheet` | sheet codes to download | - |
 | `--geometry`, `--layer` | an SHP/GPKG file to select the sheets, and a GPKG layer | first layer |
 | `--root` | the Kartograf store | `../cache/kartograf` |
-| `--metadata-cache` | the SQLite metadata cache (local disk, outside `--root`) | required to download |
+| `--metadata-cache-file` | the SQLite metadata cache (local disk, outside `--root`) | required to download |
 | `--scale` | the sheet scale in Kartograf's labels (`1:10000`, `1:25000`, `1:50000`, `1:100000`, §6) | `1:10000` |
-| `--no-skip-existing` | fetch again although a version is local | off |
-| `--dry-run` | show the plan, download nothing | off |
+| `--force` | fetch again although a version is local | off |
+| `--check` | show the plan, download nothing | off |
 
 The format is always ASC (ESRI ASCII Grid, OpenData); there is no `--format`.
 
@@ -376,23 +376,23 @@ layers of several packages (§12). `fetch_landcover` refuses while `HYDROGRAF_KA
 ([ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)).
 
 ```bash
-python -m scripts.download_landcover --lat 52.23 --lon 21.01 --buffer 5 --root ../cache/kartograf
+python -m scripts.download_landcover --latitude 52.23 --longitude 21.01 --buffer-km 5 --root ../cache/kartograf
 python -m scripts.download_landcover --teryt 1465 --root ../cache/kartograf
-python -m scripts.download_landcover --lat 52.23 --lon 21.01 --provider corine --year 2018
+python -m scripts.download_landcover --latitude 52.23 --longitude 21.01 --provider corine --year 2018
 ```
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--teryt` / `--godlo` / `--lat` + `--lon` | the area: a 4-digit county code, a sheet code or a point | one is required |
-| `--buffer` | the buffer radius in km | 5 |
+| `--teryt` / `--sheet` / `--latitude` + `--longitude` | the area: a 4-digit county code, a sheet code or a point | one is required |
+| `--buffer-km` | the buffer radius in km | 5 |
 | `--provider`, `-p` | `bdot10k` or `corine` | `bdot10k` |
 | `--year` | the CORINE reference year (1990, 2000, 2006, 2012, 2018) | 2018 |
 | `--root` | the Kartograf store | `../cache/kartograf` |
-| `--metadata-cache` | the SQLite metadata cache | none |
-| `--no-skip-existing` | fetch again although a version is local | off |
-| `--dry-run` | show the plan, download nothing | off |
+| `--metadata-cache-file` | the SQLite metadata cache | none |
+| `--force` | fetch again although a version is local | off |
+| `--check` | show the plan, download nothing | off |
 
-The exit code is 1 when the download failed or a county failed.
+The exit code is 10 when some of the counties failed and 11 when all did.
 
 ### 4.5 `scripts/bootstrap.py`
 
@@ -402,8 +402,8 @@ cover, HSG, depressions, MVT tiles, overlays, server). Steps 1-3 are critical, s
 
 | Step | Kartograf | On failure |
 |---|---|---|
-| area | `SheetParser(code).get_bbox()` for `--sheets`; `find_sheets_for_bbox(bbox, scale, sheet_system="1992")` for `--bbox`; `find_sheets_for_geometry` for an SHP/GPKG `--boundary-file`, the bbox of the geometry for other formats; all three refused while `HYDROGRAF_KARTOGRAF_ROOT` is set | an invalid bbox or sheet code is a CLI error (exit 2); a shared store: `forbidden`, exit 12 |
-| 2 NMT | `download_sheets(sheets, private_store_dir(cache_dir), <cache>/kartograf_meta.db, resolution=--resolution)` | the step fails, the exit code is 1 |
+| area | `SheetParser(code).get_bbox()` for `--sheet`; `find_sheets_for_bbox(bbox, scale, sheet_system="1992")` for `--bbox`; `find_sheets_for_geometry` for an SHP/GPKG `--geometry`, the bbox of the geometry for other formats; all three refused while `HYDROGRAF_KARTOGRAF_ROOT` is set | an invalid bbox or sheet code is a CLI error (exit 2); a shared store: `forbidden`, exit 12 |
+| 2 NMT | `download_sheets(sheets, private_store_dir(cache_dir), <cache>/kartograf_meta.db, resolution=--resolution)` | the step fails, the exit code is that of the cause (5) |
 | 3 DEM | the VRT mosaic is built **from the paths that step 2 returned** (never from a directory scan: the store keeps every version under `versions/`); then `download_bdot10k` for the extent of the mosaic and `merge_hydro_gpkgs` for stream burning | a failed hydro download only logs a warning: no burning |
 | 4 land cover | `download_bdot10k(cache_dir, bbox=mosaic)`: the packages that step 3 stored are local and are not requested again; each is imported by `import_landcover` | the step fails, `describe_error` gives the code and the hint; the pipeline continues |
 | 5 HSG | `calculate_hsg(root=, bbox=<Poland>, depth_rule="least-permeable", cache=)` into the private store (the arguments of `soil.hsg_depth_rule`, [ADR-079](../decisions/0079-soil-groups-from-the-least-permeable-layer.md); `topsoil`: `depth="0-5cm"`): the raster of Poland is a version of the store; then clip to the mosaic, warp to EPSG:2180 at 250 m, nearest-neighbour fill, polygonize, make the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D ([ADR-078](../decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)) and import into `soil_hsg` (a DELETE limited to the bbox first) | a `KartografError` ends the step as "skipped" with its code; any other error fails it; the pipeline continues |
@@ -413,12 +413,12 @@ cover, HSG, depressions, MVT tiles, overlays, server). Steps 1-3 are critical, s
 | set: 4 land cover | the pinned BDOT10k packages, imported by `import_landcover` | as above |
 | set: 5 HSG | the pinned HSG raster of the rule, clipped to the mosaic and processed as above | as above |
 
-The exit code is 1 when one of steps 1-3 failed. Whether a failed step 5 should stop the
+When one of steps 1-3 failed the exit code is that of its cause. Whether a failed step 5 should stop the
 bootstrap and whether the HSG fallback "B" is right are open ([BACKLOG](../BACKLOG.md)).
 
 **Bootstrap from a set ([ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)).** `python -m scripts.bootstrap --project PATH --set NAME`
 (`PATH` is the project's directory or its `archiwista-project.json`) takes every Kartograf input
-from a closed set of an Archiwista project; `--dry-run` stops after the checks and prints the
+from a closed set of an Archiwista project; `--check` stops after the checks and prints the
 project, the set's state, the area's SHA-256, `pins_sha256`, the store, the pins and steps 2 to 5.
 Steps 6 to 9 do not change. Two modules read the set:
 
@@ -430,9 +430,9 @@ Steps 6 to 9 do not change. Two modules read the set:
 ### 4.6 `scripts/prepare_area.py`
 
 A pipeline for one area (point + buffer): NMT download, VRT mosaic, optional BDOT10k hydro for burning
-(`--with-hydro`), `process_dem`, optional land cover (`--with-landcover`). Its store is
-`<output>/kartograf` with `--output` defaulting to `../data/nmt` (a temporary directory with
-`--no-keep-downloads`), and its metadata cache is `<output>/kartograf_meta.db`. It uses
+(`--hydro`), `process_dem`, optional land cover (`--landcover`). Its store is
+`<output-dir>/kartograf` with `--output-dir` defaulting to `../data/nmt` (a temporary directory with
+`--no-keep-downloads`), and its metadata cache is `<output-dir>/kartograf_meta.db`. It uses
 `utils.nmt_coverage.sheets_bbox_2180` (Kartograf's `SheetParser`) and `BBox` to get the bbox of
 the sheets. There is no `--landcover-provider` (CORINE by county never
 worked in 0.7.0).
@@ -565,8 +565,8 @@ scripts/bootstrap.py / scripts/download_dem.py
 | `root` | `<cache_dir>/kartograf` | `download_sheets(sheets, root, ...)` |
 | `resolution` | `"5m"` (the 5 m NMT exists in EVRF2007 only); `"1m"` by `bootstrap --resolution` | `download_dem.download_sheets`, bootstrap `--resolution` |
 | `vertical_crs` | `"EVRF2007"` (`VERTICAL_CRS`) | `scripts/download_dem.py` |
-| `update` | `None` (a local version is used without a request) or `"force"` (`--no-skip-existing`) | `download_sheets(..., skip_existing=)` |
-| `cache` | `MetadataCache(<cache_dir>/kartograf_meta.db)` | `--metadata-cache`, bootstrap |
+| `update` | `None` (a local version is used without a request) or `"force"` (`--force`) | `download_sheets(..., skip_existing=)` |
+| `cache` | `MetadataCache(<cache_dir>/kartograf_meta.db)` | `--metadata-cache-file`, bootstrap |
 | the flight | the newest, partial or not | Kartograf's default |
 | format | ASC (ESRI ASCII Grid), fixed for OpenData | `GugikProvider` |
 | horizontal CRS | EPSG:2180 (PL-1992); PUWG 2000 sheets are reprojected by `normalize_crs()` | `utils/raster_utils.py` |
@@ -575,7 +575,7 @@ scripts/bootstrap.py / scripts/download_dem.py
 
 - `hard_failures` (network, 429/5xx after 3 attempts, an error of the sheet index layer) raise
   `NmtDownloadError` with the full list of sheets after all sheets were tried; bootstrap: step 2
-  fails, exit code 1.
+  fails, exit code 5.
 - `no_coverage` for some sheets (outside Poland, the sea) is a warning with the list, and a count in
   the detail of step 2; for every sheet it is an `NmtDownloadError`.
 - `unverified` (the index was unavailable, the local version was used without checking for a newer
@@ -641,17 +641,17 @@ for s in sheets:
 "
 
 # 2. Download and process
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --buffer-km 5
 ```
 
 ### 9.2 Full bootstrap
 
 ```bash
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
-.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --dry-run
-.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --skip-tiles
+.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --check
+.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --no-tiles
 # From a closed set of an Archiwista project (the shared store, ADR-067)
-.venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020" --dry-run
+.venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020" --check
 ```
 
 ### 9.3 A given region
@@ -659,9 +659,9 @@ for s in sheets:
 ```bash
 # All 1:10 000 sheets of one quarter of a 1:100 000 sheet
 .venv/bin/python -m scripts.download_dem \
-    --sheets N-34-131-A-a-1-1 N-34-131-A-a-1-2 N-34-131-A-a-1-3 N-34-131-A-a-1-4 \
-             N-34-131-A-a-2-1 N-34-131-A-a-2-2 N-34-131-A-a-2-3 N-34-131-A-a-2-4 \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+    --sheet N-34-131-A-a-1-1,N-34-131-A-a-1-2,N-34-131-A-a-1-3,N-34-131-A-a-1-4 \
+    --sheet N-34-131-A-a-2-1,N-34-131-A-a-2-2,N-34-131-A-a-2-3,N-34-131-A-a-2-4 \
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 ```
 
 ### 9.4 In Python
@@ -759,7 +759,7 @@ bootstrap step 5 (ADR-078). The CN of `cn_calculator.py` reads the same layers b
 
 ### 11.3 Land cover MVT tiles
 
-`/api/tiles/landcover/{z}/{x}/{y}.pbf` serves the `land_cover` table as Mapbox Vector Tiles
+The collection `hydrograf-land-cover` of `/ogcapi/` serves the `land_cover` table as Mapbox Vector Tiles
 (`ST_AsMVTGeom`, generated on request). The attributes in a tile are `category` and
 `bdot_class`.
 
@@ -767,13 +767,13 @@ bootstrap step 5 (ADR-078). The CN of `cn_calculator.py` reads the same layers b
 
 ```bash
 .venv/bin/python -m scripts.import_landcover \
-    --input ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
+    --input-file ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt/1465.gpkg
 ```
 
 ### 11.5 Complete pipeline with land cover
 
 ```bash
-.venv/bin/python -m scripts.prepare_area --lat 52.23 --lon 21.01 --buffer 5 --with-landcover
+.venv/bin/python -m scripts.prepare_area --latitude 52.23 --longitude 21.01 --buffer-km 5 --landcover
 ```
 
 ### 11.6 Python API
@@ -939,10 +939,10 @@ sheets = find_sheets_for_geometry(
 
 ```bash
 python -m scripts.download_dem --geometry ../data/watershed_boundary.gpkg \
-    --root ../cache/kartograf --metadata-cache ../cache/kartograf_meta.db
+    --root ../cache/kartograf --metadata-cache-file ../cache/kartograf_meta.db
 ```
 
-Other formats (GeoJSON) of `bootstrap --boundary-file` fall back to the bbox of the geometry.
+Other formats (GeoJSON) of `bootstrap --geometry` fall back to the bbox of the geometry.
 
 ---
 

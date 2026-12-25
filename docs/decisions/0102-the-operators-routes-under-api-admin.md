@@ -1,7 +1,7 @@
 # ADR-102: The operator's routes under /api/admin/
 
 **Date:** 2026-12-24
-**Status:** accepted
+**Status:** accepted. Its `/api/v1/admin/` is gone: superseded in part by [ADR-104](0104-the-front-end-moves-to-the-front.md)
 
 ## Context
 

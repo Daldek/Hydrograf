@@ -51,8 +51,8 @@ class TestExportBdotGeojson:
 
         assert (out_dir / "bdot_lakes.geojson").exists()
         assert (out_dir / "bdot_streams.geojson").exists()
-        assert "1 zbiorników" in result
-        assert "1 cieków" in result
+        assert "1 water bodies" in result
+        assert "1 streams" in result
 
     def test_source_layer_property(self, tmp_path):
         from scripts.bootstrap import export_bdot_geojson
@@ -99,7 +99,7 @@ class TestExportBdotGeojson:
         out_dir.mkdir()
 
         result = export_bdot_geojson(gpkg_path, out_dir)
-        assert "0 zbiorników" in result
+        assert "0 water bodies" in result
         assert (out_dir / "bdot_streams.geojson").exists()
         assert not (out_dir / "bdot_lakes.geojson").exists()
 

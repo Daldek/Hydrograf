@@ -17,13 +17,8 @@ document of a running instance (`/api/v1/openapi.json`, drawn for a person by th
   duration, with a beta or block hietogram, or your own rainfall series (typed, pasted or
   imported from CSV); SCS, Snyder or Nash unit hydrograph. Advanced mode lets you
   change the catchment parameters before the calculation.
-- Look at streams, catchments, land cover, depressions, a storm-sewer network and the flood
-  hazard map (MZP) of Wody Polskie on an interactive map, and cut a terrain profile along a
-  line.
-- Work in a map interface in the Nogat visual identity: light and dark theme, a phone
-  layout, (i) explanations with formulas next to the results, and a welcome dialog. The
-  "Instrukcja" button in the top bar opens that dialog and links to the scrolling guide
-  at `/guide/` (its former address `/instrukcja/` answers 308 to it).
+- Read streams, land cover, terrain, depressions and soils of an area as map layers, in QGIS
+  or in a page of your own, and cut a terrain profile along a line.
 - Run your own instance, for a municipality or a consultancy: the data stay in your
   PostGIS database.
 
@@ -36,35 +31,34 @@ document of a running instance (`/api/v1/openapi.json`, drawn for a person by th
 | Areas outside Poland | QGIS with GRASS or WhiteboxTools on your own DEM |
 | Downloading spatial data files or browsing the downloaded stores | [Kartograf](https://github.com/Daldek/Kartograf), [Archiwista](https://github.com/Daldek/Archiwista) |
 | Precipitation series and station data | [Obserwator](https://github.com/Daldek/Obserwator) |
+| A map interface for people | Latarnik, the front of the Nogat ecosystem, which serves Hydrograf's page; Hydrograf is its server ([Behind a front](#behind-a-front)) |
 | User accounts, saved analyses, PDF reports, real-time or forecast data | not provided |
 
 ## Run
 
 Requirements: Docker with Compose for the full stack (the image holds the pinned Python 3.12
 environment and its system libraries); for development also Python 3.12 or newer and
-[uv](https://docs.astral.sh/uv/). The map needs a browser with WebGL 2 (Chrome 56,
-Firefox 51, Edge 79, Safari 15 or newer); without it the panels work without a map.
-In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets and, for the admin
-panel, name the file of its key (see [The admin key](#the-admin-key)).
+[uv](https://docs.astral.sh/uv/).
+In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets and, for the operator's
+page, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
 git clone --branch v0.12.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
-cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the panel)
-docker compose up -d --build   # PostGIS, API and web server
+cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the operator's page)
+docker compose up -d --build   # PostGIS, API and nginx
 ```
 
-The map is at `http://localhost:8080` (the port is `HYDROGRAF_PORT`), the admin panel at
-`/admin/` (it asks for the admin key; see [Admin panel](#admin-panel)), and the scrolling user
-guide at `/guide/`,
-linked from the map's top-bar "Instrukcja" button via the welcome dialog. The API is under
-`/api/v1` (see [API](#api)), the map's vector tiles under `/api/tiles/` and the health
-check at `/health`. The web server listens on the loopback interface
+The API is at `http://localhost:8080/api/v1` (the port is `HYDROGRAF_PORT`; see [API](#api)) with
+its page at `/api/v1/docs/`, the map layers for QGIS at `/ogcapi/` ([In QGIS](#in-qgis)), the
+operator's page at `/admin/` (it asks for the admin key; see [Operator's page](#operators-page))
+and the health check at `/health`. There is no map for people here: that page is served by a
+front. nginx listens on the loopback interface
 only (`127.0.0.1:${HYDROGRAF_PORT:-8080}`). In development `docker-compose.override.yml` is
 loaded automatically (hot reload, the code mounted from `./backend`).
 
 The API needs data before it can delineate: a one-off preprocessing of the DEM and its
-derivatives for your area. The easiest way is the admin panel (in „Przetwarzanie NMT” give a
+derivatives for your area. The easiest way is the operator's page (in „Przetwarzanie NMT” give a
 bounding box or a boundary file and press „Uruchom”); the same from the command line, which
 takes a few hours for a large area:
 
@@ -78,8 +72,8 @@ The compose files do not publish the port of `db`: run on the host, this command
 the database of the stack.
 
 The pipeline downloads the DEM from GUGiK, land cover from the topographic database BDOT10k
-and soil data from SoilGrids, and writes `frontend/data/instance.json`, from which the welcome dialog and the guide name the data area
-(`--area-name`). The
+and soil data from SoilGrids, and writes the map's files to `instance/data` and `instance/tiles`, with `instance/data/instance.json`, the
+description of the data area (`--area-name`; `GET /api/v1/instance/describe`). The
 [scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md)
 describes every script.
 
@@ -149,8 +143,8 @@ curl -s 'http://localhost:8080/api/v1/server'
 The list (`hydrograf-command-list/1`) names each command with its route; the schema
 (`hydrograf-commands/1`) gives its options with their types, units, bounds and enums, its
 rules, an example call with an excerpt of its answer and the error codes it can answer;
-`/api/v1/server` (`nogat-server/1`) gives the version, the API's base, the GUI's address
-and the regulamin. The OpenAPI document is at `/api/v1/openapi.json`, each command one
+`/api/v1/server` (`nogat-server/1`) gives the version, the API's base and
+the capabilities. The OpenAPI document is at `/api/v1/openapi.json`, each command one
 operation with the `operationId` `hydrograf_<group>_<verb>`; `/api/v1/docs/` draws it for
 a person in Nogat's API page (AGI-6.12), the only documentation page of the server, with
 no Swagger UI or ReDoc. A command that reads a point
@@ -167,9 +161,8 @@ with `{"command": …, "options": …}` answers 202 with the job and `Location: 
 is kept one hour after it ends (then 404, reason `job_expired`); a restart of the server
 ends the running ones `interrupted`. A client runs at most 2 jobs at once.
 
-The map's vector tiles stay outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`: they
-are the map's own files, no command. The former routes under `/api/` (such as
-`/api/delineate-watershed`) are gone; the
+The map's tiles are at [`/ogcapi/`](#in-qgis), outside the commands. The former routes under
+`/api/` (such as `/api/delineate-watershed` and `/api/tiles/`) are gone; the
 [changelog](https://github.com/Daldek/Hydrograf/blob/main/docs/CHANGELOG.md) maps each to
 its command.
 
@@ -183,26 +176,22 @@ Every variable is listed in [`.env.example`](../.env.example): the database
 `CORS_ORIGINS`, `HYDROGRAF_ALLOWED_HOSTS` and `HYDROGRAF_TRUSTED_PROXIES`, see
 [Behind a proxy](#behind-a-proxy); `HYDROGRAF_FRONT_KEY_FILE`, see
 [Behind a front](#behind-a-front); `DEM_DIR`, `DEM_PATH`, `STREAM_DISTANCE_PATH`, `FRONTEND_DATA_DIR` for
-`instance.json` and the BDOT10k water bodies), the admin key
+the map's files and `instance.json`, `FRONTEND_TILES_DIR` for the streams' tiles), the admin key
 (`~/.config/nogat/keys/hydrograf-admin.key`, else the file named by
 `HYDROGRAF_ADMIN_API_KEY_FILE`, read on every request; without either, every admin route
 refuses with `admin_key_not_configured`; for Docker Compose `ADMIN_API_KEY_HOST_FILE` and
 `HYDROGRAF_SECRETS_GID`), the shared Kartograf
 store (`HYDROGRAF_KARTOGRAF_ROOT`, read-only through a closed set of an Archiwista project,
-`bootstrap --project --set`; see [Kartograf store paths](#kartograf-store-paths)), the other GUIs of
-the ecosystem that the top bar's „Aplikacje” lists (`HYDROGRAF_GUI`, a JSON object such as
-`{"hydrolog": "http://127.0.0.1:8070/"}`; without it the table `gui` of `[nogat]` in the file
-of `NOGAT_CONFIG`, and without both there is no menu; the entry `hydrograf` is also the
-address the start page's `og:url` and `og:image` name, which a page without it leaves out,
-and the entry `obserwator` makes „Obserwator” in the hint under the design depth a link to
-its view „PMAXTP” at the clicked point, plain text without it; [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)),
+`bootstrap --project --set`; see [Kartograf store paths](#kartograf-store-paths)), the address
+of this server for people (the entry `hydrograf` of `HYDROGRAF_GUI`, a JSON object such as
+`{"hydrograf": "https://hydrograf.example.org/"}`, or without it of the table `gui` of `[nogat]` in the
+file of `NOGAT_CONFIG`; the server answers for its host),
 the path a proxy serves Hydrograf under (`HYDROGRAF_PROXY_PREFIX=true` where the proxy sets or
-clears `X-Forwarded-Prefix` itself, for the links of `/ogcapi/`), the public service (`NOGAT_CONFIG`, the
-deployment's `nogat.toml`; `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
-requests in 60 s per client by default, `HYDROGRAF_FEEDBACK_LIMIT`, 5 reports in 5 minutes,
-and `HYDROGRAF_JOB_LIMIT`, 2 active jobs; `HYDROGRAF_DATA_DIR`, the directory of the
-daily statistics, `/data` in Docker), the base maps (`HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`;
-see [Base maps](#base-maps)), the logs (`HYDROGRAF_STATE_DIR`, then `NOGAT_STATE_DIR`,
+clears `X-Forwarded-Prefix` itself, for the links of `/ogcapi/`), the deployment's `nogat.toml`
+(`NOGAT_CONFIG`), the limits (`HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_REQUEST_WINDOW`, 300
+requests in 60 s per client by default, and `HYDROGRAF_JOB_LIMIT`, 2 active jobs),
+`HYDROGRAF_SEWER_PUBLIC` (see
+[Data and licensing](#data-and-licensing)), the logs (`HYDROGRAF_STATE_DIR`, then `NOGAT_STATE_DIR`,
 then `state_dir` of `[hydrograf]` or `[nogat]` in the file of `NOGAT_CONFIG`, by default
 `~/.local/state/nogat`; for Docker Compose `NOGAT_STATE_DIR` is the host's directory) and
 Docker Compose
@@ -250,67 +239,21 @@ file that others may read, or a key in `HYDROGRAF_ADMIN_API_KEY`, stops the star
 
 ## `nogat.toml` and the state directory
 
-A public deployment names its `nogat.toml` (Nogat DEV-18.1) in `.env`:
+A deployment names its `nogat.toml` (Nogat DEV-18.1) in `.env`:
 `NOGAT_CONFIG=~/.config/nogat/nogat.toml`, which Compose mounts read-only into the
-API at `/config/nogat.toml`. With the table `[nogat.operator]` in that file Hydrograf is a
-public service with its regulamin at `/terms.html` (see
-[Public service](#public-service)); without it there is no regulamin and no link
-„Regulamin”. On the Docker host, name the state directory of the logs and of the jobs file
+API at `/config/nogat.toml`. Hydrograf reads `gui`, `state_dir` and `data_dir` there; the table
+`[nogat.operator]` and the keys of the base maps are the front's.
+On the Docker host, name the state directory of the logs and of the jobs file
 in `.env` too, `NOGAT_STATE_DIR=~/.local/state/nogat`, and create the API's
 directory in it once, writable by the container's user (UID 999) as `data/` is:
 `install -d -m 0777 ~/.local/state/nogat/hydrograf` (without `NOGAT_STATE_DIR` Compose
 mounts `./state/hydrograf` of the checkout, which needs the same; see
 [Service logs](#service-logs) and [Jobs](#jobs)).
 
-## Base maps
-
-The map offers the base maps of Nogat's kit, the entries of `frontend/nogat/nogat-basemaps.json`
-(`openfreemap` „OpenFreeMap szary”, the default; `gugik-osm` „OSM GUGiK szary (tylko
-Polska)”; `gugik-ortho` „Ortofotomapa GUGiK”), every entry by default (Nogat DEV-15.15,
-[ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). A deployment chooses in its `nogat.toml`, in `[hydrograf]` or, shared by the GUIs
-of the deployment, in `[nogat]` (the first section that has the key wins):
-
-```toml
-[hydrograf]
-# the catalogue's ids the map offers, in the catalogue's order; [] offers none
-basemaps = ["openfreemap", "gugik-ortho"]
-# a copy the deployment serves in a provider's place: the catalogue id to its address
-basemap_mirrors = { openfreemap = "https://tiles.example.org/planet" }
-
-# a base map of the deployment's own, after the catalogue's entries
-[[hydrograf.basemap_extra]]
-id = "powiat-ortho"                 # unique, not "none", not a catalogue id
-name = "Ortofotomapa powiatu"       # its label in the list
-kind = "wms"                        # xyz, wms or vector (a TileJSON)
-url = "https://maps.example.org/wms?SERVICE=WMS&VERSION=1.3.0&LAYERS=orto&FORMAT=image/png"
-attribution = "Ortofotomapa © Starostwo Powiatowe"
-grayscale = false                   # optional
-```
-
-For an API run on the host, `HYDROGRAF_BASEMAPS`, then `NOGAT_BASEMAPS` (ids joined by `,`,
-for example `HYDROGRAF_BASEMAPS=openfreemap,gugik-osm`) win over `basemaps` of the file; set
-but empty, they offer none. Docker Compose passes neither, so a deployment sets the keys in
-its `nogat.toml`; `basemap_mirrors` and `basemap_extra` are set only there. The API reads
-them once at start and answers them at `GET /api/v1/basemaps`; a change needs a restart. An
-unknown id or a wrong value stops the API at start: it prints the error document
-`hydrograf-error/1` on standard error (`docker logs hydro_api`), with `validation_error`
-and `details` naming the option, the value, where it was read and why, for example
-`basemap_unknown` for an id the catalogue lacks; an unreadable catalogue stops it too
-(`basemap_catalogue_unreadable`). The regulamin keeps the block `osm` only while
-`openfreemap` or `gugik-osm` is offered.
-
-The Content-Security-Policy of `docker/nginx.conf` and `docker/nginx-ssl.conf.template` names
-the catalogue's origins, `https://tiles.openfreemap.org` and `https://mapy.geoportal.gov.pl`,
-whatever `basemaps` allows: nginx does not read `nogat.toml`. A deployment with a copy or an
-own base map adds its origin (`https://tiles.example.org`, `https://maps.example.org` above)
-to `img-src` and `connect-src` of the page's policy in the nginx file its nginx runs (Compose
-mounts `docker/nginx.conf` of the checkout at `/etc/nginx/nginx.conf`; an override of the
-instance may mount its own file there); without it the browser refuses its tiles.
-
 ## Behind a proxy
 
 Without a file of its clients' keys the server knows a client by its address, which its limits
-and the visitors of the statistics need (Nogat AGI-6.9, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)).
+need (Nogat AGI-6.9, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)).
 
 - **The trusted proxy.** The API believes `X-Forwarded-For`, `X-Forwarded-Proto` and, with
   `HYDROGRAF_PROXY_PREFIX=true`, `X-Forwarded-Prefix` only from the addresses of
@@ -326,13 +269,13 @@ and the visitors of the statistics need (Nogat AGI-6.9, [ADR-101](decisions/0101
   reads the API unless `CORS_ORIGINS` names it.
 
 A deployment with its own nginx file needs the three `proxy_set_header` lines at the top of the
-server of `docker/nginx.conf`, none inside a location, which would switch them off, and the
-locations of that file: `/api/v1/`, `/api/admin/` (with `client_max_body_size 50m` for the
-uploads), `= /api/admin`, `= /api/admin/bootstrap/stream` (unbuffered, 3600 s), `/api/tiles/`, `/ogcapi/`, the
-pages and `/health`. Without the header every client shares one limit.
+server of `docker/nginx.conf`, none inside a location, which would switch them off, and the four
+locations of that file: `/`, which passes everything to the API, `/api/admin/` (with
+`client_max_body_size 50m` for the uploads), `= /api/admin` and `= /api/admin/bootstrap/stream`
+(unbuffered, 3600 s). Without the header every client shares one limit.
 
-The admin paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`: a Cloudflare
-Access application (or another gate) in front of the admin panel names these four.
+The admin paths are `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`: a Cloudflare
+Access application (or another gate) in front of the operator's page names these four.
 
 ## Behind a front
 
@@ -354,15 +297,13 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compos
 ```
 
 - **Every request but `/health`** needs `Authorization: Bearer <key>`: without it 401
-  `unauthorized`, `front_key_missing` or `front_key_invalid`. That holds for the pages, the tiles
-  and the admin panel too, which asks for the admin key after it. nginx alone gives the page's
-  scripts and styles, the files below `/data/` and `/tiles/` and, when the API is down, the page
-  itself: they are public files, and no key is asked for them. A network edge that sends
-  requests to the panel is one more client with a line of its own.
+  `unauthorized`, `front_key_missing` or `front_key_invalid`. That holds for the tiles
+  and the operator's page too, which asks for the admin key after it. A network edge that sends
+  requests to that page is one more client with a line of its own.
 - **The limits count each key**, and all visitors of a front are one client: raise
-  `HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_FEEDBACK_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
+  `HYDROGRAF_REQUEST_LIMIT` and `HYDROGRAF_JOB_LIMIT` for all of them. At
   most 4 jobs run at once in any case.
-- **No address** of a visitor is read, and the daily totals count no visitors.
+- **No address** of a visitor is read.
 - **To change a key**, add a second line with the same name, restart the API, change the key at the
   client, then remove the first line and restart again: the file is read at the start.
 - A deployment without the file is open to whoever reaches it, as before.
@@ -396,12 +337,10 @@ its names: `HYDROGRAF_CONTAINER_PREFIX` (containers `<prefix>_db`, `<prefix>_api
 `<prefix>_nginx`; default `hydro`), a free `HYDROGRAF_PORT`, a `HYDROGRAF_SUBNET` of its own (a
 private /24 no other network of the host uses), and the host directories
 `HYDROGRAF_CACHE_PATH`, `HYDROGRAF_DATA_PATH`, `HYDROGRAF_FRONTEND_DATA_PATH` and
-`HYDROGRAF_FRONTEND_TILES_PATH` (defaults `./cache`, `./data`, `./frontend/data`,
-`./frontend/tiles`), and its own `NOGAT_STATE_DIR` with a `hydrograf` directory writable by
+`HYDROGRAF_FRONTEND_TILES_PATH` (defaults `./cache`, `./data`, `./instance/data`,
+`./instance/tiles`), and its own `NOGAT_STATE_DIR` with a `hydrograf` directory writable by
 UID 999, so that its logs stay apart from the first instance's. The database volume and the
-networks take the project's name (`NAME_postgres_data`, `NAME_default`, `NAME_db`). nginx mounts the
-instance's directories at `frontend/data` and `frontend/tiles` inside its read-only
-`./frontend`; every checkout has the two directories (each holds a tracked `.gitkeep`).
+networks take the project's name (`NAME_postgres_data`, `NAME_default`, `NAME_db`).
 
 ## One-off scripts in the image
 
@@ -427,10 +366,10 @@ lets read):
 ```bash
 docker compose run --rm --no-deps -v DATA_DIR:DATA_DIR:ro api \
     python -m scripts.bootstrap --project DATA_DIR/projects/NAME --set SET \
-    --skip-infra --skip-serve --dry-run
+    --no-infra --no-serve --check
 ```
 
-Without `--dry-run` the same command runs the bootstrap; `--skip-infra` and `--skip-serve`
+Without `--check` the same command runs the bootstrap; `--no-infra` and `--no-serve`
 leave the database and the stack to the host.
 
 ## Service logs
@@ -444,7 +383,7 @@ method, the path with its query, a parameter that may carry personal data or a c
 keeping only its name, the status, the bytes, `duration_ms` and the class of the User-Agent:
 `browser`, `bot`, `script` or `none`), the warnings and errors of the application, and the
 start with a summary of the settings, the stop and the deletions. The map tiles
-(`/api/tiles/`) are logged only when they fail. Each record has a random `request_id` that
+(of `/ogcapi/`) are logged only when they fail. Each record has a random `request_id` that
 is never sent to the client. No log holds the client's address, a cookie, a header other
 than that class of the User-Agent, or a request body (DEV-12.5, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)).
 
@@ -459,9 +398,8 @@ jq -cs 'sort_by(.time)[] | select(.kind != "access" or .status >= 500)' ~/.local
 Other questions, for example the answers by status and kind of client:
 `jq -r 'select(.kind == "access") | "\(.status) \(.agent)"' ~/.local/state/nogat/hydrograf/logs/access-*.jsonl | sort | uniq -c`.
 Without jq on the host: `apt install jq` (root, once) or jq's static release
-binary in `~/.local/bin` (no root). Use is counted only from
-`<data_dir>/hydrograf/stats.jsonl` (DEV-15.11, see
-[Public service](#public-service)), never from the logs.
+binary in `~/.local/bin` (no root). The use of a deployment is counted by its front, never
+from the logs.
 
 The containers print only what outlives the 14 days without naming a request (DEV-12.7):
 `docker logs hydro_api` shows the JSON records of the starts, stops and deletions and the
@@ -485,13 +423,57 @@ API's container never gets the administrator's. The admin key file is required, 
 one API process; outside access goes through a proxy on the host such as a Cloudflare
 Tunnel. See [Configuration](#configuration), [The admin key](#the-admin-key),
 [`nogat.toml` and the state directory](#nogattoml-and-the-state-directory),
-[Base maps](#base-maps), [A second instance](#a-second-instance) and
+[A second instance](#a-second-instance) and
 [Service logs](#service-logs). Secrets come from files outside the checkout; `.env` is not
 committed.
 
 nginx listens on port 8080 inside its container, without root, so a deployment's own copy of
 `docker/nginx.conf` says `listen 8080;`. The database is on a network without a way out and
 cannot be published on the host; for a query by hand use `docker compose exec db psql`.
+
+### Upgrading to the release after 0.12.0
+
+Hydrograf serves no page for people any more ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): install the front first.
+An instance older than 0.12.0 first does steps 1 to 7 of [Upgrading to 0.12.0](#upgrading-to-0120), then steps 2 to 5 here.
+
+1. Stop the former release's API and nginx (`docker compose stop api nginx`) and copy the database
+   (`pg_dump`, see [Backups](#backups)).
+2. Take over the reports and the totals and empty the table `feedback`
+   ([Reports of the former front end](#reports-of-the-former-front-end)): the start in step 5 stops while a
+   report is in it.
+3. Check out the new release and move the map's files, which left `frontend/` with the page:
+   `mv frontend/data/* instance/data/; mv frontend/tiles/* instance/tiles/`, then delete what is left of
+   `frontend/`. A deployment that names both directories by `HYDROGRAF_FRONTEND_DATA_PATH` and
+   `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing. Your own one-off commands name `/instance/data` and
+   `/instance/tiles` in the container.
+4. Replace a deployment's own copy of `docker/nginx.conf` by the new one: it passes everything to the API.
+   A proxy in front of it stays as it is.
+5. Build the API's image and start the stack. The service `migrate` runs migration 010, which drops the
+   empty table; `docker compose logs migrate` shows what it did and why it stopped.
+6. Check: `GET /api/v1/layers/describe` names the terrain, `GET /api/v1/instance/describe` the area, and the
+   operator's page takes the admin key. People open the front's page; `[nogat.operator]` and the base
+   maps stay in `nogat.toml` for it.
+
+To go back: stop the stack, restore the copy of step 1 as for 0.12.0, move the two directories back and
+start the former release.
+
+### Reports of the former front end
+
+„Zgłoś uwagę” and the daily totals are the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)).
+Migration 010 drops the table `feedback`, and nothing else reads `hydrograf/stats.jsonl` under
+`HYDROGRAF_DATA_PATH`. Before the upgrade:
+
+1. Stop the API (`docker compose stop api`), so that no new report comes.
+2. Write the reports out and import them with `stats.jsonl` into the front, by its own
+   instructions ([Latarnik „From a tool's own GUI”](https://github.com/Daldek/Latarnik/blob/main/docs/USAGE.md#from-a-tools-own-gui)),
+   and look at them in its panel. Skip this step when nobody needs them.
+3. Empty the table: `docker compose exec db psql -U hydro_user -d hydro_db -c 'DELETE FROM feedback'`
+   (the values of `POSTGRES_USER` and `POSTGRES_DB`).
+
+While a report is left, `migrate` stops with `The table feedback still holds … report(s)`, deletes
+nothing, and the API does not start: do the steps, then start the stack again. The reports may hold
+a contact: delete the copy of step 1 of the upgrade once the new release has proved itself, and
+`stats.jsonl` when the front has it.
 
 ### Upgrading to 0.12.0
 
@@ -535,12 +517,10 @@ database alone, restore the copy with `pg_restore --no-owner`, then start the re
 
 ### Backups
 
-Two things cannot be computed again: in the database the reports of „Zgłoś uwagę” and the
-sewer network an operator uploaded (the tables `feedback`, `sewer_nodes` and
-`sewer_network`), and the daily statistics `hydrograf/stats.jsonl` under
-`HYDROGRAF_DATA_PATH`. Copy them every day, with `.env`, `nogat.toml` and the secret files
-kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
-Hydrograf runs; the copy holds the reports, so keep it as private as they are.
+What cannot be computed again is in the database: the sewer network an operator uploaded (the tables
+`sewer_nodes` and `sewer_network`). Copy it after each upload, with `.env`, `nogat.toml` and the
+secret files kept apart from the checkout. `pg_dump` gives a consistent copy of the database while
+Hydrograf runs.
 
 Everything else, the terrain, its catchments, the land cover and the
 tiles, a bootstrap computes again, which takes hours for a large area. A copy of the whole
@@ -551,85 +531,54 @@ into an empty one of the same PostGIS image while the API is stopped (`pg_restor
 again, and `/health` answers `200` once the database answers. A copy nobody has
 restored is not yet a backup: try one.
 
-### Public service
+### Limits
 
-Hydrograf is open to anyone without signing in (Nogat DEV-15.7 to DEV-15.12, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)):
+The page for people, the regulamin and „Zgłoś uwagę” are the front's
+([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)), and so are the daily totals. What is here:
 
-- **Regulamin.** With `[nogat.operator]` in the file of `NOGAT_CONFIG` the API fills Nogat's
-  regulamin (`frontend/nogat/nogat-terms.html`, kit 1.4.2, regulamin 1.1) once per process with the
-  operator and the entry `hydrograf` of the table `gui`, and serves it at `/terms.html` (its
-  former address `/regulamin.html` answers 308 to it).
-  The link „Regulamin” (in a new tab) is at the bottom of the left rail, under the guide's
-  table of contents, in the welcome window and in the menu „Aplikacje”.
-- **Request limit.** Pages and API routes: 300 requests in 60 s per client
-  (`HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_REQUEST_WINDOW`). The map's vector tiles
-  (`/api/tiles/`) have a tile limit of their own instead: ten times the limit in the same
+- **Request limit.** The API and the operator's page: 300 requests in 60 s per client
+  (`HYDROGRAF_REQUEST_LIMIT`, `HYDROGRAF_REQUEST_WINDOW`). The tiles of
+  `/ogcapi/` have a tile limit of their own instead: ten times the limit in the same
   window, 3,000 requests in 60 s by default, since one map move loads dozens of tiles.
-  „Zgłoś uwagę” (`POST /api/v1/feedback`) has besides at most 5 reports in 5 minutes
-  (`HYDROGRAF_FEEDBACK_LIMIT`), and a client runs at most 2 jobs at once
-  (`HYDROGRAF_JOB_LIMIT`). `/health` and the static
-  files that nginx serves are not counted. Over a limit the answer is 429 with
-  `Retry-After`: a Polish page for a page, the problem `rate_limited` for a route. A client
+  A client runs at most 2 jobs at once
+  (`HYDROGRAF_JOB_LIMIT`). `/health` is not counted. Over a limit the answer is 429 with
+  `Retry-After`, the problem `rate_limited`. A client
   is its address ([Behind a proxy](#behind-a-proxy)), which stays in the API's memory for its
   window and a job's run only, or the key of a front ([Behind a front](#behind-a-front)).
-- **Statistics.** One line per UTC day in `<data_dir>/hydrograf/stats.jsonl`
-  (`HYDROGRAF_DATA_DIR`; `/data` in Docker, `HYDROGRAF_DATA_PATH` on the host), rewritten every
-  10 minutes, at 00:00 UTC and at shutdown: `date`, `visitors` (distinct pairs of address and
-  User-Agent of the day, counted as HMAC-SHA-256 hashes under a salt drawn daily and kept in
-  memory only), `page_views` (GETs of a page served: the map, the guide, the regulamin),
-  `stations_opened` (always 0: Hydrograf has no stations), `analyses_run`
-  (successful delineations of a watershed and terrain profiles, and the jobs
-  of a hydrograph or a network when they start; not the previews) and `downloads` (files
-  the interface saves: hietogram CSV and JSON, the hand-off file; the
-  interface reports each to `POST /api/v1/downloads`). Nothing
-  else is stored. The requests of the admin panel count in no total (Nogat DEV-15.13).
-- **„Zgłoś uwagę”.** The form sends the text and the view's context (the map mode, the map and
-  the analysis settings); the server adds the app version and stores no User-Agent and no
-  address. It has no contact field: it says „Nie wpisuj danych osobowych. Jeśli chcesz
-  odpowiedzi, napisz na” the operator's e-mail.
 
-The limit and the visitors live in the memory of one process: run the API with one uvicorn
+The limits live in the memory of one process: run the API with one uvicorn
 process (the Compose files do).
 
-### Admin panel
+### Operator's page
 
-The panel is Nogat's kit page at `/admin/` (Nogat DEV-15.13, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md); `/admin` answers 308
-to it): „Zgłoszenia”, „Statystyki” and „Stan” of the kit, then Hydrograf's „Zasoby”,
-„Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”. The API of the first three is
-under `/api/v1/admin/`, that of Hydrograf's sections, by which an operator runs the instance,
-under `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)); every route needs the header `X-Admin-Key` with the key of
+The one page Hydrograf serves is at `/admin/` (`/admin` answers 308 to it): „Zasoby”,
+„Przetwarzanie NMT”, „Czyszczenie” and „Granice i kanalizacja”, by which an operator runs the
+instance. It is for the operator's own network: open it on the host (`http://localhost:8080/admin/`)
+or behind the network's HTTPS edge, never on a public address. Its API is
+under `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)). Every route needs the header `X-Admin-Key` with the key of
 [the admin key's file](#the-admin-key), read on every request. No key is generated or logged: without one
 every admin route answers 401 with `admin_key_not_configured`. Any other address at or
-below either needs the key as well and answers 404 `not_found` only with it, so a
-caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The access
-paths are `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`, nothing else; Cloudflare Access
+below it needs the key as well and answers 404 `not_found` only with it, so a
+caller without the key cannot tell which admin routes exist (Nogat DEV-15.20). The
+paths are `/admin`, `/admin/*`, `/api/admin` and `/api/admin/*`, nothing else; Cloudflare Access
 protects them besides the key. Every admin answer is `Cache-Control: no-store`; the page has CSP
 `'self'` (its `img-src` and `connect-src` admit the area map's base map, GUGiK's
-OpenStreetMap, and `worker-src` MapLibre's worker of `vendor/`) and its requests stay under
+OpenStreetMap) and its requests stay under
 the request limit.
-
-A GET of `/api/v1/admin/status` gives the app, its version, start and uptime, `data_dir`
-(`HYDROGRAF_DATA_DIR`) with its free disk, and three checks: `database` (PostGIS answers),
-`catchment_graph` (the graph of the delineation is in memory; `warning` while it loads and
-when it is not) and `data_dir` (`<data_dir>/hydrograf`, where the statistics are written,
-is writable).
-A GET of `/api/v1/admin/stats?from=&to=` gives the days of `stats.jsonl` between the two UTC days
-(default the last 30) with the current day as counted so far, and the sums of every total
-but `visitors`.
 
 ## Capabilities
 
 | Task | Route (prefix `/api/v1`) | Data source |
 |---|---|---|
 | Delineate a watershed and compute its parameters | `GET /watershed/delineate` | DEM and BDOT10k (GUGiK), SoilGrids |
-| Preview of the sub-catchments of a delineation, for the animation of the interface | `GET /watershed/preview` | preprocessed data |
+| Preview of the sub-catchments of a delineation, for an animation | `GET /watershed/preview` | preprocessed data |
 | Network of subcatchments, reaches and junctions at a closing section and control points above it, with its hand-off to Hydrolog | `POST /jobs` with `network delineate` | preprocessed data, saved rasters, DEM (GUGiK) |
 | The same network composed on the catchment graph in a fraction of a second, before its characteristics: snapped points, ids, areas, outlines, reach lengths | `POST /network/preview` | preprocessed data, saved rasters around the points |
 | Design hydrograph and water balance, with AMC I to III, from a design depth or a rainfall series | `POST /jobs` with `hydrograph generate`, `GET /hydrograph/scenarios` | the depth or series you give |
 | Terrain profile along a line | `POST /terrain/profile` | DEM (GUGiK) |
 | Everything known at one point of the map: coordinates, terrain, stream, water body, land cover with its CN, soil group, sub-catchment | `GET /point/identify` | preprocessed data |
 | Optional layers that hold data (storm sewer, with `HYDROGRAF_SEWER_PUBLIC`) | `GET /layers/availability` | database |
-| Vector tiles of streams, catchments, land cover, sewer network, served outside the API at `/api/tiles/{layer}/{z}/{x}/{y}.pbf`; the thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
+| The thresholds of the streams and sub-catchments | `GET /layers/thresholds` | preprocessed data |
 | The map's layers for QGIS and other clients of the standard, outside the API at `/ogcapi/`: OGC API: the streams of four thresholds, the land cover, the terrain once its tiles are made, the storm sewers with `HYDROGRAF_SEWER_PUBLIC` | none below the prefix: see [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | preprocessed data |
 | The lines of the providers of the map's layers | `GET /layers/attribution` | the dates of `instance.json` |
 | The map's layers this server has, and where each is read | `GET /layers/describe` | preprocessed data |
@@ -637,24 +586,10 @@ but `visitors`.
 | The water bodies and streams of BDOT10k or the soil groups as GeoJSON | `GET /layers/export` | BDOT10k (GUGiK), SoilGrids |
 | What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
-| Feedback: a text and the context of the view | `POST /feedback` | none |
-| The other GUIs of the ecosystem that this deployment runs, for the top bar's menu „Aplikacje” | `GET /gui` | `HYDROGRAF_GUI` or the `nogat.toml` of `NOGAT_CONFIG` |
-| The base maps the map offers: the entries of Nogat's catalogue the deployment allows, then its own | `GET /basemaps` | `frontend/nogat/nogat-basemaps.json` and the settings `basemaps`, `basemap_mirrors`, `basemap_extra` |
-| The address of the regulamin and the operator's e-mail, both null without an operator | `GET /terms` | the `nogat.toml` of `NOGAT_CONFIG` |
-| Count one file that the interface saved, for the daily statistics | `POST /downloads` | none |
 | The command catalog, a command's options and examples, the server's description; the jobs of the long commands | `GET /commands/list`, `GET /commands/schema`, `GET /server`, `POST /jobs` | none |
-| Administration: reports, statistics, status, resources, DEM processing, cleanup, boundary and sewer upload | `/admin/*`, and `/api/admin/*` outside the prefix, with the `X-Admin-Key` header (see [Admin panel](#admin-panel)) | none |
+| Administration: resources, DEM processing, cleanup, boundary and sewer upload | `/api/admin/*`, outside the prefix, with the `X-Admin-Key` header (see [Operator's page](#operators-page)) | none |
 
-The base maps of the interface are those of Nogat's kit (`frontend/nogat/nogat-basemaps.json`,
-[ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)): OpenFreeMap in the kit's grey style with Polish names (vector), the grey
-OpenStreetMap of GUGiK and the orthophoto of GUGiK, the browser
-keeping the choice; the flood hazard map (MZP) of Wody
-Polskie is an overlay from their WMS service. The interface is static
-vanilla JS with the map on MapLibre GL JS ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)), vendored in `frontend/vendor/` (no page
-loads a script, style or font from another site), in the Nogat visual identity
-(`frontend/css/tokens.css`) with Nogat's GUI kit (`frontend/nogat/`: the menu „Aplikacje”,
-the hand-off, the strip of sources, the base maps, the charts with their zoom and PNG, the
-regulamin template and the admin panel). Hydrograf uses
+Hydrograf uses
 [Hydrolog](https://github.com/Daldek/Hydrolog) for the
 calculations and [Kartograf](https://github.com/Daldek/Kartograf) for the spatial data.
 
@@ -691,7 +626,7 @@ the code in the
 `reason` names the cause) and, for invalid values, `errors[]` with a JSON Pointer for each
 value. A problem of a command, or of a job's result, names the command in `command`. The
 HTTP status comes from the registry: invalid requests are 400, not 422. The
-texts are English, and Polish with `Accept-Language: pl` (the interface sends it); codes
+texts are English, and Polish with `Accept-Language: pl` (a front sends it); codes
 and `details` do not change with the language. The codes you meet most:
 
 | Code | Status | When |
@@ -700,12 +635,12 @@ and `details` do not change with the language. The codes you meet most:
 | `not_found` | 404 | no catchment at the point, or an unknown route |
 | `no_data` | 404 | the request is valid but there is no elevation data or no CN |
 | `unsupported` | 422 | the catchment is above 250 km² or lacks the parameters of the chosen model |
-| `unauthorized` | 401 | the `X-Admin-Key` of the admin panel is missing or wrong, or the server has no key; behind a front the client's key is missing or unknown |
+| `unauthorized` | 401 | the `X-Admin-Key` is missing or wrong, or the server has no key; behind a front the client's key is missing or unknown |
 | `forbidden` | 403 | the server does not answer under this name (`invalid_host`), or a page of another site sent a write (`cross_site`) |
 | `conflict` | 409 | a long command called at its own route (`run_as_job`: start it as a job), or the result of a job that has not ended (`job_running`) |
 
 Over the request limit every route answers 429 with `Retry-After` and the problem
-`rate_limited` (`details`: `reason` `request_limit`, `tile_limit` or `feedback_limit`,
+`rate_limited` (`details`: `reason` `request_limit` or `tile_limit`,
 `retry_after_s`, `limit`, `window_s`); a third job of one client answers it with `reason`
 `job_limit`. Only the gateway errors of nginx (502, 504) are not
 problem documents. The preprocessing scripts exit with 0 on success, 1 on failure and 2
@@ -717,17 +652,15 @@ project, the shared store) exits with the code of the registry, listed in the
 
 | Source | Data | Licence |
 |---|---|---|
-| GUGiK | DEM (NMT), BDOT10k land cover and hydrography; the orthophoto (WMTS) and the grey OSM basemap of geoportal.gov.pl | GUGiK's conditions of reuse (https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego): every response, view, export, image and hand-off with NMT or BDOT10k data carries G, „Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone”, dated from the Kartograf metadata of the files the instance used (`sources` of `frontend/data/instance.json`); the orthophoto is credited „Ortofotomapa © GUGiK” on the map |
+| GUGiK | DEM (NMT), BDOT10k land cover and hydrography; the OSM base map of geoportal.gov.pl on the operator's page | GUGiK's conditions of reuse (https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego): every response, view, export, image and hand-off with NMT or BDOT10k data carries G, „Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, `<products>` (wytworzono `<period>`, pozyskano `<date>`); dane przetworzone”, dated from the Kartograf metadata of the files the instance used (`sources` of `instance/data/instance.json`) |
 | ISRIC SoilGrids | soil texture, input of the HSG groups | CC BY 4.0: the products with soil groups carry SG, „Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (…); dane przetworzone” |
 | The user | the design rainfall depth or series of a hydrograph | none held: Hydrograf has no rainfall data, and the right to use a value or a file is that of the person who gives it. A series exported by Obserwator keeps the lines of its data, IMGW-PIB's or ČHMÚ's, in every product ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)); the lines are its attribution, not a licence |
-| The operator | the catchments of `--units-catchments` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it. The delineation uses the sewers; others see them, on the map and as tiles, only with `HYDROGRAF_SEWER_PUBLIC=true` in `.env`, which you set when the owner's terms allow it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
-| Wody Polskie (KZGW, ISOK) | flood hazard map (MZP, 2020 update): water depth of river floods, as a WMS overlay | CC BY 4.0, „MZP © Wody Polskie / ISOK (CC BY 4.0)” on the map |
-| OpenStreetMap, OpenMapTiles, OpenFreeMap | the base maps OpenFreeMap szary and OSM GUGiK szary | ODbL: the credit of Nogat's catalogue in the map's corner, „OpenFreeMap © OpenMapTiles, dane © autorzy OpenStreetMap” or „© autorzy OpenStreetMap, GUGiK”, linked to the copyright pages |
+| The operator | the catchments of `--units-catchments-file` (MPHP10k) and the storm-sewer network, both optional | those of each file's owner: write down where it is from and what allows its use before the service shows it. The delineation uses the sewers; others see them only with `HYDROGRAF_SEWER_PUBLIC=true` in `.env`, which you set when the owner's terms allow it ([scripts README](https://github.com/Daldek/Hydrograf/blob/main/backend/scripts/README.md#bootstrappy)) |
+| OpenStreetMap | the base map of the operator's page | ODbL: „© autorzy OpenStreetMap, GUGiK” on the map |
 
 The lines of GUGiK and ISRIC, and those of a series, come from `backend/core/attribution.py` (Nogat DEV §20,
-[ADR-083](decisions/0083-provider-attribution-in-every-product.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)) in `attribution` and `terms_notice`; the strip under the map shows
-their short forms. CORINE Land Cover (Copernicus) is not used: the land cover is
-BDOT10k's ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)). Esri's orthophoto is no longer offered (ADR-085). The data are
+[ADR-083](decisions/0083-provider-attribution-in-every-product.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)) in `attribution` and `terms_notice`. CORINE Land Cover (Copernicus) is not used: the land cover is
+BDOT10k's ([ADR-074](decisions/0074-land-cover-from-the-bdot10k-partition-and-its-attributes.md)). The data are
 downloaded by Kartograf, whose documentation has the details. Downloaded
 and derived data are written to `data/` and `cache/` (outside Git) and to the database;
 pass on the lines of `attribution` and `terms_notice` that Hydrograf gives with its
@@ -747,14 +680,11 @@ results when you publish them.
   [Hydrolog](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/HYDROLOG.md),
   [Obserwator](https://github.com/Daldek/Hydrograf/blob/main/docs/integrations/OBSERWATOR.md) (removed)
 - [Backlog](https://github.com/Daldek/Hydrograf/blob/main/docs/BACKLOG.md)
-- For users: the scrolling guide at `/guide/` of a running instance
-  (`frontend/guide/`) and the separate
-  [slide presentation](https://github.com/Daldek/Hydrograf/blob/main/docs/Hydrograf-prezentacja.html); a browser prints it as PDF.
 
 ## Development
 
 `cd backend && uv sync --locked`, then `scripts/gate.sh` runs the checks (ruff, mypy, tests
-with coverage, commit messages, the `?v=` versions of the front-end assets).
+with coverage, commit messages).
 [CLAUDE.md](https://github.com/Daldek/Hydrograf/blob/main/CLAUDE.md) has the rules for
 people and agents, and
 [CONTRIBUTING.md](https://github.com/Daldek/Hydrograf/blob/main/CONTRIBUTING.md) the workflow

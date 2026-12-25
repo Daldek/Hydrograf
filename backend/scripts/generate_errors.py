@@ -15,8 +15,12 @@ import json
 import subprocess
 import sys
 import textwrap
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+
+from core.errors import ConflictError
+from scripts._cli import Parser, Result, run, tr
 
 BACKEND = Path(__file__).resolve().parent.parent
 REGISTRY = BACKEND.parent / "schemas" / "nogat" / "error_registry.json"
@@ -124,37 +128,42 @@ def _formatted(text: str) -> str:
     return done.stdout
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="do not write")
-    return parser
+    return Parser(
+        "generate_errors",
+        tr(
+            "Generuje core/_errors.py z kopii rejestru błędów Nogata.",
+            "Generates core/_errors.py from the copy of Nogat's error registry.",
+        ),
+        examples=("", "--check"),
+        check=tr(
+            "niczego nie zapisuj; błąd, gdy moduł jest nieaktualny",
+            "write nothing; fail when the module is stale",
+        ),
+    )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Write the module, or with ``--check`` fail when it is stale.
-
-    Parameters
-    ----------
-    argv : list[str] or None
-        Command line arguments; ``None`` reads ``sys.argv``.
-
-    Returns
-    -------
-    int
-        0 on success, 1 when ``--check`` finds a stale module.
-    """
-    parser = build_parser()
-    args = parser.parse_args(argv)
+def _run(args: argparse.Namespace) -> Result:
     text = render(json.loads(REGISTRY.read_text(encoding="utf-8")))
-    if args.check:
-        if MODULE.read_text(encoding="utf-8") != text:
-            print(f"{MODULE.relative_to(BACKEND)} is stale: run generate_errors")
-            return 1
-        return 0
-    MODULE.write_text(text, encoding="utf-8", newline="\n")
-    return 0
+    name = MODULE.relative_to(BACKEND).as_posix()
+    stale = MODULE.read_text(encoding="utf-8") != text
+    if stale and args.check:
+        raise ConflictError("cli_copy_stale", reason="stale", files=[name])
+    if stale:
+        MODULE.write_text(text, encoding="utf-8", newline="\n")
+    return Result(
+        {"files": [name] if stale else []},
+        tr(f"Zapisano: {name}", f"Written: {name}")
+        if stale
+        else tr(f"{name} jest aktualny", f"{name} is up to date"),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Write the module, or with ``--check`` fail when it is stale."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

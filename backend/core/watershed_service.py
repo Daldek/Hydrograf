@@ -17,7 +17,8 @@ from typing import Any
 
 import numpy as np
 from shapely import wkb
-from shapely.geometry import MultiPolygon, Point, Polygon
+from shapely.geometry import MultiPolygon, Point, Polygon, mapping, shape
+from shapely.ops import substring
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -31,7 +32,11 @@ from core.divide_flow_path import (
 )
 from core.morphometry import calculate_shape_indices
 from models.schemas import HsgStats, LandCoverStats, WatershedResponse
-from utils.geometry import transform_pl1992_to_wgs84
+from utils.geometry import (
+    transform_geometry_pl1992_to_wgs84,
+    transform_geometry_wgs84_to_pl1992,
+    transform_pl1992_to_wgs84,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -601,6 +606,41 @@ def get_main_channel_feature_collection(
         "type": "FeatureCollection",
         "features": features,
     }
+
+
+def main_channel_above(
+    channel: dict[str, Any], segment_idx: int, x: float, y: float
+) -> dict[str, Any] | None:
+    """Cut the segment of the outlet of a main channel at the outlet.
+
+    Parameters
+    ----------
+    channel : dict
+        FeatureCollection of get_main_channel_feature_collection.
+    segment_idx : int
+        The segment that holds the outlet; its line runs downstream.
+    x, y : float
+        The outlet, EPSG:2180.
+
+    Returns
+    -------
+    dict | None
+        The channel with that segment ending at the point of its line nearest the
+        outlet, without it when nothing is left; None when no segment is left.
+    """
+    features = []
+    for feature in channel["features"]:
+        if feature["properties"]["segment_idx"] == segment_idx:
+            line = transform_geometry_wgs84_to_pl1992(shape(feature["geometry"]))
+            above = substring(line, 0, line.project(Point(x, y)))
+            if above.length == 0:
+                continue
+            feature = {
+                **feature,
+                "geometry": mapping(transform_geometry_pl1992_to_wgs84(above)),
+            }
+        features.append(feature)
+    return {**channel, "features": features} if features else None
 
 
 def get_catchment_levels_feature_collection(
@@ -1324,6 +1364,7 @@ def build_land_cover_stats(
             forest_pct=lc_data["forest_pct"],
             urban_pct=lc_data["urban_pct"],
             hsg_assumed_pct=lc_data["hsg_assumed_pct"],
+            covered_percent=lc_data["covered_percent"],
         )
     except Exception as e:
         logger.debug(f"Land cover stats not available: {e}")

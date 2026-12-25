@@ -51,8 +51,8 @@ services:
     volumes:
       - ${HYDROGRAF_STAGING_ROOT:?Set HYDROGRAF_STAGING_ROOT}/cache:/cache
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/data:/data
-      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/frontend/data
-      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/frontend/tiles
+      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/instance/data
+      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/instance/tiles
       # Read-only for every container, the bootstrap included: Archiwista alone writes the
       # shared store (ADR-067); the host-path mounts and the project mount are a later step.
       - ${HYDROGRAF_KARTOGRAF_STORE:?Set HYDROGRAF_KARTOGRAF_STORE}:/kartograf:ro
@@ -62,9 +62,6 @@ services:
     # Localhost only, as production (hydro_nginx)
     ports: !override
       - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:8080"
-    volumes:
-      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/usr/share/nginx/html/data:ro
-      - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/usr/share/nginx/html/tiles:ro
 
 secrets:
   # The staging passwords, each alone, in a directory of its own (never production's

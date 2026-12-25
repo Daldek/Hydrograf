@@ -1,13 +1,13 @@
 r"""Write ``instance.json``: what the data of this Hydrograf instance cover.
 
-The welcome dialog and the guide of the front end read ``/data/instance.json`` to name
-the area of the instance; without the file they show a neutral text. The API reads its
-``sources`` for the line G of GUGiK's data (Nogat DEV §20, ``core.data_sources``). The
-bootstrap writes it at the end of a run; this script (re)writes it for an instance
-whose data already exist, without a bootstrap run::
+``GET /api/v1/instance/describe`` gives it, and a front's page names the area of the
+instance by it. The API reads its ``sources`` for the line G of GUGiK's data (Nogat
+DEV §20, ``core.data_sources``). The bootstrap writes it at the end of a run; this
+script (re)writes it for an instance whose data already exist, without a bootstrap
+run::
 
     python -m scripts.write_instance_info --area-name "zlewnia Kaczawy do Legnicy" \
-        --boundary-file /data/boundary/area.gpkg \
+        --geometry /data/boundary/area.gpkg \
         --nmt /cache/nmt/pl_1992_5m_evrf2007 --nmt-sheets /data/boundary/sheets.txt \
         --bdot10k /cache/bdot10k/bdot10k_teryt_0207.gpkg \
         --soilgrids /cache/soil_hsg/hsg_poland.tif
@@ -18,7 +18,7 @@ the boundary's file name.
 - ``area.name``: ``--area-name``, else the name of the Archiwista project of the set
   (``bootstrap_set.json``), else the stem of the boundary file, else null;
 - ``area.area_km2``: the area of the boundary (EPSG:2180), one decimal; the boundary is
-  ``--boundary-file``, else the area file of the set's project; null without either;
+  ``--geometry``, else the area file of the set's project; null without either;
 - ``counties``: the TERYT codes of the BDOT10k packages of the set, null when unknown;
 - ``nmt``: the NMT resolution (``--resolution``, else the set's NMT segment, else the
   cell of the saved DEM mosaic) and the set's segment;
@@ -45,8 +45,7 @@ import logging
 import os
 import re
 import sqlite3
-import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -64,6 +63,7 @@ from core.data_sources import (
     parse_sources,
     sources_member,
 )
+from scripts._cli import Parser, Result, run, tr
 from utils.kartograf_store import HSG_DEPTH_RULES
 
 if TYPE_CHECKING:
@@ -376,77 +376,120 @@ def _dem_resolution_m(nmt_dir: Path) -> float | None:
     return None
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Build the CLI parser."""
-    from scripts.bootstrap import DEFAULT_DATA_DIR, FRONTEND_DIR
+    from scripts.bootstrap import DEFAULT_DATA_DIR, INSTANCE_DIR
 
-    parser = argparse.ArgumentParser(
-        description="Write frontend/data/instance.json for an existing instance",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    parser = Parser(
+        "write_instance_info",
+        tr(
+            "Zapisuje instance.json: co obejmują dane tej instancji.",
+            "Writes instance.json: what the data of this instance cover.",
+        ),
+        examples=(
+            '--area-name "zlewnia Kaczawy" --geometry ../data/boundary/area.gpkg',
+            "--nmt ../cache/kartograf/nmt/pl_1992_5m_evrf2007 "
+            "--bdot10k ../cache/kartograf/landcover/pl_bdot10k_gpkg/teryt --check",
+        ),
+        check=tr(
+            "pokaż opis instancji; niczego nie zapisuj",
+            "show the description of the instance; write nothing",
+        ),
     )
-    parser.add_argument("--area-name", help="Name of the area shown to users (Polish)")
-    parser.add_argument(
-        "--boundary-file",
-        type=Path,
-        help="Boundary of the area (default: the area of the set's project)",
+    parser.option(
+        "--area-name",
+        tr("nazwa obszaru dla użytkowników", "name of the area shown to users"),
     )
-    parser.add_argument("--boundary-layer", help="Layer of a multi-layer boundary")
-    parser.add_argument(
+    parser.option(
+        "--geometry",
+        tr(
+            "granica obszaru (domyślnie obszar projektu zestawu)",
+            "boundary of the area (default: the area of the set's project)",
+        ),
+        old=("--boundary-file",),
+        kind=Path,
+        exists=True,
+    )
+    parser.option(
+        "--layer",
+        tr("warstwa pliku granicy", "layer of the boundary file"),
+        old=("--boundary-layer",),
+    )
+    parser.option(
         "--resolution",
-        choices=["1m", "5m"],
-        help="NMT resolution (default: from the set, else the saved DEM mosaic)",
+        tr(
+            "rozdzielczość NMT (domyślnie z zestawu albo z zapisanej mozaiki)",
+            "NMT resolution (default: from the set, else the saved mosaic)",
+        ),
+        choices=("1m", "5m"),
     )
-    parser.add_argument(
+    parser.option(
         "--hsg-depth-rule",
-        choices=list(HSG_DEPTH_RULES),
-        help="Rule of the soil groups of the data, soil.hsg_depth_rule of their run "
-        "(default: from the set record, else unknown)",
+        tr(
+            "reguła grup glebowych, soil.hsg_depth_rule przebiegu (domyślnie z zapisu "
+            "zestawu)",
+            "rule of the soil groups, soil.hsg_depth_rule of the run (default: from "
+            "the set record)",
+        ),
+        choices=tuple(HSG_DEPTH_RULES),
     )
-    parser.add_argument(
+    parser.option(
         "--data-dir",
-        type=Path,
+        tr(
+            "katalog danych bootstrapu (bootstrap_set.json, nmt/)",
+            "directory of the bootstrap's data (bootstrap_set.json, nmt/)",
+        ),
+        kind=Path,
         default=DEFAULT_DATA_DIR,
-        help="Output directory of the bootstrap: bootstrap_set.json, nmt/ "
-        f"(default: {DEFAULT_DATA_DIR})",
     )
-    parser.add_argument(
+    parser.option(
         "--frontend-data",
-        type=Path,
-        default=FRONTEND_DIR / "data",
-        help=f"Directory nginx serves as /data (default: {FRONTEND_DIR / 'data'})",
+        tr("katalog, który nginx podaje jako /data", "directory nginx serves as /data"),
+        kind=Path,
+        default=INSTANCE_DIR / "data",
+        metavar="DIR",
     )
-    sources = parser.add_argument_group(
-        "sources",
-        "The provider files the data were made from, for the line G of GUGiK's data "
-        "(Nogat DEV §20); a product not given keeps its entry of the file written "
-        "before",
+    parser.section(
+        tr(
+            "źródła: pliki, z których powstały dane (Nogat DEV §20)",
+            "sources: the files the data were made from (Nogat DEV §20)",
+        )
     )
-    sources.add_argument(
+    parser.many(
         "--nmt",
-        type=Path,
-        nargs="+",
-        default=[],
-        help="NMT sheets, or directories of the store that hold them",
+        tr(
+            "arkusze NMT albo katalogi magazynu z nimi",
+            "NMT sheets, or directories of the store that hold them",
+        ),
+        kind=Path,
+        split=False,
     )
-    sources.add_argument(
+    parser.option(
         "--nmt-sheets",
-        type=Path,
-        help="File of the sheet codes used, one per line: only these sheets of --nmt",
+        tr(
+            "plik z godłami użytych arkuszy, po jednym w wierszu: tylko one z --nmt",
+            "file of the sheet codes used, one per line: only these of --nmt",
+        ),
+        kind=Path,
+        exists=True,
     )
-    sources.add_argument(
+    parser.many(
         "--bdot10k",
-        type=Path,
-        nargs="+",
-        default=[],
-        help="BDOT10k packages (.gpkg), or directories that hold them",
+        tr(
+            "paczki BDOT10k (.gpkg) albo katalogi z nimi",
+            "BDOT10k packages (.gpkg), or directories that hold them",
+        ),
+        kind=Path,
+        split=False,
     )
-    sources.add_argument(
+    parser.many(
         "--soilgrids",
-        type=Path,
-        nargs="+",
-        default=[],
-        help="The SoilGrids (HSG) rasters of the soil groups",
+        tr(
+            "rastry SoilGrids (HSG) grup glebowych",
+            "the SoilGrids (HSG) rasters of the soil groups",
+        ),
+        kind=Path,
+        split=False,
     )
     return parser
 
@@ -462,21 +505,13 @@ def _sheet_codes(path: Path | None) -> set[str] | None:
     }
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Write instance.json from the data of an existing instance."""
-    from core.errors import HydrografError
+def _run(args: argparse.Namespace) -> Result:
     from scripts.bootstrap import SET_RECORD_NAME
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-
-    args = build_parser().parse_args(argv)
     record = read_set_record(args.data_dir / SET_RECORD_NAME)
-    boundary = args.boundary_file
+    boundary = args.geometry
     if boundary is None and record is not None:
-        try:
-            boundary = _project_area(record)
-        except HydrografError as error:
-            sys.exit(f"Area of the set's project: {error.text()}; pass --boundary-file")
+        boundary = _project_area(record)
     nmt_resolution = resolution_m(args.resolution) if args.resolution else None
     if nmt_resolution is None and record is None:
         nmt_resolution = _dem_resolution_m(args.data_dir / "nmt")
@@ -491,15 +526,25 @@ def main(argv: list[str] | None = None) -> None:
         generated_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         area_name=args.area_name,
         boundary=boundary,
-        boundary_layer=args.boundary_layer if args.boundary_file else None,
+        boundary_layer=args.layer if args.geometry else None,
         set_identity=record,
         nmt_resolution_m=nmt_resolution,
         hsg_depth_rule=args.hsg_depth_rule,
         sources=merged_sources(read_sources(args.frontend_data), run),
     )
+    shown = json.dumps(info, ensure_ascii=False, indent=2)
+    if args.check:
+        return Result({"instance": info}, f"Plan (--check):\n{shown}")
     path = write_instance_info(args.frontend_data, info)
-    logger.info("Written %s: %s", path, json.dumps(info["area"], ensure_ascii=False))
-    logger.info("Sources: %s", json.dumps(info["sources"], ensure_ascii=False))
+    return Result(
+        {"files": [str(path)], "instance": info},
+        tr(f"Zapisano {path}:\n{shown}", f"Written {path}:\n{shown}"),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Write instance.json from the data of an existing instance."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

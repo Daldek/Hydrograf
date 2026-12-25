@@ -1,6 +1,6 @@
 """Run records of the PGW unit bootstrap: checkpoint per unit, publish all or nothing.
 
-A run of ``process_dem --units`` leaves two kinds of rows (migration 005):
+A run of ``process_dem --units-file`` leaves two kinds of rows (migration 005):
 
 * ``processing_runs``: the immutable input fingerprint and configuration, the status
   (``staging``, then ``active`` and later ``superseded``, or ``failed``) and, through
@@ -523,7 +523,7 @@ def publish_run(
 
     In ONE transaction: the run's state and staged files are checked, the
     DEM-derived ``stream_network`` rows and all ``stream_catchments`` rows (the
-    semantics of ``process_dem --clear-existing``) are deleted, the global results of
+    semantics of ``process_dem --force``) are deleted, the global results of
     each threshold are inserted, the active run becomes ``superseded`` and this run
     becomes ``active``. Any error rolls everything back: the previous rows and the
     previous active run stay as they were, and the run stays in staging. Readers see

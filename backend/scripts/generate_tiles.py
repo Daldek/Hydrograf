@@ -8,8 +8,8 @@ Pre-generated tiles serve in ~1ms (static file) vs ~50-200ms (SQL per request).
 
 Usage:
     cd backend
-    .venv/bin/python -m scripts.generate_tiles [--output-dir ../frontend/tiles]
-        [--thresholds 1000000,10000000]
+    .venv/bin/python -m scripts.generate_tiles [--output-dir ../instance/tiles]
+        [--thresholds-m2 1000000,10000000]
 
 Prerequisites:
     - tippecanoe: https://github.com/felt/tippecanoe
@@ -21,20 +21,26 @@ import argparse
 import json
 import logging
 import shutil
-import subprocess
-import sys
 import tempfile
 import time
+from collections.abc import Sequence
 from pathlib import Path
 
 from sqlalchemy import text
 
 from core.database import get_db_session
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(message)s",
+from core.errors import NoDataError
+from scripts._cli import (
+    Parser,
+    Result,
+    on_path,
+    program_missing,
+    refused,
+    run,
+    run_program,
+    tr,
 )
+
 logger = logging.getLogger(__name__)
 
 # Tile generation settings. The map (MapLibre, 512-px tiles) asks a vector tile one
@@ -52,10 +58,9 @@ THRESHOLD_MIN_ZOOM = {
 
 def check_prerequisites() -> dict[str, str | None]:
     """Check that required CLI tools are available."""
-    venv_bin = Path(__file__).resolve().parent.parent / ".venv" / "bin"
     tools = {}
     for tool in ("tippecanoe", "ogr2ogr", "pmtiles"):
-        path = shutil.which(tool) or shutil.which(tool, path=str(venv_bin))
+        path = on_path(tool)
         tools[tool] = path
         if path:
             logger.info(f"Found {tool}: {path}")
@@ -145,10 +150,7 @@ def run_tippecanoe(
         str(input_path),
     ]
     logger.info(f"Running: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        logger.error(f"tippecanoe failed: {result.stderr}")
-        raise RuntimeError(f"tippecanoe failed: {result.stderr}")
+    run_program(cmd, capture=True)
     logger.info(f"Generated {output_path}")
 
 
@@ -159,10 +161,7 @@ def convert_to_pmtiles(
     """Convert .mbtiles to .pmtiles for static serving."""
     cmd = ["pmtiles", "convert", str(mbtiles_path), str(pmtiles_path)]
     logger.info(f"Running: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        logger.error(f"pmtiles convert failed: {result.stderr}")
-        raise RuntimeError(f"pmtiles convert failed: {result.stderr}")
+    run_program(cmd, capture=True)
     logger.info(f"Generated {pmtiles_path}")
 
 
@@ -236,7 +235,7 @@ def _publish_mbtiles(mbtiles_path: Path, output_dir: Path, has_pmtiles: bool) ->
 def mbtiles_bounds(paths: list[Path]) -> list[float] | None:
     """Return the union of the ``bounds`` of .mbtiles files, or None.
 
-    The frontend passes it to the tile layers so the browser never asks
+    The page of a map passes it to the tile layers so the browser never asks
     for tiles outside the data (each of them would answer 404).
 
     Returns
@@ -311,7 +310,30 @@ def tiled_thresholds(output_dir: Path, thresholds: list[int]) -> list[int]:
     ]
 
 
-def generate_tiles(output_dir: Path, only_thresholds: list[int] | None = None) -> None:
+def chosen_thresholds(db, only_thresholds: list[int] | None = None) -> list[int]:
+    """Return the thresholds to build: ``only_thresholds``, else the database's.
+
+    Raises
+    ------
+    HydrografError
+        ``no_data`` when the database has no streams, ``validation_error`` for a
+        threshold it does not have.
+    """
+    present = get_thresholds(db)
+    if not present:
+        raise NoDataError("cli_no_streams", reason="no_streams")
+    unknown = sorted(set(only_thresholds or ()) - set(present))
+    if unknown:
+        raise refused(
+            f"the database has no streams of {', '.join(map(str, unknown))} m2",
+            "--thresholds-m2",
+        )
+    return sorted(set(only_thresholds)) if only_thresholds else present
+
+
+def generate_tiles(
+    output_dir: Path, only_thresholds: list[int] | None = None
+) -> list[int]:
     """Generate pre-built MVT tiles for the thresholds of the database.
 
     Parameters
@@ -321,6 +343,11 @@ def generate_tiles(output_dir: Path, only_thresholds: list[int] | None = None) -
     only_thresholds : list[int], optional
         Build only these thresholds and keep the tiles of the others; the
         metadata then lists every threshold of the database with tiles.
+
+    Returns
+    -------
+    list[int]
+        The thresholds built.
     """
     t0 = time.time()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -328,24 +355,13 @@ def generate_tiles(output_dir: Path, only_thresholds: list[int] | None = None) -
     tools = check_prerequisites()
     tippecanoe_path = tools.get("tippecanoe")
     if not tippecanoe_path:
-        logger.error("tippecanoe is required. Install: pip install tippecanoe")
-        sys.exit(1)
+        raise program_missing("tippecanoe")
 
     has_pmtiles = tools.get("pmtiles") is not None
 
     with get_db_session() as db:
+        thresholds = chosen_thresholds(db, only_thresholds)
         db_thresholds = get_thresholds(db)
-        if not db_thresholds:
-            logger.error("No thresholds found in stream_network")
-            sys.exit(1)
-
-        thresholds = db_thresholds
-        if only_thresholds:
-            unknown = sorted(set(only_thresholds) - set(db_thresholds))
-            if unknown:
-                logger.error(f"Thresholds not in stream_network: {unknown}")
-                sys.exit(1)
-            thresholds = sorted(set(only_thresholds))
 
         logger.info(f"Thresholds: {thresholds}")
 
@@ -427,38 +443,69 @@ def generate_tiles(output_dir: Path, only_thresholds: list[int] | None = None) -
         f"Tile generation complete: {len(thresholds)} thresholds in {elapsed:.1f}s"
     )
     logger.info(f"Output: {output_dir}")
+    return thresholds
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(description="Pre-generate MVT tiles from PostGIS")
-    parser.add_argument(
-        "--output-dir",
-        default="../frontend/tiles",
-        help="Output directory for tile files (default: ../frontend/tiles)",
-    )
-    parser.add_argument(
-        "--thresholds",
-        default=None,
-        help=(
-            "Comma-separated thresholds [m²] to build; the tiles of the other "
-            "thresholds stay (default: every threshold of the database)"
+    parser = Parser(
+        "generate_tiles",
+        tr(
+            "Buduje kafelki wektorowe cieków i zlewni cząstkowych z bazy danych.",
+            "Builds the vector tiles of the streams and sub-catchments of the "
+            "database.",
         ),
+        examples=(
+            "",
+            "--output-dir ../instance/tiles --thresholds-m2 1000000,10000000",
+        ),
+    )
+    parser.option(
+        "--output-dir",
+        tr("katalog kafelków", "directory of the tiles"),
+        short="-o",
+        kind=Path,
+        default=Path("../instance/tiles"),
+    )
+    parser.many(
+        "--thresholds-m2",
+        tr(
+            "progi do zbudowania; kafelki pozostałych zostają (domyślnie wszystkie "
+            "progi bazy)",
+            "thresholds to build; the tiles of the others stay (default: every "
+            "threshold of the database)",
+        ),
+        old=("--thresholds",),
+        kind=int,
+        unit="m2",
     )
     return parser
 
 
-def main() -> None:
-    """Run the MVT tile generator."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    only = (
-        [int(t.strip()) for t in args.thresholds.split(",")]
-        if args.thresholds
-        else None
+def _run(args: argparse.Namespace) -> Result:
+    if args.check:
+        with get_db_session() as db:
+            thresholds = chosen_thresholds(db, args.thresholds_m2)
+    else:
+        thresholds = generate_tiles(args.output_dir, args.thresholds_m2)
+    listed = ", ".join(map(str, thresholds))
+    return Result(
+        {"output_dir": str(args.output_dir), "thresholds_m2": thresholds},
+        tr(
+            f"Plan (--check): kafelki progów {listed} m² w {args.output_dir}",
+            f"Plan (--check): tiles of the thresholds {listed} m² in {args.output_dir}",
+        )
+        if args.check
+        else tr(
+            f"Kafelki progów {listed} m²: {args.output_dir}",
+            f"Tiles of the thresholds {listed} m²: {args.output_dir}",
+        ),
     )
-    generate_tiles(Path(args.output_dir), only)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the MVT tile generator."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

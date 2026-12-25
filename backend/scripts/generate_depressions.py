@@ -16,12 +16,12 @@ of cells.
 
 Usage:
     python -m scripts.generate_depressions \
-        --dem ../data/nmt/dem.tif --filled ../data/nmt/dem_filled.tif
+        --dem-file ../data/nmt/dem.tif --filled-file ../data/nmt/dem_filled.tif
 
     python -m scripts.generate_depressions \
-        --dem ../data/nmt/dem.tif --filled ../data/nmt/dem_filled.tif \
-        --output-png ../frontend/data/depressions.png \
-        --output-meta ../frontend/data/depressions.json
+        --dem-file ../data/nmt/dem.tif --filled-file ../data/nmt/dem_filled.tif \
+        --output ../instance/data/depressions.png \
+        --meta-output ../instance/data/depressions.json
 """
 
 import argparse
@@ -30,9 +30,8 @@ import itertools
 import json
 import logging
 import math
-import sys
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -50,13 +49,10 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from core.zonal_stats import zonal_bincount, zonal_max
+from scripts._cli import Parser, Result, run, tr
+from scripts._options import add_max_size
 from utils.dem_color import overlay_grid, reduce_into, reduction_factor
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 # Depth color ramp: light blue (shallow) → dark blue (deep)
@@ -565,6 +561,8 @@ def insert_depressions(
     depressions: Iterable[dict[str, Any]],
     srid: int = 2180,
     batch_rows: int = INSERT_BATCH_ROWS,
+    *,
+    replace: bool = False,
 ) -> int:
     """
     Insert depressions into PostGIS using COPY bulk loading, in batches.
@@ -583,18 +581,14 @@ def insert_depressions(
         SRID of the geometry (default: 2180)
     batch_rows : int
         Depressions copied at a time
+    replace : bool
+        Delete the former depressions in the same transaction
 
     Returns
     -------
     int
         Number of depressions inserted
     """
-    rows = iter(depressions)
-    first = next(rows, None)
-    if first is None:
-        logger.info("No depressions to insert")
-        return 0
-
     logger.info("Inserting depressions into database...")
 
     raw_conn = db_session.connection().connection
@@ -603,6 +597,8 @@ def insert_depressions(
     # Bulk import can take minutes — disable statement_timeout
     cursor.execute("SET statement_timeout = 0")
     raw_conn.commit()
+    if replace:
+        cursor.execute("DELETE FROM depressions")
 
     # Create temp table (drop first for safety)
     cursor.execute("DROP TABLE IF EXISTS temp_depressions_import")
@@ -617,7 +613,7 @@ def insert_depressions(
     """)
 
     total = 0
-    for batch in itertools.batched(itertools.chain([first], rows), batch_rows):
+    for batch in itertools.batched(depressions, batch_rows):
         tsv_buffer = io.StringIO()
         for dep in batch:
             tsv_buffer.write(
@@ -762,74 +758,100 @@ def generate_overlay(
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Generate depressions from DEM and insert into PostGIS"
+    inputs = (
+        "--dem-file ../data/nmt/dem_mosaic_01_dem.tif "
+        "--filled-file ../data/nmt/dem_mosaic_02_filled.tif"
     )
-    parser.add_argument("--dem", required=True, help="Path to original DEM raster")
-    parser.add_argument("--filled", required=True, help="Path to filled DEM raster")
-    parser.add_argument(
-        "--min-depth",
-        type=float,
+    parser = Parser(
+        "generate_depressions",
+        tr(
+            "Wyznacza zagłębienia terenu z różnicy NMT i wpisuje je do bazy.",
+            "Finds the depressions of the terrain from two DEMs and stores them.",
+        ),
+        examples=(
+            f"{inputs} --check",
+            f"{inputs} --force --output ../instance/data/depressions.png "
+            "--meta-output ../instance/data/depressions.json",
+        ),
+        check=tr(
+            "policz zagłębienia i pokaż wynik; niczego nie zapisuj",
+            "compute the depressions and show the result; write nothing",
+        ),
+    )
+    parser.option(
+        "--dem-file",
+        tr("NMT przed wypełnieniem", "the DEM before the fill"),
+        old=("--dem",),
+        kind=Path,
+        required=True,
+        exists=True,
+    )
+    parser.option(
+        "--filled-file",
+        tr("NMT z wypełnionymi zagłębieniami", "the DEM with its depressions filled"),
+        old=("--filled",),
+        kind=Path,
+        required=True,
+        exists=True,
+    )
+    parser.option(
+        "--min-depth-m",
+        tr("najmniejsza głębokość zagłębienia", "smallest depth of a depression"),
+        old=("--min-depth",),
+        kind=float,
         default=0.001,
-        help="Minimum depth in meters (default: 0.001 = 1mm)",
+        unit="m",
     )
-    parser.add_argument(
-        "--output-png",
-        default=None,
-        help="Output PNG path for depression overlay",
+    parser.option(
+        "--output",
+        tr("obraz PNG zagłębień dla mapy", "PNG of the depressions for the map"),
+        old=("--output-png",),
+        kind=Path,
     )
-    parser.add_argument(
-        "--output-meta",
-        default=None,
-        help="Output JSON metadata path for depression overlay",
+    parser.option(
+        "--meta-output",
+        tr("plik JSON z metadanymi obrazu", "JSON file of the image's metadata"),
+        old=("--output-meta",),
+        kind=Path,
     )
-    parser.add_argument(
-        "--max-size",
-        type=int,
-        default=1024,
-        help="Max overlay image dimension in pixels (default: 1024)",
+    add_max_size(parser)
+    parser.switch(
+        "--database",
+        tr("wpisz zagłębienia do bazy", "store the depressions in the database"),
+        default=True,
+        old={"--dry-run": "--no-database"},
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Compute depressions but skip database insert",
-    )
-    parser.add_argument(
-        "--clear-existing",
-        action="store_true",
-        help="Clear existing depressions before insert (TRUNCATE)",
+    parser.flag(
+        "--force",
+        tr(
+            "najpierw usuń zagłębienia, które są w bazie",
+            "first delete the depressions of the database",
+        ),
+        old=("--clear-existing",),
     )
     return parser
 
 
-def main() -> None:
-    """Run the depression generator."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    for path in [args.dem, args.filled]:
-        if not Path(path).exists():
-            print(f"Error: file not found: {path}", file=sys.stderr)
-            sys.exit(1)
-
+def _run(args: argparse.Namespace) -> Result:
     start_time = time.time()
 
     # The overview keeps twice the resolution of the PNG.
     overview_px = 2 * args.max_size if args.max_size > 0 else OVERVIEW_PX
     scan = compute_depressions(
-        args.dem, args.filled, args.min_depth, overview_px=overview_px
+        str(args.dem_file),
+        str(args.filled_file),
+        args.min_depth_m,
+        overview_px=overview_px,
     )
 
     # Insert into database while the scan computes the depressions
-    if args.dry_run:
-        logger.info("Dry run — skipping database insert")
+    if args.check or not args.database:
+        logger.info("The depressions are not inserted into the database")
         for _ in scan:
             pass
     else:
-        from sqlalchemy import text
-
         from core.database import get_db_session
         from core.db_bulk import override_statement_timeout
 
@@ -840,24 +862,27 @@ def main() -> None:
                 timeout_s=600,
             ),
         ):
-            if args.clear_existing:
-                logger.info("Clearing existing depressions...")
-                db.execute(text("TRUNCATE TABLE depressions"))
-                db.commit()
-
-            insert_depressions(db, scan)
+            insert_depressions(db, scan, replace=args.force)
 
     # Generate overlay if requested
-    if args.output_png and args.output_meta:
-        generate_overlay(
-            scan.overview,
-            args.output_png,
-            args.output_meta,
-            args.max_size,
-        )
+    files = []
+    if args.output and args.meta_output:
+        files = [str(args.output), str(args.meta_output)]
+        if not args.check:
+            generate_overlay(scan.overview, files[0], files[1], args.max_size)
 
-    elapsed = time.time() - start_time
-    logger.info("Done in %.1fs — %d depressions processed", elapsed, scan.count)
+    logger.info("Done in %.1fs", time.time() - start_time)
+    stored = args.database and not args.check
+    return Result(
+        {"depressions": scan.count, "database": stored, "files": files},
+        tr(f"Zagłębienia: {scan.count}", f"Depressions: {scan.count}")
+        + ("" if stored else tr(", nie wpisane do bazy", ", not stored")),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the depression generator."""
+    run(build_parser, _run, argv, refusals=(ValueError,))
 
 
 if __name__ == "__main__":

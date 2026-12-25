@@ -120,7 +120,7 @@ zaawansowanym (pole żądania `morphometry_origin`; bez niego `user`), the rainf
 (with `areal_reduction_factor` when the user gave one, `total_mm` then the reduced depth;
 until 0.12.0 a PMAXTP rainfall was `pmaxtp`, ADR-099),
 parametry odpływu (metoda tc, estymacja Nasha). W interfejsie: „Kopiuj do Hydrologa” i
-„Plik przekazania” pod sekcjami panelu „Zlewnia” (`frontend/js/handoff.js`).
+„Plik przekazania” pod sekcjami panelu „Zlewnia” (strona w Latarniku).
 
 Nash by Lutz travels as Lutz ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), erratum 2026-11-05): the watershed carries Lutz's
 inputs `flow_path_length_km` (L), `Lc_km`, `flow_path_equal_area_slope_m_per_m` (Jg),
@@ -580,6 +580,8 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
       "longest_flow_path_km": 14.2,
       "divide_flow_path_km": 13.8,
       "centroid_flow_path_km": 9.1,
+      "flow_path_length_km": 14.2,
+      "flow_path_slope_m_per_m": 0.0261,
       "cn": 72,
       "source": "Hydrograf",
       "crs": "EPSG:2180"
@@ -593,32 +595,32 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
     "total_mm": 45.0,
     "duration_min": 60.0,
     "timestep_min": 5.0,
-    "times_min": [0, 5, 10, "..."],
-    "intensities_mm": [0.5, 1.2, 2.1, "..."]
+    "times_min": [5, 10, 15, "..."],
+    "intensities_mm": [3.74, 8.11, 9.13, "..."]
   },
   "hydrograph": {
-    "times_min": [0, 5, 10, "..."],
-    "discharge_m3s": [0, 0.1, 0.5, "..."],
-    "peak_discharge_m3s": 12.5,
-    "time_to_peak_min": 45.0,
-    "total_volume_m3": 125000
+    "times_min": ["...", 20, 25, 30, "..."],
+    "discharge_m3s": ["...", 0.12, 0.50, 1.27, "..."],
+    "peak_discharge_m3s": 36.9,
+    "time_to_peak_min": 100.0,
+    "total_volume_m3": 232873
   },
   "water_balance": {
     "total_precip_mm": 45.0,
-    "total_effective_mm": 28.5,
-    "runoff_coefficient": 0.63,
+    "total_effective_mm": 5.14,
+    "runoff_coefficient": 0.114,
     "cn_used": 72,
-    "retention_mm": 84.7,
-    "initial_abstraction_mm": 16.9
+    "retention_mm": 98.8,
+    "initial_abstraction_mm": 19.8
   },
   "metadata": {
-    "tc_min": 32.5,
+    "tc_min": 124.8,
     "tc_method": "kirpich",
     "hyetograph_type": "beta",
     "uh_model": "scs"
   },
-  "hydrolog_version": "0.9.0",
-  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "kirpich": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
+  "hydrolog_version": "0.17.0",
+  "formula_versions": {"beta_hyetograph": 1, "cover_cn": 1, "equal_area_slope": 1, "kirpich": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
 

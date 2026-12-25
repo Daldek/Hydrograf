@@ -11,6 +11,8 @@ observed daily total there is about 300 mm, the envelope gives 1909 mm for 24 h)
 
 from typing import Final
 
+from core.messages import MESSAGES, render
+
 # The longest design storm [min]: 72 h
 MAX_DURATION_MIN: Final = 4320.0
 
@@ -50,8 +52,12 @@ def record_depth_error(depth_mm: float, duration_min: float) -> str | None:
     if depth_mm <= limit_mm:
         return None
     depth, duration = (f"{v:g}".replace(".", ",") for v in (depth_mm, duration_min))
-    return (
-        f"Opad {depth} mm w ciągu {duration} min jest nierealny: przekracza obwiednię "
-        f"największych opadów zmierzonych na świecie, {limit_mm:.0f} mm dla tego czasu "
-        "trwania. Sprawdź jednostki: opad podaj w milimetrach, czas trwania w minutach."
+    message = MESSAGES["storm_depth_not_rain"]
+    return render(
+        f"{message.pl} {message.hint_pl}",
+        {
+            "precipitation_mm": depth,
+            "duration_min": duration,
+            "limit_mm": round(limit_mm),
+        },
     )

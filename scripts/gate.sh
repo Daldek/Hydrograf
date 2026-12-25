@@ -5,11 +5,9 @@
 #
 # Usage: scripts/gate.sh [extra pytest arguments]
 # Runs, in order: ruff format --check, ruff check, mypy, one pytest call over
-# backend/tests/ with coverage (contract tests included), the check of the
-# front-end asset versions (scripts/bump_asset_versions.py --check: every page
-# references its own JS and CSS with the current `?v=<content hash>`), and the
-# commit step (scripts/check-commits.sh: identity preflight, then message
-# checks). The first failure stops it.
+# backend/tests/ with coverage (contract tests included), and the commit step
+# (scripts/check-commits.sh: identity preflight, then message checks). The first
+# failure stops it.
 set -euo pipefail
 
 # --- project settings --------------------------------------------------------
@@ -54,9 +52,6 @@ step "pytest (tests/, coverage)"
 # ${@+"$@"} keeps an empty argument list safe under set -u on macOS bash 3.2.
 run pytest tests -m "$OFFLINE" \
   --cov --cov-report=term-missing:skip-covered -q ${@+"$@"}
-
-step "frontend asset versions (?v=)"
-run python "$ROOT/scripts/bump_asset_versions.py" --check
 
 cd "$ROOT"
 

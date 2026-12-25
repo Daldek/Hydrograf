@@ -127,7 +127,7 @@ Checked 2026-11-14: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) describes the resp
 | `water_balance` | MISSING | a new section in the response | Needs an audit |
 | Admin panel | MISSING | 8 `/api/admin/*` endpoints + the page `/admin` | Missing in [ARCHITECTURE.md](ARCHITECTURE.md) |
 | SSE bootstrap | MISSING | `/api/admin/bootstrap/stream` (text/event-stream) | Missing in [ARCHITECTURE.md](ARCHITECTURE.md) |
-| MVT tiles | Partly | 3 `/api/tiles/*` endpoints (streams, catchments, landcover) | Needs an audit |
+| MVT tiles | Partly | the collections of `/ogcapi/` (streams, land cover, sewer) | Needs an audit |
 
 **Action:** Update [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) — the API endpoints section + the new patterns (admin, SSE, MVT).
 
