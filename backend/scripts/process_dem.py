@@ -89,7 +89,7 @@ from core.sewer_service import (
     reconstruct_inlet_fa,
     route_fa_through_sewer,
 )
-from core.sewer_topology import parse_sewer_topology, validate_against_fdir
+from core.sewer_topology import node_cell, parse_sewer_topology, validate_against_fdir
 from core.stream_extraction import (
     compute_downstream_links,
     delineate_subcatchments,
@@ -1361,11 +1361,8 @@ def process_dem(
 
         # Map nodes to raster cells
         transform_sewer = _get_transform(metadata, dem.shape)
-        nrows, ncols = dem.shape
         for node in topology.nodes:
-            col_f, row_f = ~transform_sewer @ (node["x"], node["y"])
-            node["row"] = int(round(row_f))
-            node["col"] = int(round(col_f))
+            node["row"], node["col"] = node_cell(node, transform_sewer)
 
         # PHASE 1: Compute clean fdir (no sewer burns) for loop validation
         logger.info("Phase 1: computing clean fdir for sewer loop validation")
@@ -1373,7 +1370,7 @@ def process_dem(
 
         flw_clean = _pyflwdir.from_dem(
             dem.copy(),
-            nodata=metadata.get("nodata", -9999),
+            nodata=nodata,
             transform=transform_sewer,
             latlon=False,
         )
@@ -1458,8 +1455,14 @@ def process_dem(
                 node["col"] = tn["col"]
                 node["dem_elev_m"] = tn.get("dem_elev_m")
 
-        # 4a. Reconstruct FA at inlet cells (nodata from drain_points)
-        inlets = sewer_graph.get_nodes_by_type("inlet")
+        # 4a. Reconstruct FA at inlet cells (nodata from drain_points); the water of an
+        # inlet that was not burned stays on the ground
+        burned = set(drain_points_sewer)
+        inlets = [
+            inlet
+            for inlet in sewer_graph.get_nodes_by_type("inlet")
+            if (inlet["row"], inlet["col"]) in burned
+        ]
         reconstruct_inlet_fa(acc, fdir, inlets)
 
         # 4b. Route FA through sewer graph
