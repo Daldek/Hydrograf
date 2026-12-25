@@ -66,7 +66,11 @@ from core.data_sources import (
     parse_sources,
     sources_member,
 )
-from core.height_systems import segment_vertical_crs, vertical_crs
+from core.height_systems import (
+    segment_vertical_crs,
+    sheets_vertical_crs,
+    vertical_crs,
+)
 from scripts._cli import Parser, Result, run, tr
 from utils.kartograf_store import HSG_DEPTH_RULES
 
@@ -388,17 +392,6 @@ def _saved_dem(nmt_dir: Path) -> tuple[float | None, str | None]:
     return None, None
 
 
-def _sheets_vertical_crs(paths: Iterable[Path]) -> str | None:
-    """Return the height system the store segments of the paths name, if it is one."""
-    systems = {
-        system
-        for path in paths
-        for part in path.resolve().parts
-        if (system := segment_vertical_crs(part)) is not None
-    }
-    return systems.pop() if len(systems) == 1 else None
-
-
 def build_parser() -> Parser:
     """Build the CLI parser."""
     from scripts.bootstrap import DEFAULT_DATA_DIR, FRONTEND_DIR
@@ -553,7 +546,7 @@ def _run(args: argparse.Namespace) -> Result:
         nmt_resolution_m=nmt_resolution,
         # Like the sources, the system the file named before is kept
         nmt_vertical_crs=dem_system
-        or _sheets_vertical_crs(args.nmt)
+        or sheets_vertical_crs(args.nmt)
         or (None if record else instance_vertical_crs(str(args.frontend_data))),
         hsg_depth_rule=args.hsg_depth_rule,
         sources=merged_sources(read_sources(args.frontend_data), run),

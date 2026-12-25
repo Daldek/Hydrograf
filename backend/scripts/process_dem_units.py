@@ -279,7 +279,9 @@ def _fill_enclosed_nodata(dem_path: Path, scratch: Path, stats: dict[str, Any]) 
         return dem_path
     logger.info("Interpolated %d cells of nodata enclosed by the DEM", filled)
     path = scratch / "enclosed_filled.tif"
-    save_raster_geotiff(dem, metadata, path, nodata=nodata, dtype=str(dem.dtype))
+    save_raster_geotiff(
+        dem, metadata, path, nodata=nodata, dtype=str(dem.dtype), heights=True
+    )
     return path
 
 
@@ -362,7 +364,9 @@ def _prepare_dem(
     if not changed:
         return dem_path, drain_points
     prepared = scratch / "prepared_dem.tif"
-    save_raster_geotiff(dem, metadata, prepared, nodata=nodata, dtype=str(dem.dtype))
+    save_raster_geotiff(
+        dem, metadata, prepared, nodata=nodata, dtype=str(dem.dtype), heights=True
+    )
     return prepared, drain_points
 
 
@@ -825,6 +829,7 @@ def process_dem_units(
                     rasters,
                     run_dir,
                     input_path.stem,
+                    heights=("01_dem", "02_filled"),
                 )
             stats["unit_dem_vrt"] = str(mosaics["01_dem"])
             stats["unit_rasters_dir"] = str(run_dir)

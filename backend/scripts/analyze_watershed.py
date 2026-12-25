@@ -355,6 +355,7 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     logger.info("KROK 2: Przetwarzanie NMT")
     logger.info("=" * 60)
 
+    from core.height_systems import heights_crs, sheets_vertical_crs
     from scripts.process_dem import process_dem
     from utils.raster_utils import create_vrt_mosaic, in_precedence, resample_raster
 
@@ -362,7 +363,12 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     mosaic_path = config.data_dir / "nmt" / "mosaic.tif"
     # Nothing else creates it: the downloads go to the store of cache_dir (ADR-061)
     mosaic_path.parent.mkdir(parents=True, exist_ok=True)
-    mosaic_path = create_vrt_mosaic(in_precedence(input_files), mosaic_path)
+    vertical = sheets_vertical_crs(input_files)
+    mosaic_path = create_vrt_mosaic(
+        in_precedence(input_files),
+        mosaic_path,
+        target_crs=heights_crs(vertical) if vertical else None,
+    )
     logger.info(f"Utworzono mozaikę: {mosaic_path}")
 
     # Resample do zadanej rozdzielczości jeśli różna od 1m

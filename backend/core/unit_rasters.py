@@ -36,7 +36,7 @@ import os
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from pathlib import Path
@@ -119,6 +119,8 @@ class _Raster:
     nodata: float | int
     fill: Any
     read: _Reader
+    # A raster of heights names their system too, as the DEM does
+    crs: Any
 
 
 @dataclass(frozen=True)
@@ -221,6 +223,7 @@ def _open_raster(
     suffix: str,
     entry: tuple[np.ndarray | Path, float | int],
     grid: _Grid,
+    crs: Any = None,
 ) -> _Raster:
     """Validate one ``(source, nodata)`` entry against the DEM grid."""
     try:
@@ -255,7 +258,7 @@ def _open_raster(
     if dtype.name not in _GDAL_TYPES or not dtype.isnative:
         raise ValueError(f"Raster {suffix!r} has the unsupported type {dtype}")
     declared, fill = _nodata_values(suffix, nodata, dtype)
-    return _Raster(suffix, dtype, declared, fill, read)
+    return _Raster(suffix, dtype, declared, fill, read, crs or grid.crs)
 
 
 def _scan_owners(
@@ -344,7 +347,7 @@ def _write_tiles(
                             width=box.width,
                             count=1,
                             dtype=raster.dtype.name,
-                            crs=grid.crs,
+                            crs=raster.crs,
                             transform=transform,
                             nodata=raster.nodata,
                             compress="lzw",
@@ -392,7 +395,7 @@ def _write_vrt(path: Path, grid: _Grid, raster: _Raster, tiles: list[_Tile]) -> 
     root = ET.Element(
         "VRTDataset", rasterXSize=str(grid.width), rasterYSize=str(grid.height)
     )
-    ET.SubElement(root, "SRS").text = grid.crs.to_wkt()
+    ET.SubElement(root, "SRS").text = raster.crs.to_wkt()
     ET.SubElement(root, "GeoTransform").text = ", ".join(
         repr(float(value)) for value in grid.transform.to_gdal()
     )
@@ -470,7 +473,7 @@ def _check_header(
     if (
         (dataset.height, dataset.width) != shape
         or dataset.transform != transform
-        or dataset.crs != grid.crs
+        or dataset.crs != raster.crs
         or dataset.dtypes[0] != raster.dtype.name
         or not same_nodata
     ):
@@ -556,6 +559,8 @@ def write_unit_mosaics(
     rasters: dict[str, tuple[np.ndarray | Path, float | int]],
     output_dir: Path,
     base_name: str,
+    *,
+    heights: Collection[str] = (),
 ) -> tuple[dict[str, Path], dict[int, dict[str, Path]]]:
     """Write every raster as owned-cell tiles per owner plus one VRT per raster.
 
@@ -589,6 +594,10 @@ def write_unit_mosaics(
         Directory of the VRTs; the tiles go to its ``units`` sub-directory.
     base_name : str
         File name prefix of tiles and VRTs.
+    heights : Collection[str]
+        Suffixes of the rasters of heights: their files keep the whole CRS of the DEM,
+        with the system of its heights when it names one; the others have the
+        horizontal part.
 
     Returns
     -------
@@ -639,7 +648,9 @@ def write_unit_mosaics(
                     f"{grid.height}x{grid.width} DEM grid"
                 )
             opened = [
-                _open_raster(stack, suffix, entry, grid)
+                _open_raster(
+                    stack, suffix, entry, grid, dem.crs if suffix in heights else None
+                )
                 for suffix, entry in rasters.items()
             ]
             output_dir.mkdir(parents=True, exist_ok=True)

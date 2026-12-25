@@ -1221,6 +1221,7 @@ def process_dem(
             output_dir / f"{base_name}_01_dem.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
 
     # Downsample if requested (OOM prevention for large rasters)
@@ -1273,6 +1274,7 @@ def process_dem(
                 output_dir / f"{base_name}_02a_burned.tif",
                 nodata=nodata,
                 dtype="float32",
+                heights=True,
             )
 
         # Step 3b: Monotonic stream smoothing; the lake classification takes the
@@ -1297,6 +1299,7 @@ def process_dem(
                     output_dir / f"{base_name}_02b_smoothed.tif",
                     nodata=nodata,
                     dtype="float32",
+                    heights=True,
                 )
 
     # 2b. Classify endorheic lakes and compute drain points (optional)
@@ -1432,6 +1435,7 @@ def process_dem(
             output_dir / f"{base_name}_02_filled.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
         save_raster_geotiff(
             fdir,

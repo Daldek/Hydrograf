@@ -555,6 +555,7 @@ def step_process_dem(
     """
     sys.path.insert(0, str(BACKEND_DIR))
     from core.constants import PIPELINE_THRESHOLDS_M2
+    from core.height_systems import heights_crs, sheets_vertical_crs
     from scripts.process_dem import process_dem
     from utils.raster_utils import (
         align_to_cellsize,
@@ -581,7 +582,7 @@ def step_process_dem(
     mosaic_path = create_vrt_mosaic(
         input_files=aligned_files,
         output_vrt=nmt_dir / "dem_mosaic.vrt",
-        target_crs="EPSG:2180",
+        target_crs=heights_crs(sheets_vertical_crs(nmt_files)),
     )
 
     # Download & merge hydro BDOT10k for stream burning.

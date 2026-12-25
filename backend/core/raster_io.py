@@ -19,6 +19,8 @@ import rasterio
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 
+from core.height_systems import heights_crs, vertical_crs
+
 logger = logging.getLogger(__name__)
 
 # Rows and columns of the tiles of the GeoTIFFs that GeoTiffWriter writes
@@ -52,6 +54,9 @@ class GeoTiffWriter:
     dtype : str
         Data type of the file ('float32', 'float64', 'int32', 'int16', 'uint8';
         another name gives float32).
+    heights : bool
+        True for a raster of heights: it also names the system of the heights
+        (``EPSG:2180+9651``) when the ``crs`` of ``metadata`` does.
     """
 
     def __init__(
@@ -61,6 +66,7 @@ class GeoTiffWriter:
         shape: tuple[int, ...],
         nodata: float = -9999.0,
         dtype: str = "float32",
+        heights: bool = False,
     ) -> None:
         import rasterio
         from rasterio.transform import from_bounds
@@ -94,7 +100,7 @@ class GeoTiffWriter:
             width=ncols,
             count=1,
             dtype=rio_dtype,
-            crs="EPSG:2180",
+            crs=heights_crs(vertical_crs(metadata.get("crs")) if heights else None),
             transform=transform,
             nodata=nodata,
             compress="lzw",
@@ -139,6 +145,7 @@ def save_raster_geotiff(
     output_path: Path,
     nodata: float = -9999.0,
     dtype: str = "float32",
+    heights: bool = False,
 ) -> None:
     """
     Save numpy array as GeoTIFF with PL-1992 (EPSG:2180) CRS (GeoTiffWriter).
@@ -158,9 +165,11 @@ def save_raster_geotiff(
         NoData value
     dtype : str
         Output data type ('float32', 'float64', 'int32', 'int16', 'uint8')
+    heights : bool
+        True for a raster of heights, as in GeoTiffWriter
     """
     with GeoTiffWriter(
-        output_path, metadata, data.shape, nodata=nodata, dtype=dtype
+        output_path, metadata, data.shape, nodata=nodata, dtype=dtype, heights=heights
     ) as writer:
         writer.write_rows(0, data)
 
