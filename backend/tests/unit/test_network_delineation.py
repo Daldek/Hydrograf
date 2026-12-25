@@ -14,6 +14,7 @@ import pytest
 import rasterio
 import shapely
 from rasterio.features import shapes
+from rasterio.transform import from_origin
 from shapely.geometry import MultiPolygon, Point, shape
 
 import core.config
@@ -23,7 +24,7 @@ from api.endpoints.watershed import (
     _catchment_at,
     delineate_watershed,
 )
-from core.cell_parameters import read_cells
+from core.cell_parameters import CellWindow, read_cells
 from core.config import Settings
 from core.errors import (
     InternalError,
@@ -36,11 +37,13 @@ from core.network_delineation import (
     MIN_REACH_SLOPE_M_PER_M,
     Click,
     NetworkGrid,
+    _centroid_flow_path_km,
     area_check,
     catchment_window,
     delineate_network,
     element_raster,
     open_network_rasters,
+    reach_slope,
     snap_point,
 )
 from core.network_tree import Place, build_network_tree
@@ -161,6 +164,57 @@ def cell_of(lat_lon_or_xy, wgs84=True):
     return int((NETWORK_Y1 - y) // NETWORK_CELL_M), int(
         (x - NETWORK_X0) // NETWORK_CELL_M
     )
+
+
+class TestReachSlope:
+    """The slope of a reach on an NMT with a gap at its upper end."""
+
+    @pytest.mark.parametrize("nodata", [-9999.0, float("nan")])
+    def test_a_gap_gives_the_minimum_slope(self, tmp_path, nodata):
+        path = tmp_path / "nmt.tif"
+        heights = np.array([[nodata, 110.0, 100.0]], dtype=np.float32)
+        with rasterio.open(
+            path,
+            "w",
+            driver="GTiff",
+            width=3,
+            height=1,
+            count=1,
+            dtype="float32",
+            nodata=nodata,
+            transform=from_origin(0, 10, 10, 10),
+        ) as nmt:
+            nmt.write(heights, 1)
+        with rasterio.open(path) as nmt:
+            gap = reach_slope(nmt, (5, 5), (25, 5), 0.02)
+            whole = reach_slope(nmt, (15, 5), (25, 5), 0.01)
+            outside = reach_slope(nmt, (15, 5), (99, 5), 0.01)
+
+        assert gap == (MIN_REACH_SLOPE_M_PER_M, "minimum", None, 100.0)
+        assert whole == (1.0, "nmt", 110.0, 100.0)
+        assert outside == (MIN_REACH_SLOPE_M_PER_M, "minimum", 110.0, None)
+
+
+def test_the_centroid_of_a_bent_element_has_no_flow_path():
+    """The water at a centroid beside a U does not pass the outlet of the U."""
+    member = np.ones((5, 5), dtype=bool)
+    member[:4, 1:4] = False
+    cells = CellWindow(
+        dem=np.zeros((5, 5)),
+        slope=None,
+        acc=np.ones((5, 5)),
+        fdir=np.ones((5, 5)),
+        flow_dist=np.full((5, 5), 900.0),
+        labels=None,
+        dem_nodata=None,
+        flow_dist_nodata=-1.0,
+        transform=from_origin(0, 50, 10, 10),
+        valid=np.ones((5, 5), dtype=bool),
+        member=member,
+    )
+
+    assert _centroid_flow_path_km(cells, Point(25, 25), 100.0) is None
+    assert _centroid_flow_path_km(cells, Point(25, 5), 100.0) == 0.8
 
 
 class TestSnapping:

@@ -1127,13 +1127,16 @@ def build_morph_dict_from_graph(
     # (Hydrolog ADR-0053, ADR-088)
     flow_path_equal_area_slope = flow_paths.equal_area_slope_m_per_m
 
-    # Point sampling stream_distance.tif for the centroid flow path
+    # Point sampling stream_distance.tif for the centroid flow path. The water of a
+    # centroid outside a bent watershed does not pass the outlet
     centroid_flow_path_km = None
     try:
         from core.config import get_settings
 
         sd_path = get_settings().resolve_stream_distance_path()
-        if sd_path is not None:
+        if not boundary_2180.contains(centroid):
+            logger.debug("The centroid lies outside the watershed")
+        elif sd_path is not None:
             outlet_dist, centroid_dist = sample_stream_distance(
                 [(outlet_x, outlet_y), (centroid.x, centroid.y)], sd_path
             )

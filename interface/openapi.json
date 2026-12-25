@@ -2726,7 +2726,7 @@
                 "type": "null"
               }
             ],
-            "description": "Flow path from watershed centroid to outlet [km]",
+            "description": "Flow path from watershed centroid to outlet [km]; null when the centroid lies outside the watershed",
             "title": "Centroid Flow Path Km"
           },
           "channel_length_km": {
