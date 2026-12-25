@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **The Polish errors of the API and the scripts read more plainly**: „serwer” for „instancja” and „wdrożenie”, „adres” for „trasa”,
   Polish names beside the fields a method needs, and the grammar of the limit of jobs, of Lutz's lengths and of the store's setting.
+- **The baseflow is „przepływ podstawowy”** in the explanation of the peak discharge, as in Hydrolog's handbook; it was „przepływ bazowy”.
 - **The slope at the edge of the terrain data is that of the terrain.** A cell beside a gap of the DEM or on its frame had the slope 0% and the aspect of flat ground: a plane of 5% had 0% along its edge. The mean slope of a sub-catchment at the edge of the data was too small by the share of such cells (by 2% for 0.9 km² on a DEM of 5 m) and the TWI of those cells too large. The missing neighbours are now estimated from those opposite. **`mean_slope_m_per_m` and the slope, aspect and TWI rasters of such cells change** when the preprocessing runs again; nothing else does.
 - **`centroid_flow_path_km` is null when the centroid lies outside the watershed**, a bent or long one, also of an element of a network. It was measured along the flow of the neighbouring watershed.
 - `process_dem --streams-file` with a file that does not exist is refused (exit 3). The run went on without burning any stream.

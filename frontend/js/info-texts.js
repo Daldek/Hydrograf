@@ -839,7 +839,7 @@
         peak_discharge_m3_per_s: {
             title: 'Przepływ maksymalny',
             symbol: 'Q_{max}',
-            definition: 'Największa rzędna hydrogramu odpływu bezpośredniego w ujściu – bez przepływu bazowego.',
+            definition: 'Największa rzędna hydrogramu odpływu bezpośredniego w ujściu – bez przepływu podstawowego.',
             formula: 'Q_{max} = max_k Q_k',
             variables: [['Q_k', 'przepływ w k-tym kroku hydrogramu', 'm³/s']],
             unit: 'm³/s',
