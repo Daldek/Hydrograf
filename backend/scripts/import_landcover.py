@@ -288,13 +288,11 @@ def read_gpkg_layers(
         if match is None:
             continue
         code = match.group(1)
-        try:
-            gdf = gpd.read_file(
-                gpkg_path, layer=layer_name, columns=_READ_COLUMNS, bbox=_in_box(bbox)
-            )
-        except Exception as e:
-            logger.warning("  %s: failed to read - %s", code, e)
-            continue
+        # A layer that cannot be read stops the import: without the forests, say, the
+        # CN would be that of the rest
+        gdf = gpd.read_file(
+            gpkg_path, layer=layer_name, columns=_READ_COLUMNS, bbox=_in_box(bbox)
+        )
         if len(gdf) > 0:
             layers[code] = gdf
             logger.info("  %s: %d features", code, len(gdf))

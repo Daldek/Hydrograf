@@ -13,6 +13,7 @@ VRT (Virtual Raster) is preferred over physical merge because:
 
 import logging
 import math
+import os
 import re
 import subprocess
 import tempfile
@@ -61,6 +62,23 @@ def _detect_crs_from_coords(xll: float, yll: float) -> str | None:
     return None  # EPSG:2180 or unknown
 
 
+def _is_copy_of(target: Path, source: Path) -> bool:
+    """Say whether a copy was made from this version of a sheet.
+
+    A copy carries the modification time of its sheet (``_mark_copy``), so the copy of
+    an earlier version of the sheet, whose name is the same, is not taken for this one.
+    """
+    return target.exists() and int(target.stat().st_mtime) == int(
+        source.stat().st_mtime
+    )
+
+
+def _mark_copy(target: Path, source: Path) -> None:
+    """Give a copy the modification time of the sheet it was made from."""
+    stat = source.stat()
+    os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+
+
 def normalize_crs(
     input_files: list[Path],
     output_dir: Path,
@@ -77,7 +95,7 @@ def normalize_crs(
     Parameters
     ----------
     input_files : list[Path]
-        ASC files to check.
+        ASC files to check; a raster of another format passes through.
     output_dir : Path
         Hydrograf's directory for the reprojected copies (gdalwarp writes
         each ``.asc`` with its ``.prj`` there).  Never the directory of the
@@ -98,6 +116,9 @@ def normalize_crs(
 
     for f in input_files:
         if not f.exists():
+            continue
+        if f.suffix.lower() != ".asc":
+            result.append(f)
             continue
 
         hdr = _read_asc_header(f)
@@ -128,7 +149,7 @@ def normalize_crs(
         # GeoTIFF has "Gray" which causes gdalbuildvrt to skip them.
         out_asc = output_dir / f"{f.stem}.asc"
 
-        if out_asc.exists():
+        if _is_copy_of(out_asc, f):
             logger.debug(f"Reprojected file exists, reusing: {out_asc.name}")
             result.append(out_asc)
             n_reprojected += 1
@@ -154,6 +175,7 @@ def normalize_crs(
 
         try:
             subprocess.run(cmd, capture_output=True, text=True, check=True)
+            _mark_copy(out_asc, f)
             result.append(out_asc)
             n_reprojected += 1
         except subprocess.CalledProcessError as e:
@@ -258,7 +280,7 @@ def align_to_cellsize(
         Sheets in EPSG:2180 (after ``normalize_crs``).
     output_dir : Path
         Hydrograf's directory for the averaged copies (never the store of the
-        inputs); a copy that exists is used again.
+        inputs); a copy of the same version of a sheet is used again.
     cellsize_m : float
         Cell size of the run [m].
 
@@ -301,7 +323,7 @@ def align_to_cellsize(
         target = output_dir / f"{path.stem}_{cellsize_m:g}m.asc"
         result.append(target)
         averaged += 1
-        if target.exists():
+        if _is_copy_of(target, path):
             continue
         output_dir.mkdir(parents=True, exist_ok=True)
         # The frame grows outward to whole cells of the lattice.
@@ -338,6 +360,7 @@ def align_to_cellsize(
             subprocess.run(cmd, capture_output=True, text=True, check=True)
         except subprocess.CalledProcessError as e:
             raise RuntimeError(f"Averaging {path.name} failed: {e.stderr}") from e
+        _mark_copy(partial, path)
         partial.replace(target)
         for sidecar in output_dir.glob(f"{partial.name}.*"):
             sidecar.unlink()
@@ -598,7 +621,10 @@ def resample_raster(
     method: str = "bilinear",
 ) -> Path:
     """
-    Resample raster to target resolution.
+    Resample raster to square cells of the target resolution.
+
+    The cells are counted from the upper left corner; a rest of the raster narrower
+    than a cell is left out, so that no cell is stretched to fit the extent.
 
     Parameters
     ----------
@@ -630,33 +656,32 @@ def resample_raster(
     resample_method = resampling_methods.get(method, Resampling.bilinear)
 
     with rasterio.open(input_path) as src:
-        from rasterio.transform import from_bounds
+        from rasterio.transform import from_origin
+        from rasterio.windows import Window
 
-        # Calculate new dimensions (zachowaj proporcje)
         src_resolution = abs(src.transform.a)
-        scale_factor = src_resolution / target_resolution
-
-        new_width = int(src.width * scale_factor)
-        new_height = int(src.height * scale_factor)
-
-        # Oblicz rzeczywistą rozdzielczość zachowując dokładne bounds
-        bounds = src.bounds
-        actual_res_x = (bounds.right - bounds.left) / new_width
-        _ = (bounds.top - bounds.bottom) / new_height  # actual_res_y not used
+        # Cells of the source in a cell of the result
+        ratio = target_resolution / src_resolution
+        new_width = math.floor(src.width / ratio + 1e-9)
+        new_height = math.floor(src.height / ratio + 1e-9)
+        if not (new_width and new_height):
+            raise ValueError(
+                f"{input_path} is smaller than one cell of {target_resolution:g} m"
+            )
 
         logger.info(
             f"Resampling {input_path.name}: "
-            f"{src.width}x{src.height} ({src_resolution:.6f}m) "
-            f"-> {new_width}x{new_height} ({actual_res_x:.6f}m)"
+            f"{src.width}x{src.height} ({src_resolution:g} m) "
+            f"-> {new_width}x{new_height} ({target_resolution:g} m)"
         )
 
-        # Transform zachowujący dokładne bounds (extent) - EPSG:2180
-        new_transform = from_bounds(
-            bounds.left, bounds.bottom, bounds.right, bounds.top, new_width, new_height
+        new_transform = from_origin(
+            src.bounds.left, src.bounds.top, target_resolution, target_resolution
         )
 
         # Read and resample data
         data = src.read(
+            window=Window(0, 0, new_width * ratio, new_height * ratio),
             out_shape=(src.count, new_height, new_width),
             resampling=resample_method,
         )

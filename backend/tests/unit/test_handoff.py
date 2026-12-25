@@ -508,7 +508,7 @@ class TestProviderLines:
             # ČHMÚ's export said to be of IMGW-PIB's archives
             ("zacler-P-2024-09.csv", "imgw", CHMU_SOURCE, "IMGW-PIB"),
             # The file's lines without the data they belong to
-            ("made-up-imgw-P.csv", None, IMGW_SOURCE, "bez derived_from"),
+            ("made-up-imgw-P.csv", None, IMGW_SOURCE, "nie podaje w derived_from"),
         ],
     )
     def test_a_line_the_named_data_do_not_have_is_refused(

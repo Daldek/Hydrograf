@@ -457,11 +457,8 @@ def _load_stream_features(
     geoms: list[Any] = []
     attributes: dict[str, list[str]] = {column: [] for column in STREAM_ATTRIBUTES}
     for layer in target_layers:
-        try:
-            kwargs = {"layer": layer} if layer else {}
-            gdf = gpd.read_file(streams_path, **kwargs)
-        except Exception:
-            continue
+        kwargs = {"layer": layer} if layer else {}
+        gdf = gpd.read_file(streams_path, **kwargs)
         gdf = _select_burned_features(gdf, layer, stream_burning)
         if gdf.empty:
             continue

@@ -1367,6 +1367,7 @@ def build_land_cover_stats(
             forest_percent=lc_data["forest_percent"],
             urban_percent=lc_data["urban_percent"],
             hsg_assumed_percent=lc_data["hsg_assumed_percent"],
+            covered_percent=lc_data["covered_percent"],
         )
     except Exception as e:
         logger.debug(f"Land cover stats not available: {e}")

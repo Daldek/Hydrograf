@@ -363,17 +363,22 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
 
     from core.height_systems import heights_crs, sheets_vertical_crs
     from scripts.process_dem import process_dem
-    from utils.raster_utils import create_vrt_mosaic, in_precedence, resample_raster
+    from utils.raster_utils import (
+        create_vrt_mosaic,
+        in_precedence,
+        normalize_crs,
+        resample_raster,
+    )
 
     # Utwórz mozaikę
     mosaic_path = config.data_dir / "nmt" / "mosaic.tif"
     # Nothing else creates it: the downloads go to the store of cache_dir (ADR-061)
     mosaic_path.parent.mkdir(parents=True, exist_ok=True)
-    vertical = sheets_vertical_crs(input_files)
+    # The store can hold sheets of PL-2000 too: one mosaic is of one system
     mosaic_path = create_vrt_mosaic(
-        in_precedence(input_files),
+        normalize_crs(in_precedence(input_files), mosaic_path.parent / "reprojected"),
         mosaic_path,
-        target_crs=heights_crs(vertical) if vertical else None,
+        target_crs=heights_crs(sheets_vertical_crs(input_files)),
     )
     logger.info(f"Utworzono mozaikę: {mosaic_path}")
 
@@ -441,15 +446,19 @@ def delineate_watershed(config: AnalysisConfig, db) -> dict[str, Any]:
         wait_for_catchment_graph(GRAPH_LOAD_TIMEOUT_S)
 
     start = time.time()
-    delineation = delineate_endpoint(
+    outcome = delineate_endpoint(
         DelineateQuery(
             latitude=config.latitude,
             longitude=config.longitude,
             threshold_m2=config.threshold_m2,
         ),
         db,
-    ).document
+    )
+    delineation = outcome.document
     assert isinstance(delineation, DelineateResponse)
+    notices = [str(getattr(notice, "message", "")) for notice in outcome.notices]
+    for message in notices:
+        logger.warning(message)
     result = delineation.watershed
     if delineation.info_message:
         logger.info(delineation.info_message)
@@ -481,6 +490,7 @@ def delineate_watershed(config: AnalysisConfig, db) -> dict[str, Any]:
         ),
         "hypsometric_curve": [p.model_dump() for p in result.hypsometric_curve or []],
         "main_stream_geojson": result.main_stream_geojson,
+        "notices": notices,
         "elapsed_s": elapsed,
     }
 
@@ -968,10 +978,9 @@ Tc ({hydrograph["tc_method"]}):   {hydrograph["tc_min"]:.1f} min"""
 
     ax4.fill(x_coords, y_coords, alpha=0.3, color="blue", edgecolor="navy", lw=2)
 
-    from utils.geometry import transform_wgs84_to_pl1992
-
-    point = transform_wgs84_to_pl1992(config.latitude, config.longitude)
-    ax4.plot(point.x, point.y, "ro", ms=12, label="Outlet", zorder=5)
+    # Where the watershed closes, the end of its stream segment: not the given point
+    outlet = watershed["outlet_point"]
+    ax4.plot(outlet.x, outlet.y, "ro", ms=12, label="Outlet", zorder=5)
 
     ax4.set_xlabel("X [m] EPSG:2180", fontsize=11)
     ax4.set_ylabel("Y [m] EPSG:2180", fontsize=11)
@@ -1017,6 +1026,7 @@ def save_results(
                 "longitude": config.longitude,
             },
             "config": {
+                "threshold_m2": config.threshold_m2,
                 "tc_method": config.tc_method,
                 "timestep_min": config.timestep_min,
                 "precipitation_mm": config.precipitation_mm,
@@ -1025,6 +1035,8 @@ def save_results(
         },
         "watershed": {
             "area_km2": round(watershed["area_km2"], 4),
+            "outlet": watershed["outlet"],
+            "notices": watershed["notices"],
             "catchment_count": watershed["catchment_count"],
             "boundary_geojson": {
                 "type": "Feature",
@@ -1035,11 +1047,9 @@ def save_results(
                 },
             },
         },
-        "morphometry": {
-            k: round(v, 4) if isinstance(v, float) else v
-            for k, v in morph.items()
-            if k not in ["elapsed_s"]
-        },
+        # As measured: a slope of 0.00034 m/m rounded to 4 decimals is another slope,
+        # and --use-cached computes from these values
+        "morphometry": {k: v for k, v in morph.items() if k != "elapsed_s"},
         "hydrograph": hydrograph,
     }
 
@@ -1094,9 +1104,16 @@ def load_cached_results(
 
     watershed = data.get("watershed", {})
     morphometry = data.get("morphometry", {})
-
     if not watershed or not morphometry:
         raise ValueError("the cached results have no watershed or no morphometry")
+
+    # Results of an earlier version name no threshold
+    cached_threshold = data.get("metadata", {}).get("config", {}).get("threshold_m2")
+    if cached_threshold != config.threshold_m2:
+        raise ValueError(
+            f"the cached results are of the threshold {cached_threshold} m2, not "
+            f"{config.threshold_m2} m2: run without --use-cached"
+        )
 
     # Odtwórz boundary_wgs84 z GeoJSON (potrzebne do save_results)
     boundary_geojson = watershed.get("boundary_geojson", {})
@@ -1104,6 +1121,11 @@ def load_cached_results(
         geometry = boundary_geojson.get("geometry", {})
         coords = geometry.get("coordinates", [[]])
         watershed["boundary_wgs84"] = coords[0] if coords else []
+
+    # The person's CN counts here too, as in a whole analysis
+    if config.cn is not None:
+        morphometry.update(cn=config.cn, cn_source="config")
+        morphometry.pop("cn_details", None)
 
     logger.info(f"  Powierzchnia: {watershed.get('area_km2', 'N/A'):.2f} km²")
     logger.info(f"  CN: {morphometry.get('cn', 'N/A')}")

@@ -13,7 +13,7 @@ of valid cells sets the alpha.
 
 Usage:
     python -m scripts.generate_dem_overlay --input-file ../data/nmt/dem_mosaic.vrt \
-        --output ../frontend/data/dem.png --meta-output ../frontend/data/dem.json
+        --output ../instance/data/dem.png --meta-output ../instance/data/dem.json
 """
 
 import argparse
@@ -229,8 +229,8 @@ def build_parser() -> Parser:
         ),
         examples=(
             "--input-file ../data/nmt/dem_mosaic.vrt "
-            "--output ../frontend/data/dem.png "
-            "--meta-output ../frontend/data/dem.json",
+            "--output ../instance/data/dem.png "
+            "--meta-output ../instance/data/dem.json",
         ),
     )
     add_raster(parser, tr("raster NMT (GeoTIFF, VRT)", "the DEM (GeoTIFF, VRT)"))

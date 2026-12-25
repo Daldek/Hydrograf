@@ -113,6 +113,24 @@ class TestHydrographRequestSchema:
         with pytest.raises(ValidationError):
             HydrographRequest(**_request(amc="IV"))
 
+    @pytest.mark.parametrize(
+        "given",
+        [
+            {"morphometry": {**_morphometry(), "mean_slope_percent": 2.0}},
+            {
+                "custom_precipitation": {
+                    "timestep_min": 10,
+                    "depths_mm": [1.0],
+                    "unit": "cm",
+                }
+            },
+        ],
+        ids=["morphometry", "custom_precipitation"],
+    )
+    def test_a_field_it_does_not_have_is_refused_and_not_ignored(self, given):
+        with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+            HydrographRequest(**_request(**given))
+
     def test_morphometry_accepts_fractional_cn(self):
         req = HydrographRequest(**_request(morphometry=_morphometry(cn=72.5)))
         assert req.morphometry.cn == 72.5
@@ -545,7 +563,7 @@ class TestLayerAvailability:
         answer = client.get("/api/v1/layers/availability").json()
 
         assert answer["result"]["sewer"] is False
-        assert client.get("/api/tiles/sewer/12/2228/1360.pbf").status_code == 404
+        assert client.get("/ogcapi/collections/hydrograf-sewer").status_code == 404
 
     @pytest.mark.parametrize("exists", [True, False])
     def test_reports_sewer_presence(self, exists):

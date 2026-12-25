@@ -8,7 +8,7 @@ Pre-generated tiles serve in ~1ms (static file) vs ~50-200ms (SQL per request).
 
 Usage:
     cd backend
-    .venv/bin/python -m scripts.generate_tiles [--output-dir ../frontend/tiles]
+    .venv/bin/python -m scripts.generate_tiles [--output-dir ../instance/tiles]
         [--thresholds-m2 1000000,10000000]
 
 Prerequisites:
@@ -235,7 +235,7 @@ def _publish_mbtiles(mbtiles_path: Path, output_dir: Path, has_pmtiles: bool) ->
 def mbtiles_bounds(paths: list[Path]) -> list[float] | None:
     """Return the union of the ``bounds`` of .mbtiles files, or None.
 
-    The frontend passes it to the tile layers so the browser never asks
+    The page of a map passes it to the tile layers so the browser never asks
     for tiles outside the data (each of them would answer 404).
 
     Returns
@@ -457,7 +457,7 @@ def build_parser() -> Parser:
         ),
         examples=(
             "",
-            "--output-dir ../frontend/tiles --thresholds-m2 1000000,10000000",
+            "--output-dir ../instance/tiles --thresholds-m2 1000000,10000000",
         ),
     )
     parser.option(
@@ -465,7 +465,7 @@ def build_parser() -> Parser:
         tr("katalog kafelków", "directory of the tiles"),
         short="-o",
         kind=Path,
-        default=Path("../frontend/tiles"),
+        default=Path("../instance/tiles"),
     )
     parser.many(
         "--thresholds-m2",

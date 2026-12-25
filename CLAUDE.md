@@ -1,8 +1,7 @@
 # Hydrograf: instructions for agents developing the project
 
-Hydrograf is a web application for watershed delineation, catchment parameters and design
-hydrographs in Poland: a FastAPI service over PostGIS, a static map front end and an admin
-panel, built on Hydrolog (calculations) and Kartograf (spatial data); the design rainfall
+Hydrograf is a service for watershed delineation, catchment parameters and design
+hydrographs in Poland: FastAPI over PostGIS and a page for its operator, built on Hydrolog (calculations) and Kartograf (spatial data); the design rainfall
 depth is the user's (ADR-099). Profile `app` (DEV-1.1; `ecosystem.yaml` is authoritative).
 Introduction: [README.md](README.md). The Nogat standard (1.9 at Nogat v0.9.0; the copies
 Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
@@ -39,7 +38,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - The SCS-CN method is valid for catchments up to 250 km²; the API memory limit is 8 GB.
 - Python only from `backend/.venv`, through `uv run` in `backend/` (DEV-6.2).
   `backend/uv.lock` is committed; install with `uv sync --locked` (DEV-6.3).
-- Data and caches stay outside Git: `data/` and `cache/` are ignored; never put downloaded
+- Data and caches stay outside Git: `data/`, `instance/` and `cache/` are ignored; never put downloaded
   data or temporary files in the repository.
 - Code, identifiers, comments, docstrings, logs, commit messages, ADRs, plans and documents
   are English (DEV-2.1); the user interface is Polish (DEV-2.2). New and edited text is
@@ -53,22 +52,13 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   `tests/unit/test_scripts_cli.py` checks every script.
 - Names carry units: `area_km2`, `elevation_m`, `discharge_m3_per_s`, `time_concentration_min`,
   `slope_percent`, `precipitation_mm`, `length_km` (DEV-8.2).
-- Front end: colours, fonts, radii and shadows come only from the variables of
-  `frontend/css/tokens.css` (ADR-065). That file and `frontend/nogat/` (Nogat's GUI kit and
-  marks: the menu „Aplikacje”, the hand-off, the strip of sources, the base maps, the charts,
-  the regulamin template, the admin page's shell; ADR-082, ADR-089, ADR-090) and
-  `backend/api/nogat/` (the kit's API page at `/api/v1/docs/`, Nogat AGI-6.12) are copies of
-  Nogat's, never edited here: change them in Nogat, then copy them again byte for byte (DEV-15.6).
-  Third-party scripts, styles and fonts are vendored in `frontend/vendor/<package>-<version>/`
-  as published (`-text` in `.gitattributes`), with their licence files and their `integrity`
-  (MapLibre's module and worker, loaded by `import()`, by their SHA-256), never loaded from
-  another origin (DEV-15.7; `tests/contract/test_frontend_vendor.py`). The map is MapLibre
-  GL JS 6.14.0 (ADR-092), touched only by `js/map.js` and `admin/processing.js`.
-- After changing a JS or CSS file or adding a `<script>` or `<link>` to `index.html`,
-  `admin/index.html` or `guide/index.html`, run `python3 scripts/bump_asset_versions.py`
-  before the commit (reference a new file without `?v=`; the script adds it): the pages load
-  their assets as `?v=<content hash>` to get past the caches of Cloudflare and of the
-  browsers. The gate and the CI job `frontend-assets` run it with `--check`.
+- No page for people (ADR-104): map, guide, regulamin and reports are the front's (Latarnik), which
+  reads the public API; a need of the page is a command or a collection here. The operator's page
+  `/admin/` is `backend/api/admin_page/`: plain files without a build step, every address in them
+  relative, colours, fonts, radii and shadows only from its `tokens.css`. That file and
+  `backend/api/nogat/` (the kit's API page at `/api/v1/docs/`, Nogat AGI-6.12) are copies of Nogat's,
+  never edited here (DEV-15.6). MapLibre GL JS 6.14.0 is vendored in `vendor/` as published (`-text` in
+  `.gitattributes`), with its licence. The page's CSP is in `api/endpoints/admin_page.py`.
 - Who may ask is decided in one place, `api/front.py` with Tuga's layer (ADR-101): the
   clients' keys, the trusted proxy, the hosts. A credential comes only from a file, through
   `core/credentials.py`, never from a variable that holds it (DEV-13.1).
@@ -81,7 +71,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - The REST API is `/api/v1` from the command catalog `api/catalog.py` (ADR-091): a new
   operation is a command there (its model, texts in English and Polish, examples, codes),
   answered as the envelope of `api/envelope.py`; a command that can outlast a request is
-  `long` and runs only as a job. Only the map tiles stay outside it, at `/api/tiles/`.
+  `long` and runs only as a job. Only the OGC API stays outside it, at `/ogcapi/`.
 - A change that users see ships with its `docs/CHANGELOG.md` entry in the same commit
   (DOC-7.2); the progress note is updated before the last commit of a session (DEV-17.3).
 
@@ -89,9 +79,9 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 
 ```bash
 cd backend && uv sync --locked          # environment in backend/.venv
-scripts/gate.sh                         # ruff format, ruff check, mypy, pytest + coverage, asset versions, commits
+scripts/gate.sh                         # ruff format, ruff check, mypy, pytest + coverage, commits
 uv run pytest tests/unit -q             # in backend/: a part of the tests, no coverage
-uv run pytest tests/e2e -m e2e          # in backend/: the browser tests (PostGIS; once: uv run playwright install chromium)
+uv run pytest tests/e2e -m e2e          # in backend/: a running instance and the operator's page (PostGIS; once: uv run playwright install chromium)
 docker compose up -d db                 # PostGIS; the compose files do not publish its port to the host
 uv run alembic upgrade head             # in backend/: migrations
 uv run uvicorn api.main:app --reload    # in backend/: API on :8000
@@ -115,7 +105,7 @@ operations. Production and the other deployment steps: `docs/USAGE.md`, "Deploy"
 ```
 backend/                 # the Python project: pyproject.toml, uv.lock, .venv (not a package)
 ├── api/                 # FastAPI: main.py, catalog.py, envelope.py, jobs.py, errors.py,
-│                        #   front.py, traffic.py, endpoints/, dependencies/
+│                        #   front.py, traffic.py, endpoints/, dependencies/, admin_page/
 ├── core/                # business logic, config, credentials, database, errors, messages
 ├── models/schemas.py    # Pydantic request and response models
 ├── scripts/             # preprocessing CLI (bootstrap.py is the orchestrator), README.md
@@ -123,14 +113,13 @@ backend/                 # the Python project: pyproject.toml, uv.lock, .venv (n
 │                        #   store, the Archiwista project
 ├── migrations/          # Alembic
 └── tests/               # unit, integration, contract, performance, e2e, fixtures
-frontend/                # static HTML, CSS and vanilla JS (IIFE modules on window.Hydrograf);
-                         #   admin/, guide/, nogat/ (Nogat's copies), vendor/
+instance/                # the map's files and tiles that the pipeline makes (ignored by Git)
 docker/ docker-compose*.yml   # nginx configuration, PostGIS, API and web containers
-scripts/                 # gate.sh, check-commits.sh, bump_asset_versions.py, staging-compose.sh
+scripts/                 # gate.sh, check-commits.sh, staging-compose.sh
 docs/                    # documentation
 ```
 
-The full module map is in `docs/ARCHITECTURE.md` (backend §2.1, frontend §4.1).
+The full module map is in `docs/ARCHITECTURE.md` (backend §2.1).
 
 ## Documentation map
 
@@ -174,8 +163,8 @@ an own rainfall series the browser imports (ADR-099); Hydraulik is a planned com
   messages, the API's user-facing texts, the bodies of ADR-001 to ADR-057, DATA_MODEL and
   COMPUTATION_PIPELINE (parts), INFO_TEXTS_SOURCES, BENCHMARK_QUERIES, the integrations
   HYDROLOG and OBSERWATOR (but their pin sections) and the CHANGELOG of 0.4.0 and older.
-- DEV-5.2: `tests/performance` (timing tests that need the database) and `tests/e2e` (the
-  browser tests, one Chromium per package) stand beside the standard tree.
+- DEV-5.2: `tests/performance` (timing tests that need the database) and `tests/e2e` (a
+  running instance, one Chromium per package) stand beside the standard tree.
 - DEV-6.2: the environment is `backend/.venv`, not `.venv` in the repository root: the
   Python project is `backend/`.
 - DEV-6.3: GDAL's Python binding must equal the system library of the image, so the
@@ -198,16 +187,11 @@ an own rainfall series the browser imports (ADR-099); Hydraulik is a planned com
 - DEV-10.1: markers besides `live`, `db` and `slow`: `benchmark` (`tests/performance`) and
   `e2e` (`tests/e2e`); the gate leaves them out, the `db` and `e2e` jobs of CI run theirs.
 - DEV-12.3: about half of the 780 log calls use f-strings; new log calls use `%`-style arguments.
-- DEV-14.2, DEV-15.1: the front end, nginx files and shell scripts use 4-space indentation;
-  the JavaScript is IIFE modules on `window.Hydrograf`, not ES modules, but `js/nogat.js`
-  (imports Nogat's kit, ADR-082), `admin/processing.js` (imports `nogat-basemaps.js`,
-  ADR-089, and MapLibre GL JS's module dynamically) and the kit's copies in
-  `frontend/nogat/`, which keep Nogat's 2 spaces; `js/map.js` loads MapLibre's module by
-  `import()` from its IIFE; about 650 lines of its own JavaScript exceed 100 columns.
-- DEV-15.2: the Polish UI text is inline in the JavaScript and HTML, not in resources.
+- DEV-14.2: nginx's files and the shell scripts use 4-space indentation, and so does the operator's
+  page, whose sections are IIFE scripts on `window.Hydrograf.admin`, not ES modules, but `shell.js`.
+- DEV-15.2: its Polish text is inline in the JavaScript and HTML, not in resources.
 - DEV-16.2: `docs/CLA.md` is missing until its text is supplied.
 - DEV-18, DEV-19: profile `tool` only; settings from the environment (`.env.example`) and
-  from the `nogat.toml` NOGAT_CONFIG names (`[nogat.operator]`, `[nogat] gui`; `state_dir`,
-  `basemaps`, `basemap_mirrors`, `basemap_extra` of `[hydrograf]` or `[nogat]`); data through
+  from the `nogat.toml` NOGAT_CONFIG names (`[nogat] gui`; `state_dir` of `[hydrograf]` or `[nogat]`); data through
   Kartograf, and the store of a project without root as Kartograf resolves it (ADR-095).
 - AGI-6.3: the gateway errors of nginx are not problem documents.

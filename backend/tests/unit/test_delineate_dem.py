@@ -6,6 +6,7 @@ watershed of a point on the axis is the rectangle above it without two corners.
 """
 
 import json
+from functools import partial
 from pathlib import Path
 
 import geopandas as gpd
@@ -84,11 +85,16 @@ def test_a_watershed_at_the_end_of_the_dem_says_so(dem: Path, tmp_path: Path) ->
     data[:40] = -9999.0  # the upper part of the valley is not on this sheet
     with rasterio.open(cut, "w", **profile) as target:
         target.write(data, 1)
-    options = {"snap_m": 20.0, "cell_m": 10.0, "threshold_m2": 50_000}
-    point = Point(AXIS_X, Y0 + 405)
+    watershed = partial(
+        delineate,
+        point=Point(AXIS_X, Y0 + 405),
+        snap_m=20.0,
+        cell_m=10.0,
+        threshold_m2=50_000,
+    )
 
-    assert delineate(cut, point, **options).cut
-    assert not delineate(dem, point, **options).cut
+    assert watershed(cut).cut
+    assert not watershed(dem).cut
 
 
 def test_a_point_outside_the_dem_is_refused(dem: Path) -> None:

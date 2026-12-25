@@ -21,7 +21,7 @@ moments with their zone (DAT-3.1); three columns had none.
 
 ## Decision
 
-1. `data_origins` (migration 010) has for each file its set (`streams`, `bdot_streams`, `land_cover`,
+1. `data_origins` (migration 011) has for each file its set (`streams`, `bdot_streams`, `land_cover`,
    `soil_hsg`, `depressions`, `sewers`), `provider`, `dataset`, `version`, `area_code`, `sha256`,
    `loaded_at` and `run_id`. They come from the file's Kartograf metadata; a file without it, such as
    the operator's sewer network, has its SHA-256 alone, never its path. The network names every

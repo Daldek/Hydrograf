@@ -128,12 +128,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wyślij skonfigurowany klucz w nagłówku X-Admin-Key.",
     ),
     # --- Admin panel ---
-    "stats_period_reversed": Message(
-        "The period ends before it begins: from {first} to {last}.",
-        "Okres kończy się przed początkiem: od {first} do {last}.",
-        "Give `from` no later than `to`.",
-        "Podaj datę początkową (from) nie późniejszą niż końcowa (to).",
-    ),
     "unknown_cleanup_target": Message(
         "Unknown cleanup target: {target}.",
         "Nie wiadomo, co wyczyścić: {target}.",
@@ -209,29 +203,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "File not found: {path}.",
         "Nie znaleziono pliku: {path}.",
     ),
-    # --- Feedback ---
-    "feedback_not_found": Message(
-        "Feedback {feedback_id} not found.",
-        "Nie znaleziono zgłoszenia {feedback_id}.",
-    ),
-    "feedback_store_failed": Message(
-        "The feedback could not be stored.",
-        "Nie udało się zapisać zgłoszenia.",
-        "Try again later.",
-        "Spróbuj ponownie później.",
-    ),
-    "feedback_list_failed": Message(
-        "The feedback list could not be read.",
-        "Nie udało się odczytać listy zgłoszeń.",
-    ),
-    "feedback_update_failed": Message(
-        "The feedback could not be updated.",
-        "Nie udało się zaktualizować zgłoszenia.",
-    ),
-    "feedback_delete_failed": Message(
-        "The feedback could not be deleted.",
-        "Nie udało się usunąć zgłoszenia.",
-    ),
     # --- The instance ---
     "layer_missing": Message(
         "This instance has no layer {layer}.",
@@ -249,10 +220,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "request_limit": Message(
         "Too many requests. Try again in {retry_after_s} s.",
         "Zbyt wiele żądań. Spróbuj ponownie za {retry_after_s} s.",
-    ),
-    "terms_not_configured": Message(
-        "This deployment serves no terms of use.",
-        "Ten serwer nie udostępnia regulaminu.",
     ),
     # --- The catalog and the jobs of /api/v1 (ADR-091) ---
     "unknown_command": Message(
@@ -307,61 +274,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "job_failed": Message(
         "The job could not be run.",
         "Nie udało się wykonać zadania.",
-    ),
-    # --- Settings of the deployment ---
-    "basemap_catalogue_unreadable": Message(
-        "The kit's catalogue of base maps cannot be read: {path}.",
-        "Nie można odczytać wykazu podkładów mapy: {path}.",
-        "Copy nogat-basemaps.json from Nogat's kit into frontend/nogat/ again, byte "
-        "for byte.",
-        "Skopiuj ponownie nogat-basemaps.json z pakietu Nogat do frontend/nogat/, bez "
-        "żadnych zmian.",
-    ),
-    "basemap_unknown": Message(
-        "{option} of {source} names a base map the kit's catalogue does not have: "
-        "{value}.",
-        "{option} w {source} wskazuje podkład, którego nie ma w wykazie podkładów: "
-        "{value}.",
-        "Use the ids of the catalogue: {known}.",
-        "Użyj identyfikatorów z wykazu: {known}.",
-    ),
-    "basemaps_invalid": Message(
-        "basemaps of {source} is not a list of base map ids: {value}.",
-        "basemaps w {source} nie jest listą identyfikatorów podkładów: {value}.",
-        'Give a list of texts, e.g. basemaps = ["openfreemap", "gugik-ortho"]; '
-        "[] offers none.",
-        'Podaj listę identyfikatorów, np. basemaps = ["openfreemap", "gugik-ortho"]; '
-        "pusta lista [] nie udostępnia żadnego podkładu.",
-    ),
-    "basemap_mirrors_invalid": Message(
-        "basemap_mirrors of {source} has a wrong value: {value}.",
-        "basemap_mirrors w {source} ma błędną wartość: {value}.",
-        "Give a table of catalogue ids to the http or https addresses of the "
-        "deployment's copies, e.g. basemap_mirrors = {{ openfreemap = "
-        '"https://tiles.example.org/planet" }}.',
-        "Podaj dla identyfikatora z wykazu adres http lub https własnej kopii "
-        "podkładu, np. basemap_mirrors = {{ openfreemap = "
-        '"https://tiles.example.org/planet" }}.',
-    ),
-    "basemap_extra_invalid": Message(
-        "basemap_extra of {source} has a wrong {field}: {value}.",
-        "basemap_extra w {source} ma błędną wartość {field}: {value}.",
-        "Give a list of tables with id, name, kind (xyz, wms or vector), url (http "
-        "or https), attribution and, optionally, grayscale (true or false); each id "
-        "unique, not none and not an id of the kit's catalogue.",
-        "Podaj listę wpisów z polami id, name, kind (xyz, wms albo vector), url (http "
-        "lub https), attribution i opcjonalnie grayscale (true albo false); id nie "
-        "mogą się powtarzać ani być równe none lub identyfikatorom z wykazu.",
-    ),
-    "basemap_extra_missing": Message(
-        "An own base map of basemap_extra in {source} has no {field}: {value}.",
-        "Własny podkład z basemap_extra w {source} nie ma pola {field}: {value}.",
-        "Give a list of tables with id, name, kind (xyz, wms or vector), url (http "
-        "or https), attribution and, optionally, grayscale (true or false); each id "
-        "unique, not none and not an id of the kit's catalogue.",
-        "Podaj listę wpisów z polami id, name, kind (xyz, wms albo vector), url (http "
-        "lub https), attribution i opcjonalnie grayscale (true albo false); id nie "
-        "mogą się powtarzać ani być równe none lub identyfikatorom z wykazu.",
     ),
     # --- Watershed and hydrograph ---
     "catchment_graph_unavailable": Message(

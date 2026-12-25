@@ -1,8 +1,8 @@
 """
 What Hydrograf reads under the names of Nogat's data model (DAT-1.1, DAT-5.2).
 
-A request's morphometry, the fields a person changed and a report's station may have
-the old or the present names; a raster of heights may hold both of its systems in one
+A request's morphometry and the fields a person changed may have the old or the
+present names; a raster of heights may hold both of its systems in one
 compound CRS. Heights are given with their system, a gap of a profile as null.
 """
 
@@ -33,7 +33,6 @@ from core.height_systems import (
 )
 from core.unit_rasters import write_unit_mosaics
 from models.schemas import (
-    FeedbackContext,
     MorphometricParameters,
     MorphometryOrigin,
 )
@@ -119,24 +118,6 @@ class TestRequests:
         assert origin.changed == ["cn", "forest_percent"]
         with pytest.raises(ValueError, match="więcej niż raz"):
             MorphometryOrigin(**OUTLET, changed=["forest_pct", "forest_percent"])
-
-    @pytest.mark.parametrize(
-        ("given", "read"),
-        [
-            ({"provider": "IMGW", "station_code": "149180010"}, ("IMGW", "149180010")),
-            ({"station": "IMGW:149180010"}, ("IMGW", "149180010")),
-            ({"station": "149180010"}, (None, "149180010")),
-            ({"station_code": "0-203-1-001000"}, (None, "0-203-1-001000")),
-            ({"station": None}, (None, None)),
-            ({"station": "IMGW:1", "station_code": None}, ("IMGW", "1")),
-            ({"station": "IMGW:1", "station_code": "2"}, (None, "2")),
-        ],
-    )
-    def test_a_report_names_its_station_either_way(self, given, read):
-        context = FeedbackContext(view="browse", **given)
-
-        assert (context.provider, context.station_code) == read
-        assert "station" not in context.model_dump()
 
 
 class TestWrittenNames:

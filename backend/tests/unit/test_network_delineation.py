@@ -767,7 +767,9 @@ class TestThePreciseWatershedOfACell:
                 latitude=point.y, longitude=point.x, include_hypsometric_curve=True
             )
             outcome = delineate_watershed(query, db)
-            assert outcome.notices == []
+            # The rivers rise at the edge of the synthetic terrain
+            codes = {notice.code for notice in outcome.notices}
+            assert codes <= {"reaches_data_edge"}
             return outcome.document
 
         return delineate
@@ -808,7 +810,12 @@ class TestThePreciseWatershedOfACell:
         watershed = delineate(cell).watershed
 
         # The boundaries are smoothed in two ways: what follows from the cells alone
-        of_boundary = ("perimeter", "compactness", "circularity", "divide_slope")
+        of_boundary = (
+            "perimeter",
+            "compactness",
+            "circularity",
+            "divide_slope_m_per_km",
+        )
         of_boundary += ("centroid", "cn", "imperviousness", "_pct")
         expected, got = (
             {

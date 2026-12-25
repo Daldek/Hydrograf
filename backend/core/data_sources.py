@@ -32,7 +32,7 @@ from core.height_systems import segment_vertical_crs
 
 logger = logging.getLogger(__name__)
 
-# The file of the instance's description in the directory nginx serves as /data
+# The file of the instance's description in the directory of the map's files
 INSTANCE_FILE: Final = "instance.json"
 INSTANCE_SCHEMA: Final = "hydrograf-instance/1"
 

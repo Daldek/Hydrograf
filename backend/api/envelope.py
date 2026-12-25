@@ -30,7 +30,8 @@ class Notice(BaseModel):
     )
     code: str = Field(
         ...,
-        description="What the notice is about: outlet_far_from_point of a watershed, "
+        description="What the notice is about: outlet_far_from_point, "
+        "reaches_data_edge or land_cover_incomplete of a watershed, "
         "the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
     )
     message: str = Field(..., description="Polish text of the notice")

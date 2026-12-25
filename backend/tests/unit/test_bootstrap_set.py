@@ -840,9 +840,11 @@ class TestSoilGroupRule:
     ):
         store = project.store
         project.group["pins"].append(store.pin(store.hsg(HSG_BOX, "topsoil")))
-        config = tmp_path / "config.yaml"  # no file: the defaults
-        if rule is not None:
-            config.write_text(f"soil:\n  hsg_depth_rule: {rule}\n", encoding="utf-8")
+        config = tmp_path / "config.yaml"  # empty: the defaults
+        config.write_text(
+            f"soil:\n  hsg_depth_rule: {rule}\n" if rule is not None else "",
+            encoding="utf-8",
+        )
 
         run = bootstrap(
             "--project",

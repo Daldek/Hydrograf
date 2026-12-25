@@ -403,6 +403,7 @@ class TestGenerateHydrographEndpoint:
             "forest_percent": 40.0,
             "urban_percent": 5.0,
             "hsg_assumed_percent": 0.0,
+            "covered_percent": 100.0,
         }
         payload = {
             **self._DEFAULT_PAYLOAD,

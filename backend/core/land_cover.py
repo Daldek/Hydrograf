@@ -135,7 +135,8 @@ def get_land_cover_for_boundary(
         ``summarize_complexes`` of the land cover in the boundary: ``categories``,
         ``total_area_m2``, ``weighted_cn``, ``weighted_imperviousness``,
         ``forest_percent``, ``urban_percent``, ``hsg_assumed_percent`` and
-        ``complexes``; None for an invalid boundary, a database error or a
+        ``complexes``, with ``covered_percent`` (``with_coverage``); None for an
+        invalid boundary, a database error or a
         watershed without land cover.
     """
     if not boundary.is_valid:
@@ -146,7 +147,33 @@ def get_land_cover_for_boundary(
     except Exception as e:
         logger.error("Database error getting land cover: %s", e)
         return None
-    return summarize_complexes(rows)
+    return with_coverage(summarize_complexes(rows), boundary.area)
+
+
+def with_coverage(
+    land_cover: dict[str, Any] | None, area_m2: float
+) -> dict[str, Any] | None:
+    """Add to the land cover of a watershed the share of its area that it covers.
+
+    The CN and the shares of the land cover are those of the part that has one: BDOT10k
+    ends at the border of Poland and at the counties that were loaded.
+
+    Parameters
+    ----------
+    land_cover : dict or None
+        ``summarize_complexes`` of the watershed.
+    area_m2 : float
+        Area of the watershed [m2], > 0.
+
+    Returns
+    -------
+    dict or None
+        The same with ``covered_percent`` [%], to 0.1 and at most 100.
+    """
+    if land_cover is not None:
+        share = land_cover["total_area_m2"] / area_m2 * 100
+        land_cover["covered_percent"] = min(round(share, 1), 100.0)
+    return land_cover
 
 
 def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
@@ -405,5 +432,6 @@ def determine_cn(
                 c["category"]: c["area_percent"] for c in land_cover["categories"]
             },
             "hsg_assumed_percent": land_cover["hsg_assumed_percent"],
+            "covered_percent": land_cover["covered_percent"],
         },
     )

@@ -35,6 +35,7 @@ from core.catchment_graph import CatchmentGraph
 from core.config import Settings
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.raster_service import MAX_WINDOW_CELLS
+from models.schemas import LandCoverStats
 from utils.geometry import transform_wgs84_to_pl1992
 
 
@@ -500,7 +501,7 @@ class TestOutletFarFromThePoint:
 
     _POINT = {"latitude": 52.23, "longitude": 21.01}
 
-    def _get(self, client, outlets, cg=None, escalation=None):
+    def _get(self, client, outlets, cg=None, escalation=None, land_cover=None):
         """GET a precomputed delineation whose segments end east of the point.
 
         ``outlets`` maps (segment_idx, threshold_m2) to the distance east of the point
@@ -529,7 +530,7 @@ class TestOutletFarFromThePoint:
             ),
             patch(f"{_WS}.get_main_stream_geojson", return_value=None),
             patch(f"{_WS}.get_main_channel_feature_collection", return_value=None),
-            patch(f"{_WS}.build_land_cover_stats", return_value=None),
+            patch(f"{_WS}.build_land_cover_stats", return_value=land_cover),
             patch(f"{_WS}.build_hsg_stats", return_value=None),
             patch(f"{_WS}.cascade_escalate", return_value=escalation),
         ]
@@ -548,6 +549,26 @@ class TestOutletFarFromThePoint:
 
         assert envelope["result"]["snap_distance_m"] == pytest.approx(500.0, abs=0.1)
         assert envelope["notices"] == []
+
+    @pytest.mark.parametrize(
+        ("covered", "codes"),
+        [(62.5, ["land_cover_incomplete"]), (99.2, []), (None, [])],
+    )
+    def test_a_land_cover_of_a_part_comes_with_a_warning_of_its_share(
+        self, client, covered, codes
+    ):
+        land_cover = LandCoverStats(
+            categories=[],
+            weighted_imperviousness=0.0,
+            forest_percent=100.0,
+            urban_percent=0.0,
+            covered_percent=covered,
+        )
+
+        _, envelope = self._get(client, {(12, 10000): 0.0}, land_cover=land_cover)
+
+        assert [notice["code"] for notice in envelope["notices"]] == codes
+        assert all("62,5% zlewni" in n["message"] for n in envelope["notices"])
 
     @pytest.mark.parametrize(
         ("east_m", "distance"), [(500.2, "500 m"), (620.0, "620 m"), (1630.0, "1,6 km")]

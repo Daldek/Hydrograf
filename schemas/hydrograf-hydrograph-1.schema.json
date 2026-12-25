@@ -440,6 +440,21 @@
           "default": null,
           "description": "Share of the land cover whose soil group is assumed [%]: the soil data have a gap there, filled with the nearest group (or with the operator's group). Null without soil groups or when the database does not record it",
           "title": "Hsg Assumed Percent"
+        },
+        "covered_percent": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Share of the watershed that the land cover covers [%]: below 100 at the border of Poland, where BDOT10k ends, and beside a county that was not loaded. The CN and the shares are those of this part",
+          "title": "Covered Percent"
         }
       },
       "required": [
@@ -712,7 +727,7 @@
             }
           ],
           "default": null,
-          "description": "Chorley lemniscate ratio Cl = 0.5*L/A",
+          "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
           "title": "Lemniscate Ratio"
         },
         "mean_width_km": {
@@ -1292,6 +1307,19 @@
           "default": null,
           "description": "Divide flow path (from boundary) as GeoJSON Feature (WGS84): only its part up to its first cell on the longest flow path, properties length_km (whole path) and own_length_km (the part); null when both paths start at one cell",
           "title": "Divide Flow Path Geojson"
+        },
+        "reaches_data_edge": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The watershed meets the edge of the terrain's data elsewhere than at its outlet, so land beyond the edge may drain into it and the area, the lengths and the discharge may be too small; null when it was not checked",
+          "title": "Reaches Data Edge"
         },
         "formula_versions": {
           "additionalProperties": {
