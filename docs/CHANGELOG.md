@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `clean` without a terminal needs `--yes`; an answer piped to it is no longer read.
   - An option with one value given twice, a shortened option (`--thresh`), and two ways to give the area at once are refused; before, the last or the first one won in silence.
 - The hints of a refused set name `archiwista project restore` and `project verify`, and the call `kartograf soil hsg` with `--crs EPSG:2180`: the names of the releases of Archiwista and Kartograf that follow the same convention.
+- The code between two releases carries the development version `0.13.0.dev0` (Nogat REL-1.1); it
+  called itself 0.12.0, a release it is not.
+- Hydrograf needs Kartograf `>=0.16.0.dev0,<0.17` and Hydrolog `>=0.18.0.dev0,<0.19`: the releases it is
+  written for and, until they are out, their development versions.
 
 ### Security
 
