@@ -103,9 +103,9 @@ package = false
 build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-33 (REL-5.3, REL-6.4): Kartograf and Hydrolog, with its git
-# dependencies Szkarpawa and Statystyk, at their commits in the set while their releases
-# are pending; Tuga at the tag Szkarpawa pins.
+# Nogat's release set candidate-35 (REL-5.3, REL-6.4): Kartograf and Hydrolog, with its git
+# dependencies Szkarpawa and Statystyk, and Tuga at their commits in the set while their
+# releases are pending.
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "3d7416801c1735ab134700238e519c340ffaad5c" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "1807462ac36bcbaf02cd0670dec500c617a5b1ff" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", rev = "f8d81baa920f53b2eea13e48db4d48c263012cc9" }
