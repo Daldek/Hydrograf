@@ -81,11 +81,10 @@ Thumbs.db
 data/
 cache/
 !cache/.gitkeep
-# The data and tiles of the instance. Their empty .gitkeep files are tracked (added with
-# `git add -f`): Docker mounts the instance's directories at them inside the read-only
-# ./frontend of nginx and cannot create a mountpoint there itself
-frontend/data/
-frontend/tiles/
+# The map's files and the tiles of the instance. Their empty .gitkeep files are tracked
+# (added with `git add -f`), so that Docker does not create the directories as root
+instance/data/
+instance/tiles/
 !data/.gitkeep
 # The default NOGAT_STATE_DIR of docker-compose.yml: the API's logs, state/hydrograf/logs
 /state/
@@ -108,10 +107,7 @@ config.yaml
 # Other
 notes/
 *.png
-!frontend/vendor/**/*.png
 !backend/tests/e2e/recorded/*.png
-# Nogat's social preview image, listed in frontend/nogat/nogat.json (ADR-094)
-!frontend/nogat/og-image.png
 current_task.md
 
 # Worktrees

@@ -60,8 +60,6 @@ The server without a file of keys:
 - A deployment opened under a name that is not in its table `gui` must add it to
   `HYDROGRAF_ALLOWED_HOSTS`.
 - A deployment's own `nginx.conf` must send the API the headers of `docker/nginx.conf`.
-- nginx answers the page's scripts and styles, `/data/` and `/tiles/` itself, public files that no key
-  guards.
 - The second instance on a host needs a subnet of its own.
 - ADR-084's and ADR-091's rule of the client's address and ADR-086's place of the admin key are
   replaced by points 2, 3 and 6.

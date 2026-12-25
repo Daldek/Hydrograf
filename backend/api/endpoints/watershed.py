@@ -240,6 +240,7 @@ def _build_watershed_response(
         divide_flow_path_geojson=flow_path_geojson(
             flow_paths.divide, "divide_flow_path"
         ),
+        reaches_data_edge=flow_paths.reaches_data_edge,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=morph_dict.get("cn") is not None,
@@ -266,6 +267,9 @@ _PREVIEW_MAX_CATCHMENTS = 5000
 # An outlet farther than this from the point of the request gets the notice
 # outlet_far_from_point (E7-GAP-04)
 OUTLET_NOTICE_DISTANCE_M = 500.0
+# A land cover of less of the watershed than this [%] gets the notice
+# land_cover_incomplete; the outlines of BDOT10k and of the watershed differ by slivers
+LAND_COVER_NOTICE_PERCENT = 99.0
 
 
 @dataclass(frozen=True)
@@ -626,6 +630,74 @@ def _outlet_notices(snap_distance_m: float) -> list[DelineateNotice]:
     ]
 
 
+def _data_notices(watershed: WatershedResponse) -> list[DelineateNotice]:
+    """Return the notices of a watershed whose data end inside it.
+
+    Parameters
+    ----------
+    watershed : WatershedResponse
+        The delineated watershed.
+
+    Returns
+    -------
+    list[DelineateNotice]
+        ``reaches_data_edge`` when the watershed meets the edge of the terrain's data
+        away from its outlet, and ``land_cover_incomplete`` when the land cover covers
+        less than ``LAND_COVER_NOTICE_PERCENT`` of it.
+    """
+    notices = []
+    if watershed.reaches_data_edge:
+        notices.append(
+            DelineateNotice(
+                level="warning",
+                code="reaches_data_edge",
+                message=(
+                    "Zlewnia dochodzi do krawędzi danych o terenie. Jeśli woda "
+                    "dopływa także spoza niej, zlewnia jest w rzeczywistości większa, "
+                    "a jej powierzchnia, długości i przepływ są zaniżone."
+                ),
+            )
+        )
+    land_cover = watershed.land_cover_stats
+    covered = None if land_cover is None else land_cover.covered_percent
+    if covered is not None and covered < LAND_COVER_NOTICE_PERCENT:
+        share = f"{covered:g}".replace(".", ",")
+        notices.append(
+            DelineateNotice(
+                level="warning",
+                code="land_cover_incomplete",
+                message=(
+                    f"Pokrycie terenu jest znane tylko dla {share}% zlewni. CN i "
+                    "udziały pokrycia opisują tę część, nie całą zlewnię."
+                ),
+            )
+        )
+    return notices
+
+
+def watershed_notices(
+    point_2180: Point, watershed: WatershedResponse
+) -> list[DelineateNotice]:
+    """Return the notices of a watershed delineated for a point.
+
+    Parameters
+    ----------
+    point_2180 : Point
+        The point of the request in EPSG:2180.
+    watershed : WatershedResponse
+        Its watershed.
+
+    Returns
+    -------
+    list[DelineateNotice]
+        Those of an outlet far from the point and of data that end in the watershed.
+    """
+    # Rounded as ``snap_distance_m`` of the response: the notice comes with a reported
+    # distance above OUTLET_NOTICE_DISTANCE_M, never with one at it
+    distance_m = round(_snap_distance_m(point_2180, watershed.outlet), 1)
+    return [*_outlet_notices(distance_m), *_data_notices(watershed)]
+
+
 def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
     """Delineate the watershed of a point: the command ``watershed delineate``.
 
@@ -647,7 +719,7 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``DelineateResponse``, the notice of an outlet far from the point, and
+        ``DelineateResponse``, the notices of the watershed (``watershed_notices``) and
         ``Cache-Control: public, max-age=3600``.
     """
     try:
@@ -679,8 +751,6 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
             )
 
         watershed = result["watershed_response"]
-        # One value for the field and the notice: the notice comes with a reported
-        # distance above OUTLET_NOTICE_DISTANCE_M, never with one at it
         snap_distance_m = round(_snap_distance_m(point_2180, watershed.outlet), 1)
         lines = watershed_lines(watershed, get_settings().frontend_data_dir)
         document = DelineateResponse(
@@ -697,7 +767,7 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
         )
         return Outcome(
             document,
-            notices=_outlet_notices(snap_distance_m),
+            notices=watershed_notices(point_2180, watershed),
             cache_control="public, max-age=3600",
         )
 

@@ -8,6 +8,7 @@ Validates topology consistency with structured error reporting.
 from __future__ import annotations
 
 import logging
+import math
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from typing import Any
@@ -71,15 +72,16 @@ def _parse_nodes(
             "y": geom.y,
         }
 
-        # Core attributes
-        for attr in ("invert_elev", "depth", "diameter"):
+        # The heights that decide the burning of an inlet [m]
+        for attr, name in (("invert_elev", "invert_elev_m"), ("depth", "depth_m")):
             col = field_mapping.get(attr)
             if col and col in points_gdf.columns:
                 val = row[col]
-                node[attr] = None if (val is None or val != val) else val
+                node[name] = None if (val is None or val != val) else float(val)
 
         # Extended attributes
         for attr in (
+            "diameter",
             "rim_elevation",
             "max_depth",
             "ponded_area",
@@ -467,6 +469,12 @@ def _trace_fdir_downstream(
     return path
 
 
+def node_cell(node: dict[str, Any], transform: Affine) -> tuple[int, int]:
+    """Return the row and column of the raster cell that contains a node."""
+    col, row = ~transform @ (node["x"], node["y"])
+    return math.floor(row), math.floor(col)
+
+
 def validate_against_fdir(
     topology: ParsedTopology,
     fdir: np.ndarray,
@@ -483,8 +491,7 @@ def validate_against_fdir(
     # Map nodes to raster cells (local dict — do not mutate topology nodes)
     node_cells: dict[str, tuple[int, int]] = {}
     for node in topology.nodes:
-        col_f, row_f = ~transform @ (node["x"], node["y"])
-        node_cells[node["id"]] = (int(round(row_f)), int(round(col_f)))
+        node_cells[node["id"]] = node_cell(node, transform)
 
     # Build component map from edges
     adj: dict[str, set[str]] = defaultdict(set)

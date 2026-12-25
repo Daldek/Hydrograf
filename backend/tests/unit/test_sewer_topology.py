@@ -3,13 +3,15 @@
 import geopandas as gpd
 import numpy as np
 import pytest
-from rasterio.transform import from_bounds
+from rasterio.transform import from_bounds, from_origin
 from shapely.geometry import LineString as ShapelyLineString
 from shapely.geometry import Point
 
+from core.sewer_service import build_sewer_graph, burn_inlets
 from core.sewer_topology import (
     ParsedTopology,
     TopologyValidationError,
+    node_cell,
     parse_sewer_topology,
     validate_against_fdir,
 )
@@ -129,6 +131,30 @@ class TestParseFormatA:
         from_to = [(e["from_id"], e["to_id"]) for e in topo.edges]
         assert ("n1", "n2") in from_to
         assert ("n2", "n3") in from_to
+
+
+def test_the_heights_of_a_node_reach_the_burning_of_its_inlet(
+    simple_points_format_a, default_field_mapping, default_role_mapping
+):
+    """The mapped columns decide the depth, not the default of the configuration."""
+    points = simple_points_format_a.assign(rzedna=[98.0, None, None])
+    mapping = default_field_mapping | {"invert_elev": "rzedna"}
+    topology = parse_sewer_topology(points, None, mapping, default_role_mapping)
+    graph = build_sewer_graph(topology)
+    [inlet] = graph.get_nodes_by_type("inlet")
+    dem = np.full((3, 3), 100.0)
+
+    burn_inlets(dem, [{**inlet, "row": 1, "col": 1}], default_depth_m=0.5)
+
+    assert dem[1, 1] == 98.0
+
+
+def test_a_node_lies_in_the_cell_that_contains_it():
+    transform = from_origin(500_000, 200_000, 5, 5)
+
+    # The lower right corner of the first cell, not the nearest corner of cells
+    assert node_cell({"x": 500_004.9, "y": 199_995.1}, transform) == (0, 0)
+    assert node_cell({"x": 499_999.0, "y": 200_001.0}, transform) == (-1, -1)
 
 
 class TestParseFormatAWithRoleMapping:

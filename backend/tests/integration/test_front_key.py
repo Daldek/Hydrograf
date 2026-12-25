@@ -22,9 +22,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from tuga import ClientKeys
 from tuga.testing import Server, assert_conforms
 
-import api.endpoints.server
 import api.front
-import api.traffic
 from api import catalog
 from api.envelope import Outcome
 from api.jobs import JobStore
@@ -34,11 +32,12 @@ from core.config import Settings, get_settings
 from core.credentials import client_keys
 from core.database import get_db
 from core.errors import InvalidSettingError
+from tests.stand_in import StandIn
 
 OLD, NEW, EDGE = "a" * 64, "b" * 64, "c" * 64
 KEY_FILE = f"latarnik {OLD}\nlatarnik {NEW}\nedge {EDGE}\n"
 ADMIN_KEY = "the-operators-admin-key"
-STATUS = "/api/v1/admin/status"
+STATUS = "/api/admin/bootstrap/status"
 JOB = {
     "command": "hydrograph generate",
     "options": {
@@ -80,8 +79,7 @@ def keys(tmp_path) -> ClientKeys:
 @pytest.fixture
 def server(monkeypatch) -> Iterator[Callable[..., ASGIApp]]:
     """Make the app as a process with or without the clients' keys serves it."""
-    for module in (api.front, api.traffic, api.endpoints.server):
-        monkeypatch.setattr(module, "front_keys", _KEYS.get)
+    monkeypatch.setattr(api.front, "front_keys", _KEYS.get)
     app.dependency_overrides[get_db] = lambda: _DATABASE.get()
 
     def make(keys: ClientKeys | None, session: MagicMock | None = None) -> ASGIApp:
@@ -107,7 +105,7 @@ def held_jobs(monkeypatch) -> Iterator[None]:
 
     def hold(options: object, db: object) -> Outcome:
         release.wait(60)
-        return Outcome({})
+        return StandIn({})
 
     command = dataclasses.replace(catalog.BY_NAME["hydrograph generate"], run=hold)
     monkeypatch.setitem(catalog.BY_NAME, command.name, command)
@@ -129,13 +127,11 @@ def test_the_server_keeps_agi_6(server, keys, log_records, monkeypatch):
             failing=server(None, database(works=False)),
             job=JOB,
             ogcapi="/ogcapi/collections",
-            skip={"page_routes": "the routes of Hydrograf's own page leave with it"},
         )
     )
 
     # Hydrograf has no command whose run needs a key
     assert set(report.skipped) == {
-        "page_routes",
         "keyed_run_front",
         "keyed_run_local",
         "keyed_run_head",
@@ -211,11 +207,11 @@ def test_a_wrong_setting_stops_the_start(capsys, monkeypatch, setting, value, re
 
 
 @pytest.fixture
-def limits(tmp_path) -> Callable[..., Traffic]:
+def limits() -> Callable[..., Traffic]:
     """Give the app the limits of a new process."""
 
     def install(**changed: int) -> Traffic:
-        settings = Settings(_env_file=None, hydrograf_data_dir=str(tmp_path))
+        settings = Settings(_env_file=None)
         traffic = Traffic(settings.model_copy(update=changed))
         app.state.traffic = traffic
         return traffic
@@ -226,7 +222,7 @@ def limits(tmp_path) -> Callable[..., Traffic]:
 @pytest.mark.parametrize(
     ("limit", "method", "path", "most", "reason"),
     [
-        ("hydrograf_request_limit", "GET", "/api/v1/gui", 1, "request_limit"),
+        ("hydrograf_request_limit", "GET", "/api/v1/server", 1, "request_limit"),
         (
             "hydrograf_request_limit",
             "GET",
@@ -234,9 +230,8 @@ def limits(tmp_path) -> Callable[..., Traffic]:
             10,
             "tile_limit",
         ),
-        ("hydrograf_feedback_limit", "POST", "/api/v1/feedback", 1, "feedback_limit"),
     ],
-    ids=["requests", "tiles", "reports"],
+    ids=["requests", "tiles"],
 )
 def test_the_limits_count_each_key(
     server, keys, limits, limit, method, path, most, reason
@@ -270,15 +265,6 @@ def test_the_deployment_sets_the_jobs_of_its_front(server, keys, monkeypatch):
     assert statuses == [202, 202, 202, 429]
 
 
-def test_a_front_is_no_visitor(server, keys, limits):
-    traffic = limits()
-
-    TestClient(server(keys)).get("/api/v1/gui", headers=bearer(OLD))
-    assert traffic.usage.totals()["visitors"] == 0
-    TestClient(server(None)).get("/api/v1/gui")
-    assert traffic.usage.totals()["visitors"] == 1
-
-
 # --- the admin routes -----------------------------------------------------------------
 
 
@@ -295,8 +281,6 @@ def admin_key(tmp_path, monkeypatch) -> dict[str, str]:
     ("path", "status"),
     [
         (STATUS, 200),
-        ("/api/v1/admin/resources", 404),
-        ("/api/admin/bootstrap/status", 200),
         ("/api/admin/no-such-route", 404),
     ],
 )
@@ -336,7 +320,7 @@ def test_the_servers_own_address_is_a_host_of_it(monkeypatch):
     client = TestClient(app)
 
     answers = {
-        host: client.get("/api/v1/gui", headers={"Host": host})
+        host: client.get("/api/v1/server", headers={"Host": host})
         for host in ("maps.example", "localhost:8080", "127.0.0.1", "other.example")
     }
 
@@ -348,7 +332,7 @@ def test_the_servers_own_address_is_a_host_of_it(monkeypatch):
 def test_no_other_origin_reads_the_api_by_default():
     assert Settings(_env_file=None).cors_origins == ""
     answer = TestClient(app).get(
-        "/api/v1/gui", headers={"Origin": "http://localhost:8080"}
+        "/api/v1/server", headers={"Origin": "http://localhost:8080"}
     )
 
     assert "access-control-allow-origin" not in answer.headers

@@ -2,7 +2,7 @@
 
 **Version:** 7.21
 **Date:** 2026-12-24
-**Status:** Active (Kartograf 0.14.1, pinned tag `v0.14.1`; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
+**Status:** Active (Kartograf 0.15.0, pinned tag `v0.15.0`; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
 
 ---
 
@@ -10,8 +10,9 @@
 
 Hydrograf uses [Kartograf](https://github.com/Daldek/Kartograf) to download spatial data from
 Polish and European sources and to do the arithmetic of the map sheet codes (*godła*). Kartograf
-is a library dependency used through its public API. After 0.10.0 Hydrograf pins its tag `v0.14.1`
-(0.14.1, commit `b965b8e`), with the range `>=0.14.1,<0.15`. Hydrograf 0.10.0 pins the tag
+is a library dependency used through its public API. Hydrograf 0.12.0 pins its tag `v0.15.0`
+(0.15.0), with the range `>=0.15.0,<0.16`; Hydrograf 0.11.0 pinned `v0.14.1` (commit `b965b8e`),
+with `>=0.14.1,<0.15`. Hydrograf 0.10.0 pins the tag
 `v0.14.0` (0.14.0, commit `cc95765`, Nogat's release set v0.11.0), with the range `>=0.14.0,<0.15`
 (REL-5.2, REL-5.6); Hydrograf 0.9.0 pinned `v0.13.0`, with `>=0.13.0,<0.14`. Hydrograf 0.8.2 to 0.8.4 pinned its tag
 `v0.12.0` (0.12.0, commit `6445d9b`, Nogat's release set candidate-22 of the release round v0.8.0 of
@@ -760,7 +761,7 @@ bootstrap step 5 (ADR-078). The CN of `cn_calculator.py` reads the same layers b
 
 ### 11.3 Land cover MVT tiles
 
-`/api/tiles/landcover/{z}/{x}/{y}.pbf` serves the `land_cover` table as Mapbox Vector Tiles
+The collection `hydrograf-land-cover` of `/ogcapi/` serves the `land_cover` table as Mapbox Vector Tiles
 (`ST_AsMVTGeom`, generated on request). The attributes in a tile are `category` and
 `bdot_class`.
 

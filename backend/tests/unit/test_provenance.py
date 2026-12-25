@@ -159,6 +159,6 @@ def test_a_moment_is_utc_with_z():
 
 def test_the_migration_knows_every_loaded_set():
     source = Path(__file__).resolve().parents[2] / "migrations" / "versions"
-    text = (source / "010_data_origins.py").read_text(encoding="utf-8")
+    text = (source / "011_data_origins.py").read_text(encoding="utf-8")
 
     assert all(f'"{name}": ' in text for name in LOADED_SETS)

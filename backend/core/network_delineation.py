@@ -1423,6 +1423,7 @@ def _element_watershed(
         ),
         longest_flow_path_geojson=flow_path_geojson(paths.longest, "longest_flow_path"),
         divide_flow_path_geojson=flow_path_geojson(paths.divide, "divide_flow_path"),
+        reaches_data_edge=paths.reaches_data_edge,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=morphometry.get("cn") is not None,

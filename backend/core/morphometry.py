@@ -69,7 +69,7 @@ def calculate_shape_indices(
         - circularity_ratio: Miller circularity Rc = 4*pi*A / P^2
         - elongation_ratio: Schumm elongation Re = (2/L)*sqrt(A/pi)
         - form_factor: Horton form factor Ff = A / L^2
-        - lemniscate_ratio: Chorley lemniscate Cl = 0.5 * L / A
+        - lemniscate_ratio: Chorley lemniscate Cl = pi * L^2 / (4 * A)
         - mean_width_km: mean width W = A / L [km]
     """
     result: dict[str, Any] = {}

@@ -366,7 +366,7 @@ Klucze wyjściowe (wybór):
 **Moduł:** `backend/core/precipitation.py`
 
 Hydrograf holds no precipitation data (ADR-099): the design rainfall depth P [mm] for a
-duration D is the user's. Until 0.11.0 it was the PMAXTP depth of IMGW-PIB averaged over
+duration D is the user's. Until 0.12.0 it was the PMAXTP depth of IMGW-PIB averaged over
 the watershed by Thiessen polygons (ADR-069, superseded by ADR-099).
 
 ### 4.1 Walidacja parametrów

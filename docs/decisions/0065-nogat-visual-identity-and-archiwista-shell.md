@@ -1,5 +1,7 @@
 # ADR-065: Nogat visual identity and Archiwista's shell instead of glassmorphism panels
 
+> **Superseded in part by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**: the front end. The page is the front's.
+
 > **Amended by [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md) (2026-11-13):** the orthophoto is GUGiK's („Ortofotomapa GUGiK”,
 > WMTS), not Esri's, and the libraries are served from `frontend/vendor/` under a CSP of
 > `'self'`, not from a CDN.

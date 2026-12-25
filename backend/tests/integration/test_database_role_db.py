@@ -55,7 +55,7 @@ def test_the_role_has_no_rights_beyond_its_database(api):
         "SELECT pg_read_file('/etc/passwd')",
         "CREATE TABLE of_the_api (id integer)",
         "CREATE EXTENSION postgis_raster",
-        "ALTER TABLE feedback ADD COLUMN note text",
+        "ALTER TABLE alembic_version ADD COLUMN note text",
         "UPDATE alembic_version SET version_num = '001'",
     ],
 )
@@ -72,20 +72,13 @@ def test_the_role_owns_the_tables_of_the_pipeline_alone(api):
         name for name, owner in tables.items() if owner != api.engine.url.username
     }
 
-    assert of_the_administrator == {"alembic_version", "feedback", "spatial_ref_sys"}
+    assert of_the_administrator == {"alembic_version", "spatial_ref_sys"}
 
 
-def test_the_role_can_do_the_work_of_the_pipeline_and_of_the_reports(api):
+def test_the_role_can_do_the_work_of_the_pipeline(api):
     api.execute(text("TRUNCATE TABLE sewer_network RESTART IDENTITY CASCADE"))
     api.execute(text("ANALYZE stream_network"))
     api.execute(text("CREATE TEMP TABLE staged (id integer)"))
-    report = api.execute(
-        text("INSERT INTO feedback (message) VALUES ('a report') RETURNING id")
-    ).scalar_one()
-    api.execute(
-        text("UPDATE feedback SET is_read = true WHERE id = :id"), {"id": report}
-    )
-    api.execute(text("DELETE FROM feedback WHERE id = :id"), {"id": report})
     assert api.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
 
 

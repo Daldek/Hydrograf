@@ -101,7 +101,7 @@ logger = logging.getLogger(__name__)
 # in dev (Hydrograf/backend/scripts/bootstrap.py) and Docker (/app/scripts/bootstrap.py)
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BACKEND_DIR.parent
-FRONTEND_DIR = PROJECT_ROOT / "frontend"
+INSTANCE_DIR = PROJECT_ROOT / "instance"
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_CACHE_DIR = PROJECT_ROOT / "cache"
 # <output>/bootstrap_set.json: the set of an Archiwista project that a run took its
@@ -111,7 +111,7 @@ DEFAULT_CACHE_DIR = PROJECT_ROOT / "cache"
 SET_RECORD_NAME = "bootstrap_set.json"
 SET_RECORD_SCHEMA = "hydrograf-bootstrap-set/1"
 
-# The map layer of the soil groups (frontend/data/soil_hsg.geojson) simplifies the
+# The map layer of the soil groups (instance/data/soil_hsg.geojson) simplifies the
 # polygons by 5 m and writes 6 decimal digits (about 0.1 m): the wetlands (ADR-078)
 # bring the outlines of BDOT10k into soil_hsg, which made the layer of h07 14.7 MB
 # instead of 0.3 MB. The table keeps the exact polygons.
@@ -138,6 +138,8 @@ STEPS = (
 )
 
 TOTAL_STEPS = len(STEPS)
+
+DEFAULT_CONFIG_FILE = "config.yaml"
 
 
 def step_name(step: int) -> str:
@@ -631,10 +633,10 @@ def step_process_dem(
         )
         burn_path = None
 
-    # Export BDOT10k to GeoJSON for frontend
+    # Export BDOT10k to GeoJSON for the map
     if burn_path:
         try:
-            frontend_data = FRONTEND_DIR / "data"
+            frontend_data = INSTANCE_DIR / "data"
             frontend_data.mkdir(parents=True, exist_ok=True)
             bdot_result = export_bdot_geojson(
                 burn_path, frontend_data, clip_bbox_2180=mosaic_bbox_2180
@@ -671,7 +673,11 @@ def step_process_dem(
 
     cells = stats.get("valid_cells", 0)
     streams = stats.get("stream_segments", 0)
-    burn_info = f", burn={burn_path.name} ({stream_burning})" if burn_path else ""
+    burn_info = (
+        f", burn={burn_path.name} ({stream_burning})"
+        if burn_path
+        else tr(", bez wypalania cieków BDOT10k", ", no BDOT10k streams burned")
+    )
     if fill_enclosed_nodata:
         burn_info += (
             f", enclosed nodata filled ({stats.get('enclosed_nodata_cells', 0)} cells)"
@@ -724,6 +730,7 @@ def step_landcover(
         return tr("0 obiektów, 0 powiatów", "0 features, 0 counties")
 
     total_features = 0
+    failed = []
     for teryt, gpkg in sorted(bdot_paths.items()):
         try:
             lc_stats = import_landcover(
@@ -734,11 +741,17 @@ def step_landcover(
             _record(used, BDOT10K, [gpkg])
         except Exception as e:
             logger.warning(f"Land cover of TERYT {teryt}: {e}")
+            failed.append(teryt)
 
-    return tr(
-        f"{total_features} obiektów, {len(bdot_paths)} powiatów",
-        f"{total_features} features, {len(bdot_paths)} counties",
+    imported = len(bdot_paths) - len(failed)
+    detail = tr(
+        f"{total_features} obiektów, {imported} powiatów",
+        f"{total_features} features, {imported} counties",
     )
+    if failed:
+        listed = ", ".join(failed)
+        detail += tr(f", nie wczytano: {listed}", f", not imported: {listed}")
+    return detail
 
 
 def step_soil_hsg(
@@ -873,7 +886,7 @@ def step_soil_hsg(
     _record(used, SOILGRIDS, [hsg_path])
     _record(used, BDOT10K, wetland_packages)
 
-    # --- 5. Export GeoJSON for frontend ---
+    # --- 5. Export GeoJSON for the map ---
     try:
         import json
 
@@ -899,7 +912,7 @@ def step_soil_hsg(
                     }
                 )
 
-        frontend_data = FRONTEND_DIR / "data"
+        frontend_data = INSTANCE_DIR / "data"
         frontend_data.mkdir(parents=True, exist_ok=True)
         with open(frontend_data / "soil_hsg.geojson", "w") as f:
             json.dump({"type": "FeatureCollection", "features": rows}, f)
@@ -1016,7 +1029,7 @@ def step_depressions(output_dir: Path) -> str:
         db.commit()
 
     # Generate overlay PNG
-    data_dir = FRONTEND_DIR / "data"
+    data_dir = INSTANCE_DIR / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     generate_overlay(
@@ -1034,7 +1047,7 @@ def step_tiles() -> str:
         logger.warning("tippecanoe not found, no MVT tiles: pip install tippecanoe")
         return tr("brak tippecanoe", "no tippecanoe")
 
-    tiles_dir = FRONTEND_DIR / "tiles"
+    tiles_dir = INSTANCE_DIR / "tiles"
     tiles_dir.mkdir(parents=True, exist_ok=True)
 
     run_program(
@@ -1058,7 +1071,7 @@ def step_overlays(output_dir: Path) -> str:
     from scripts.generate_streams_overlay import generate_overlay as streams_overlay
 
     nmt_dir = output_dir / "nmt"
-    data_dir = FRONTEND_DIR / "data"
+    data_dir = INSTANCE_DIR / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
     generated = []
@@ -1128,7 +1141,7 @@ def export_bdot_geojson(
     output_dir: Path,
     clip_bbox_2180: tuple[float, float, float, float] | None = None,
 ) -> str:
-    """Export BDOT10k hydro layers from GPKG to GeoJSON for frontend map.
+    """Export BDOT10k hydro layers from GPKG to GeoJSON for the map.
 
     If clip_bbox_2180 is provided, clips features to the bbox (EPSG:2180)
     before export — keeps only features intersecting the analysis area.
@@ -1411,8 +1424,8 @@ def plan(
         tr("z wypełnionego NMT", "from the filled DEM"),
         f"tippecanoe ({tr('jest', 'found') if found else tr('brak', 'missing')})",
         tr(
-            f"NMT i cieki do {FRONTEND_DIR / 'data'}",
-            f"the DEM and the streams into {FRONTEND_DIR / 'data'}",
+            f"NMT i cieki do {INSTANCE_DIR / 'data'}",
+            f"the DEM and the streams into {INSTANCE_DIR / 'data'}",
         ),
         f"docker compose up -d, port {port}",
     ]
@@ -1687,7 +1700,7 @@ def build_parser() -> Parser:
     parser.option(
         "--config-file",
         tr("plik konfiguracji YAML", "the YAML configuration file"),
-        default="config.yaml",
+        default=DEFAULT_CONFIG_FILE,
         metavar="FILE",
     )
     parser.option(
@@ -1743,6 +1756,8 @@ def _configuration(path: str) -> dict[str, Any]:
     from core.config import load_config
     from core.hydrology import STREAM_BURNING_MODES
 
+    if path != DEFAULT_CONFIG_FILE:
+        require_path("--config-file", Path(path))
     config = load_config(path)
     logger.info(f"Configuration: {path}")
     dem, soil = config["dem"], config["soil"]
@@ -2030,7 +2045,7 @@ def write_instance(
     hsg_depth_rule: str | None,
     used: dict[str, set[Path]] | None = None,
 ) -> None:
-    """Write ``frontend/data/instance.json`` after a run whose steps 1 to 3 passed.
+    """Write ``instance/data/instance.json`` after a run whose steps 1 to 3 passed.
 
     The area is the set's project area, else ``--geometry``; a run by ``--bbox`` or
     ``--sheet`` has no boundary, so no area in km². ``hsg_depth_rule`` is the rule
@@ -2041,7 +2056,7 @@ def write_instance(
     line G of the API: a failure to write it is a warning, not a failed run.
     """
     boundary = inputs.area if inputs is not None else args.geometry
-    frontend_data = FRONTEND_DIR / "data"
+    frontend_data = INSTANCE_DIR / "data"
     try:
         info = build_instance_info(
             generated_at=_utc_now(),

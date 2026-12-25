@@ -3,22 +3,13 @@ events {
 }
 
 http {
-    include /etc/nginx/mime.types;
-    # MapLibre's ES module and its worker, which mime.types does not name: see nginx.conf
-    types { application/javascript mjs; }
-    default_type application/octet-stream;
-
     # No log here (Nogat DEV-12.8, ECO-066; ADR-084): see nginx.conf. With TLS here
     # nginx's peer is the client itself, which an error of a request, a failed TLS
     # handshake included, would name at every level.
     access_log off;
     error_log /dev/null;
 
-    # Gzip
-    gzip on;
-    gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf application/vnd.mapbox-vector-tile;
-
-    # No limit here: the API limits pages and routes per client (api/traffic.py), without
+    # No limit here: the API limits its routes per client (api/traffic.py), without
     # the clients' keys by its address, which nginx appends to X-Forwarded-For; a forged
     # address before it is not the right-most, so the API skips it: see nginx.conf.
 
@@ -60,23 +51,13 @@ http {
         ssl_session_cache shared:SSL:10m;
         ssl_session_timeout 10m;
 
-        # nginx w kontenerze nie zna zewnetrznego portu z ewentualnego
-        # mapowania (np. jesli 443 jest przekierowywane z innego portu przez
-        # host/Dockera). Przy domyslnym absolute_redirect on przekierowania
-        # (np. redirect katalogowy /data -> /data/) budowalyby
-        # bezwzgledny URL z $host i portem nasluchu, gubiac faktyczny port
-        # klienta. Wzgledny Location dziala poprawnie zawsze, bo przegladarka
-        # doklei biezacy origin sama; nie dotyczy to redirectu http->https
-        # wyzej, ktory celowo zmienia schemat i musi byc bezwzgledny.
-        absolute_redirect off;
-
-        # Security headers; the CSP's origins as in nginx.conf (the kit's base maps, the
-        # flood hazard map's WMS; tests/contract/test_nginx_csp.py), worker-src 'self'
-        # MapLibre's worker of vendor/
+        # Security headers of every answer. The policy of a page is the API's: the operator's
+        # page at /admin/ (api/endpoints/admin_page.py) and the API page at /api/v1/docs/
+        # each send their own Content-Security-Policy
+        proxy_hide_header X-Content-Type-Options;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
         # What the API is told of a request (Nogat AGI-6.9, ADR-101), in one place for every
@@ -90,113 +71,20 @@ http {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $client_scheme;
 
-        # Tile proxy, the one path below /api/ outside the API /api/v1 (ADR-091)
-        location ^~ /api/tiles/ {
-            proxy_pass http://api_backend/api/tiles/;
-            proxy_read_timeout 15s;
-        }
-
-        # OGC API (Nogat AGI-6.9)
-        location ^~ /ogcapi/ {
+        # Everything is the API's (ADR-104): an unknown path answers its problem not_found.
+        # A long command runs as a job, which no proxy timeout cuts
+        location / {
             proxy_pass http://api_backend;
-            proxy_read_timeout 15s;
+            proxy_read_timeout 120s;
         }
 
-        # Admin panel (Nogat DEV-15.13, ADR-086): see nginx.conf. /admin answers 308; the
-        # page, its files, /api/admin/ and /api/v1/admin/ are the only admin paths, each answer
-        # no-store; add_header in these locations repeats the server's security headers.
-        location = /admin {
-            return 308 /admin/;
-        }
-        location = /admin/index.html {
-            proxy_pass http://api_backend;
-            proxy_read_timeout 30s;
-        }
-        # CSP 'self' but img-src and connect-src admit the area map's base map (the first
-        # raster entry of the kit's catalogue, DEV-15.13), whose tiles MapLibre fetches,
-        # and worker-src 'self' its worker; no-store comes with the API's answer
-        location ^~ /_site/admin/ {
-            internal;
-            alias /usr/share/nginx/html/admin/;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header X-Frame-Options "DENY" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Content-Security-Policy "default-src 'self'; img-src 'self' https://mapy.geoportal.gov.pl; connect-src 'self' https://mapy.geoportal.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        }
-        location ~ ^/admin/.+\.(css|js)$ {
-            root /usr/share/nginx/html;
-            add_header Cache-Control "no-store" always;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        }
-
-        # The guide's former folder answers 308 below /guide/ (ADR-093): see nginx.conf
-        location ~ ^/instrukcja(?:/(\S*))?$ {
-            return 308 /guide/$1$is_args$args;
-        }
-
-        # Own code and styles. Pages reference them as `?v=<content hash>`
-        # (scripts/bump_asset_versions.py), so a changed file gets a new URL
-        # and bypasses browser and CDN caches regardless of this TTL; MapLibre's
-        # module and worker (.mjs) carry its version in their directory.
-        location ~* \.(css|js|mjs|ico|svg)$ {
-            root /usr/share/nginx/html;
-            expires 1h;
-            add_header Cache-Control "public, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # HTML pages pass through the API, which limits and counts them (ADR-084):
-        # X-Accel-Redirect to the page's file under /_site/, the filled regulamin, or
-        # 429. While the API is down nginx sends the page's file itself.
-        location ~* \.html$ {
-            proxy_pass http://api_backend;
-            proxy_read_timeout 30s;
-            error_page 502 504 = @page_file;
-        }
-
-        # The page files, always revalidated (ETag), so a deploy's new asset URLs
-        # reach the browser on the next load. `expires` instead of add_header keeps
-        # the server-level security headers inherited.
-        location ^~ /_site/ {
-            internal;
-            alias /usr/share/nginx/html/;
-            expires -1;
-        }
-        location @page_file {
-            root /usr/share/nginx/html;
-            expires -1;
-        }
-
-        # Pipeline-generated data (tiles, overlays, geojson) — no browser cache
-        # to avoid stale data after pipeline re-run
-        location ~* \.(pbf|geojson|mbtiles|pmtiles)$ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /data/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /tiles/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # The routes by which an operator runs the instance (Nogat DEV-15.22, ADR-102); the
-        # panel's reports, statistics and status are routes of /api/v1/ below
+        # The routes by which an operator runs the instance (Nogat DEV-15.22, ADR-102). A
+        # deployment's gate protects /admin, /admin/*, /api/admin and /api/admin/*
         location ^~ /api/admin/ {
             client_max_body_size 50m;
 
             proxy_pass http://api_backend;
-            proxy_read_timeout 30s;
+            proxy_read_timeout 120s;
         }
         # Its bare base is an admin route of the API, which checks the key first (Nogat
         # DEV-15.20); without this exact location nginx answers it with a 301 to the folder
@@ -208,45 +96,6 @@ http {
             proxy_pass http://api_backend;
             proxy_read_timeout 3600s;
             proxy_buffering off;
-        }
-
-        # Frontend; an unknown path is 404, never the start page (Nogat DEV-15.20)
-        location / {
-            root /usr/share/nginx/html;
-            index index.html;
-            try_files $uri $uri/ =404;
-        }
-
-        # The API (ADR-091); ^~ below /api/, as in nginx.conf
-        location ^~ /api/v1/ {
-            proxy_pass http://api_backend/api/v1/;
-            proxy_connect_timeout 30s;
-            proxy_send_timeout 30s;
-            proxy_read_timeout 120s;
-        }
-
-        # The API page (Nogat AGI-6.12): the API's CSP and nosniff alone, the server's
-        # other headers repeated; its address without the slash the API's 308 (see
-        # nginx.conf)
-        location ^~ /api/v1/docs/ {
-            proxy_pass http://api_backend;
-            add_header X-Frame-Options "DENY" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-        }
-        location = /api/v1/docs {
-            proxy_pass http://api_backend;
-        }
-
-        # Every other path below /api/ is the API's: the problem not_found (Nogat
-        # DEV-15.20), never a page; see nginx.conf
-        location ^~ /api/ {
-            proxy_pass http://api_backend;
-        }
-
-        # Health check
-        location = /health {
-            proxy_pass http://api_backend/health;
         }
     }
 }

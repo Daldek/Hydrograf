@@ -8,6 +8,7 @@ GeoTIFFs written into tmp_path.
 
 import json
 import logging
+import os
 import shutil
 import subprocess
 import tempfile
@@ -233,14 +234,17 @@ class TestNormalizeCrs:
     def test_an_earlier_reprojection_is_reused(self, tmp_path, gdal):
         tile = write_asc(tmp_path / "n34.asc", 6_450_000.0)
         earlier = tmp_path / "out" / "n34.asc"
-        earlier.parent.mkdir()
-        earlier.write_text("from the previous run")
+        normalize_crs([tile], tmp_path / "out")
+        gdal.calls.clear()
 
-        result = normalize_crs([tile], tmp_path / "out")
-
-        assert result == [earlier]
+        assert normalize_crs([tile], tmp_path / "out") == [earlier]
         assert gdal.calls == []
-        assert earlier.read_text() == "from the previous run"
+
+        # The provider's newer version of the sheet has the same name
+        os.utime(tile, (2_000_000_000, 2_000_000_000))
+
+        assert normalize_crs([tile], tmp_path / "out") == [earlier]
+        assert len(gdal.calls) == 1
 
     def test_output_goes_to_the_requested_directory_and_order_is_kept(
         self, tmp_path, gdal
@@ -496,6 +500,20 @@ class TestResampleRaster:
             assert np.array_equal(
                 after.read(1), data.reshape(2, 2, 2, 2).mean(axis=(1, 3))
             )
+
+    def test_cells_are_square_where_the_extent_is_no_multiple_of_them(self, tmp_path):
+        source = write_geotiff(
+            tmp_path / "in.tif", np.arange(35.0).reshape(5, 7), cell=1.0
+        )
+
+        with rasterio.open(
+            resample_raster(source, tmp_path / "out.tif", 2.0, "nearest")
+        ) as result:
+            assert (result.width, result.height) == (3, 2)
+            assert (result.transform.a, result.transform.e) == (2.0, -2.0)
+            with rasterio.open(source) as src:
+                assert result.bounds.left == src.bounds.left
+                assert result.bounds.top == src.bounds.top
 
     def test_a_flat_surface_stays_flat_whatever_the_method(self, tmp_path):
         src = write_geotiff(tmp_path / "in.tif", np.full((4, 4), 123.0))

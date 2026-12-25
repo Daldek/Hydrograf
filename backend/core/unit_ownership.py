@@ -29,6 +29,7 @@ from shapely.validation import make_valid
 
 from core.boundary import load_boundary
 from core.height_systems import horizontal_crs
+from core.raster_io import require_heights
 
 logger = logging.getLogger(__name__)
 
@@ -382,10 +383,10 @@ def load_pgw_owners(
         )
         for _, window in source.block_windows(1):
             block = source.read(1, window=window)
+            cells = block != source.nodata
+            require_heights(dem_path, block, cells)
             row, col = int(window.row_off), int(window.col_off)
-            valid[row : row + block.shape[0], col : col + block.shape[1]] = (
-                block != source.nodata
-            )
+            valid[row : row + block.shape[0], col : col + block.shape[1]] = cells
         owners = np.lib.format.open_memmap(
             output_dir / "owners.npy", mode="w+", dtype="uint8", shape=cell_shape
         )

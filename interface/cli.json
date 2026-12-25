@@ -1813,7 +1813,7 @@
               "type": "string"
             },
             {
-              "default": "../frontend/tiles",
+              "default": "../instance/tiles",
               "name": "--output-dir",
               "required": false,
               "short": "-o",
@@ -2338,7 +2338,7 @@
               "type": "string"
             },
             {
-              "default": "<repository>/frontend/data",
+              "default": "<repository>/instance/data",
               "name": "--frontend-data",
               "required": false,
               "type": "string"

@@ -618,7 +618,9 @@ class TestThePreciseWatershedOfACell:
                 latitude=point.y, longitude=point.x, include_hypsometric_curve=True
             )
             outcome = delineate_watershed(query, db)
-            assert outcome.notices == []
+            # The rivers rise at the edge of the synthetic terrain
+            codes = {notice.code for notice in outcome.notices}
+            assert codes <= {"reaches_data_edge"}
             return outcome.document
 
         return delineate

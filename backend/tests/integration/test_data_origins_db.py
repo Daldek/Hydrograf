@@ -1,4 +1,4 @@
-"""Migration 010 and the origins the loaders write, against PostGIS (DAT-7.1)."""
+"""Migration 011 and the origins the loaders write, against PostGIS (DAT-7.1)."""
 
 import geopandas as gpd
 import numpy as np
@@ -32,9 +32,8 @@ ROWS = (
     f"INSERT INTO soil_hsg (geom, hsg_group, area_m2) VALUES ({SQUARE}, 'B', 1)",
     "INSERT INTO sewer_nodes (id, geom, node_type, component_id, updated_at) VALUES "
     "(1, ST_SetSRID(ST_MakePoint(1, 1), 2180), 'outlet', 1, '2026-07-01 12:00:00')",
-    "INSERT INTO feedback (message) VALUES ('a report')",
 )
-TABLES = ("land_cover", "soil_hsg", "sewer_nodes", "feedback")
+TABLES = ("land_cover", "soil_hsg", "sewer_nodes")
 
 
 def _contents(engine) -> dict[str, list[tuple[str, ...]]]:
@@ -61,7 +60,7 @@ def _types(engine) -> dict[str, str]:
 
 @pytest.mark.parametrize("filled", [False, True], ids=["empty", "filled"])
 def test_the_upgrade_keeps_every_row_and_there_is_a_way_back(filled):
-    with scratch_database("009") as url:
+    with scratch_database("010") as url:
         engine = create_engine(url)
         # A server in another zone: the values are still read as UTC
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as db:
@@ -77,7 +76,7 @@ def test_the_upgrade_keeps_every_row_and_there_is_a_way_back(filled):
         before, types = _contents(engine), _types(engine)
         assert set(types.values()) == {"timestamp without time zone"}
 
-        migrate(url, "upgrade", "010")
+        migrate(url, "upgrade", "011")
 
         assert _contents(engine) == before
         assert set(_types(engine)) == set(types)
@@ -89,12 +88,12 @@ def test_the_upgrade_keeps_every_row_and_there_is_a_way_back(filled):
         )
         assert all(value is None for row in origins for value in row.values())
 
-        migrate(url, "downgrade", "009")
+        migrate(url, "downgrade", "010")
 
         assert _contents(engine) == before
         assert _types(engine) == types
         assert "data_origins" not in inspect(engine).get_table_names()
-        migrate(url, "upgrade", "010")
+        migrate(url, "upgrade", "011")
         engine.dispose()
 
 
