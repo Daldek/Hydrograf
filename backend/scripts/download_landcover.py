@@ -42,6 +42,7 @@ Examples
 """
 
 import argparse
+import inspect
 import logging
 import time
 from collections.abc import Sequence
@@ -225,7 +226,9 @@ def fetch_landcover(
     if provider == "corine":
         request["year"] = year
     if not skip_existing:
-        request["update"] = "force"
+        # Kartograf 0.14 has `update="force"`, a later one `force=True`
+        named = "force" in inspect.signature(download_landcover).parameters
+        request.update({"force": True} if named else {"update": "force"})
 
     return download_landcover(
         product=provider,
