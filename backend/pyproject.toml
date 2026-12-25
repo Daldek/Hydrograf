@@ -144,6 +144,8 @@ module = [
     "fiona",
     "fiona.*",
     "geopandas",
+    # Imported by the copy scripts/nogat_formulas.py only inside its test helpers.
+    "hypothesis.*",
     "jsonschema",
     "pandas",
     "psutil",
