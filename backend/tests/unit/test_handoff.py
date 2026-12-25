@@ -177,7 +177,7 @@ def _recompute(doc: dict[str, Any]) -> tuple[float, float, float]:
     options = {k: v for k, v in subcatchment["runoff"].items() if k != "model"}
     rainfall = subcatchment["rainfall"]
     if rainfall["kind"] == "series":
-        options["values"] = rainfall["depths_mm"]
+        options["depths_mm"] = rainfall["depths_mm"]
     else:
         options.update({k: v for k, v in rainfall.items() if k != "kind"})
     run = hydrograph_generate(
@@ -185,7 +185,7 @@ def _recompute(doc: dict[str, Any]) -> tuple[float, float, float]:
         timestep_min=payload["timestep_min"],
         **options,
     ).result
-    return run.peak_discharge_m3s, run.time_to_peak_min, run.total_volume_m3
+    return run.peak_discharge_m3_per_s, run.time_to_peak_min, run.total_volume_m3
 
 
 class TestHydrographHandoff:
@@ -373,8 +373,8 @@ class TestLutzHandoff:
             lutz_centroid_length_km=watershed["Lc_km"],
             lutz_slope_m_per_m=watershed["flow_path_equal_area_slope_m_per_m"],
             lutz_manning_n=watershed["manning_n"],
-            lutz_forest_pct=watershed["forest_percent"],
-            lutz_urban_pct=watershed["urban_percent"],
+            lutz_forest_percent=watershed["forest_percent"],
+            lutz_urban_percent=watershed["urban_percent"],
         ).result.parameters
         assert (lutz["n"], lutz["k_min"]) == (runoff["nash_n"], runoff["nash_k_min"])
 

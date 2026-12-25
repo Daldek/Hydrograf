@@ -111,7 +111,7 @@ def _envelope_versions(handoff: dict[str, Any]) -> dict[str, int]:
     options = {k: v for k, v in subcatchment["runoff"].items() if k != "model"}
     rainfall = subcatchment["rainfall"]
     if rainfall["kind"] == "series":
-        options["values"] = rainfall["depths_mm"]
+        options["depths_mm"] = rainfall["depths_mm"]
     else:
         options.update({k: v for k, v in rainfall.items() if k != "kind"})
     runoff_origin = handoff["provenance"].get("runoff", {})

@@ -633,7 +633,7 @@ The form offers 16 durations: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 108
 | `time_to_peak_min` | min |
 | `total_volume_m3` | m³ |
 
-The response also gives `hydrolog_version` and `formula_versions`: the `formula_version` of each of Hydrolog's formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8; `formula_versions(hydrograph_specs(...))`, `core/formula_versions.py`), on the full path joined by those of the delineated watershed (§3.2a). The hand-off carries both in `result.computed_with`.
+The response also gives `computed_with` (the tool and its version) and `formula_versions`: the `formula_version` of each of Hydrolog's formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8; `formula_versions(hydrograph_specs(...))`, `core/formula_versions.py`), on the full path joined by those of the delineated watershed (§3.2a). The hand-off carries both in `result.computed_with`.
 
 ---
 
