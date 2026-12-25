@@ -580,7 +580,12 @@ The envelope's notices: [{"level": "warning", "code": "outlet_far_from_point", "
 above 500 m; [] otherwise
 
 Errors (application/problem+json):
-- 404 not_found: no sub-catchment at this point
+- 404 not_found: no sub-catchment at this point; reason catchment_cell_not_stored where
+  the processing left the cell out of the stored sub-catchments, with
+  nearest_latitude, nearest_longitude and nearest_distance_m of the nearest place on
+  the stream that works, and the area that drains to it (nearest_area_km2) and to the
+  cell of the point (area_km2); area_km2 alone when no place within 50 m along the
+  stream works
 - 400 validation_error: coordinates, a non-positive threshold_m2; in the precise mode a point off the rasters
 - 422 calculation_error: the boundary could not be built
 - 422 unsupported (reason window_too_large): precise mode, the window of the rasters holds more than 40 million cells
@@ -615,7 +620,12 @@ Response: 200 OK; the envelope of `watershed preview`, its result:
 }
 
 Errors (application/problem+json):
-- 404 not_found: no sub-catchment at this point
+- 404 not_found: no sub-catchment at this point; reason catchment_cell_not_stored where
+  the processing left the cell out of the stored sub-catchments, with
+  nearest_latitude, nearest_longitude and nearest_distance_m of the nearest place on
+  the stream that works, and the area that drains to it (nearest_area_km2) and to the
+  cell of the point (area_km2); area_km2 alone when no place within 50 m along the
+  stream works
 - 400 validation_error: coordinates, a missing or non-positive threshold_m2
 - 503 store_unavailable: the catchment graph is not loaded
 ```

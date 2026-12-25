@@ -18,7 +18,11 @@ from shapely.geometry import MultiPolygon, Point, shape
 
 import core.config
 import core.network_delineation
-from api.endpoints.watershed import _build_watershed_response, delineate_watershed
+from api.endpoints.watershed import (
+    _build_watershed_response,
+    _catchment_at,
+    delineate_watershed,
+)
 from core.cell_parameters import read_cells
 from core.config import Settings
 from core.errors import (
@@ -599,6 +603,65 @@ def test_a_point_at_the_mouth_of_a_tributarys_tributary_is_that_confluence(
         t1a.number,
         z[reach.intermediate].number,
     ]
+
+
+class TestACellTheStoringLeftOut:
+    """A point in a unit of the rasters but in no stored sub-catchment."""
+
+    @staticmethod
+    def _refusal(run, graph, monkeypatch, cell, missing):
+        """Look up a cell while the stored sub-catchments lack ``missing``."""
+
+        def stored(x, y, threshold_m2, db):
+            for gap in missing:
+                if (x, y) == pytest.approx(run.cell_centre_xy(*gap)):
+                    raise ValueError("no sub-catchment")
+            return 0
+
+        monkeypatch.setattr(graph, "find_catchment_at_point", stored)
+        with pytest.raises(NotFoundError) as refused:
+            _catchment_at(Point(run.cell_centre_xy(*cell)), UNITS, graph, None)
+        return refused.value
+
+    def test_the_refusal_names_the_nearest_cell_of_the_stream(
+        self, run, graph, settings, monkeypatch
+    ):
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+        gap = [(100, 85), (101, 85)]
+
+        refused = self._refusal(run, graph, monkeypatch, gap[0], gap)
+
+        assert refused.details["reason"] == "catchment_cell_not_stored"
+        place = transform_wgs84_to_pl1992(
+            refused.details["nearest_latitude"], refused.details["nearest_longitude"]
+        )
+        assert (place.x, place.y) == pytest.approx(run.cell_centre_xy(99, 85), abs=0.2)
+        assert refused.details["nearest_distance_m"] == 10.0
+        assert 0 < refused.details["nearest_area_km2"] < refused.details["area_km2"]
+
+    def test_a_stream_left_out_as_a_whole_is_named_without_a_place(
+        self, run, graph, settings, monkeypatch
+    ):
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+        stream = [(row, 85) for row in range(90, 111)]
+
+        refused = self._refusal(run, graph, monkeypatch, (100, 85), stream)
+
+        assert refused.message_id == "catchment_cells_not_stored"
+        assert refused.details["reason"] == "catchment_cell_not_stored"
+        assert "nearest_latitude" not in refused.details
+
+    def test_without_the_rasters_the_refusal_is_plain(
+        self, run, graph, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(
+            "api.endpoints.watershed.get_settings",
+            lambda: Settings(dem_dir=str(tmp_path)),
+        )
+
+        refused = self._refusal(run, graph, monkeypatch, (100, 85), [(100, 85)])
+
+        assert refused.details["reason"] == "no_catchment_at_point"
 
 
 class TestThePreciseWatershedOfACell:
