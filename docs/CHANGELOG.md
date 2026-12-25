@@ -107,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kartograf is pinned at its tag `v0.14.1` within `>=0.14.1,<0.15` (REL-5.3); nothing Hydrograf uses changes in it.
 - The code between two releases carries the development version `0.13.0.dev0` (Nogat REL-1.1); it
   called itself 0.11.0, a release it is not.
+- Hydrograf needs Kartograf `>=0.16.0.dev0,<0.17` and Hydrolog `>=0.18.0.dev0,<0.19`: the releases it is
+  written for and, until they are out, their development versions.
 
 ## [0.11.0] - 2026-12-24
 
