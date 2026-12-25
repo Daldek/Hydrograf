@@ -1,8 +1,8 @@
 # Product Requirements Document (PRD)
 ## Hydrological Analysis System
 
-**Version:** 1.3
-**Date:** 2026-11-14
+**Version:** 1.6
+**Date:** 2026-12-24
 **Status:** Approved
 **Author:** Project team
 
@@ -11,7 +11,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Product Goal
-Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public, non-commercial service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK, ISRIC and IMGW-PIB. Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
+Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-099). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
 
 ### 1.2 Business Problem
 Professional tools for hydrological analysis are currently:
@@ -56,8 +56,7 @@ Professional tools for hydrological analysis are currently:
 - Curve Number (CN)
 
 **PHASE 3: Runoff hydrograph**
-- Choosing a rainfall scenario (duration × probability)
-- IMGW data
+- Entering the design rainfall: a depth P [mm] for a duration, or an own rainfall series (ADR-099)
 - Beta-distribution hyetograph
 - SCS Curve Number model
 - SCS unit hydrograph
@@ -85,14 +84,12 @@ Professional tools for hydrological analysis are currently:
 - Streams: generated from the DEM and matched to the BDOT10k watercourses ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu))
 
 **Precipitation data:**
-- IMGW-PIB PMAXTP (through Obserwator)
-- All combinations:
-  - Durations: 16, from 5 min to 72 h (5, 10, 15, 30, 45 min, 1, 1.5, 2, 3, 6, 12, 18, 24, 36, 48, 72 h)
-  - Probabilities: 27, from 0.01% to 99.9%
+- None held by Hydrograf (ADR-099): the user enters the design rainfall depth P [mm] for a duration of 5 min to 72 h (16 durations in the form: 5, 10, 15, 30, 45 min, 1, 1.5, 2, 3, 6, 12, 18, 24, 36, 48, 72 h), or an own rainfall series (among them Obserwator's series export of IMGW-PIB's or ČHMÚ's daily data)
+- The form names IMGW-PIB's atlas, and Obserwator's view „PMAXTP” for non-commercial use, as places to look a depth up; Hydrograf calls neither
 
 **Assumptions:**
 - Precipitation is uniform over the whole watershed
-- Data is updated once a year
+- The design depth is the user's responsibility; a depth above the envelope of the world's greatest point rainfalls for the duration is refused
 
 ---
 
@@ -133,15 +130,15 @@ Professional tools for hydrological analysis are currently:
 
 ---
 
-### US-03: Choosing a rainfall scenario
+### US-03: Entering the design rainfall
 **As a** user  
-**I want** to choose the duration and the probability of the rainfall  
-**So that** I can generate a hydrograph for a specific scenario
+**I want** to enter the design rainfall depth for a duration  
+**So that** I can generate a hydrograph for my design storm
 
 **Acceptance criteria:**
-- A list of the available durations (16 options)
-- A list of the available probabilities (27 options)
-- Showing the precipitation value for the chosen scenario
+- A list of the available durations (16 options, 5 min to 72 h)
+- A field for the design depth P [mm], required, without a default
+- A hint that names where a depth can be looked up (IMGW-PIB's atlas)
 - A "Calculate hydrograph" button
 
 **Priority:** MUST HAVE  
@@ -265,18 +262,18 @@ hydrograph, Eksport = export.
 │  │                           │  │  🏡 Zabudowa: 5%          │
 │  └───────────────────────────┘  │  🌿 Łąki: 18%             │
 │                                 │                           │
-│  Legenda:                       │  SCENARIUSZ OPADOWY       │
+│  Legenda:                       │  OPAD PROJEKTOWY          │
 │  🔵 Cieki  🟢 Zlewnia          │  ─────────────────────    │
 │                                 │  Czas trwania:            │
-│                                 │  ○ 15min  ○ 30min         │
-│                                 │  ● 1h     ○ 2h            │
-│                                 │  ○ 6h     ○ 24h           │
+│                                 │  [ 1 h            ▾]      │
 │                                 │                           │
-│                                 │  Prawdopodobieństwo:      │
-│                                 │  ○ 1%   ○ 2%   ● 10%      │
-│                                 │  ○ 20%  ○ 50%             │
+│                                 │  Opad P [mm]: [ 40     ]  │
 │                                 │                           │
-│                                 │  Opad: 38.5 mm            │
+│                                 │  Rozkład: ● Beta ○ Blok.  │
+│                                 │                           │
+│                                 │                           │
+│                                 │                           │
+│                                 │                           │
 │                                 │                           │
 │                                 │  [ OBLICZ HYDROGRAM ]     │
 ├─────────────────────────────────┴───────────────────────────┤
@@ -357,12 +354,12 @@ START
   │        ├─> Stream length: 8.2 km
   │        └─> Land cover distribution: forest 35%, fields 42%, ...
   │        ↓
-  │   [7] The user chooses a rainfall scenario
+  │   [7] The user enters the design rainfall
   │        │
-  │        ├─> Duration: [○15min ○30min ●1h ○2h ○6h ○24h]
-  │        └─> Probability: [○1% ○2% ●10% ○20% ○50%]
+  │        ├─> Duration: [1 h ▾]
+  │        └─> Design depth P [mm]: [40]
   │        ↓
-  │   [8] The system shows the precipitation value: "P = 38.5 mm"
+  │   [8] The form shows where a depth can be looked up (IMGW-PIB's atlas)
   │        ↓
   │   [9] The user clicks "CALCULATE HYDROGRAPH"
   │        ↓
@@ -441,7 +438,7 @@ Launch:                                                            🚀
 
 #### **Phase 0: Preprocessing (2 weeks)**
 **Milestones:**
-- ☑ Data downloaded from IMGW
+- ☑ Data downloaded from IMGW (REMOVED in ADR-099, migration 009: the design depth is the user's)
 - ☑ The `flow_network` table generated (REMOVED in [ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17), migration 015 — replaced by stream_network + the in-memory CatchmentGraph)
 - ☑ Land cover and streams imported
 - ☑ Data validation: 100% coverage of the municipality area
@@ -478,7 +475,7 @@ Launch:                                                            🚀
 - ☑ Rainfall scenario form
 - ☑ API calls with error handling
 - ☑ Chart.js charts (hydrograph, histogram) (REPLACED by the charts of Nogat's kit, with their zoom and PNG, [ADR-090](decisions/0090-charts-on-the-nogat-kit.md))
-- ☑ CSV/GeoJSON export (today, with the file names of Nogat DEV-19.21: the hyetograph as CSV and JSON, `hydrograf_hyetograph_<duration>_p<probability>[_arf<factor>]` or `hydrograf_hyetograph_custom`, its PMAXTP points as GeoJSON, `hydrograf_pmaxtp-points_<…>.geojson`, and the hand-off file to Hydrolog, `hydrograf_handoff_<subject>.json`)
+- ☑ CSV/GeoJSON export (today, with the file names of Nogat DEV-19.21: the hyetograph as CSV and JSON, `hydrograf_hyetograph_<D>min_<P>mm[_arf<factor>]` or `hydrograf_hyetograph_custom`, and the hand-off file to Hydrolog, `hydrograf_handoff_<subject>.json`)
 - ☑ Glassmorphism UI with a draggable side panel (REPLACED by the Nogat visual identity and the Archiwista shell, [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md))
 - ☑ Base layers: OSM, ESRI Satellite, OpenTopoMap, GUGiK WMTS (orthophoto + topographic) (REPLACED: today OpenFreeMap grey, OSM GUGiK grey, „Ortofotomapa GUGiK” and none; [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 - ☑ Thematic layers: MVT streams, MVT watersheds, MVT land cover, DEM hillshade, depressions
@@ -489,7 +486,7 @@ Launch:                                                            🚀
 **Milestones** (the panel of this phase was REPLACED on 2026-11-14 by one panel on Nogat's GUI kit at `/admin/`, 1.0.0 then and 1.1.0 today, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): „Zgłoszenia”, „Statystyki”, „Stan”, „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”; `/admin` answers 308):
 - ☑ Frontend `/admin` — glassmorphism, 4 sections (Dashboard, Bootstrap, Resources, Cleanup)
 - ☑ 8 `/api/admin/*` API endpoints (dashboard, resources, cleanup estimate/execute, bootstrap start/cancel/status/stream); `GET /api/admin/dashboard` is gone, replaced by `GET /api/v1/admin/status`, with `GET /api/v1/admin/stats` and the reports `GET /api/v1/admin/feedback` beside it
-- ☑ API key authentication (header X-Admin-Key, env ADMIN_API_KEY; today also ADMIN_API_KEY_FILE, and without either every admin route answers 401 `admin_key_not_configured`)
+- ☑ API key authentication (header X-Admin-Key, the key of a file; without it every admin route answers 401 `admin_key_not_configured`)
 - ☑ Running bootstrap.py from the panel + real-time SSE logs
 - ☑ Resource monitoring: CPU/RAM (psutil), DB pool, CatchmentGraph cache
 - ☑ Data cleanup: tiles, overlays, dem_mosaic, TRUNCATE of tables
@@ -552,11 +549,12 @@ Launch:                                                            🚀
 
 ---
 
-**Document version:** 1.5
-**Date of the last update:** 2026-11-25
+**Document version:** 1.6
+**Date of the last update:** 2026-12-24
 **Status:** Approved — the project is in active development (CP4 finished, CP5 MVP in preparation)
 
 **Change history:**
+- 1.6 (2026-12-24): the user's design depth replaces PMAXTP (ADR-099): 1.1, Phase 3, the data sources of 2.3, US-03, the mockup, the user flow, the Phase 0 milestone and the export file names
 - 1.5 (2026-11-25): the charts of Nogat's kit instead of Chart.js in Phase 3 ([ADR-090](decisions/0090-charts-on-the-nogat-kit.md))
 - 1.4 (2026-11-22): the release state of Hydrograf 0.6.0: the export file names of Nogat DEV-19.21 in Phase 3 and Nogat's GUI kit 1.1.0 of the admin panel in Phase 3b
 - 1.3 (2026-11-14): audit against the code of 2026-11-14: a public service (1.1, NFR-04) and no personal data stored; the data sources (BDOT10k without CORINE, SoilGrids, streams from the DEM; PMAXTP with 16 durations and 27 probabilities, also in US-03); the default base layer; notes on the milestones replaced since: `/api/select-stream`, the export, the shell, the base layers, the modules and the admin panel of [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)

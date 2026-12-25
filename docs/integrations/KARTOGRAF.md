@@ -1,8 +1,8 @@
 # Kartograf integration
 
-**Version:** 7.20
+**Version:** 7.21
 **Date:** 2026-12-24
-**Status:** Active (Kartograf 0.14.0, pinned tag `v0.14.0`, Nogat's release set v0.11.0; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
+**Status:** Active (Kartograf 0.14.1, pinned tag `v0.14.1`; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
 
 ---
 
@@ -10,7 +10,8 @@
 
 Hydrograf uses [Kartograf](https://github.com/Daldek/Kartograf) to download spatial data from
 Polish and European sources and to do the arithmetic of the map sheet codes (*godła*). Kartograf
-is a library dependency used through its public API. Hydrograf 0.10.0 pins its tag
+is a library dependency used through its public API. After 0.10.0 Hydrograf pins its tag `v0.14.1`
+(0.14.1, commit `b965b8e`), with the range `>=0.14.1,<0.15`. Hydrograf 0.10.0 pins the tag
 `v0.14.0` (0.14.0, commit `cc95765`, Nogat's release set v0.11.0), with the range `>=0.14.0,<0.15`
 (REL-5.2, REL-5.6); Hydrograf 0.9.0 pinned `v0.13.0`, with `>=0.13.0,<0.14`. Hydrograf 0.8.2 to 0.8.4 pinned its tag
 `v0.12.0` (0.12.0, commit `6445d9b`, Nogat's release set candidate-22 of the release round v0.8.0 of
@@ -91,7 +92,7 @@ see §7.4).
 operator / admin panel
     │  bbox (WGS84), sheet codes or a boundary file
     ▼
-scripts/bootstrap.py   (10 steps; steps 2-5 use Kartograf)
+scripts/bootstrap.py   (9 steps; steps 2-5 use Kartograf)
     │
     ├─ step 2  scripts/download_dem.py ........ GugikProvider + DownloadManager(provider, root=)
     ├─ step 3  utils/kartograf_store.py ....... download_landcover(product="bdot10k", root=)
@@ -247,7 +248,7 @@ is a later step.
   (`refuse_shared_store`, §4.1): `download_bdot10k`, `download_sheets`, `fetch_landcover` and
   steps 2 and 5 of the bootstrap's private path, so `download_dem`, `download_landcover`,
   `prepare_area`, `analyze_watershed --download` and the CN fallback refuse too; the admin panel's
-  `POST /api/v1/admin/bootstrap/start` answers `403` before it starts a process. Unset or empty, the
+  `POST /api/admin/bootstrap/start` answers `403` before it starts a process. Unset or empty, the
   private store `<cache_dir>/kartograf` downloads as before.
 - **Input:** every Kartograf input of the bootstrap is a pin of the set, read whole and checked by
   size and SHA-256 before step 1; what the run needs (the sheets of the project's area, the
@@ -394,8 +395,8 @@ The exit code is 1 when the download failed or a county failed.
 
 ### 4.5 `scripts/bootstrap.py`
 
-The orchestrator of the whole preprocessing (10 steps: infrastructure, NMT, DEM processing, land
-cover, HSG, precipitation, depressions, MVT tiles, overlays, server). Steps 1-3 are critical, steps
+The orchestrator of the whole preprocessing (9 steps: infrastructure, NMT, DEM processing, land
+cover, HSG, depressions, MVT tiles, overlays, server). Steps 1-3 are critical, steps
 4-10 are optional and the pipeline continues when one fails.
 
 | Step | Kartograf | On failure |
@@ -418,8 +419,7 @@ bootstrap and whether the HSG fallback "B" is right are open ([BACKLOG](../BACKL
 (`PATH` is the project's directory or its `archiwista-project.json`) takes every Kartograf input
 from a closed set of an Archiwista project; `--dry-run` stops after the checks and prints the
 project, the set's state, the area's SHA-256, `pins_sha256`, the store, the pins and steps 2 to 5.
-Steps 6 to 10 do not change (IMGW PMAXTP stays outside sets; the precipitation grid takes the WGS84
-box of the area). Two modules read the set:
+Steps 6 to 9 do not change. Two modules read the set:
 
 | Module | Contents |
 |---|---|
@@ -648,7 +648,7 @@ for s in sheets:
 ```bash
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --dry-run
-.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --skip-precipitation --skip-tiles
+.venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" --skip-tiles
 # From a closed set of an Archiwista project (the shared store, ADR-067)
 .venv/bin/python -m scripts.bootstrap --project /path/to/project --set "Hydrograf 2020" --dry-run
 ```
@@ -959,5 +959,5 @@ Other formats (GeoJSON) of `bootstrap --boundary-file` fall back to the bbox of 
 ---
 
 **Document version:** 7.20
-**Last update:** 7.20 (2026-12-24): the pin and the range of Hydrograf 0.10.0 (the header, §1); the header and the footer 7.20. 7.19 (2026-12-24): one rule of soil group and CN ([ADR-097](../decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §4.7 the CN from Kartograf's data, §14 the gaps and `soil_hsg.assumed`, `hsg_statistics` no longer used. 7.18 (2026-12-13): Hydrograf 0.8.3 and 0.8.4 keep the tag `v0.12.0` (Nogat's release sets candidate-23 and v0.9.0) within the unchanged range (§1); the header and the footer 7.18. 7.17 (2026-12-12): a project's Kartograf store without `root` is this host's store ([ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md), Nogat DEV-18.7): `HYDROGRAF_KARTOGRAF_ROOT`, else the root of `kartograf.store_root()` (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`), the checks unchanged (§3.7); `host_store_root` and Kartograf's `store_root` (§4.1, §4.5, §5); the header and the footer 7.17. 7.16 (2026-12-11): Hydrograf 0.8.2 pins the tag `v0.12.0` of Nogat's release set candidate-22 (the release round v0.8.0) with the range `>=0.10.0,<0.13` (was `>=0.10.0,<0.11`); what 0.11.0 and 0.12.0 change and why the calls of Hydrograf do not change (§1); the header and the footer 7.16. 7.15 (2026-12-03): Hydrograf 0.8.1 pins the tag `v0.10.1` of Nogat's release set candidate-20 within the unchanged range `>=0.10.0,<0.11`; 0.10.1 changes only Kartograf's GUI (§1); the header and the footer 7.15. 7.14 (2026-12-01): Hydrograf 0.8.0 pins the tag `v0.10.0` of Nogat's release set candidate-19 with the range `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`); what 0.10.0 adds and why the calls of Hydrograf do not change (§1); the header and the footer 7.14. 7.13 (2026-11-25): Hydrograf 0.7.0, of Nogat's release set candidate-16, keeps the tag `v0.9.0` with the range `>=0.9.0,<0.10` (§1); the header and the footer 7.13 (the footer said 7.10). 7.12 (2026-11-25): the release state of Hydrograf 0.6.1, which pins the tag `v0.9.0` with the range `>=0.9.0,<0.10` (§1). 7.11 (2026-11-24): the pin is the commit `05052b3` of `develop` (0.9.0.dev0) of Nogat's release set candidate-13, with the range `>=0.9.0.dev0,<0.10`; the functions Hydrograf calls are unchanged against `v0.8.2` (§1). 7.10 (2026-11-22): the release state of Hydrograf 0.6.0, which pins the tag `v0.8.2` of the release set of the release round of 2026-11-21 (§1). 7.9 (2026-11-21): the pin is the tag `v0.8.2` (Nogat's release set candidate-10, since Hydrograf 0.5.2; 0.5.0 `v0.8.0`, 0.5.1 `v0.8.1`), not the commit `e14bc78` of candidate-5, with the range `>=0.8.0,<0.9`; the release round of 2026-11-21 keeps it (§1). 2026-11-14: the pin follows the release set candidate-4 of Nogat: the head `c9afdd3` of `develop` (was `d0990c8`): dead code removed and duplicates merged (none of the removed functions is called here), CI fixes, a Windows cleanup race fixed; the public API Hydrograf calls is unchanged. 7.7 (2026-11-14): audit against the code of 2026-11-14: the pin `d0990c8` is that of the release set candidate-3 of Nogat; no undated deployment state in the status; the shared store and its staging mount as `docker-compose.staging.yml` gives them (§3.7); the box of the sheets through `utils.nmt_coverage.sheets_bbox_2180` and the modules `utils/nmt_coverage.py` and `scripts/write_instance_info.py` (§4.5, §4.6, §5); `raise_buildings_in_dem` takes `nodata` (§13.2).
+**Last update:** 7.21 (2026-12-24): the bootstrap has 9 steps, without the precipitation (ADR-099); the header and the footer 7.21. 7.20 (2026-12-24): the pin and the range of Hydrograf 0.10.0 (the header, §1); the header and the footer 7.20. 7.19 (2026-12-24): one rule of soil group and CN ([ADR-097](../decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §4.7 the CN from Kartograf's data, §14 the gaps and `soil_hsg.assumed`, `hsg_statistics` no longer used. 7.18 (2026-12-13): Hydrograf 0.8.3 and 0.8.4 keep the tag `v0.12.0` (Nogat's release sets candidate-23 and v0.9.0) within the unchanged range (§1); the header and the footer 7.18. 7.17 (2026-12-12): a project's Kartograf store without `root` is this host's store ([ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md), Nogat DEV-18.7): `HYDROGRAF_KARTOGRAF_ROOT`, else the root of `kartograf.store_root()` (`KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`), the checks unchanged (§3.7); `host_store_root` and Kartograf's `store_root` (§4.1, §4.5, §5); the header and the footer 7.17. 7.16 (2026-12-11): Hydrograf 0.8.2 pins the tag `v0.12.0` of Nogat's release set candidate-22 (the release round v0.8.0) with the range `>=0.10.0,<0.13` (was `>=0.10.0,<0.11`); what 0.11.0 and 0.12.0 change and why the calls of Hydrograf do not change (§1); the header and the footer 7.16. 7.15 (2026-12-03): Hydrograf 0.8.1 pins the tag `v0.10.1` of Nogat's release set candidate-20 within the unchanged range `>=0.10.0,<0.11`; 0.10.1 changes only Kartograf's GUI (§1); the header and the footer 7.15. 7.14 (2026-12-01): Hydrograf 0.8.0 pins the tag `v0.10.0` of Nogat's release set candidate-19 with the range `>=0.10.0,<0.11` (was `>=0.9.0,<0.10`); what 0.10.0 adds and why the calls of Hydrograf do not change (§1); the header and the footer 7.14. 7.13 (2026-11-25): Hydrograf 0.7.0, of Nogat's release set candidate-16, keeps the tag `v0.9.0` with the range `>=0.9.0,<0.10` (§1); the header and the footer 7.13 (the footer said 7.10). 7.12 (2026-11-25): the release state of Hydrograf 0.6.1, which pins the tag `v0.9.0` with the range `>=0.9.0,<0.10` (§1). 7.11 (2026-11-24): the pin is the commit `05052b3` of `develop` (0.9.0.dev0) of Nogat's release set candidate-13, with the range `>=0.9.0.dev0,<0.10`; the functions Hydrograf calls are unchanged against `v0.8.2` (§1). 7.10 (2026-11-22): the release state of Hydrograf 0.6.0, which pins the tag `v0.8.2` of the release set of the release round of 2026-11-21 (§1). 7.9 (2026-11-21): the pin is the tag `v0.8.2` (Nogat's release set candidate-10, since Hydrograf 0.5.2; 0.5.0 `v0.8.0`, 0.5.1 `v0.8.1`), not the commit `e14bc78` of candidate-5, with the range `>=0.8.0,<0.9`; the release round of 2026-11-21 keeps it (§1). 2026-11-14: the pin follows the release set candidate-4 of Nogat: the head `c9afdd3` of `develop` (was `d0990c8`): dead code removed and duplicates merged (none of the removed functions is called here), CI fixes, a Windows cleanup race fixed; the public API Hydrograf calls is unchanged. 7.7 (2026-11-14): audit against the code of 2026-11-14: the pin `d0990c8` is that of the release set candidate-3 of Nogat; no undated deployment state in the status; the shared store and its staging mount as `docker-compose.staging.yml` gives them (§3.7); the box of the sheets through `utils.nmt_coverage.sheets_bbox_2180` and the modules `utils/nmt_coverage.py` and `scripts/write_instance_info.py` (§4.5, §4.6, §5); `raise_buildings_in_dem` takes `nodata` (§13.2).
 **History:** 7.6 (2026-11-10): the soil groups are those of the least permeable SoilGrids layer of 0-100 cm, Kartograf's `calculate_hsg(depth_rule="least-permeable")`, by default (`soil.hsg_depth_rule`, [ADR-079](../decisions/0079-soil-groups-from-the-least-permeable-layer.md)): step 5 of the private store, the pin of a set (refused with the `kartograf soil hsg` command when the set lacks the raster of the rule) and the CN on demand (§1, §2, §3, §4.1, §4.5, §4.7, §14). 7.5 (2026-11-10): the pin follows the release set candidate-2 of Nogat: the head `d0990c8` of `develop` (0.8.0.dev0; was `9deaa31`, which production and a second instance still run); bootstrap step 5 makes the soil under the wetlands group D, the land cover takes the KUSK and KUKO complexes ([ADR-078](../decisions/0078-wetlands-are-soil-group-d-and-lawns-are-open-space.md)), the smoothing follows [ADR-077](../decisions/0077-burned-lines-flow-the-way-of-their-watercourse.md); Kartograf's `--depth-rule least-permeable` (in the pin since `e49eaad0`) is not used yet. 7.4 (2026-11-03): the pin follows the release set of Nogat (candidate-1): the head `9deaa31` of `develop` (0.8.0.dev0; was `eab8612`); the signatures of the functions Hydrograf calls did not change. 7.3 (2026-11-02): Archiwista's sets as the only Kartograf input of the shared store ([ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md)): `bootstrap --project --set` with its checks and refusals, `utils/archiwista_project.py` and `utils/kartograf_set.py` (§4.5), every download refused while `HYDROGRAF_KARTOGRAF_ROOT` is set (`refuse_shared_store`, `private_store_dir`), read-only ACL, no concurrency rule; `writes_in_progress` and the guard of step 2 removed (§3.7, §4.1). 7.2 (2026-11-02): the store shared with Archiwista ([ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md)): `HYDROGRAF_KARTOGRAF_ROOT`, the ACL of the store, the concurrency rule and the guard of step 2 (§3.7); the cache clean leaves a shared store whole; `normalize_crs` writes nothing next to the sheets and `create_vrt_mosaic(target_crs=)` assigns the CRS (§4.9). 7.1 (2026-11-02): the pin of the head `eab8612` (`feature/archiwista-projects`, the commit Archiwista pins): `find_sheets_for_geometry` selects the sheets that the features of a geometry file meet, not every sheet of their envelopes; the signatures of the functions Hydrograf calls did not change ([ADR-061](../decisions/0061-kartograf-data-output.md), erratum). 7.0 (2026-10-25): Kartograf 0.8.0 (ADR-061): the store `cache/kartograf/` (marker, versions, sidecars, hard links), `download_landcover`, `calculate_hsg` and `hsg_statistics` instead of `LandCoverManager` and `HSGCalculator`, `KartografError` codes, the pin of the head `c655639`; the document is in English. 6.0 (2026-10-08): Kartograf 0.7.0 (campaigns, `MetadataCache`, loud download errors, the `cache/nmt/...` layout).

@@ -3,12 +3,13 @@
 ``publish_run`` replaces *all* DEM-derived streams and sub-catchments, so a test of it
 must not run on the shared test database, whose rows other tests rely on.
 ``scratch_database`` creates a database of its own on the server of ``DATABASE_URL``
-(the role needs CREATEDB, and superuser rights for the PostGIS extension of migration
-001: the role of the `db` job of CI has both), runs the migrations to a revision and
-drops the database again.
+(an administrator: superuser rights for the PostGIS extension of migration 001 and the
+API's role), prepares it and drops it again. A database at ``head`` is prepared as a
+deployment's is, by ``scripts.migrate_database``, and its URL connects as the API's own
+role, which is no superuser (ADR-098); one at an older revision, for the tests of the
+migrations, only gets the migrations and keeps the administrator's URL.
 """
 
-import os
 import subprocess
 import sys
 import uuid
@@ -19,7 +20,12 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
-from tests.conftest_db import _get_db_url
+from tests.conftest_db import (
+    _get_db_url,
+    api_role_url,
+    environment_of,
+    prepare_database,
+)
 
 _BACKEND = Path(__file__).resolve().parent.parent
 
@@ -31,19 +37,23 @@ def migrate(url: str, command: str, revision: str) -> None:
     its ``env.py`` reads the database from ``DATABASE_URL`` and configures logging,
     which must not leak into the test session.
     """
-    subprocess.run(
-        [sys.executable, "-m", "alembic", command, revision],
-        cwd=_BACKEND,
-        env={**os.environ, "DATABASE_URL": url},
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    with environment_of(url) as environment:
+        subprocess.run(
+            [sys.executable, "-m", "alembic", command, revision],
+            cwd=_BACKEND,
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
 
 
 @contextmanager
 def scratch_database(revision: str = "head") -> Iterator[str]:
-    """Create a database migrated to ``revision``; yield its URL; drop it afterwards."""
+    """Create a database migrated to ``revision``; yield its URL; drop it afterwards.
+
+    The URL is that of the API's role at ``head``, else the administrator's.
+    """
     base = make_url(_get_db_url())
     name = f"hydro_scratch_{uuid.uuid4().hex[:12]}"
     admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
@@ -52,8 +62,12 @@ def scratch_database(revision: str = "head") -> Iterator[str]:
             connection.execute(text(f'CREATE DATABASE "{name}"'))
         url = base.set(database=name).render_as_string(hide_password=False)
         try:
-            migrate(url, "upgrade", revision)
-            yield url
+            if revision == "head":
+                prepare_database(url)
+                yield api_role_url(url)
+            else:
+                migrate(url, "upgrade", revision)
+                yield url
         finally:
             with admin.connect() as connection:
                 connection.execute(

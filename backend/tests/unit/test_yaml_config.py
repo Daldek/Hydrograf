@@ -1,7 +1,14 @@
-"""Tests for YAML configuration loading (load_config, _deep_merge)."""
+"""Tests of core/config.py: the YAML configuration and the database's address."""
+
+import json
+import logging
 
 import pytest
 import yaml
+from sqlalchemy.engine import make_url
+
+from core.config import Settings
+from core.errors import InvalidSettingError
 
 
 class TestLoadConfig:
@@ -100,98 +107,86 @@ class TestDeepMerge:
         assert result["a"]["b"]["d"] == 2
 
 
-class TestSettingsSecurityWarnings:
-    """Tests for security warnings on default credentials (S5.3)."""
-
-    def test_warns_on_empty_password(self, caplog, monkeypatch):
-        """Startup logs WARNING when postgres_password is empty."""
-        import logging
-
-        from core.config import Settings, get_settings
-
-        get_settings.cache_clear()
-        monkeypatch.delenv("DATABASE_URL", raising=False)
-        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
-
-        with caplog.at_level(logging.WARNING):
-            settings = Settings()
-            settings.warn_if_default_credentials()
-
-        assert "POSTGRES_PASSWORD" in caplog.text and "empty" in caplog.text.lower()
-        get_settings.cache_clear()
-
-    def test_no_warning_with_custom_password(self, caplog, monkeypatch):
-        """No warning when password is explicitly set."""
-        import logging
-
-        from core.config import Settings, get_settings
-
-        get_settings.cache_clear()
-        monkeypatch.setenv("POSTGRES_PASSWORD", "my-secure-password")
-
-        with caplog.at_level(logging.WARNING):
-            settings = Settings()
-            settings.warn_if_default_credentials()
-
-        assert "hydro_password" not in caplog.text
-        get_settings.cache_clear()
-
-    def test_no_warning_when_database_url_gives_the_credentials(
-        self, caplog, monkeypatch
-    ):
-        """DATABASE_URL gives the whole URL with its credentials (HG-E2E-03)."""
-        import logging
-
-        from core.config import Settings
-
-        monkeypatch.setenv("DATABASE_URL", "postgresql://hydro_user:secret@db:5432/db")
-        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
-
-        with caplog.at_level(logging.WARNING):
-            Settings().warn_if_default_credentials()
-
-        assert "POSTGRES_PASSWORD" not in caplog.text
+@pytest.fixture
+def no_database(monkeypatch):
+    """Name no database and no password in the environment."""
+    for name in ("DATABASE_URL", "POSTGRES_PASSWORD", "POSTGRES_PASSWORD_FILE"):
+        monkeypatch.delenv(name, raising=False)
 
 
-class TestDatabasePassword:
-    """The password of the URL built from POSTGRES_* (Nogat DEV-13.1)."""
+@pytest.mark.usefixtures("no_database")
+class TestDatabaseAddress:
+    """The database's URL, its password from a file alone (Nogat DEV-13.1)."""
 
-    def test_url_carries_the_password_of_the_file(self, tmp_path, monkeypatch):
-        """The text of the file without its trailing newlines, as the db reads it."""
-        from sqlalchemy.engine import make_url
-
-        from core.config import Settings
-
+    @pytest.fixture
+    def secret(self, no_database, tmp_path, monkeypatch):
+        """The file of the password, named by POSTGRES_PASSWORD_FILE."""
         secret = tmp_path / "db_password"
         secret.write_text("p@ss/w:rd%41 x \n\n", encoding="utf-8")
-        monkeypatch.delenv("DATABASE_URL", raising=False)
-        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
         monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(secret))
+        return secret
+
+    @pytest.mark.usefixtures("secret")
+    @pytest.mark.parametrize(
+        "address", [None, "postgresql://someone@db:5433/other"], ids=["parts", "url"]
+    )
+    def test_url_carries_the_password_of_the_file(self, monkeypatch, address):
+        """The text of the file without its trailing newlines, as the db reads it."""
         monkeypatch.setenv("POSTGRES_HOST", "db")
+        if address is not None:
+            monkeypatch.setenv("DATABASE_URL", address)
 
         url = make_url(Settings(_env_file=None).database_url)
 
         assert url.password == "p@ss/w:rd%41 x "
         assert url.host == "db"
+        assert url.username == ("hydro_user" if address is None else "someone")
 
-    def test_password_variable_wins_over_the_file(self, tmp_path, monkeypatch):
-        """POSTGRES_PASSWORD, for a person's one-off command, wins over the file."""
-        from core.config import Settings
+    @pytest.mark.usefixtures("secret")
+    def test_the_fixed_file_comes_first(self, tmp_path, monkeypatch):
+        keys = tmp_path / "nogat" / "keys"
+        keys.mkdir(parents=True)
+        (keys / "hydrograf-postgres-password.key").write_text("fixed\n")
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
 
-        secret = tmp_path / "db_password"
-        secret.write_text("from-the-file\n", encoding="utf-8")
-        monkeypatch.setenv("POSTGRES_PASSWORD", "one-off")
-        monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(secret))
+        assert Settings(_env_file=None).database_password() == "fixed"
 
-        assert Settings(_env_file=None).database_password() == "one-off"
+    @pytest.mark.parametrize(
+        ("variable", "value"),
+        [
+            ("POSTGRES_PASSWORD", "one-off"),
+            ("DATABASE_URL", "postgresql://hydro_user:one-off@db/hydro_db"),
+            ("DATABASE_URL", "postgresql://hydro_user@db/hydro_db?password=one-off"),
+        ],
+    )
+    @pytest.mark.usefixtures("secret")
+    def test_a_password_in_a_variable_stops_the_start(
+        self, monkeypatch, variable, value
+    ):
+        monkeypatch.setenv(variable, value)
+
+        with pytest.raises(InvalidSettingError) as refused:
+            Settings(_env_file=None).warn_if_default_credentials()
+
+        assert refused.value.details["reason"] == "credential_in_environment"
+        assert refused.value.details["variable"] == variable
+        assert "one-off" not in json.dumps(refused.value.document())
 
     def test_unreadable_file_stops_the_start(self, tmp_path, monkeypatch):
         """The check at start reads the file: a missing secret stops it."""
-        from core.config import Settings
-
-        monkeypatch.delenv("DATABASE_URL", raising=False)
-        monkeypatch.delenv("POSTGRES_PASSWORD", raising=False)
         monkeypatch.setenv("POSTGRES_PASSWORD_FILE", str(tmp_path / "db_password"))
 
         with pytest.raises(FileNotFoundError):
             Settings(_env_file=None).warn_if_default_credentials()
+
+    def test_warns_without_a_password(self, caplog):
+        with caplog.at_level(logging.WARNING):
+            Settings(_env_file=None).warn_if_default_credentials()
+
+        assert "POSTGRES_PASSWORD_FILE" in caplog.text
+
+    def test_no_warning_with_the_file(self, caplog, secret):
+        with caplog.at_level(logging.WARNING):
+            Settings(_env_file=None).warn_if_default_credentials()
+
+        assert caplog.text == ""

@@ -1,6 +1,6 @@
 # Procedura obliczeniowa — Hydrograf
 
-> Wersja: 1.12 | Data: 2026-11-25
+> Wersja: 1.14 | Data: 2026-12-24
 
 Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preprocessing, wyznaczanie zlewni, parametry fizjograficzne, aż po generowanie hydrogramu.
 
@@ -362,43 +362,28 @@ Klucze wyjściowe (wybór):
 
 ## Faza 4: Dane opadowe
 
-**Moduł:** `backend/core/precipitation.py` (495 lines)
+**Moduł:** `backend/core/precipitation.py`
+
+Hydrograf holds no precipitation data (ADR-099): the design rainfall depth P [mm] for a
+duration D is the user's. Until 0.11.0 it was the PMAXTP depth of IMGW-PIB averaged over
+the watershed by Thiessen polygons (ADR-069, superseded by ADR-099).
 
 ### 4.1 Walidacja parametrów
 
 | Parametr | Dozwolone wartości |
 |----------|--------------------|
-| **Czas trwania** | the 16 PMAXTP durations, 5min to 72h (`VALID_DURATIONS_STR`, §6.7) |
-| **Prawdopodobieństwo** | the 27 PMAXTP probabilities, 0.01 % to 99.9 % (`VALID_PROBABILITIES`, §6.7) |
+| **Czas trwania** `duration_min` | > 0 and ≤ 4320 min (72 h, `MAX_DURATION_MIN`), a whole number of `timestep_min` steps; the form offers 16 durations, 5 min to 72 h (§6.7) |
+| **Opad projektowy** `precipitation_mm` | > 0 and ≤ the envelope of the world's greatest observed point rainfalls, P_max = 422 · D^0.475 mm with D in hours (Jennings 1950; `record_envelope_mm`): about 130 mm for 5 min, 422 mm for 1 h, about 1909 mm for 24 h; above it 400 `validation_error` at `/precipitation_mm`, a Polish message that asks to check the units (mm, minutes) |
 
-### 4.2 The design depth: the watershed mean by Thiessen polygons (ADR-069)
+### 4.2 The design depth and the areal reduction factor
 
-**Functions:** `thiessen_cells()`, `areal_depth()`, `point_depth()` in
-`core/precipitation.py`.
-
-The design depth of a watershed is the mean of the PMAXTP grid points weighted by
-the areas of their Thiessen (Voronoi) polygons inside it, the method of equal-rainfall
-polygons of KZGW 2017 (ch. II, eq. 2.1: P = (1/A) Σ Pᵢ·Aᵢ).
-
-- `thiessen_cells(boundary, db)`: the distinct grid points within 5 km
-  (`THIESSEN_SEARCH_M`) of the watershed's bounding box, their Voronoi polygons
-  (`shapely.voronoi_polygons`, ordered by point) clipped to the watershed; the cells
-  with an area > 0 (easting, northing, `area_km2`). Run by the delineation, which
-  returns them as `watershed.pmaxtp_grid`, and by the full path of the hydrograph.
-- `areal_depth(cells, duration, probability, db)`: the scenario's depth at each cell
-  (a point of the table within 1 m), averaged by Hydrolog's `thiessen_polygons`; a cell
-  off the grid raises `UnknownGridPointError` (400 `pmaxtp_grid_point_unknown` for a
-  request's `pmaxtp_grid`).
-- `point_depth(point, duration, probability, db)`: without a boundary (own
-  `morphometry` without `pmaxtp_grid`), Hydrolog's `inverse_distance_weighting` of the
-  4 nearest points (KNN `<->`), power 2; a point on the grid takes its value.
-
-The response gives the method (`precipitation.interpolation`: `thiessen` or `idw`) and
-the points with depth, weight and area or distance (`precipitation.pmaxtp_points`).
-Point depths are not reduced to areal ones unless the request gives the user's own
-`areal_reduction_factor` (0 < ARF ≤ 1, none by default); the depth used is then the
-PMAXTP depth × ARF, and the response reports `pmaxtp_depth_mm`, `areal_reduction_factor`
-and `total_mm` ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)).
+The depth P is what a design standard, an atlas or a station statistic gives; above about
+10 km² the form asks for the mean over the catchment. It is not reduced to an areal one unless the request gives the user's own
+`areal_reduction_factor` (0 < ARF ≤ 1, none by default); the depth used is then
+P × ARF, and the response reports `design_depth_mm` (P), `areal_reduction_factor` and
+`total_mm` (ADR-099). Where to find P is the user's choice: the form names IMGW-PIB's
+atlas, on IMGW-PIB's terms, and Obserwator's view „PMAXTP” for non-commercial use;
+Hydrograf fetches from neither.
 
 ---
 
@@ -542,13 +527,13 @@ data there is no CN.
 
 ### 6.1 Flow procesu
 
-1. **Walidacja** parametrów (czas trwania, prawdopodobieństwo — wymagane tylko bez `custom_precipitation`; `amc` I/II/III, domyślnie II). A PMAXTP design storm is checked before the watershed is delineated (`_design_storm`; Hydrolog ADR-0046, ADR-0042): its duration must be a whole number of steps of `timestep_min` (to 1e-9 of the duration), else 400 `storm_not_whole_steps` (`details.reason` `not_multiple`); Euler II needs a step of at least 5 min, the first PMAXTP duration (`EULER_II_SHORTEST_MIN`), else 400 `euler_ii_step_below_curve` (`details.reason` `not_covered`). The GUI sends no step: the default 5 min divides every PMAXTP duration
+1. **Walidacja** parametrów (`precipitation_mm` i `duration_min` — wymagane tylko bez `custom_precipitation`, §4.1; `amc` I/II/III, domyślnie II). A design storm is checked before the watershed is delineated (`_design_storm`; Hydrolog ADR-0046): its duration must be a whole number of steps of `timestep_min` (to 1e-9 of the duration), else 400 `storm_not_whole_steps` (`details.reason` `not_multiple`). The GUI sends no step: the default 5 min divides every duration it offers
 2. **The watershed**: on the full path (without `morphometry`) the delineation of `GET /api/v1/watershed/delineate` in the precomputed mode at the finest threshold, 10 000 m² (`_select_precomputed`, [ADR-022](DECISIONS.md#adr-022-eliminacja-flowgraph-z-runtime-api)): above 300 sub-catchments it merges them from the first coarser threshold of the graph that selects at most 300 (E5b-04: the merge of thousands of 1 ha sub-catchments took minutes); otherwise the fast path with `morphometry` (the advanced mode, a fractional CN)
 3. **The limit**: `area_km2 ≤ 250` (the SCS-CN limit), checked before anything is merged
-4. **Morphometry, CN and the PMAXTP cells**: on the full path those of the delineated watershed (`_build_watershed_response`: `build_morph_dict_from_graph`, the CN of `build_land_cover_stats`, the Thiessen cells of the grid), with the lines of its data (`watershed_lines`), as the GUI sends them on the fast path; the area for the computation is the graph's, unrounded
-5. **Opad**: projektowy PMAXTP (the watershed mean by Thiessen polygons, `areal_depth`; IDW at the point without a boundary, §4.2) albo własna seria `custom_precipitation` (`timestep_min` > 0 i ≤ 1440, `depths_mm` ≥ 0, 1–2000 wartości, suma > 0); czas trwania = liczba kroków × krok
+4. **Morphometry and CN**: on the full path those of the delineated watershed (`_build_watershed_response`: `build_morph_dict_from_graph`, the CN of `build_land_cover_stats`), with the lines of its data (`watershed_lines`), as the GUI sends them on the fast path; the area for the computation is the graph's, unrounded
+5. **Opad**: projektowy, the user's P × ARF when given (§4.2), albo własna seria `custom_precipitation` (`timestep_min` > 0 i ≤ 1440, `depths_mm` ≥ 0, 1–2000 wartości, suma > 0); czas trwania = liczba kroków × krok
 6. **Czas koncentracji** (`_calculate_tc` → Hydrolog `WatershedParameters.calculate_tc`, §6.2)
-7. **Hietogram**: dla PMAXTP rozkład opadu w czasie (§6.3); dla własnej serii `_custom_hyetograph()` opakowuje serię w `HyetographResult` Hydrologa (czasy końca kroków k·Δt), bez hietogramu syntetycznego (`metadata.hyetograph_type = null`, `precipitation.source = "custom"`, `probability_percent = null`)
+7. **Hietogram**: dla opadu projektowego rozkład opadu w czasie (§6.3); dla własnej serii `_custom_hyetograph()` opakowuje serię w `HyetographResult` Hydrologa (czasy końca kroków k·Δt), bez hietogramu syntetycznego (`metadata.hyetograph_type = null`, `precipitation.source = "custom"`, `design_depth_mm = null`)
 8. **Hydrogram** (splot z UH; CN przeliczony wg AMC — także w regresji Nasha dla zlewni zurbanizowanych)
 
 ### 6.2 Czas koncentracji (tc)
@@ -574,11 +559,10 @@ Przekazanie do Hydrologa ([ADR-068](decisions/0068-handoff-to-hydrolog-built-by-
 |-----|------|-----------|
 | **Beta** | Rozkład Beta | `hyetograph_alpha`, `hyetograph_beta` of the request (default α=2.0, β=5.0) |
 | **Block** | Opad równomierny | — |
-| **Euler II** | Euler type II of ATV-DVWK-A 118, built by Hydrolog from the PMAXTP depth–duration curve of the probability (Hydrolog ADR-0042, ADR-088) | the curve of `_depth_duration_mm` |
 
 Hydrograf builds the hyetograph in `_hyetograph()` and calls `generate(total_mm, duration_min, timestep_min) → HyetographResult`; every storm is n = D/Δt whole steps (Hydrolog ADR-0046, checked up front, §6.1).
 
-**Euler II:** `_depth_duration_mm()` weighs the depth of each of the 16 PMAXTP durations (5 min–72 h) at the probability as the design depth (`_design_depth`: the Thiessen mean over the watershed, IDW at the point without a boundary, §4.2) and multiplies the whole curve by the user's own `areal_reduction_factor` when given; `EulerIIHyetograph(curve)` then takes the increments of the curve Δh_j = h(jΔt) − h((j−1)Δt), h(0) = 0. The first (largest) goes to the block starting at 0.3·D rounded down to the step (k = floor(0.3·n), n = D/Δt), the next ones before it back to t = 0, the rest after it, in the order of their durations, so every m blocks around the peak hold h(mΔt) and the whole storm h(D). Depths between the PMAXTP durations are interpolated linearly in ln D and nothing is extrapolated, so Δt ≥ 5 min. Its `generate` also takes `total_mm` and refuses one that differs from h(D) by more than 0.005 mm; Hydrograf passes the curve's own depth of D (the design depth × ARF). There is no `peak_position` (the storm of Hydrolog 0.8.x: alternating blocks of weights r^-0.7, the peak at 1/3 of the duration). The hand-off's `rainfall` carries the curve as `depth_duration_mm`.
+**Euler II** (Euler type II of ATV-DVWK-A 118, Hydrolog ADR-0042) is no longer offered (ADR-099): it needs a depth–duration curve, which a single design depth does not give. A user who needs it enters its blocks as an own series.
 
 ### 6.4 Metoda SCS-CN
 
@@ -629,12 +613,9 @@ A refusal of Hydrolog (`InvalidParameterError`) becomes a 400 `validation_error`
 Q(t) = Σ[Pe(i) × UH(t - i×Δt)]    dla i = 0..len(Pe)-1    (UH in m³/s per mm, the area already in it)
 ```
 
-### 6.7 432 scenariusze
+### 6.7 Czasy trwania w formularzu
 
-Generowane kombinatorycznie:
-- **16 duracji:** 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h
-- **27 prawdopodobieństw:** 0.01%, 0.02%, 0.03%, 0.05%, 0.1%, 0.2%, 0.3%, 0.5%, 1%, 2%, 3%, 5%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 95%, 98%, 98.5%, 99%, 99.5%, 99.9%
-- **Razem:** 16 × 27 = **432 scenariusze**
+The form offers 16 durations: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 1080, 1440, 2160, 2880 and 4320 min (5 min to 72 h, 1 h by default); the API takes any duration up to 72 h that is a whole number of steps. No probability is chosen: the depth P carries the user's design probability.
 
 ### 6.8 Bilans wodny (wynik)
 
@@ -680,7 +661,7 @@ The cells of the element raster must equal the cells of the closing section's ca
 
 ### 7.5 The measures of an element (D8, D9)
 
-Every element is measured from its cells by the functions of `core/cell_parameters.py`, those of `scripts/export_catchment_parameters.py`: the terrain by `zonal_summary` (area exact to the cell, elevations, slope, hypsometry), the outlet, the flow paths closed downstream (Phases 3 and 6.2), the main channel up the element's own stream cells, the drainage indices of its units, the shape indices, the land cover and CN, the soil groups and the PMAXTP Thiessen weights of its boundary (Phases 4 and 5). The result is a `WatershedResponse` per element, the panel's parameters at 1 ha; `hydrograph_available` is false above 250 km² (notice `over_scs_cn_limit`), and the network is not refused. The boundaries are vectorized once, noded into one coverage and simplified together at `COVERAGE_TOLERANCE_M` (5 m, `shapely.coverage_simplify`), so they tile the closing section's catchment without gaps or overlaps.
+Every element is measured from its cells by the functions of `core/cell_parameters.py`, those of `scripts/export_catchment_parameters.py`: the terrain by `zonal_summary` (area exact to the cell, elevations, slope, hypsometry), the outlet, the flow paths closed downstream (Phases 3 and 6.2), the main channel up the element's own stream cells, the drainage indices of its units, the shape indices, the land cover and CN and the soil groups (Phase 5). The result is a `WatershedResponse` per element, the panel's parameters at 1 ha; `hydrograph_available` is false above 250 km² (notice `over_scs_cn_limit`), and the network is not refused. The boundaries are vectorized once, noded into one coverage and simplified together at `COVERAGE_TOLERANCE_M` (5 m, `shapely.coverage_simplify`), so they tile the closing section's catchment without gaps or overlaps.
 
 ### 7.6 Reaches (D10)
 
@@ -749,18 +730,6 @@ CREATE TABLE stream_catchments (
 -- Indeksy: GIST(geom), B-tree(threshold_m2, strahler_order), B-tree(area_km2)
 ```
 
-### precipitation_data
-```sql
-CREATE TABLE precipitation_data (
-    id SERIAL PRIMARY KEY,
-    geom GEOMETRY(Point, 2180),       -- lokalizacja stacji
-    duration TEXT,                     -- '5min'...'72h' (16 wartości)
-    probability DOUBLE PRECISION,     -- 0.01...99.9 (27 wartości)
-    precipitation_mm FLOAT
-);
--- Indeksy: GIST(geom), B-tree(duration, probability)
-```
-
 ### land_cover
 ```sql
 CREATE TABLE land_cover (
@@ -794,7 +763,6 @@ CREATE TABLE land_cover (
 |----------|------|
 | Traverse upstream (CatchmentGraph BFS) | 5-50ms (~44k węzłów, [ADR-021](DECISIONS.md#adr-021-graf-zlewni-czastkowych-zamiast-rastrowych-operacji-runtime)) |
 | Morfometria | <0.5s |
-| PMAXTP depth (Thiessen weights at delineation) | ~0.25 s for 240 km² (86 cells), a few ms per hydrograph |
 | CN z land_cover | 0.1-1s (spatial intersection) |
 | **Łącznie wyznaczanie zlewni** | **2-10s** |
 | Hydrogram (Hydrolog) | <0.1s (numpy) |
@@ -824,7 +792,7 @@ CREATE TABLE land_cover (
 | 6 | Delimitacja zlewni cząstkowych | pyflwdir.basins() — propagacja upstream ([ADR-016](DECISIONS.md#adr-016-przepisanie-delineate_subcatchments-na-pyflwdirbasins)) |
 | 7 | Granica zlewni | `ST_UnaryUnion` granic zlewni cząstkowych + wygładzanie ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing)) |
 | 8 | Ciek główny | `CatchmentGraph.trace_main_channel()` (Strahler → długość → powierzchnia) |
-| 9 | Interpolacja opadów | Thiessen polygons of the PMAXTP grid inside the watershed ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW (p=2, 4 nearest points) without a boundary |
+| 9 | Opad projektowy | The user's depth P × own ARF (ADR-099), bounded by the envelope 422 · D^0.475 mm (Jennings 1950) |
 | 10 | Krzywa CN | Średnia ważona powierzchnią |
 | 11 | Przejście w górę | BFS po grafie zlewni cząstkowych (`CatchmentGraph.traverse_upstream`) |
 | 12 | Bulk load do bazy | PostgreSQL COPY przez temp tables |
@@ -847,6 +815,7 @@ CREATE TABLE land_cover (
 ---
 
 **Change history:**
+- 1.14 (2026-12-24): the user's design depth replaces PMAXTP (ADR-099): Phase 4 the depth P, its bound and the user's factor; 6.1 and 6.3 without Euler II; 6.7 the durations of the form; 7.5 without the Thiessen weights; no `precipitation_data`
 - 1.13 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §5.1 no default CN, §5.2 the assumed soil groups and a CN only with soil data, §5.3 the covers from Hydrolog's table, §5.5 the same rule in memory
 - 1.12 (2026-11-25): the full path of the hydrograph is the precomputed delineation with its cascade above 300 sub-catchments, refused above 250 km² before the merge, with the morphometry, CN, PMAXTP cells and lines of the delineated watershed (6.1; E5b-04)
 - 1.11 (2026-11-22): the release audit of 0.6.0 against the code: Phase 4 `core/precipitation.py` has 495 lines (479 before the fix of E5b-09 in 0.5.1)

@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.47
+**Version:** 2.52
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -25,7 +25,7 @@
 │  - Reverse Proxy                                                │
 │  - Static Files Serving                                         │
 │  - SSL Termination                                              │
-│  - Pages, /api/v1/, /api/tiles/ to FastAPI (X-Accel-Redirect)   │
+│  - Pages, /api/v1/, /api/tiles/, /ogcapi/ to FastAPI            │
 └───────────┬─────────────────────────────┬───────────────────────┘
             │                             │
             │ /api/v1/*, /api/tiles/*     │ /
@@ -53,8 +53,8 @@
 │  └──────────────┘  └──────────────┘  └─────────────────┘   │
 │                                                               │
 │  ┌──────────────┐  ┌──────────────┐  ┌─────────────────┐   │
-│  │  Catchment   │  │Precipitation │  │   Land Cover    │   │
-│  │    Graph     │  │   Queries    │  │   Analyzer      │   │
+│  │  Catchment   │  │ Design storm │  │   Land Cover    │   │
+│  │    Graph     │  │ (user's P)   │  │   Analyzer      │   │
 │  └──────────────┘  └──────────────┘  └─────────────────┘   │
 └───────────┬───────────────────────────────────────────────────┘
             │
@@ -69,13 +69,13 @@
 │  │ (HSG polygons) │  │ (Polygons)        │  │  (Polygons)    │  │
 │  └────────────────┘  └───────────────────┘  └────────────────┘  │
 │  ┌────────────────┐  ┌───────────────────┐  ┌────────────────┐  │
-│  │ stream_network │  │precipitation_data │  │  depressions   │  │
-│  │ (Lines)        │  │ (PMAXTP grid)     │  │ (Blue spots)   │  │
+│  │ stream_network │  │  sewer_network    │  │  depressions   │  │
+│  │ (Lines)        │  │  (Lines)          │  │ (Blue spots)   │  │
 │  └────────────────┘  └───────────────────┘  └────────────────┘  │
-│  ┌────────────────┐  ┌───────────────────┐                      │
-│  │ sewer_nodes    │  │  sewer_network    │                      │
-│  │ (Points)       │  │  (Lines)          │                      │
-│  └────────────────┘  └───────────────────┘                      │
+│  ┌────────────────┐                                             │
+│  │ sewer_nodes    │                                             │
+│  │ (Points)       │                                             │
+│  └────────────────┘                                             │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -106,7 +106,7 @@ Summary of the key ADRs:
 | [ADR-029](DECISIONS.md#adr-029-wyznaczanie-glownego-cieku-w-catchmentgraph-trace_main_channel) | trace_main_channel() | Selection of the main channel by Strahler order (for channel_slope) |
 | [ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing) | Boundary smoothing | `ST_SimplifyPreserveTopology(5.0)` + `ST_ChaikinSmoothing(3)` |
 | [ADR-033](DECISIONS.md#adr-033-podniesienie-budynkow-w-nmt-building-raising) | Building raising | `raise_buildings_in_dem()` +5 m under the BUBD footprints |
-| [ADR-034](DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny) | Admin panel | amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): `/admin/` on Nogat's kit, `/api/v1/admin/*` ([ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)) with the key of ADMIN_API_KEY, bootstrap SSE |
+| [ADR-034](DECISIONS.md#adr-034-panel-administracyjno-diagnostyczny) | Admin panel | amended by [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): `/admin/` on Nogat's kit, `/api/admin/*` and `/api/v1/admin/*` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)), bootstrap SSE |
 | [ADR-035](DECISIONS.md#adr-035-uzupelnienie-konteneryzacji-multi-stage-entrypoint-prod-override) | Multi-stage containerization | Multi-stage Dockerfile, entrypoint with wait-for-db, dev/prod override |
 | [ADR-036](DECISIONS.md#adr-036-hardening-kontenerow-docker) | Docker container hardening | Security headers, resource limits, non-root user |
 | [ADR-037](DECISIONS.md#adr-037-separacja-cachedata--kartograf-v050) | Separation of cache and data + Kartograf v0.5.0 | Separate directories for the cache and for generated data; the cache of the downloads is the Kartograf store `cache/kartograf/` since [ADR-061](decisions/0061-kartograf-data-output.md) |
@@ -126,18 +126,24 @@ Summary of the key ADRs:
 | [ADR-061](decisions/0061-kartograf-data-output.md) | Kartograf data output | The store `cache/kartograf/` for the NMT, BDOT10k and the HSG raster of Poland; plain files for the HSG raster of one analysis |
 | [ADR-065](decisions/0065-nogat-visual-identity-and-archiwista-shell.md) | Nogat visual identity and the Archiwista shell | A consistent GUI across the ecosystem (ECO-055) instead of glassmorphism panels; no Bootstrap since [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md); the base maps from Nogat's kit since [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md); the map on MapLibre since [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) |
 | [ADR-082](decisions/0082-nogat-kit-menu-and-handoff.md) | Nogat's app menu and hand-off | The ecosystem's GUIs from `HYDROGRAF_GUI` (`GET /api/v1/gui`) in the kit's menu „Aplikacje”; the hand-off through the kit's module, which the IIFE scripts reach through `js/nogat.js` |
-| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product | PMAXTP's lines of Nogat DEV §20 from one module (`core/attribution.py`) in the responses, the hand-off and every export; the front end shows what a response carries (the lines of the results manifest withdrawn by [ADR-096](decisions/0096-external-analysis-results-withdrawn.md)) |
+| [ADR-083](decisions/0083-provider-attribution-in-every-product.md) | The providers' lines in every product | The lines of Nogat DEV §20 from one module (`core/attribution.py`) in the responses, the hand-off and every export (PMAXTP's until ADR-099; GUGiK's and ISRIC's since ADR-085, an own series' IMGW-PIB or ČHMÚ lines); the front end shows what a response carries (the lines of the results manifest withdrawn by [ADR-096](decisions/0096-external-analysis-results-withdrawn.md)) |
 | [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) | Hydrograf as a public service | Nogat's regulamin from `[nogat.operator]` of NOGAT_CONFIG; the request limit per client address and the daily totals in the API (one process), the pages through the API; logs without addresses, 14 days (the API's own files since [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)); the form with the text and the view's context |
 | [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md) | GUGiK's and ISRIC's lines, own files and the logs of ECO-066 | G and SG with the dates of `instance.json` on every product of their data, the GUGiK orthophoto, no remote scripts, the logs `nogat-log/1` of `<state_dir>/hydrograf/logs` |
-| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, the key of `ADMIN_API_KEY` or `ADMIN_API_KEY_FILE` |
+| [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md) | The admin panel on Nogat's kit | `/admin/` is the kit's `<nogat-admin>` with Hydrograf's sections, `GET /api/v1/admin/status` and `stats`, its key from a file ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)) |
 | [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md) | The base maps from Nogat's kit | The kit's catalogue and `<nogat-basemaps>` fed by `GET /api/v1/basemaps` (settings `basemaps`, `basemap_mirrors`, `basemap_extra`), drawn by the kit's `maplibreBasemap` ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)); OpenFreeMap in the kit's grey style with vendored glyphs; the choice kept in the browser; a static nginx CSP checked against the catalogue |
-| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): 14 commands of `api/catalog.py` at `/api/v1/<group>/<verb>`, `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, `precipitation depth`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
+| [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) | The API at /api/v1: a command catalog, result envelopes and jobs | One API for every tool behind Latarnik (Nogat AGI-4.1, AGI-4.2, AGI-6.1 to AGI-6.10): the commands of `api/catalog.py` at `/api/v1/<group>/<verb>` (18), `GET /api/v1/commands/list` and `schema`, the envelope `hydrograf-result/1`, `/api/v1/openapi.json`, `GET /api/v1/server`, the hydrograph and the network as jobs `nogat-job/1`, the client's address from `X-Forwarded-For`; `/api` removed but the tiles at `/api/tiles/` |
 | [ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md) | The map on MapLibre GL JS 6.14.0 | One map library and version with Obserwator and Archiwista instead of Leaflet, VectorGrid and a bridge: `js/map.js` the one owner, slots for the order of the layers, vector tiles one level lower at a scale (the pre-generated tiles from level 7), WebGL 2 required, `worker-src 'self'` |
 | [ADR-093](decisions/0093-english-identifiers.md) | English identifiers | The guide at `/guide/` and the terms at `/terms.html`, their old paths `308` and the guide's old anchors permanent aliases (`js/guide.js`); Archiwista's area under `areas/` or `obszary/` within `archiwista-project/1`; the request fields `hyetograph_*`, `hietogram_*` deprecated with the notice `deprecated` until 0.9.0; Hydrolog 0.11.1's names and the hand-off's `hyetograph_type` |
 | [ADR-094](decisions/0094-social-preview-of-the-start-page.md) | The start page's social preview | The Open Graph tags of Nogat DEV-15.18 on `/` and `/index.html`: the fixed ones in `index.html`, `og:url` and `og:image` filled by the API from the entry `hydrograf` of `[nogat] gui`, none without it; the image `nogat/og-image.png`, Nogat's, listed in `frontend/nogat/nogat.json`; the API reads the page from `./frontend`, mounted at `/frontend` |
 | [ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md) | A project's Kartograf store without `root` is this host's store | Nogat DEV-18.7 and Archiwista's ADR-066: a store of `archiwista-project/1` may name no `root`, and the bootstrap from a set then reads `HYDROGRAF_KARTOGRAF_ROOT`, else the root Kartograf resolves (`kartograf.store_root()`: `KARTOGRAF_ROOT`, `[kartograf] root` of `nogat.toml`, `<data_dir>/kartograf`); the checks of [ADR-067](decisions/0067-archiwista-sets-as-the-only-kartograf-input.md) unchanged, a missing store `store_unavailable` (exit 8) with the setting that named it |
 | [ADR-096](decisions/0096-external-analysis-results-withdrawn.md) | The results of external analyses withdrawn | The results manifest, its rows in „Warstwy” and the water of `terrain profile` and `point identify` removed until they return with their own plan; [ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part (decision 4) |
 | [ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md) | One rule of soil group and curve number | The CN of every BDOT10k class from Hydrolog's table; a gap of the soil data takes the nearest group and its share is reported (`soil_hsg.assumed`, `hsg_assumed_pct`); without soil data no CN and no default 75, a group from `soil.default_hsg`; the CN from Kartograf's data by the same rule |
+| [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md) | Containers without root, an API that is no administrator of the database | The API connects as `hydro_api`, no superuser; the service `migrate` runs the migrations as the administrator; the database only on an internal network; nginx and PostGIS without root and capabilities; every image by digest |
+| [ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md) | The user's design depth replaces PMAXTP | The user enters the design depth P [mm] for a duration (a beta or block hyetograph, an optional factor of his own) or an own series; no PMAXTP data in the database (migration 009), no precipitation step of the bootstrap, no `obserwator` dependency, no `precipitation depth`, `pmaxtp_grid` or Euler II; the form names IMGW-PIB's atlas and Obserwator only as places to look a depth up |
+| [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md) | The map's layers as OGC API – Tiles | `/ogcapi/` with the landing page, `conformance` and collections: the streams of each threshold, the land cover, the terrain once its tiles are made and, at the operator's word, the storm sewers; absolute links from `Host`, the scheme and, by `HYDROGRAF_PROXY_PREFIX`, the prefix of the proxy |
+| [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front | Tuga's layer around the app: the clients' keys, the trusted proxy and the hosts; every credential from a file |
+| [ADR-102](decisions/0102-the-operators-routes-under-api-admin.md) | The operator's routes under /api/admin/ | Resources, cleanup, DEM processing and the sewer network leave `/api/v1`; the panel's reports, statistics and status stay |
+| [ADR-103](decisions/0103-the-maps-layers-for-another-page.md) | The map's layers for a page of another server | The commands `instance describe`, `layers attribution`, `layers describe`, `layers image` and `layers export`, the terrain as a collection; the storm sewers shown only with `HYDROGRAF_SEWER_PUBLIC` |
 
 ---
 
@@ -149,19 +155,20 @@ Summary of the key ADRs:
 backend/
 ├── api/
 │   ├── __init__.py                # API_BASE = "/api/v1", the base of the API (ADR-091)
-│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 14 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
+│   ├── catalog.py                 # The command catalog hydrograf-commands/1 (ADR-091): 18 commands, each with its function, options model, domain document, method and route /api/v1/<group>/<verb>, English and Polish texts, rules, examples and registry codes; commands list and commands schema
 │   ├── envelope.py                # The result envelope hydrograf-result/1 of every command: Outcome (document, notices, Cache-Control), envelope(), the OpenAPI models of each answer (ADR-091)
 │   ├── errors.py                  # Problem responses application/problem+json (RFC 9457) of every error, with `command` on a command's route and in a job's result; the OpenAPI document at /api/v1/openapi.json, its paths relative to the base and `servers` ../v1, a command's operationId from the catalog (hydrograf_<group>_<verb>), another's the route function's name (ADR-059, ADR-091)
 │   ├── jobs.py                    # The jobs of the long commands, nogat-job/1 (ADR-091): JobStore in the process's memory, 4 running at once in daemon threads, an ended job kept one hour, the active ones listed in <state_dir>/hydrograf/jobs.json and marked interrupted at the next start
 │   ├── main.py                    # FastAPI app instance, the routers under /api/v1 (the tiles under /api, the pages and /health at the root), lifespan (the logs' start and stop; a wrong setting of the base maps stops the start with hydrograf-error/1 on stderr; the jobs a previous process left marked interrupted), middleware (the access log outermost); no Swagger UI or ReDoc (docs_url and redoc_url None)
 │   ├── nogat/                     # Nogat's kit 1.6.0 API page, copied byte for byte (DEV-15.6): nogat-api-docs.html, .js and .css, answered by endpoints/api_docs.py (Nogat AGI-6.12)
-│   ├── traffic.py                 # Middleware of the public service (ADR-084): the client address (the right-most X-Forwarded-For address that is no loopback or private hop, ADR-091), the request limit, at most 2 active jobs per client (JobSlots), the 429 page or problem, the daily totals
+│   ├── traffic.py                 # Middleware of the public service (ADR-084): the request limits per client, the 429 page or problem, the daily totals
+│   ├── front.py                   # Tuga's layer around the app (ADR-101): the clients' keys, the trusted proxy, the hosts, the active jobs per client
 │   ├── dependencies/
 │   │   ├── __init__.py
 │   │   └── admin_auth.py          # Admin API key verification (X-Admin-Key header)
 │   └── endpoints/
 │       ├── __init__.py
-│       ├── admin.py               # /api/v1/admin/*: status, stats (Nogat DEV-15.13), resources, cleanup, bootstrap, sewer (ADR-086)
+│       ├── admin.py               # /api/admin/*: resources, cleanup, bootstrap, sewer (ADR-102); /api/v1/admin/*: status, stats (ADR-086)
 │       ├── api_docs.py            # The API page at /api/v1/docs/ (Nogat AGI-6.12): the kit's three files from api/nogat/, no-cache with an ETag, CSP 'self'; /api/v1/docs answers 308 to docs/
 │       ├── basemaps.py            # GET /api/v1/basemaps: the base maps the map offers, the kit's catalogue as the deployment's settings allow it (Nogat DEV-15.15, ADR-089)
 │       ├── commands.py            # One route per command of the catalog at /api/v1/<group>/<verb>: GET options from the query, POST from the JSON body, the envelope of the run; a long command's route answers 409 run_as_job (ADR-091)
@@ -172,12 +179,13 @@ backend/
 │       ├── hydrograph.py          # The commands hydrograph generate (long: a job) and hydrograph scenarios
 │       ├── identify.py            # The command point identify (core/point_info.py)
 │       ├── jobs.py                # /api/v1/jobs: POST starts a job of a long command; GET jobs/<id>, GET jobs/<id>/result, POST jobs/<id>/cancel (ADR-091)
-│       ├── layers.py              # The commands layers availability and layers thresholds (ADR-091)
+│       ├── layers.py              # The commands of the group layers: availability, thresholds, attribution, describe, image, export (ADR-091, ADR-103)
+│       ├── instance.py            # The command instance describe: instance.json as the API gives it (ADR-091)
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
-│       ├── precipitation.py       # The command precipitation depth: a catchment's PMAXTP design depth, the Thiessen mean that hydrograph generate takes (ADR-069, ADR-091)
 │       ├── profile.py             # The command terrain profile
 │       ├── server.py              # GET /api/v1/server: nogat-server/1, the version, the API's base, capabilities, GUI, regulamin and providers' lines (ADR-091)
 │       ├── site.py                # The pages answered with X-Accel-Redirect, the start page /index.html with its Open Graph tags filled (ADR-094), /terms.html (its former /regulamin.html answers 308), GET /api/v1/terms, POST /api/v1/downloads (ADR-084)
+│       ├── ogcapi.py              # OGC API at /ogcapi/: the landing page, conformance, the collections of the map's layers and their tiles, MVT or, of the terrain, PNG, z/row/column, those the map gets: of frontend/tiles where generated, else of tiles.py, with absolute links (ADR-100)
 │       ├── tiles.py               # The map's MVT tiles, GET /api/tiles/streams|catchments|landcover|sewer/{z}/{x}/{y}.pbf, outside the API (ADR-091)
 │       └── watershed.py           # The commands watershed delineate (precomputed + precise modes) and watershed preview
 │
@@ -185,7 +193,7 @@ backend/
 │   ├── __init__.py
 │   ├── _errors.py                 # The error registry of the Nogat standard 1.5, generated from schemas/nogat/error_registry.json by scripts/generate_errors.py (ERR-3)
 │   ├── active_run.py              # The pointer <output_dir>/active_run.json to the published run by PGW units, whose VRT mosaics the raster resolvers of core/config.py return (ADR-071)
-│   ├── attribution.py             # The lines the providers' terms require (Nogat DEV §20, ADR-083, ADR-085): PMAXTP's PS, PP, M and the terms line RK, GUGiK's G with the dates of core/data_sources.py, ISRIC's SG; ProviderLines, merge, is_terms, data_lines
+│   ├── attribution.py             # The lines the providers' terms require (Nogat DEV §20, ADR-083, ADR-085): GUGiK's G with the dates of core/data_sources.py, ISRIC's SG, and those of an own series of IMGW-PIB (S, P, terms line RD) or ČHMÚ (C, CP); ProviderLines, merge, is_terms, data_lines
 │   ├── basemaps.py                # The base maps of the deployment (Nogat DEV-15.15, DEV-18.1; ADR-089): the kit's catalogue frontend/nogat/nogat-basemaps.json and the settings basemaps, basemap_mirrors, basemap_extra (deployment_basemaps, current_basemaps once per process), the regulamin's blocks they name (basemap_blocks); InvalidSettingError stops the API at start
 │   ├── catchment_graph.py         # In-memory sub-catchment graph (~87-285k nodes, scipy CSR + BFS), reloaded when the network in the database changes
 │   ├── cell_parameters.py         # Parameters measured from the cells of a watershed on the saved rasters (area, elevations, flow paths, overland segment, main channel): the export of catchment parameters, process_dem's overland segments
@@ -212,12 +220,13 @@ backend/
 │   ├── network_tree.py            # Network at control points on the catchment graph (ADR-080): the points drawn to the nodes of the network, parents, trunks, junctions, elements of the units, ids J/P/Z/R from the closing section upward in the order of the hand-off
 │   ├── nogat_logging.py           # Copy of Nogat's reference module (never edited here, schemas/nogat/README.md): ServerLog (the files nogat-log/1 of <state_dir>/hydrograf/logs, deleted after 14 days; lifecycle and reduced errors on stderr) and the middleware AccessLog (Nogat DEV-12.4 to DEV-12.9)
 │   ├── point_info.py              # What Hydrograf knows at one point (the command point identify, GET /api/v1/point/identify)
-│   ├── precipitation.py           # Precipitation queries
+│   ├── precipitation.py           # The bounds of the design depth a user enters: the longest storm (72 h) and the envelope of the world's greatest point rainfalls (ADR-099)
 │   ├── raster_io.py               # Raster I/O (ASC, VRT, GeoTIFF); cells_window + read_window: a window around a query (the API)
 │   ├── raster_service.py          # Precise-mode delineation (pyflwdir) in a window of the flow directions and the DEM
-│   ├── request_limit.py           # Fixed windows of requests per client address, in memory; ended windows forgotten (ADR-084)
+│   ├── credentials.py             # The clients' keys, the admin key and the database's password, each from a file only (ADR-101)
 │   ├── soil_hsg.py                # HSG soil group data (SoilGrids)
 │   ├── stream_extraction.py       # Stream vectorization, subcatchments
+│   ├── table_version.py           # The version of the data of a table (file node, write counters), by which the graph and the extents of /ogcapi/ are kept
 │   ├── sewer_service.py            # Storm-sewer integration (SewerGraph, burn inlets, FA routing, ADR-051/052)
 │   ├── sewer_topology.py           # Sewer topology parser and validator (ParsedTopology, parse_sewer_topology, validate_against_fdir, ADR-052)
 │   ├── terms.py                   # The regulamin: the kit's nogat-terms.html filled once per process from [nogat.operator] of NOGAT_CONFIG and the gui entry hydrograf, with DATA_BLOCKS and the blocks of the allowed base maps (kept_blocks; ADR-084, ADR-089)
@@ -248,7 +257,6 @@ backend/
 │   │                              #   details: docs/integrations/KARTOGRAF.md §3 and §7
 │   ├── download_landcover.py      # Downloads land cover (BDOT10k per county, CORINE) into the store; merge_hydro_gpkgs()
 │   ├── import_landcover.py        # Imports land cover into PostGIS
-│   ├── preprocess_precipitation.py # Imports precipitation from IMGW
 │   ├── generate_tiles.py          # Pre-generates the MVT tiles of the streams and catchments per threshold (tippecanoe, PMTiles) under frontend/tiles
 │   ├── generate_dem_overlay.py    # DEM overlay (PNG)
 │   ├── generate_dem_tiles.py      # XYZ tile pyramid of the DEM (hillshade)
@@ -262,6 +270,7 @@ backend/
 │   ├── write_instance_info.py     # frontend/data/instance.json (hydrograf-instance/1): the area of the instance for the welcome screen and the guide, `sources` of its data (ADR-085)
 │   ├── backfill_flow_path_heads.py # Fills the flow path heads, overland segments and stream heads of migration 004 from the saved rasters
 │   ├── backfill_outlet_flow_dist.py # Fills stream_catchments.outlet_flow_dist_m (migration 003)
+│   ├── migrate_database.py        # As the administrator: PostGIS of a new image, the migrations, the role of the API (ADR-098)
 │   ├── generate_errors.py         # Generates core/_errors.py from the vendored error registry (ERR-3)
 │   ├── README.md                  # The scripts and their options
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
@@ -301,7 +310,7 @@ backend/
 
 #### 2.2.0 The API at /api/v1 (ADR-091)
 
-The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b), the jobs of the long commands (§2.2.0c), the GUI's own routes (`/gui`, `/basemaps`, `/terms`, `/downloads`, `/feedback`; §2.2.1a to §2.2.1c) and the admin API `/api/v1/admin/*` (§2.2.8). Outside it stay `/health` (§2.2.1), the pages (§2.2.1b) and the map's MVT tiles at `/api/tiles/` (§2.2.7), the one path below `/api/` that is no part of the API. The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
+The REST API is `/api/v1` (`API_BASE` of `api/__init__.py`, Nogat AGI-6.1): the routes of the commands of the catalog `api/catalog.py` (§2.2.0a), the server document (§2.2.0b), the jobs of the long commands (§2.2.0c), the GUI's own routes (`/gui`, `/basemaps`, `/terms`, `/downloads`, `/feedback`; §2.2.1a to §2.2.1c) and the panel's reports, statistics and status `/api/v1/admin/*` (§2.2.8); the operator's routes are `/api/admin/*`. Outside it stay `/health` (§2.2.1), the pages (§2.2.1b) the OGC API at `/ogcapi/` ([ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)) and the map's MVT tiles at `/api/tiles/` (§2.2.7), the one path below `/api/` that is no part of the API. The routes of `/api/` before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) are gone, and nginx proxies none of them (§5.2).
 
 Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`): `GET` with its options in the query string (a list option as a repeated parameter) or `POST` with a JSON body, both checked by the command's Pydantic model (`models/schemas.py`). Every command reads only and needs no key.
 
@@ -313,12 +322,16 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `network preview` | `POST /api/v1/network/preview` | `hydrograf-network-preview/1` | 2.2.2c |
 | `hydrograph generate` (long) | a job, `POST /api/v1/jobs` | `hydrograf-hydrograph/1` | 2.2.3 |
 | `hydrograph scenarios` | `GET /api/v1/hydrograph/scenarios` | `hydrograf-scenarios/1` | 2.2.4 |
-| `precipitation depth` | `POST /api/v1/precipitation/depth` | `hydrograf-design-depth/1` | 2.2.4a |
 | `terrain profile` | `POST /api/v1/terrain/profile` | `hydrograf-terrain-profile/1` | 2.2.5 |
 | `point identify` | `GET /api/v1/point/identify` | `hydrograf-point/1` | 2.2.5a |
 | `depressions list` | `GET /api/v1/depressions/list` | `hydrograf-depressions/1` | 2.2.6 |
 | `layers availability` | `GET /api/v1/layers/availability` | `hydrograf-layers/1` | 2.2.3a |
 | `layers thresholds` | `GET /api/v1/layers/thresholds` | `hydrograf-thresholds/1` | 2.2.7 |
+| `layers attribution` | `GET /api/v1/layers/attribution` | `hydrograf-layer-attribution/1` | the lines of `GET /terms` (2.2.1b) |
+| `layers describe` | `GET /api/v1/layers/describe` | `hydrograf-map-layers/1` | [ADR-103](decisions/0103-the-maps-layers-for-another-page.md); a layer the instance lacks is absent |
+| `layers image` | `GET /api/v1/layers/image?layer=terrain\|depressions` | `hydrograf-layer-image/1` | the PNG in base64 with its bounds; 404 `no_data`, `layer_missing` |
+| `layers export` | `GET /api/v1/layers/export?layer=lakes\|bdot_streams\|soils` | `hydrograf-layer-export/1` | a FeatureCollection; 404 `no_data`, `layer_missing` |
+| `instance describe` | `GET /api/v1/instance/describe` | `hydrograf-instance/1` | `/data/instance.json`; 404 `no_data`, `instance_not_described`, without it |
 | `commands list` | `GET /api/v1/commands/list` | `hydrograf-command-list/1` | 2.2.0a |
 | `commands schema` | `GET /api/v1/commands/schema` | `hydrograf-commands/1` | 2.2.0a |
 
@@ -380,7 +393,7 @@ Response: 200 OK; the envelope of `commands schema`, its result:
 Errors: 400 validation_error (unknown_command): `command` names no command of the catalog
 ```
 
-`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 14 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
+`api/catalog.py` (`hydrograf-commands/1`, Nogat AGI §2) holds the 18 commands: for each its name `<group> <verb>`, the function that runs it (`function`, the dotted path of the backend function: Hydrograf has no command line), the Pydantic model of its options, from which the catalog derives each option's JSON type, unit (from the suffix of its name, DEV-8.2), bounds, default, enum with the meaning of each value, examples and description, its domain document, its method and route, its English and Polish texts, its rules, its examples (an example's `call` is the HTTP call: the method, the path with its query and, for a POST, the JSON body on the same line; for a long command the start of its job) and the registry codes its route answers. `commands list` is the summary to start discovery with, `commands schema` the full entry. The same table builds the routes (`api/endpoints/commands.py`), the operation ids and the error responses of the OpenAPI document, and the jobs (§2.2.0c).
 
 #### 2.2.0b The Server Document
 ```
@@ -405,7 +418,7 @@ Content-Type: application/json
 
 Request:
 {"command": "hydrograph generate",   // a long command: hydrograph generate or network delineate
- "options": {"latitude": 51.01917, "longitude": 15.88497, "duration": "1h", "probability": 1}}
+ "options": {"latitude": 51.01917, "longitude": 15.88497, "precipitation_mm": 40, "duration_min": 60}}
                                      // its options, as its route takes them in its body
 
 Response: 202 Accepted, Location: jobs/<id>
@@ -429,7 +442,7 @@ Errors (application/problem+json):
 - 429 rate_limited (job_limit, details retry_after_s 10 and limit 2), Retry-After: 10: the client holds 2 active jobs
 ```
 
-`hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client address holds at most 2 active jobs (`JobSlots` of `api/traffic.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
+`hydrograph generate` and `network delineate` can outlast a request: they carry `long: true` in the catalog and run only as jobs. Their routes, `POST /api/v1/hydrograph/generate` and `POST /api/v1/network/delineate`, check the body and answer 409 `conflict`, reason `run_as_job`; `POST /api/v1/jobs` checks the options as the route would, starts the job and answers at once. A job is `queued` or `running` while it is active and ends `succeeded`, `failed`, `cancelled` or `interrupted` (the schema's `partial` is never set). The store (`JobStore` of `api/jobs.py`, `app.state.jobs`) keeps every job in the process's memory, its options and result included, never on disk (ECO-059); its id, 128 random bits as 32 hexadecimal digits, is the only way to it. At most 4 jobs run at once (`WORKERS`), each in a daemon thread with a database session of its own, the others waiting `queued`; an unexpected failure ends a job `failed` with 500 `internal_error`, reason `job_failed`. An ended job is kept one hour (`KEEP_S`), then answers 404 `job_expired`. A client holds at most 2 active jobs (`HYDROGRAF_JOB_LIMIT`, counted by Tuga's layer of `api/front.py`, §2.2.1b), each place given back when its job ends. At every change the ids, commands and times of the active jobs (never their options, results or clients) are written to `<state_dir>/hydrograf/jobs.json`, so that the next start of the API marks them `interrupted` (their result 409 `job_interrupted`, kept like an ended job); the ended jobs of a previous process are not kept. The front end runs both commands through `runJob` of `js/api.js` (§4.2.2).
 
 #### 2.2.0d The API Page (Nogat AGI-6.12)
 ```
@@ -479,8 +492,8 @@ The table `gui` of `[nogat]` (Nogat DEV-15.4, DEV-18.1) of the deployment: `HYDR
 GET /api/v1/terms
 Response: 200 OK
 {"url": "/terms.html", "operator_email": "kontakt@example.org",   // both null without [nogat.operator]
- "attribution": ["Źródłem pochodzenia danych jest …", …],     // PMAXTP's lines when precipitation_data has rows (or the database cannot tell), then G and SG of the instance's data (core/attribution.py)
- "terms_notice": ["Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"],   // [] without PMAXTP data
+ "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, …", …],   // G and SG of the instance's data (core/attribution.py)
+ "terms_notice": [],                                                   // no data of the service has a terms line
  "layers": {"elevation": {"attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (…); dane przetworzone"], "terms_notice": []},
             "drainage": {…}, "topography": {…}, "soils": {…}}}   // the lines of each kind of the map's layers
 
@@ -497,11 +510,11 @@ rate_limited, details {reason: request_limit|tile_limit|feedback_limit, retry_af
 limit, window_s}; a third active job of a client: rate_limited, details {reason: job_limit,
 retry_after_s: 10, limit: 2}, Retry-After: 10 (§2.2.0c)
 ```
-`core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`pmaxtp`, `gugik`, `isric`, `wody-polskie`), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
+`core/terms.py` fills the kit's `nogat/nogat-terms.html` (mounted into the API at `/frontend/nogat`) once per process from `[nogat.operator]` of the `nogat.toml` that NOGAT_CONFIG names (`/config/nogat.toml` in Docker) and the address of the entry `hydrograf` of the table `gui`, with the blocks of Hydrograf's own data, `DATA_BLOCKS` (`gugik`, `isric`, `wody-polskie`; no `pmaxtp` since ADR-099), and those the allowed base maps name (`osm` with `openfreemap` or `gugik-osm`; `kept_blocks`, §2.2.1c) (kit 1.3.0, regulamin 1.1; no `copernicus`: CORINE is not used; [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-089](decisions/0089-shared-base-maps-from-the-nogat-kit.md)). The providers' lines of GUGiK's and ISRIC's data, G and SG, come from `core/attribution.py` with the dates of `sources` in `frontend/data/instance.json` (`core/data_sources.py`), which the bootstrap and `scripts/write_instance_info.py` write from the Kartograf metadata of the files used. `context` of a report is the map mode (`browse`, `select`, `network`, `profile`, `identify`), `station` (always null) and `parameters` (the map, the clicked point, the watershed, the hydrograph settings, the profile line); the server adds `app_version` and stores no User-Agent.
 
 The start page carries the Open Graph tags of Nogat DEV-15.18 ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)): `index.html` holds the description, `og:type`, `og:site_name`, `og:title`, `og:description` and `twitter:card` after its title, then the marker line `<!-- og:address -->`, which `start_page` of `api/endpoints/site.py` replaces with `og:url` (the entry `hydrograf` of the table `gui`, the address `service_url` of the regulamin names, with the request's query; `/` and `/index.html` are both the start page) and `og:image` (`nogat/og-image.png` under that address, `image/png`, 1200 × 630, with its alt), every value HTML-escaped; without the entry the marker becomes nothing, and the request's `Host` is never used. The API reads the page from the front end, mounted read-only at `/frontend` in Docker; when it cannot, and while the API is down (`@page_file`), nginx sends the file itself, a whole page with the fixed tags and the marker as a comment.
 
-The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. The client address (Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)): when the API's peer is a loopback or private hop (RFC 1918, ULA, link-local: nginx, or a proxy on the host), the API takes the right-most address of `X-Forwarded-For` that is no such hop (nginx appends its own peer, `$proxy_add_x_forwarded_for`, §5.2; behind the Cloudflare Tunnel or Latarnik the proxy has put the client's address before it), and a public peer is the client itself; `X-Real-IP` and `CF-Connecting-IP` are not read. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile`, `POST /api/v1/precipitation/depth` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
+The middleware `api/traffic.py` runs inside the access log's (§7.1), which records its refusals too. Between the two stands `api/front.py` with Tuga's layer ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): with a file of its clients' keys it refuses a request without one and names the client by its key; without the file the client is its address, the right-most one of `X-Forwarded-For` that is no trusted proxy (`HYDROGRAF_TRUSTED_PROXIES`, in Compose the network of nginx), and a foreign `Host` or a write from another site's page is refused. Pages (`GET` of `/index.html`, `/admin/index.html`, `/guide/index.html`, `/terms.html`) and routes count against `HYDROGRAF_REQUEST_LIMIT` in `HYDROGRAF_REQUEST_WINDOW` (300 in 60 s); `/api/tiles/` against ten times that instead; `POST /api/v1/feedback` besides against 5 in 300 s; `/health` not at all; and a client holds at most 2 active jobs (`JobSlots`, §2.2.0c). An address lives in memory for its window (ended windows are forgotten within 5 s), while it holds an active job's place, and, through the UTC day, as an HMAC-SHA-256 of the address and the User-Agent under a salt drawn daily. `core/usage.py` writes one line per UTC day to `<data_dir>/hydrograf/stats.jsonl` every 10 minutes, at 00:00 UTC and at shutdown: `visitors`, `page_views`, `stations_opened` (0), `analyses_run` (successful `GET /api/v1/watershed/delineate`, `POST /api/v1/terrain/profile` and `POST /api/v1/jobs`, a hydrograph or a network counted when its job starts; not the previews) and `downloads`. Both need one API process.
 
 #### 2.2.1c The Base Maps (ADR-089)
 ```
@@ -707,13 +720,15 @@ checks the same options and answers 409 conflict (run_as_job). The options:
 {
   "latitude": 52.123456,
   "longitude": 21.123456,
-  "duration": "1h",            // required without custom_precipitation
-  "probability": 10,           // required without custom_precipitation
+  "precipitation_mm": 40.0,    // the design depth P [mm] for the duration; with duration_min required without custom_precipitation
+  "duration_min": 60,          // > 0, ≤ 4320 (72 h), a whole number of timestep_min
+  "areal_reduction_factor": null,  // optional: the user's own ARF, 0 < ARF ≤ 1, multiplies P
+  "hyetograph_type": "beta",   // beta | block
   "amc": "II",                 // I | II | III, II by default
-  "custom_precipitation": {    // optional: your own series instead of PMAXTP and the hietogram
+  "custom_precipitation": {    // optional: your own series instead of the design depth and the hietogram
     "timestep_min": 10,        // > 0 and ≤ 1440
     "depths_mm": [0.5, 2.0, 6.5, 3.0, 1.0],  // ≥ 0, 1–2000 values, sum > 0
-    "derived_from": null,      // "pmaxtp": a copy of a PMAXTP hyetogram; "imgw", "chmu": a series of
+    "derived_from": null,      // "imgw", "chmu": a series of
                                // IMGW-PIB's archives or ČHMÚ's open data (ADR-083, amended 2026-11-25)
     "attribution": [],         // the lines of the series' file unchanged (Obserwator's series export),
     "terms_notice": []         // each a line of the data derived_from names, ≤ 20 of ≤ 1000 characters
@@ -723,12 +738,13 @@ checks the same options and answers 409 conflict (run_as_job). The options:
 
 Result of the job (GET /api/v1/jobs/<id>/result): the envelope of hydrograph generate, its result
 hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
-  precipitation.source: "pmaxtp" | "custom"; probability_percent = null for your own series
+  precipitation.source: "depth" | "custom"; design_depth_mm = the request's P (null for your own
+  series), total_mm = design_depth_mm × ARF or the series' sum
   water_balance.cn_used: float (the CN after the AMC conversion)
   metadata.amc; metadata.hyetograph_type = null for your own series
-  attribution: PMAXTP's [PS, PP, M] for PMAXTP and a series derived from it, IMGW-PIB's [S, P] or
+  attribution: IMGW-PIB's [S, P] or
   ČHMÚ's [C, CP] for a series of their data, then G and SG of the watershed's data (delineated,
-  or with morphometry_origin); terms_notice: [RK] with PMAXTP, [RD] with IMGW-PIB's archives;
+  or with morphometry_origin); terms_notice: [RD] with IMGW-PIB's archives;
   [] and [] for your own rainfall on your own morphometry (ADR-083, ADR-085); the hand-off has
   the same fields, without them when they are empty
   the envelope's notices (not a member of result): [{"level": "warning", "code": "outside_applicability", "message": "Hydrogram
@@ -740,18 +756,21 @@ hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
   those of the tc it does not use (E5b-06)
   hydrolog_version, formula_versions: Hydrolog's version and {spec name: formula_version} of
   each of its formulas the hydrograph depends on (core/formula_versions.py, Nogat CMP-2.8): the
-  weighting of the PMAXTP grid, the hyetograph, the SCS-CN retention and runoff, the AMC
+  hyetograph, the SCS-CN retention and runoff, the AMC
   conversion, the tc and the unit hydrograph or Nash's estimation, the convolution, and, for a
   delineated watershed, its tr55_cn and equal_area_slope; the hand-off's result.computed_with
   carries both
 Problems (application/problem+json with command): the 400 of the options' model at the start of
           the job (errors[].pointer /body/options/…), every other one as the failed job's result
-Response: 400 validation_error (application/problem+json), e.g. for the rainfall series; before
+Response: 400 validation_error (application/problem+json), e.g. for the rainfall series or a
+          precipitation_mm above the envelope of the world's greatest point rainfalls for the
+          duration, 422 · D^0.475 mm with D in hours (Jennings 1950; pointer /precipitation_mm,
+          ADR-099); before
           anything is computed, unknown_attribution_line (with details.line) for a line of
-          custom_precipitation that is not one of the data derived_from names, or that comes
+          custom_precipitation that is not one of the data derived_from names (a PMAXTP line
+          among them), or that comes
           without derived_from; storm_not_whole_steps (reason not_multiple) for a duration that
-          is not a whole number of timestep_min, euler_ii_step_below_curve (reason not_covered)
-          for an Euler II step under 5 min (Hydrolog ADR-0046, ADR-0042); Hydrolog's refusals of
+          is not a whole number of timestep_min (Hydrolog ADR-0046); Hydrolog's refusals of
           an input by the standard's reason (outside_physical_range, invalid_type,
           precondition_failed with details.constraint; core/hydrolog_refusals.py):
           formula_input_outside_physical_range, formula_input_invalid_type,
@@ -767,15 +786,16 @@ Response: 422 unsupported (catchment_too_large) above area_limit_km2 (250 km²),
           or Lc
 ```
 
-Without `morphometry` (the full path) the command delineates the watershed as `watershed delineate` does in the precomputed mode at 10 000 m², with its cascade to a coarser threshold above 300 sub-catchments (E5b-04: merging thousands of 1 ha sub-catchments took minutes), and computes with that watershed's morphometry, CN, PMAXTP cells and lines, as the GUI sends them on the fast path; `watershed` is the delineation without its hypsometric curve, and the area of the computation the graph's, unrounded.
+Without `morphometry` (the full path) the command delineates the watershed as `watershed delineate` does in the precomputed mode at 10 000 m², with its cascade to a coarser threshold above 300 sub-catchments (E5b-04: merging thousands of 1 ha sub-catchments took minutes), and computes with that watershed's morphometry, CN and lines, as the GUI sends them on the fast path; `watershed` is the delineation without its hypsometric curve, and the area of the computation the graph's, unrounded.
 
-Euler II is built from the PMAXTP depth–duration curve of the probability: each of the 16
-durations weighed as the design depth and multiplied by the user's areal reduction factor
-([ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md), Hydrolog ADR-0042); the hand-off's rainfall carries it as `depth_duration_mm`. Lutz's
+The design storm is the user's depth P for the duration, times the user's own areal reduction
+factor when given, spread by a beta or block hietogram (ADR-099; Euler II, which needs a
+depth–duration curve, is no longer offered, and the hand-off's rainfall has no
+`depth_duration_mm`). Lutz's
 estimation reads `flow_path_length_km` and `flow_path_equal_area_slope_m_per_m` (ADR-088,
 Hydrolog ADR-0053), Snyder's L `flow_path_length_km` (Hydrolog ADR-0043).
 
-`attribution` and `terms_notice` are the lines of Nogat DEV-20.2 and DEV-20.7 for PMAXTP data, byte for byte from `core/attribution.py`: the source with the address of the PMAXTP page (PS), the note that the data were processed (PP), the monograph of the project (M) and the link to the PMAXTP terms (RK, „Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne”); no summary of the terms (Nogat ECO-065); then G of the GUGiK data of the watershed with the dates of `instance.json` and SG with its soil groups ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)). A product made with the result shows them visibly and carries them on ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)).
+`attribution` and `terms_notice` are the lines of Nogat DEV-20.1, DEV-20.3 and DEV-20.7 of an own series of IMGW-PIB's or ČHMÚ's data, byte for byte from `core/attribution.py`; no summary of the terms (Nogat ECO-065); then G of the GUGiK data of the watershed with the dates of `instance.json` and SG with its soil groups ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)). The user's design depth carries no line. A product made with the result shows them visibly and carries them on ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)).
 
 `hydrograph scenarios` (§2.2.4) also returns `amc` (`["I", "II", "III"]`), `custom_precipitation_max_steps` (2000) and `area_limit_km2` (250). The messages of `errors[]` of a 400 follow `Accept-Language` like `detail`: pydantic's English without the header, a Polish text of the error type with its limits for `pl` (e.g. `/body/options/hyetograph_alpha` of a job's start: „Wartość nie może być większa niż 20.”); pointers and types do not change.
 
@@ -784,7 +804,7 @@ Hydrolog ADR-0053), Snyder's L `flow_path_length_km` (Hydrolog ADR-0043).
 GET /api/v1/layers/availability
 
 Response: 200 OK; the envelope of `layers availability`, its result:
-{"schema": "hydrograf-layers/1", "sewer": true}   // whether sewer_network or sewer_nodes holds data
+{"schema": "hydrograf-layers/1", "sewer": true}   // HYDROGRAF_SEWER_PUBLIC, and sewer_network or sewer_nodes holds data
 ```
 The „Warstwy” panel shows the layer „Kanalizacja deszczowa” only with `sewer: true`.
 
@@ -795,8 +815,7 @@ GET /api/v1/hydrograph/scenarios
 Response: 200 OK; the envelope of `hydrograph scenarios`, its result:
 {
   "schema": "hydrograf-scenarios/1",
-  "durations": ["5min","10min","15min","30min","45min","1h","1.5h","2h","3h","6h","12h","18h","24h","36h","48h","72h"],
-  "probabilities": [0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9],
+  "max_duration_min": 4320,
   "tc_methods": [...],
   "hyetograph_types": [...],
   "uh_models": [...],
@@ -804,44 +823,6 @@ Response: 200 OK; the envelope of `hydrograph scenarios`, its result:
   "nash_estimation_methods": [...]
 }
 ```
-
-#### 2.2.4a Design Depth (ADR-069, ADR-091)
-```
-POST /api/v1/precipitation/depth
-Content-Type: application/json
-
-Request:
-{
-  "boundary": {"type": "Polygon", "coordinates": [[[15.85, 51.0], [15.95, 51.0], [15.95, 51.06], [15.85, 51.06], [15.85, 51.0]]]},
-                               // a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84:
-                               // result.watershed.boundary_geojson of watershed delineate
-  "duration_min": 60,          // a duration of PMAXTP's tables: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 1080, 1440, 2160, 2880, 4320
-  "probability_percent": 1     // an exceedance probability of PMAXTP's tables (those of hydrograph scenarios)
-}
-
-Response: 200 OK; the envelope of `precipitation depth`, its result:
-{
-  "schema": "hydrograf-design-depth/1",
-  "pmaxtp_depth_mm": …,        // the Thiessen mean over the boundary, unrounded
-  "duration_min": 60,
-  "probability_percent": 1.0,
-  "interpolation": "thiessen",
-  "area_km2": …,               // the area of the boundary, to 0.0001 km²
-  "pmaxtp_points": [{"easting_m": ..., "northing_m": ..., "latitude": ..., "longitude": ...,
-                     "precipitation_mm": ..., "weight": ..., "area_km2": ..., "distance_m": null}, ...],
-  "attribution": [...],        // PMAXTP's PS, PP and M
-  "terms_notice": [...]        // PMAXTP's RK
-}
-
-Errors (application/problem+json):
-- 400 validation_error: a duration or probability outside PMAXTP's tables; a boundary that is no
-  Polygon or MultiPolygon, empty, invalid or outside WGS84 (boundary_invalid)
-- 422 unsupported (boundary_too_large): a boundary above 10 000 km² (details area_km2, limit_km2)
-- 404 no_data (no_design_depth_data): no PMAXTP data of the scenario around the boundary
-- 500 internal_error (design_depth_failed)
-```
-
-The design depth of a catchment, for a client that computes the hydrograph elsewhere (Nogat's flow F1: one point gives one design depth in the ecosystem; `api/endpoints/precipitation.py`). It is the depth `hydrograph generate` takes for the same watershed and scenario before any areal reduction factor (`thiessen_cells` and `areal_depth` of `core/precipitation.py`, [ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md), §2.4.8), so a hydrograph made from it by Hydrolog with that total equals Hydrograf's own. No areal reduction factor is applied.
 
 #### 2.2.5 Terrain Profile
 ```
@@ -914,27 +895,28 @@ Response: 200 OK; the envelope of `layers thresholds`, its result:
 
 #### 2.2.8 Admin Panel (ADR-034)
 ```
-All endpoints require the X-Admin-Key header with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE
-(read per request); without a key on the server every one answers 401 admin_key_not_configured.
+All endpoints require the X-Admin-Key header with the key of the admin key file (ADR-101,
+read per request); without a key on the server every one answers 401 admin_key_not_configured.
 Every answer is Cache-Control: no-store; the requests are limited, never counted (ADR-086).
-Prefix: /api/v1/admin (ADR-091). Any other address at or below it needs the key the same way
+Prefix: /api/admin for the operator's routes, /api/v1/admin for the views of every panel
+(ADR-102). Any other address at or below either needs the key the same way
 and answers 404 not_found only with it (Nogat DEV-15.20).
 
 GET  /api/v1/admin/status             — app, version, started_at, uptime_s, data_dir, disk, checks (database, catchment_graph, data_dir) of Nogat DEV-15.13
 GET  /api/v1/admin/stats?from=&to=    — the days of stats.jsonl between two UTC days (default the last 30), the current day as counted, totals but visitors
-GET  /api/v1/admin/resources          — CPU, RAM (psutil), DB size and pool, rows per table, catchment graph, MB of the data directories (each walked in a thread of its own, the request waiting at most 5 s: null and total_mb null until its first walk ends; E5b-02)
-GET  /api/v1/admin/cleanup/estimate   — estimate of the space that cleanup frees (size_mb null while a directory of the target is walked for the first time)
-POST /api/v1/admin/cleanup            — {"targets": ["all" | "cache"]}: the processing data (rasters, overlays, tiles, the tables) or the download cache, through execute_clean() of scripts/clean.py
-GET  /api/v1/admin/bootstrap/status   — status of the bootstrap process
-POST /api/v1/admin/bootstrap/start    — start the bootstrap subprocess
-POST /api/v1/admin/bootstrap/cancel   — cancel bootstrap
-GET  /api/v1/admin/bootstrap/stream   — SSE stream of the bootstrap logs (timeout 3600s)
-POST /api/v1/admin/bootstrap/upload-boundary — upload a watershed boundary
+GET  /api/admin/resources          — CPU, RAM (psutil), DB size and pool, rows per table, catchment graph, MB of the data directories (each walked in a thread of its own, the request waiting at most 5 s: null and total_mb null until its first walk ends; E5b-02)
+GET  /api/admin/cleanup/estimate   — estimate of the space that cleanup frees (size_mb null while a directory of the target is walked for the first time)
+POST /api/admin/cleanup            — {"targets": ["all" | "cache"]}: the processing data (rasters, overlays, tiles, the tables) or the download cache, through execute_clean() of scripts/clean.py
+GET  /api/admin/bootstrap/status   — status of the bootstrap process
+POST /api/admin/bootstrap/start    — start the bootstrap subprocess
+POST /api/admin/bootstrap/cancel   — cancel bootstrap
+GET  /api/admin/bootstrap/stream   — SSE stream of the bootstrap logs (timeout 3600s)
+POST /api/admin/bootstrap/upload-boundary — upload a watershed boundary
 
-POST   /api/v1/admin/sewer/upload     — upload a sewer network file (ADR-051/052), auto-detects the format, returns detected_format and layers
-GET    /api/v1/admin/sewer/status     — status of the sewer data
-DELETE /api/v1/admin/sewer            — delete the sewer data
-PUT    /api/v1/admin/sewer/config     — enabled, source file and layers, field_mapping and role_mapping (ADR-052)
+POST   /api/admin/sewer/upload     — upload a sewer network file (ADR-051/052), auto-detects the format, returns detected_format and layers
+GET    /api/admin/sewer/status     — status of the sewer data
+DELETE /api/admin/sewer            — delete the sewer data
+PUT    /api/admin/sewer/config     — enabled, source file and layers, field_mapping and role_mapping (ADR-052)
 
 GET    /api/v1/admin/feedback         — reports, newest first (limit, offset), with unread_count; each {id, created_at, message, context, is_read, legacy}: legacy the contact, page_url, user_agent and diagnostics of a report of the old form, null for new reports
 PATCH  /api/v1/admin/feedback/{id}    — {"is_read": true|false}: mark a report read or unread
@@ -978,8 +960,8 @@ User → Frontend → API → Core Logic → Database → Core Logic → API →
 0. The front end starts a job of hydrograph generate (POST /api/v1/jobs, §2.2.0c) and follows it (GET /api/v1/jobs/<id>) until it ends
 1. Delineate the watershed (as above)
 2. Compute the parameters (area, length, slope, CN)
-3. Take the PMAXTP depth (the mean over the Thiessen polygons of the grid in the watershed, ADR-069; times an areal reduction factor if given) or your own series (custom_precipitation)
-4. Generate the hyetograph (Beta / Block / Euler II; skipped for your own series)
+3. Take the user's design depth P for the duration (times the user's own areal reduction factor if given, ADR-099) or your own series (custom_precipitation)
+4. Generate the hyetograph (Beta / Block; skipped for your own series)
 5. Compute the effective precipitation (SCS CN converted by the AMC)
 6. Compute tc by the chosen method (NRCS by default; Hydrolog, from each method's own inputs; none for Nash)
 7. Generate the UH (SCS, Nash or Snyder)
@@ -1051,7 +1033,7 @@ Details: `core/watershed_service.py`
 
 #### 2.4.7 Hydrolog library (external)
 **Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.17.0` (0.17.0, Hydrograf 0.11.0) in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.17.0,<0.18`, REL-5.2; Hydrograf 0.10.0 pinned its tag `v0.16.0`; Hydrograf 0.9.0 pinned its tag `v0.15.0`; Hydrograf 0.8.3 and 0.8.4 pinned its tag `v0.14.2` within `>=0.11.0,<0.15`; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
-- Hyetograph generation (Beta, Block, Euler II)
+- Hyetograph generation (Beta, Block)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder
 - Numerical convolution
@@ -1065,20 +1047,15 @@ from hydrolog import BetaHyetograph, HydrographGenerator, WatershedParameters
 
 #### 2.4.8 `core/precipitation.py`
 **Responsibilities:**
-- Queries to the `precipitation_data` table
-- The design depth of a watershed: the mean of the PMAXTP grid points weighted by their
-  Thiessen polygons inside it ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW at a point without a boundary
+- The bounds of the design depth a user enters (ADR-099): the longest storm, 72 h
+  (`MAX_DURATION_MIN`), and the envelope of the world's greatest observed point rainfalls,
+  P = 422 · D^0.475 mm with D in hours (Jennings 1950), above which a depth is refused as a
+  slip of units; Hydrograf holds no precipitation data
 
 **Main functions:**
 ```python
-def thiessen_cells(boundary_2180: BaseGeometry, db: Session) -> list[ThiessenCell]:
-    """Grid points whose Thiessen polygons overlap the watershed, with the overlap."""
-
-def areal_depth(cells, duration, probability, db) -> DesignDepth | None:
-    """Watershed mean of a scenario (Hydrolog's thiessen_polygons)."""
-
-def point_depth(point, duration, probability, db) -> DesignDepth | None:
-    """IDW of the 4 nearest grid points at a point (Hydrolog's inverse_distance_weighting)."""
+def record_envelope_mm(duration_min: float) -> float:
+    """Return the envelope of the world's greatest point rainfalls for a duration."""
 ```
 
 #### 2.4.9 `core/land_cover.py`
@@ -1144,7 +1121,7 @@ Inclusion of the storm-sewer network in the hydrological model. The network topo
   - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`)
   - **Step 4c — FA propagation:** propagation of the modified FA down the stream network (`propagate_fa_downstream()`)
 
-Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/v1/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
+Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
 
 ---
 
@@ -1153,24 +1130,6 @@ Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junct
 ### 3.1 Schema Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                     precipitation_data                          │
-├─────────────────────────────────────────────────────────────────┤
-│ id (PK)              SERIAL                                     │
-│ geom                 GEOMETRY(Point, 2180)                      │
-│ duration             VARCHAR(10)  ('5min'...'72h', 16 values)   │
-│ probability          FLOAT        (0.01...99.9, 27 values)      │
-│ precipitation_mm     FLOAT                                      │
-│ source               VARCHAR(50)  ('IMGW_PMAXTP')              │
-│ updated_at           TIMESTAMP                                  │
-│                                                                 │
-│ Indexes:                                                        │
-│   - idx_precipitation_geom (GIST on geom)                       │
-│   - idx_precipitation_scenario (on duration, probability)       │
-│   - idx_precipitation_duration, idx_precipitation_probability   │
-│   - UNIQUE (geom, duration, probability)                        │
-└─────────────────────────────────────────────────────────────────┘
-
 ┌─────────────────────────────────────────────────────────────────┐
 │                          land_cover                              │
 ├─────────────────────────────────────────────────────────────────┤
@@ -1357,18 +1316,6 @@ LIMIT 1;
 
 The runtime API walks upstream with `CatchmentGraph.traverse_upstream()` (an in-memory BFS, ~5–50 ms); no recursive query runs.
 
-#### Fetch Precipitation (Thiessen polygons)
-```sql
--- core/precipitation.py, areal_depth: the depths of a scenario at the grid points whose
--- Thiessen polygons overlap the watershed (thiessen_cells, shapely); Hydrolog's
--- thiessen_polygons weighs them by the areas of the polygons inside the watershed
-SELECT ST_X(geom) AS x, ST_Y(geom) AS y, precipitation_mm
-FROM precipitation_data
-WHERE duration = :duration
-  AND probability = :probability
-  AND geom && ST_MakeEnvelope(:x0, :y0, :x1, :y1, 2180);
-```
-
 #### Compute the CN for a Watershed
 ```sql
 -- The pieces of the soil-cover complexes (core/land_cover.py, _COMPLEXES_SQL, which
@@ -1526,7 +1473,7 @@ frontend/
     ├── profile.js            # Terrain profile (line drawing) in the drawer at the bottom of the map
     ├── hydrograph.js         # Hietogram form (AMC, rainfall source) and hydrograph form, balance, charts
     ├── custom-rain.js        # Own rainfall series: table of steps, paste, CSV import, copy of the hietogram
-    ├── rain-export.js        # Export of the hietogram (CSV, JSON) and of its PMAXTP points with weights (GeoJSON), named by Nogat DEV-19.21: hydrograf_hyetograph_<duration>_p<probability>[_arf<factor>].csv/.json, hydrograf_pmaxtp-points_<…>.geojson; an own series hydrograf_hyetograph_custom.csv/.json
+    ├── rain-export.js        # Export of the hietogram (CSV, JSON), named by Nogat DEV-19.21: hydrograf_hyetograph_<D>min_<P>mm[_arf<factor>].csv/.json; an own series hydrograf_hyetograph_custom.csv/.json
     ├── info.js               # (i) explanations: markers, shared panel, MathML formulas; opened by a click, a tap, Enter or Space, closed by the same (i), Esc or a click outside
     ├── info-texts.js         # 87 explanations (formula, variables, unit, meaning) keyed by an API field, a control id or a kind of the network's elements
     ├── advanced.js           # Advanced mode: editing of the morphometry for hydrograph generate (a job)
@@ -1535,7 +1482,7 @@ frontend/
     ├── network.js            # „Wybierz zlewnię” → „Sieć zlewni”: the closing section, then the points, each marker labelled by its node's id (J<n>, P<n>) after every preview (network preview, POST /api/v1/network/preview), the characteristics (network delineate as a job), the network on the map, its tree and selection in the panel (ADR-080, ADR-081, ADR-091)
     ├── handoff.js            # „Przekazanie do Hydrologa”: the hand-off of the watershed or of the network through the kit's nogat-handoff.js (ADR-068, ADR-080, ADR-082)
     ├── nogat.js              # ES module (index, guide): imports the kit, sets GET /api/v1/gui as the apps of <nogat-app-menu>, defines <nogat-basemaps>, puts the hand-off module and the kit's base maps (texts, maplibre, remove, repaint) on window.Hydrograf.nogat (ADR-082, ADR-089)
-    ├── terms.js              # GET /api/v1/terms: the link „Regulamin” at the bottom of the rail and under the guide's table of contents (`#terms-link`), the `terms` of the menu and of the strip, every line of the service's data (PMAXTP's, G, SG) for the welcome window and the lines of the layers' kinds (`layers`) for the strip, the operator's e-mail under „Zgłoś uwagę” (ADR-084, ADR-085)
+    ├── terms.js              # GET /api/v1/terms: the link „Regulamin” at the bottom of the rail and under the guide's table of contents (`#terms-link`), the `terms` of the menu and of the strip, every line of the service's data (G, SG) for the welcome window and the lines of the layers' kinds (`layers`) for the strip, the operator's e-mail under „Zgłoś uwagę” (ADR-084, ADR-085)
     ├── feedback.js           # „Zgłoś uwagę” form (native <dialog>): the text and the view's context, no contact (ADR-084)
     ├── instance.js           # The area of the instance from /data/instance.json (also on /guide/: [data-instance-area])
     ├── welcome.js            # Welcome dialog (native <dialog>): first visit and the main-page top-bar "Instrukcja" button; the full provider lines and terms (fillSources)
@@ -1564,16 +1511,16 @@ The main page uses the Archiwista shell (`chrome.css` + `app.css` + `shell.js`):
 - **„Wybierz zlewnię” → „Sieć zlewni”** (`network.js`, [ADR-080](decisions/0080-network-delineation-at-control-points.md), [ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md), §2.2.2b, §2.2.2c) — the first click places the closing section and every later click a point (at most 30), as draggable markers; a marker not yet in a preview shows the first free `P<n>` among the shown ids, which is also its handle in the request, so a problem names it as the map does, and after every preview each marker shows its node's id (`points[].node`: `J<n>` at a confluence, `P<n>` elsewhere). The closing section alone is a network: „Oblicz charakterystyki” needs no other point. 300 ms after every change of the points (added, removed, dropped) or of the threshold of „Linie spływu”, `network preview` (`POST /api/v1/network/preview`; `api.previewNetwork`, an `AbortController` cancels the request on its way and an answer to older points is dropped) moves the markers to their snapped cells and draws the preview: the elements by kind, dashed where the outline is approximate (a point inside its unit has a dashed marker with „≈”), the reaches, the junctions and the legend „Podgląd sieci”; the names are not sent and change no preview. While a preview is on its way, or when it failed, the network drawn before stays, faded; a failed preview shows its error under the buttons (`#network-error`) and marks the points it names, and an error of the composition disables the run. „Oblicz charakterystyki” runs `network delineate` as a job (`POST /api/v1/jobs`, §2.2.0c; cancelled when the characteristics are dropped) with the names and draws the closing section's boundary and the legend „Sieć zlewni”; the characteristics show while they answer the snapped places and the threshold, after any change of these the preview returns with the notice that they are outdated; that notice (with its own text) and a disabled hand-off also follow a renamed point, whose name the hand-off carries, until they are computed again or the points come back. The right panel serves the view of the option (`app.js`: `data-view="network"` on `#results-panel`, each view with its own loading state, error and bin): the closing section first, then the points by their ids, each with its name field and „w węźle sieci” when it was drawn to a node (`at_node`), the check of B5, the notices and the tree from the closing section upward (a node entered without a reach as „J4 → J1”; in the preview the area and the length, „—” for CN and slope); an element chosen in the tree or by its label on the map fills the parameter sections (without the hietogram and the hydrograph), a reach its own table, in the preview a short summary; `handoff.js` hands off the network. The watershed of „Jedna zlewnia” leaves the map in the option (`map.setWatershedShown`) and returns, with its sections, after it.
 - **Right panel „Zlewnia”** — key values (tiles) and `<details>` sections: basic parameters, shape indices, relief, river network, land cover, HSG groups, hietogram, hydrograph. A watershed above 250 km² (`hydrograph_available` false) has no hietogram and hydrograph sections; the notice under the sections (`#hydrograph-limit`) gives that limit of SCS-CN and the watershed's area. Under the sections, `#hydrograph-notices` shows the `notices` of the envelope of the hydrograph shown, one notice each (`hydrograph.js`, E5b-06); a new watershed takes them away. The × of its head hides the panel and keeps the result on the map (the button „Zlewnia” of the map bar brings it back); the button with the bin („Wyczyść wynik”, disabled while the panel shows only its instruction) clears the result. Esc hides the panel as the × does and never clears the result.
 - **(i) explanations** — `info.js` adds (i) markers in the sections Parametry podstawowe, Wskaźniki kształtu, Rzeźba terenu, Sieć rzeczna, Hietogram and Hydrogram, and in the option „Sieć zlewni” at the kinds of the network's elements and the rows of a reach; one shared panel opens on a click or a tap of the (i), or on Enter or Space when it has the focus, never on hover or focus (`aria-expanded` on the button), and closes with the same (i), Esc, a click or tap outside it or a move of the focus to another control. The 76 entries of `info-texts.js` keyed by an API field, a form control id or a kind of the network's elements (the other 11 belong to the options of the UH model, Tc method and Nash estimation selects) follow Nogat DEV-15.14: a definition of one or two sentences, a formula (built as MathML through the DOM, without libraries) with the list „gdzie:” of the variables and their units and the unit of the result, how to read the value (`reading`) and „Źródła:”, at most about 400 characters without the formula and the sources; 68 of them link their longer explanation, a section `o-<key>` of the guide's part „Objaśnienia wielkości i metod” (`/guide/#quantities-explained`, static MathML), with „Więcej w instrukcji” in a new tab. The applicability notes under Model UH, Metoda Tc and Estymacja Nash follow the choice (`summary`); Hydrolog's warnings of a computed hydrograph, a value outside the applicability range of its method or outside a range that awaits a published source, come as the `notices` of the hydrograph's envelope and stand under the sections (right panel, above).
-- **Hietogram: AMC and rainfall source** — the field „Uwilgotnienie początkowe (AMC)” I / II / III (`amc` in the request, II by default); the balance shows the CN used with one decimal place and the AMC class. The switch „Źródło opadu” PMAXTP / Własna seria (`custom-rain.js`): „Czas trwania [min]” and „Krok czasowy [min]” build a table of steps with an editable depth [mm]; a column pasted from a spreadsheet fills the following rows; „Importuj CSV” takes 1 column (depth, at the current step) or 2 columns (time, depth; an even step sets the step and the duration); „Wczytaj z bieżącego hietogramu” copies the PMAXTP series. The series goes to `custom_precipitation`, and the PMAXTP hietogram is then skipped.
-- **The providers' lines** (`attribution.js`, [ADR-083](decisions/0083-provider-attribution-in-every-product.md) and its amendment, [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), Nogat DEV-20.5) — one strip for the view, the kit's `<nogat-sources id="view-sources">` in the foot of the view (`#view-foot`, across the map and both panels): 12 px in `--text-3`, the lines S, P, PS and PP that the shown data carry and the short forms GK and SK of G and SG (for PMAXTP: PS and PP, two rows at 1440 px; up to 860 px one line cut with an ellipsis and „więcej”, which unfolds it in place, Nogat ECO-080), and „Źródła i warunki”, a dialog with every line (PS, PP, M, G, SG), the terms (RK) and „Regulamin serwisu” on a public deployment; without lines it is not drawn. Its lines are the union of those of the hydrograph response while „Hietogram” or „Hydrogram” is laid out, of an own series while its table is (filled by „Wczytaj z bieżącego hietogramu”, it keeps the lines of the PMAXTP result it copied and goes out with `derived_from: "pmaxtp"` through edits, pastes and changes of its size, until „Wyczyść”, an imported CSV or a new watershed), of the delineated watershed and of the network, of the layers of Hydrograf's data that are on (the kinds of `layers` of `GET /api/v1/terms`) and of the point card; the terrain profile puts its lines (G of the NMT) under its PNG only. On phones the sheets stop above the foot of the view (`--view-foot-h`, `shell.js`), so the strip stays in sight. The welcome dialog shows the full lines and terms of `GET /api/v1/terms` under its text (the kit's `fillSources`), ending on a public deployment with „Regulamin serwisu”, the welcome window's link to the regulamin. The exports carry the lines of the response: „Hietogram CSV” the trailing columns `attribution` and `terms_notice` (one line per cell from the first row down; with fewer rows the last row holds the rest, joined by a line feed), „Hietogram JSON” and „Punkty PMAXTP (GeoJSON)” the fields of the same names (in the GeoJSON foreign members); without lines nothing is added. The hand-off file and copy are the API's document with its fields.
+- **Hietogram: AMC and rainfall source** — the field „Uwilgotnienie początkowe (AMC)” I / II / III (`amc` in the request, II by default); the balance shows the CN used with one decimal place and the AMC class. The switch „Źródło opadu” „Opad projektowy” / „Własna seria” (ADR-099). „Opad projektowy”: „Opad projektowy P [mm]” (required, > 0, no default), „Czas trwania” (5 min to 72 h, 1 h by default), „Rozkład opadu” Beta | Blokowy with α and β, and „Współczynnik redukcji obszarowej (własny)”; under P the hint that asks for the mean over a catchment above about 10 km² and names IMGW-PIB's atlas (a link), on IMGW-PIB's terms, and Obserwator's view „PMAXTP” for non-commercial use, „Obserwator” a link (`?view=pmaxtp&lat=&lon=` of the clicked point, a new tab) when `GET /api/v1/gui` has the entry `obserwator`, plain text without it; Hydrograf never fetches from Obserwator. „Własna seria” (`custom-rain.js`): „Czas trwania [min]” and „Krok czasowy [min]” build a table of steps with an editable depth [mm]; a column pasted from a spreadsheet fills the following rows; „Importuj CSV” takes 1 column (depth, at the current step), 2 columns (time, depth; an even step sets the step and the duration) or Obserwator's series export; „Wczytaj z bieżącego hietogramu” copies the last design-depth hietogram of the watershed as the user's own data (disabled until one exists). The series goes to `custom_precipitation`, and the design storm is then skipped.
+- **The providers' lines** (`attribution.js`, [ADR-083](decisions/0083-provider-attribution-in-every-product.md) and its amendment, [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md), Nogat DEV-20.5) — one strip for the view, the kit's `<nogat-sources id="view-sources">` in the foot of the view (`#view-foot`, across the map and both panels): 12 px in `--text-3`, the lines S and P (an own series of IMGW-PIB) or C and CP (of ČHMÚ) that the shown data carry and the short forms GK and SK of G and SG (up to 860 px one line cut with an ellipsis and „więcej”, which unfolds it in place, Nogat ECO-080), and „Źródła i warunki”, a dialog with every line (S, P, C, CP, G, SG), the terms (RD) and „Regulamin serwisu” on a public deployment; without lines it is not drawn. Its lines are the union of those of the hydrograph response while „Hietogram” or „Hydrogram” is laid out (a design-depth result carries only G and SG of the watershed), of an own series while its table is (imported from Obserwator's series export, it keeps the file's lines and goes out with `derived_from` `imgw` or `chmu` until „Wyczyść”, another import or a new watershed), of the delineated watershed and of the network, of the layers of Hydrograf's data that are on (the kinds of `layers` of `GET /api/v1/terms`) and of the point card; the terrain profile puts its lines (G of the NMT) under its PNG only. On phones the sheets stop above the foot of the view (`--view-foot-h`, `shell.js`), so the strip stays in sight. The welcome dialog shows the full lines and terms of `GET /api/v1/terms` under its text (the kit's `fillSources`), ending on a public deployment with „Regulamin serwisu”, the welcome window's link to the regulamin. The exports carry the lines of the response: „Hietogram CSV” the trailing columns `attribution` and `terms_notice` (one line per cell from the first row down; with fewer rows the last row holds the rest, joined by a line feed), „Hietogram JSON” the fields of the same names; without lines nothing is added. The hand-off file and copy are the API's document with its fields.
 - **Hydrograph form** — a grid of two columns: „Model UH” | „Metoda Tc”, for Nash „Model UH” | „Estymacja Nash”; the applicability notes in even rows. Snyder computes its own lag from L and Lc, so for Snyder „Metoda Tc” stays in view, disabled, with the note „Snyder nie używa Tc: …” instead of its applicability note, the request carries no `tc_method`, C or N, and the result table leaves out the Tc that the API still reports. Before a request `hydrograph.js` checks the number fields in use against the limits of the API (α, β in (0, 20]; C (spływ) in (0, 1], required by FAA and never derived from the CN; N (opór) in [0.02, 0.8], required by Kerby and Kerby–Kirpich; Ct > 0; Cp in (0, 1]); an empty or zero field is an error, never replaced by a default. The message stands under the field (also a server `errors[]` message, placed by its JSON Pointer), the sections Hietogram and Hydrogram name the fields to fix, and the charts and tables of the earlier calculation are hidden until the form is valid again (also while the own rainfall series or the advanced mode is invalid).
 - **Advanced mode** — `advanced.js` lets the user change the morphometry sent to `hydrograph generate` (a job of `POST /api/v1/jobs`, §2.2.3; the fast path `morphometry`), 16 fields: area, perimeter, length, elevations, mean slope, stream length and slope, the longest flow path, its slope and its equal-area slope (Lutz's Jg, [ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)), the overland segment's length and slope, `length_to_centroid_km`, CN. Precision of the fields: area 0.01 km², lengths and Lc 0.01 km (the overland segment 0.001 km), elevations 0.1 m, slopes 0.01 % (the equal-area slope 0.001 %), CN 0.1 (1–100); the area at most `area_limit_km2` of `hydrograph scenarios` (`GET /api/v1/hydrograph/scenarios`; 250 km², the API refuses more as it does for a delineated catchment). Changed fields are marked; one field or all of them can be restored („Przywróć dane z Hydrografa”); validation errors block the request; the result carries the message „Obliczono na zmienionych danych wejściowych”. Rainfall and AMC are set in the Hietogram section. While Snyder is chosen and the mode is off, the field Lc stands with Ct and Cp (`#snyder-lc-col`) and the request takes it, the other fields only in the mode; a catchment without Lc (none or 0) gets „Model Snydera wymaga Lc: podaj wartość.” at the field, and Snyder's request waits for the user's value.
 - **CN** — the API returns the CN of the catchment (`morphometry.cn`, `land_cover_stats.weighted_cn`) to 0.1; the panel shows it with one decimal place.
-- **Sewer layer** — the entry „Kanalizacja deszczowa” of the „Warstwy” panel appears only when `layers availability` (`GET /api/v1/layers/availability`) returns `sewer: true`; without data no `/api/tiles/sewer` tiles are requested.
+- **Sewer layer** — the entry „Kanalizacja deszczowa” of the „Warstwy” panel appears only when `layers availability` (`GET /api/v1/layers/availability`) returns `sewer: true`; without data, or without `HYDROGRAF_SEWER_PUBLIC` ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)), no `/api/tiles/sewer` tiles are requested.
 - **Panel width** — handles between the panels (left 260–560 px, right 340–720 px), kept in `localStorage`; the panels can be closed.
 - **Phone (≤ 860 px)** — a full-screen map, a bottom bar (Mapa, Logowanie and, on a public deployment, the small „Regulamin”) instead of the rail, with the top-bar guide/feedback/theme icons still accessible, and panels as sheets that slide up from the bottom (a handle at the top hides them too). The map bar has two rows: „Warstwy” and „Zlewnia” („Sieć” in the option „Sieć zlewni”), then the four modes across the full width (labels may wrap), so nothing lies off a 375 px screen; the options of „Wybierz zlewnię” span the top of the map.
 
-`/guide/` uses the same shell (`chrome.css`) and the switch `theme-switch.js`; the admin page `/admin/` is Nogat's `<nogat-admin>` alone, which follows the stored theme through `theme-init.js` ([ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) and calls the admin API it names, `api="../api/v1/admin/"` ([ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). The form „Zgłoś uwagę” is a native `<dialog>` with the text only: under it „Nie wpisuj danych osobowych.” and, with an operator, „Jeśli chcesz odpowiedzi, napisz na <e-mail>”; `feedback.js` sends the view's context with the text. With `GET /api/v1/terms` giving an address, `terms.js` shows the link „Regulamin” (`#terms-link`, new tab) as a small, muted last item of the rail (on phones the last item of the bottom bar) and under the guide's table of contents, and gives the app menu its `terms` attribute, which ends its list with „Regulamin”; no view has a footer or the statement of the service, which opens § 3 of the regulamin ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), amendment of 2026-11-14).
+`/guide/` uses the same shell (`chrome.css`) and the switch `theme-switch.js`; the admin page `/admin/` is Nogat's `<nogat-admin>` alone, which follows the stored theme through `theme-init.js` ([ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) and calls the admin API it names, `api="../api/v1/admin/"`, Hydrograf's own sections `../api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). The form „Zgłoś uwagę” is a native `<dialog>` with the text only: under it „Nie wpisuj danych osobowych.” and, with an operator, „Jeśli chcesz odpowiedzi, napisz na <e-mail>”; `feedback.js` sends the view's context with the text. With `GET /api/v1/terms` giving an address, `terms.js` shows the link „Regulamin” (`#terms-link`, new tab) as a small, muted last item of the rail (on phones the last item of the bottom bar) and under the guide's table of contents, and gives the app menu its `terms` attribute, which ends its list with „Regulamin”; no view has a footer or the statement of the service, which opens § 3 of the regulamin ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), amendment of 2026-11-14).
 
 #### 4.2.1 Map (MapLibre GL JS)
 
@@ -1779,189 +1726,21 @@ Each module keeps its own state in its closure; `js/network.js` that of the netw
 
 ### 5.1 Docker Compose Stack
 
-```yaml
-# docker-compose.yml
-services:
-  db:
-    image: postgis/postgis:16-3.4
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_db
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
-      # in development (docker-compose.override.yml), the secret db_password in
-      # production (docker-compose.prod.yml)
-      POSTGIS_GDAL_ENABLED_DRIVERS: ENABLE_ALL
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./docker/init_scripts:/docker-entrypoint-initdb.d:ro
-    # What a container prints names no request (Nogat DEV-12.7): a size cap suffices
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 2G
-          cpus: "2.0"
-    shm_size: 256m
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      - FOWNER
-      - DAC_READ_SEARCH
-    command: >
-      postgres
-        -c shared_buffers=512MB
-        -c work_mem=16MB
-        -c maintenance_work_mem=256MB
-        -c effective_cache_size=1536MB
-        -c random_page_cost=1.1
-        -c jit=off
-        -c statement_timeout=120000
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hydro_user} -d ${POSTGRES_DB:-hydro_db}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+The files are the source: [`docker-compose.yml`](../docker-compose.yml) with one overlay. The
+rights of the containers are those of [ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md).
 
-  api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
-    environment:
-      # The database of the db service; its password as the db's, from
-      # docker-compose.override.yml or docker-compose.prod.yml
-      POSTGRES_HOST: db
-      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DEM_DIR: ${DEM_DIR:-/data/nmt}
-      # The admin key (ADR-086). A deployment keeps it in one host file,
-      # ADMIN_API_KEY_HOST_FILE of .env (~/.config/nogat/keys/hydrograf-admin.key, mode
-      # 0640, group HYDROGRAF_SECRETS_GID), mounted below; given, the API reads it.
-      # ADMIN_API_KEY is for development only and wins over the file when set.
-      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
-      ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
-      # The ecosystem's GUIs for the menu „Aplikacje” (ADR-082); empty, the table
-      # `gui` of nogat.toml, and without it no menu
-      HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
-      # The deployment's nogat.toml, mounted below: with `[nogat.operator]` Hydrograf
-      # is a public service with its regulamin (ADR-084)
-      NOGAT_CONFIG: /config/nogat.toml
-      # Requests per client address and window [s] (DEV-15.9, ADR-084)
-      HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
-      HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
-      # The API's logs are /state/hydrograf/logs, mounted below (Nogat DEV-12.6)
-      NOGAT_STATE_DIR: /state
-      NUMBA_CACHE_DIR: /tmp/numba_cache
-      # GDAL's block cache [MB]: a network reads up to 1.4 GB of rasters once
-      # (ADR-080), which the default cache (5 % of the RAM) would keep a second time
-      GDAL_CACHEMAX: "64"
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    depends_on:
-      db:
-        condition: service_healthy
-    dns:
-      - 1.1.1.1
-      - 9.9.9.9
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          memory: 8G
-          cpus: "2.0"
-    # The container's user (UID 999) joins the group of the admin key file (mode 0640):
-    # HYDROGRAF_SECRETS_GID, the file's numeric group on the host; default the user's own
-    group_add:
-      - "${HYDROGRAF_SECRETS_GID:-999}"
-    volumes:
-      - ${HYDROGRAF_CACHE_PATH:-./cache}:/cache
-      # The daily statistics are <data_dir>/hydrograf/stats.jsonl here (DEV-15.11)
-      - ${HYDROGRAF_DATA_PATH:-./data}:/data
-      # The front end, read-only: the start page the API fills (api/endpoints/site.py,
-      # ADR-094) and the kit's regulamin template (core/terms.py); the instance's data
-      # and tiles inside it, at their tracked mountpoints, as nginx's
-      - ./frontend:/frontend:ro
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/frontend/data
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/frontend/tiles
-      # The deployment's nogat.toml (NOGAT_CONFIG of .env; none: an empty file, no
-      # regulamin)
-      - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
-      # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
-      # file, which ADMIN_API_KEY_FILE then does not name)
-      - ${ADMIN_API_KEY_HOST_FILE:-/dev/null}:/run/secrets/admin_api_key:ro
-      # The access, application and lifecycle logs, deleted by the API after 14 days
-      # (Nogat DEV-12.6): <state_dir>/hydrograf of the host, writable by UID 999 like
-      # data/ (the default ./state/hydrograf too)
-      - ${NOGAT_STATE_DIR:-./state}/hydrograf:/state/hydrograf
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    read_only: true
-    tmpfs:
-      - /tmp:size=2G  # BDOT10k downloads need ~1-2G temp space during bootstrap
+| Service | Image | User | Networks | Limits | What it holds |
+|---|---|---|---|---|---|
+| `db` | `postgis/postgis:16-3.7`, by digest | `999:999` | `db` (internal) | 2 GB, 2 CPU, 512 processes | the volume `postgres_data`; the administrator's password |
+| `migrate` | the API's | 999 | `db` | 512 MB, 1 CPU, 64 processes | both passwords; runs `scripts.migrate_database` and ends |
+| `api` | built from `backend/Dockerfile` | 999 | default, `db` | 8 GB, 2 CPU, 2,048 processes | the password of its own role; the admin key file, `/data`, `/cache`, `/state/hydrograf`, the front end read-only |
+| `nginx` | `nginx:1.31.11-alpine`, by digest | `101:101` | default | 128 processes | the front end, the instance's data and tiles and `docker/nginx.conf`, all read-only |
 
-  nginx:
-    image: nginx:alpine
-    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_nginx
-    ports:
-      - "127.0.0.1:${HYDROGRAF_PORT:-8080}:80"
-    volumes:
-      - ./frontend:/usr/share/nginx/html:ro
-      # The same directories as the API's, so an instance with its own data paths serves them.
-      - ${HYDROGRAF_FRONTEND_DATA_PATH:-./frontend/data}:/usr/share/nginx/html/data:ro
-      - ${HYDROGRAF_FRONTEND_TILES_PATH:-./frontend/tiles}:/usr/share/nginx/html/tiles:ro
-      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      api:
-        condition: service_healthy
-    restart: unless-stopped
-    logging:
-      driver: local
-      options:
-        max-size: "1m"
-        max-file: "3"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-      - CHOWN           # nginx needs to chown cache dirs
-      - SETUID          # master forks workers as nginx user
-      - SETGID
-    read_only: true
-    tmpfs:
-      - /tmp:size=10M
-      - /var/cache/nginx:size=50M
-      - /var/run:size=1M
-
-# The volume and the default network carry the compose project's name (`-p`), never a fixed
-# one, so every instance has its own.
-volumes:
-  postgres_data:
-```
+No container has a capability or may gain a privilege (`cap_drop: ALL`, `no-new-privileges`);
+`migrate`, `api` and `nginx` have a read-only root with `tmpfs` for what they write. `migrate`
+starts when `db` is healthy, `api` when `migrate` has succeeded, `nginx` when `api` is healthy.
+nginx listens on 8080 in its container and on `127.0.0.1:${HYDROGRAF_PORT:-8080}` of the host.
+The volume and the networks carry the name of the Compose project, so every instance has its own.
 
 ---
 
@@ -1972,13 +1751,13 @@ volumes:
 - **Stage 2 (runtime):** copies the installed packages from the builder; the production image has no gcc/git
 
 **`entrypoint.sh`:**
-- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit) — and the Alembic migrations (`alembic upgrade head`, with the URL of `core.config`); a one-off script with plain `docker run` and no database starts at once
+- Only when the container is given a database (`POSTGRES_HOST`, which Docker Compose sets, or `DATABASE_URL`): wait-for-db — `pg_isready` against `${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}` every 2 s until the database answers (no limit); a one-off script with plain `docker run` and no database starts at once
 - Exec into the main process (uvicorn, or the one-off script)
 
 **Override pattern (dev/prod):**
-- `docker-compose.yml` — base file (db + api + nginx), without `--reload`, without a code bind mount
-- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database password of `.env` (`POSTGRES_PASSWORD`) for the db and the API
-- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database password only from the secret `db_password` (`SECRETS_DIR/db_password.txt`), which the db and the API read through `POSTGRES_PASSWORD_FILE`, so that no container's environment holds it
+- `docker-compose.yml` — base file (db + migrate + api + nginx), without `--reload`, without a code bind mount
+- `docker-compose.override.yml` — loaded automatically in dev: bind mount `./backend:/app`, `--reload`, and the throwaway database passwords of `.env` (`POSTGRES_PASSWORD` of the administrator, `POSTGRES_API_PASSWORD` of the API's role)
+- `docker-compose.prod.yml` — production override: one uvicorn process (the request limit and the daily totals live in its memory, [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), `LOG_LEVEL=WARNING`, without `--reload`; the database passwords only from the secrets `db_password` (the administrator, for `db` and `migrate`) and `db_api_password` (the API's role, for `migrate` and `api`), files of `SECRETS_DIR`, so that no container's environment holds one
 - uvicorn always runs with `--no-access-log --log-level warning` (its access log would name the client); `api.main` writes the logs (§7.1)
 - Every container logs with Docker's `local` driver, at most 3 files of 1 MiB (Nogat DEV-12.7)
 
@@ -1994,266 +1773,10 @@ volumes:
 
 ### 5.2 Nginx Configuration
 
-```nginx
-# docker/nginx.conf
-events {
-    worker_connections 1024;
-}
+The configuration is [`docker/nginx.conf`](../docker/nginx.conf), its variant with TLS
+[`docker/nginx-ssl.conf.template`](../docker/nginx-ssl.conf.template); each location says why it is there.
 
-http {
-    include /etc/nginx/mime.types;
-    # MapLibre's ES module and its worker (frontend/vendor/maplibre-gl-6.14.0/), which
-    # mime.types does not name: a module script needs a JavaScript type
-    types { application/javascript mjs; }
-    default_type application/octet-stream;
-
-    # No log here (Nogat DEV-12.8, ECO-066; ADR-084): the API writes the access log of
-    # the pages, the API calls and the failed tiles without the client (api/main.py),
-    # and nginx would name the client in every error of a request, at every level,
-    # `crit` included. Static files need no log. The client's address reaches the API
-    # only in X-Forwarded-For, which nginx appends to and never logs.
-    access_log off;
-    error_log /dev/null;
-
-    # Gzip
-    gzip on;
-    gzip_types text/plain text/css application/json application/geo+json application/javascript text/xml application/xml application/x-protobuf;
-
-    # No limit here: the API limits pages and routes per client address and counts them
-    # (api/traffic.py, DEV-15.9, DEV-15.11). Every proxied location sends X-Forwarded-For
-    # with nginx's peer appended ($proxy_add_x_forwarded_for, Nogat AGI-6.9, ADR-091):
-    # behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which
-    # put the client's address before it, and the API takes the right-most address that
-    # is no loopback or private hop. Run alone, the peer is the client itself.
-
-    # Docker's DNS, asked again every 10 s: a rebuilt api container gets a new
-    # address, which `resolve` follows without a reload (open-source nginx >= 1.27.3;
-    # `nginx:alpine` is not pinned below it). Without it nginx keeps the address of
-    # its start and answers 502 after `docker compose up -d api`.
-    resolver 127.0.0.11 valid=10s ipv6=off;
-
-    upstream api_backend {
-        zone api_backend 64k;
-        server api:8000 resolve;
-    }
-
-    server {
-        listen 80;
-        server_name localhost;
-
-        # nginx w kontenerze nasluchuje na porcie 80 i nie zna zewnetrznego
-        # portu z mapowania Dockera (np. 8080:80 w docker-compose.yml). Przy
-        # domyslnym absolute_redirect on wszystkie przekierowania (np. redirect
-        # katalogowy /data -> /data/) budowalyby bezwzgledny URL z $host
-        # i portem nasluchu (80), gubiac faktyczny port klienta — dzialalo to
-        # przypadkiem za tunelem Cloudflare, bo tam 443 jest portem domyslnym
-        # dla https i znika z adresu, ale psulo sie na LAN z jawnym portem
-        # 8080. Wzgledny Location (bez hosta/portu) dziala poprawnie zawsze,
-        # bo przegladarka doklei biezacy origin sama.
-        absolute_redirect off;
-
-        # Security headers. img-src and connect-src name the origins of the kit's base
-        # maps (frontend/nogat/nogat-basemaps.json, Nogat DEV-15.15, ADR-089; compared with
-        # it by tests/contract/test_nginx_csp.py) and of the flood hazard map's WMS, whose
-        # tiles MapLibre fetches; the setting `basemaps` narrows the switcher, not these
-        # lines. A deployment's copy or own base map (`basemap_mirrors`, `basemap_extra`)
-        # needs its origin in the deployment's own copy of this file. worker-src 'self' is
-        # MapLibre's worker, a file of vendor/ (ADR-092).
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://mapy.geoportal.gov.pl https://wody.isok.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-        # HSTS only meaningful over HTTPS — see nginx-ssl.conf.template for TLS config
-
-        # Tile proxy, the one path below /api/ outside the API /api/v1 (ADR-091; ^~
-        # prevents the regex .pbf match of the data files below)
-        location ^~ /api/tiles/ {
-            proxy_pass http://api_backend/api/tiles/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-            proxy_read_timeout 15s;
-        }
-
-        # Admin panel (Nogat DEV-15.13, ADR-086): the page at /admin/, its own files below
-        # it and the admin API under /api/v1/admin/ are the only admin paths, so Cloudflare
-        # Access protects exactly /admin, /admin/* and /api/v1/admin/*. Every answer of the
-        # panel is no-store; the API sets it on its own answers.
-        location = /admin {
-            return 308 /admin/;
-        }
-        # The page passes through the API, which limits it without counting it and names
-        # its file (/_site/admin/ below); without the API there is no panel to fall back to
-        location = /admin/index.html {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_read_timeout 30s;
-        }
-        # The page's file under CSP 'self', but img-src and connect-src admit the area
-        # map's base map, the first raster entry of the kit's catalogue (GUGiK's grey
-        # OpenStreetMap, Nogat DEV-15.13, DEV-15.15), whose tiles MapLibre fetches, and
-        # worker-src 'self' is MapLibre's worker; its Cache-Control: no-store comes with the
-        # API's answer. add_header here replaces the server's, so its other security
-        # headers are repeated.
-        location ^~ /_site/admin/ {
-            internal;
-            alias /usr/share/nginx/html/admin/;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header X-Frame-Options "DENY" always;
-            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-            add_header Content-Security-Policy "default-src 'self'; img-src 'self' https://mapy.geoportal.gov.pl; connect-src 'self' https://mapy.geoportal.gov.pl; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
-        }
-        # The page's own scripts and styles (before the general rule of the static files)
-        location ~ ^/admin/.+\.(css|js)$ {
-            root /usr/share/nginx/html;
-            add_header Cache-Control "no-store" always;
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # The guide's former folder (Nogat DEV-2.6, ADR-093): /instrukcja, every page and
-        # file below it, answers 308 with the same path below /guide/ and the same query;
-        # the browser keeps the fragment, which js/guide.js maps to the guide's current
-        # anchor. The path is captured without white space, so no line break reaches the
-        # header. Before the other regular expressions, which would take its .html and
-        # .css first.
-        location ~ ^/instrukcja(?:/(\S*))?$ {
-            return 308 /guide/$1$is_args$args;
-        }
-
-        # Own code and styles. Pages reference them as `?v=<content hash>`
-        # (scripts/bump_asset_versions.py), so a changed file gets a new URL
-        # and bypasses browser and Cloudflare caches regardless of this TTL; MapLibre's
-        # module and worker (.mjs) carry its version in their directory.
-        location ~* \.(css|js|mjs|ico|svg)$ {
-            root /usr/share/nginx/html;
-            expires 1h;
-            add_header Cache-Control "public, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # HTML pages (/ and /guide/ reach this via `index` of the static files below)
-        # pass through the API, which limits and counts them (ADR-084): it answers with
-        # X-Accel-Redirect to the page's file under /_site/, with the filled regulamin,
-        # or with 429; a page it does not know is 404. While the API is down or
-        # starting, nginx sends the page's file itself.
-        location ~* \.html$ {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_read_timeout 30s;
-            error_page 502 504 = @page_file;
-        }
-
-        # The page files the API names (X-Accel-Redirect), always revalidated (ETag),
-        # so a deploy's new asset URLs reach the browser on the next load. `expires`
-        # instead of add_header keeps the server-level security headers (CSP) inherited.
-        location ^~ /_site/ {
-            internal;
-            alias /usr/share/nginx/html/;
-            expires -1;
-        }
-        location @page_file {
-            root /usr/share/nginx/html;
-            expires -1;
-        }
-
-        # Pipeline-generated data (tiles, overlays, geojson) — no browser cache
-        # to avoid stale data after pipeline re-run
-        location ~* \.(pbf|geojson|mbtiles|pmtiles)$ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /data/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-        location ^~ /tiles/ {
-            root /usr/share/nginx/html;
-            expires -1;
-            add_header Cache-Control "no-store, no-cache, must-revalidate";
-            add_header X-Content-Type-Options "nosniff" always;
-        }
-
-        # Admin API
-        location ^~ /api/v1/admin/ {
-            client_max_body_size 50m;
-
-            proxy_pass http://api_backend/api/v1/admin/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            proxy_read_timeout 30s;
-        }
-        # Its bare base is an admin route of the API, which checks the key first (Nogat
-        # DEV-15.20); without this exact location nginx answers it with a 301 to the
-        # folder, as it does for /api and /api/v1, whose folders answer not_found
-        location = /api/v1/admin {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-
-        # Frontend - static files. An unknown path is 404, never the start page (Nogat
-        # DEV-15.20): the front end has no routes of its own, only its pages and files.
-        location / {
-            root /usr/share/nginx/html;
-            index index.html;
-            try_files $uri $uri/ =404;
-        }
-
-        # Admin SSE stream (longer timeout for bootstrap)
-        location = /api/v1/admin/bootstrap/stream {
-            proxy_pass http://api_backend/api/v1/admin/bootstrap/stream;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Admin-Key $http_x_admin_key;
-            proxy_read_timeout 3600s;
-            proxy_buffering off;
-        }
-
-        # The API (ADR-091). ^~, as every location below /api/, so that no regular
-        # expression of the static files takes a path of the API. A long command runs
-        # as a job, which no proxy timeout cuts.
-        location ^~ /api/v1/ {
-            proxy_pass http://api_backend/api/v1/;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-
-            # Timeouts
-            proxy_connect_timeout 30s;
-            proxy_send_timeout 30s;
-            proxy_read_timeout 120s;
-        }
-
-        # Every other path below /api/, the routes before ADR-091 and /api/admin/
-        # included, is the API's: it answers the problem not_found (Nogat DEV-15.20,
-        # AGI-6.3), never a page
-        location ^~ /api/ {
-            proxy_pass http://api_backend;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-        }
-
-        # Health check endpoint
-        location = /health {
-            proxy_pass http://api_backend/health;
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        }
-    }
-}
-```
-
-nginx sends `X-Forwarded-For` with its own peer appended (`$proxy_add_x_forwarded_for`) on every proxied location and no `X-Real-IP`: behind the Cloudflare Tunnel or Latarnik that peer is the proxy on the host, which put the client's address before it, and the API takes the right-most address that is no loopback or private hop (§2.2.1b, Nogat AGI-6.9, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location ^~ /api/v1/` (120 s), its admin routes `^~ /api/v1/admin/` (bodies up to 50 MB, 30 s), the bare `= /api/v1/admin` (without nginx's 301 to the folder) and `= /api/v1/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s). Every other path below `/api/` (the routes before ADR-091, `/api/admin/`) goes to the API through `^~ /api/`, which answers the problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular expression of the static files takes a path of the API, and an unknown path elsewhere is nginx's 404 (`try_files $uri $uri/ =404`), never the start page (Nogat DEV-15.20; `tests/contract/test_nginx_locations.py` matches paths to both files' locations as nginx does). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
+nginx sends the API the headers of its server level on every proxied location, `Host` with its port, `X-Forwarded-For` with its own peer appended and the scheme, and no `X-Real-IP`; the API believes them from the network `default` alone (`HYDROGRAF_TRUSTED_PROXIES`, §2.2.1b, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)). nginx neither reads the header nor keeps a log (`access_log off`, `error_log /dev/null`): it would name the client in every error of a request, at every level, `crit` included. The API is `location ^~ /api/v1/` (120 s), the operator's routes `^~ /api/admin/` (bodies up to 50 MB, 30 s), the bare `= /api/admin` (without nginx's 301 to the folder) and `= /api/admin/bootstrap/stream` (the SSE, 3600 s, unbuffered), the map tiles `^~ /api/tiles/` (15 s). Every other path below `/api/` (the routes before ADR-091) goes to the API through `^~ /api/`, which answers the problem `not_found`; every location below `/api/` is `^~` or `=`, so no regular expression of the static files takes a path of the API, and an unknown path elsewhere is nginx's 404 (`try_files $uri $uri/ =404`), never the start page (Nogat DEV-15.20; `tests/contract/test_nginx_locations.py` matches paths to both files' locations as nginx does). A hydrograph or a network runs as a job (§2.2.0c), which no proxy timeout cuts. `docker/nginx-ssl.conf.template` has the same locations and no log either, with the redirect of port 80 to HTTPS, TLS on port 443 and HSTS.
 
 **CSP — allowed external hosts** (`docker/nginx.conf` and `docker/nginx-ssl.conf.template`, identical):
 - `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`: no other origin. The libraries are vendored in `frontend/vendor/` (§4.1) and keep their `integrity`, which the browser checks for same-origin files too and `tests/contract/test_frontend_vendor.py` checks against the files, with no page referencing a remote script, stylesheet or font; MapLibre's module and worker, loaded by `import()`, carry none, and the test checks their SHA-256 instead ([ADR-092](decisions/0092-the-map-on-maplibre-gl-js.md)).
@@ -2273,7 +1796,7 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 ### 5.3 Environments
 
 - **Development:** `backend/.venv` (`uv sync --locked`) with `docker compose up -d db` (PostGIS only; the compose files do not publish its port, so the host does not reach it) and `uv run uvicorn api.main:app --reload`, or the whole stack with `docker compose up -d` (the override: `--reload`, `./backend:/app`); the logs in `<state_dir>/hydrograf/logs` (`~/.local/state/nogat/hydrograf/logs` by default, §7.1); `LOG_LEVEL=DEBUG` only adds SQLAlchemy's echo of the SQL.
-- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database password only from the secret `db_password` (`HYDROGRAF_STAGING_SECRETS_DIR/db_password.txt`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
+- **Staging:** a green stack beside production: `scripts/staging-compose.sh` on any branch (project `hydrograf-staging` and env file `.env.staging`, or those of `HYDROGRAF_STAGING_PROJECT` and `HYDROGRAF_STAGING_ENV_FILE`, then with containers, a volume and a network named after that project, which the script refuses when they would be those of production or of `hydrograf-staging`; `docker-compose.yml` with `docker-compose.staging.yml`), the data of `HYDROGRAF_STAGING_ROOT`, the shared Kartograf store read-only, the database passwords only from the secrets `db_password` and `db_api_password` (files of `HYDROGRAF_STAGING_SECRETS_DIR`, mode 0640 with the group `HYDROGRAF_SECRETS_GID`, as in production), nginx on `127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}`.
 - **Production:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`: the full preprocessing data, one uvicorn process, `LOG_LEVEL=WARNING`, the admin key and the database password from Docker secrets, nginx on `127.0.0.1:${HYDROGRAF_PORT:-8080}` behind the Cloudflare Tunnel, which serves HTTPS (TLS in nginx itself: `docker/nginx-ssl.conf.template`, commented out in `docker-compose.prod.yml`); backups as in §9.
 
 ---
@@ -2298,12 +1821,13 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 - ✅ Parameterised SQL queries (SQLAlchemy `text()` with bound parameters)
 - ✅ Input validation (Pydantic)
 - ✅ Request limit per client address in the API (300 in 60 s, tiles 3,000, the form 5 in 5 min; [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)), at most 2 active jobs per client ([ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
-- ✅ CORS with restrictive origins (env var `CORS_ORIGINS`), `allow_credentials=False`
+- ✅ No other origin reads the API unless `CORS_ORIGINS` names it, and none writes; the server answers only under its own names (`HYDROGRAF_ALLOWED_HOSTS`, [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md))
+- ✅ Behind a front every request but `/health` needs a client's key (`HYDROGRAF_FRONT_KEY_FILE`)
 - ✅ GZip middleware (FastAPI)
 - ✅ Security headers of nginx (CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy; HSTS with TLS in nginx)
 - ✅ Resource limits Docker (memory: 2G db, 8G api)
-- ✅ Admin API key auth (X-Admin-Key against ADMIN_API_KEY or the file of ADMIN_API_KEY_FILE, read per request; no key, no access: `admin_key_not_configured`; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md))
-- ✅ No user authentication needed: a public service under its regulamin ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)); Cloudflare Access in front of `/admin`, `/admin/*` and `/api/v1/admin/*`, the only admin paths ([ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
+- ✅ Admin API key auth (X-Admin-Key against the key file, `keys/hydrograf-admin.key` or HYDROGRAF_ADMIN_API_KEY_FILE, read per request; no key, no access: `admin_key_not_configured`; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md))
+- ✅ No user authentication needed: a public service under its regulamin ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)); Cloudflare Access in front of `/admin`, `/admin/*`, `/api/admin/*` and `/api/v1/admin/*`, the only admin paths ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md), [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md), [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 
 ---
 
@@ -2321,8 +1845,8 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 │                    APPLICATION LAYER                    │
 │  - Input validation (Pydantic)                          │
 │  - Request limit per client address (api/traffic.py)    │
-│  - CORS (restrictive origins, no credentials)           │
-│  - Admin key (X-Admin-Key) on /api/v1/admin/*           │
+│  - CORS (no other origin by default)                    │
+│  - Admin key (X-Admin-Key) on /api*/admin/*             │
 │  - GZip compression, the access log without the client  │
 │  - Security headers of nginx (CSP, X-Frame-Options)     │
 └─────────────────────────────────────────────────────────┘
@@ -2330,8 +1854,9 @@ The base maps' origins are the catalogue's (`frontend/nogat/nogat-basemaps.json`
 ┌──────────────────────────▼──────────────────────────────┐
 │                      DATABASE LAYER                     │
 │  - Parameterised queries (SQLAlchemy text())            │
-│  - One user (POSTGRES_USER), statement_timeout 120 s    │
-│  - Password from a Docker secret in production          │
+│  - The API's own role, no superuser (ADR-098)           │
+│  - An internal network, statement_timeout 120 s         │
+│  - Passwords from Docker secrets in production          │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -2361,7 +1886,7 @@ Records of the format `nogat-log/1` (`schemas/nogat/record-1.schema.json`) go to
 
 ### 7.2 Metrics
 
-No metrics are collected: the access log (§7.1) and the daily totals of `stats.jsonl` (§2.2.1b) are the records of the use, and the admin panel's „Stan” (`GET /api/v1/admin/status`) and „Zasoby” (`GET /api/v1/admin/resources`) show the state of the server (§2.2.8).
+No metrics are collected: the access log (§7.1) and the daily totals of `stats.jsonl` (§2.2.1b) are the records of the use, and the admin panel's „Stan” (`GET /api/v1/admin/status`) and „Zasoby” (`GET /api/admin/resources`) show the state of the server (§2.2.8).
 
 ---
 
@@ -2560,7 +2085,7 @@ The markers are `live` (real network services), `db` (PostGIS), `slow`, `benchma
 `.github/workflows/ci.yml` (Nogat DEV-7.7) runs on pushes and pull requests to `main` and `develop`, every Monday at 05:00 UTC (the audit only) and by hand:
 - `frontend-assets` — `python3 scripts/bump_asset_versions.py --check`
 - `gate` — `scripts/gate.sh` on `ubuntu-latest` with Python 3.12 (required) and 3.15 (reported, not blocking; it installs `libgdal-dev` first, so that Fiona builds); the commit checks run only on pull requests into `develop` and of `hotfix/*` into `main`
-- `db` — the tests marked `db` (not `benchmark`) against the service `postgis/postgis:16-3.4` after `alembic upgrade head`
+- `db` — the tests marked `db` (not `benchmark`) against the service `postgis/postgis:16-3.7`, as the API's role
 - `e2e` — the tests of `tests/e2e` against the same service, with `gdal-bin`, `python3-gdal` and `tippecanoe` from apt and Playwright's Chromium (`playwright install --with-deps chromium`)
 - `audit` — `pip-audit --strict` over the locked PyPI dependencies (`uv export --locked`), the ecosystem's own packages left out
 
@@ -2585,7 +2110,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
                                  │
                     ┌────────────▼────────────┐
                     │                         │
-                    │  GUGiK / IMGW / ISRIC   │
+                    │  GUGiK / ISRIC          │
                     │  (Data sources)         │
                     │                         │
                     └─────────────────────────┘
@@ -2609,16 +2134,22 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 | **Deployment** | Docker Compose | Repeatability, isolation |
 | **Preprocessing** | One-off (graph) | Runtime speed > preprocessing time |
 | **Hydrological model** | SCS CN + UH / Nash IUH / Snyder UH | Proven, suitable for small watersheds |
-| **Hyetograph** | Block / Euler II / Beta | 3 methods to choose from, depending on the use |
+| **Hyetograph** | Block / Beta of the user's design depth | 2 methods to choose from, depending on the use; any other storm as an own series (ADR-099) |
 
 ---
 
-**Document version:** 2.47
+**Document version:** 2.52
 **Date of the last update:** 2026-12-24
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.52 (2026-12-24): the map's layers for another page ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)): `layers describe`, `layers image`, `layers export`, the collections `hydrograf-terrain` and `hydrograf-sewer`, `HYDROGRAF_SEWER_PUBLIC`: §1.2, §2.1, §2.2.0a, §2.2.3a
+- 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a
+- 2.50 (2026-12-24): the operator's routes at `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)): §1.2, §2.1, §2.2.8, §5.2
+- 2.49 (2026-12-24): the server behind a front ([ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md)): §1.2, §2.1 `front.py` and `credentials.py`, §2.2.1b, §2.2.8, §5.2 without the copy of `nginx.conf`, §6.2
+- 2.48 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §1.1 no precipitation data, §1.2 ADR-099, §2.1 the modules removed, §2.2 without `precipitation depth`, §2.2.1b the lines of GUGiK and ISRIC only, §2.2.3 `precipitation_mm` and `duration_min`, §2.4.8 the bound of the depth, §3 without `precipitation_data`, §4.2.0 the rainfall sources
 - 2.47 (2026-12-24): §2.2.0, §2.2.0a and §2.2.0b the example `version` 0.10.0; §2.4.7 Hydrolog's tag `v0.16.0`; the limit of a sewer upload through nginx, 50 MB; §5.3 the port of `db` not published; the header and the footer 2.47
+- 2.47 (2026-12-24): the rights of the containers ([ADR-098](decisions/0098-the-api-is-no-administrator-of-the-database.md)): §5.1 a table in place of the copy of `docker-compose.yml`, the service `migrate`; §5.1.1 the entrypoint no longer migrates; §5.2 port 8080; §6.2 the role and the network.
 - 2.46 (2026-12-24): one rule of soil group and CN ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)): §1.2 ADR-097; §2.1 `core/cn_tables.py`, `core/cn_calculator.py`, `utils/soil_groups.py` and migration 008; the header 2.46
 - 2.45 (2026-12-24): §9 says what a backup holds and what a recovery needs; the cron line and the step-by-step procedures are gone
 - 2.44 (2026-12-15): the results of external analyses withdrawn ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)): §1.2 ADR-096 ([ADR-083](decisions/0083-provider-attribution-in-every-product.md) superseded in part); §2.1 the module of the results manifest removed; §2.2.5 and §2.2.5a without the request's result ids and the water of the results, the lines G (and SG) of the data alone; §4.1 the front end's module of the results removed; §4.2.0 the results manifest removed, the strip without the profile's lines; §4.2.1 without the slot and the event of the results; the header and the footer 2.44

@@ -8,12 +8,32 @@ services:
       # the secret of docker-compose.prod.yml
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
 
+  migrate:
+    environment:
+      # The two passwords from .env, as files like in production
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_API_PASSWORD_FILE: /run/secrets/db_api_password
+    secrets:
+      - db_password
+      - db_api_password
+    read_only: false  # Compose writes a secret from .env into the container
+    volumes:
+      - ./backend:/app  # The migrations of the checkout, as the API's code
+
   api:
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env file}
-    read_only: false  # Dev needs write for __pycache__, .pyc (hot-reload)
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_api_password
+    secrets:
+      - db_api_password
+    read_only: false  # Dev needs write for __pycache__, .pyc (hot-reload) and the secret
     volumes:
       - ./backend:/app  # Hot-reload: code changes without rebuild
     # uvicorn's access log would name the client; api.main writes the logs (Nogat
-    # DEV-12.8, ADR-084)
-    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload --no-access-log --log-level warning
+    # DEV-12.8, ADR-084); the proxy's headers are the app's to read, once
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload --no-proxy-headers --no-access-log --log-level warning
+
+secrets:
+  db_password:
+    environment: POSTGRES_PASSWORD
+  db_api_password:
+    environment: POSTGRES_API_PASSWORD

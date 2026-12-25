@@ -23,7 +23,6 @@ from hydrolog import (
     convolution,
     cover_cn,
     hyetograph,
-    interpolation,
     nash_iuh,
     scs_cn,
     snyder_uh,
@@ -34,13 +33,6 @@ from hydrolog import (
 HYETOGRAPHS: Final[Mapping[str, FormulaSpec]] = {
     "beta": hyetograph.BETA,
     "block": hyetograph.BLOCK,
-    "euler_ii": hyetograph.EULER_II,
-}
-
-# The weightings of the PMAXTP grid by interpolation (core.precipitation)
-AREAL_DEPTHS: Final[Mapping[str, FormulaSpec]] = {
-    "thiessen": interpolation.THIESSEN,
-    "idw": interpolation.IDW,
 }
 
 # The methods of the time of concentration by tc_method
@@ -81,7 +73,6 @@ def formula_versions(specs: Iterable[FormulaSpec]) -> dict[str, int]:
 def hydrograph_specs(
     *,
     hyetograph_type: str | None,
-    interpolation_method: str | None,
     tc_method: str | None,
     uh_model: str,
     nash_estimation: str | None,
@@ -92,10 +83,7 @@ def hydrograph_specs(
     Parameters
     ----------
     hyetograph_type : str or None
-        The design hyetograph of a PMAXTP storm; None for an own series.
-    interpolation_method : str or None
-        How the PMAXTP depth came from the grid (``thiessen``, ``idw``); None for an
-        own series.
+        The design hyetograph of a design depth; None for an own series.
     tc_method : str or None
         The method of the time of concentration of the SCS unit hydrograph; None for
         Snyder and Nash, whose hydrographs do not use it.
@@ -110,7 +98,7 @@ def hydrograph_specs(
     -------
     list[FormulaSpec]
         The SCS-CN retention and runoff and the convolution of every hydrograph, the
-        hyetograph and the weighting of the grid of a PMAXTP storm, the conversion
+        hyetograph of a design depth, the conversion
         of the CN for AMC I and III, and the unit hydrograph: SCS with its time of
         concentration, Snyder's lag and curve, or Nash's IUH with Lutz's estimation
         or the urban regression of its n and K.
@@ -118,8 +106,6 @@ def hydrograph_specs(
     specs = [scs_cn.RETENTION, scs_cn.RUNOFF, convolution.CONVOLUTION]
     if hyetograph_type is not None:
         specs.append(HYETOGRAPHS[hyetograph_type])
-    if interpolation_method is not None:
-        specs.append(AREAL_DEPTHS[interpolation_method])
     if amc != "II":
         specs.append(scs_cn.AMC_CONVERSION)
     if uh_model == "scs" and tc_method is not None:

@@ -483,7 +483,7 @@ def validate_against_fdir(
     # Map nodes to raster cells (local dict — do not mutate topology nodes)
     node_cells: dict[str, tuple[int, int]] = {}
     for node in topology.nodes:
-        col_f, row_f = ~transform * (node["x"], node["y"])
+        col_f, row_f = ~transform @ (node["x"], node["y"])
         node_cells[node["id"]] = (int(round(row_f)), int(round(col_f)))
 
     # Build component map from edges

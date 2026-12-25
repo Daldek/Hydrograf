@@ -1,7 +1,6 @@
-"""Tests for scripts/import_landcover.py: DB URL, CRS, the land cover partition."""
+"""Tests for scripts/import_landcover.py: CRS, the land cover partition."""
 
 from collections import defaultdict
-from unittest.mock import patch
 
 import geopandas as gpd
 import numpy as np
@@ -10,7 +9,6 @@ import shapely
 from shapely.geometry import Polygon, box
 
 from scripts.import_landcover import (
-    get_database_url,
     prepare_records,
     read_gpkg_layers,
     read_wetlands,
@@ -20,36 +18,6 @@ from scripts.import_landcover import (
 from utils.soil_groups import SoilPiece
 
 X0, Y0 = 400_000.0, 500_000.0
-
-
-class TestGetDatabaseUrl:
-    """Tests for get_database_url()."""
-
-    @patch.dict("os.environ", {"DATABASE_URL": "postgresql://test:test@db:5432/testdb"})
-    def test_returns_env_var_when_set(self):
-        """When DATABASE_URL env var is set, it is returned."""
-        url = get_database_url()
-        assert url == "postgresql://test:test@db:5432/testdb"
-
-    @patch.dict("os.environ", {}, clear=True)
-    @patch("scripts.import_landcover.Path")
-    def test_fallback_default(self, mock_path):
-        """When no env var and no config, returns default URL."""
-        # Patch to prevent actual config import
-        with patch.dict("sys.modules", {"core.config": None}):
-            url = get_database_url()
-        assert "postgresql://" in url
-        assert "hydro_user" in url
-        assert "hydro_db" in url
-
-    @patch.dict(
-        "os.environ",
-        {"DATABASE_URL": "postgresql://custom:pass@remote:5433/prod_db"},
-    )
-    def test_env_var_takes_priority(self):
-        """Environment variable has highest priority."""
-        url = get_database_url()
-        assert url == "postgresql://custom:pass@remote:5433/prod_db"
 
 
 class TestTransformTo2180:

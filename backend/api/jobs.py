@@ -15,8 +15,8 @@ computation returns, its result discarded. The ids and times of the active jobs
 (never their options, results or clients) are written to a file of the state
 directory at each change, so that the next start of the server ends them
 ``interrupted`` (kept like an ended job); the ended jobs of a previous process are
-not kept. Each job holds its client's place in the limit of
-``api.traffic.JobSlots`` until it ends.
+not kept. Each job holds its client's place in the limit of Tuga's layer
+(``api.front``) until it ends.
 """
 
 import contextlib
@@ -30,11 +30,12 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Literal
 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from tuga import JobSlot
 
 from api.catalog import Command
 from api.envelope import TOOL, envelope
@@ -61,13 +62,6 @@ def _now() -> str:
     return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-class Slot(Protocol):
-    """The place of a job in its client's limit (``api.traffic.JobSlots``)."""
-
-    def release(self) -> None:
-        """Give the place back; a second call does nothing."""
-
-
 @dataclass
 class Job:
     """One job of the store.
@@ -88,7 +82,7 @@ class Job:
         The envelope of a succeeded or cancelled job.
     error : HydrografError or None
         The error of a failed job.
-    slot : Slot or None
+    slot : JobSlot or None
         The client's place in the limit, given back when the job ends.
     cancel_requested : bool
         A running job ends ``cancelled``.
@@ -105,7 +99,7 @@ class Job:
     options: BaseModel | None = field(default=None, repr=False)
     body: bytes | None = field(default=None, repr=False)
     error: HydrografError | None = None
-    slot: Slot | None = field(default=None, repr=False)
+    slot: JobSlot | None = field(default=None, repr=False)
     cancel_requested: bool = False
     ended: float | None = None
 
@@ -220,7 +214,7 @@ class JobStore:
                 self._jobs[job.id] = job
             self._save()
 
-    def start(self, command: Command, options: BaseModel, slot: Slot) -> Job:
+    def start(self, command: Command, options: BaseModel, slot: JobSlot) -> Job:
         """Start a job of ``command`` with checked ``options``; return it queued."""
         job = Job(
             id=secrets.token_hex(16),

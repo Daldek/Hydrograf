@@ -1,9 +1,10 @@
-"""The CLI of analyze_watershed refuses a time step that cannot cut the storm.
+"""The CLI of analyze_watershed refuses a storm it cannot compute.
 
-Hydrolog builds a hyetograph only of whole time steps (ADR-0046): the step must
-divide the requested duration (used without PMAXTP data) and the PMAXTP duration
-nearest to it (used with them). The script stops before any download, delineation
-or PMAXTP call, through argparse (exit 2).
+The design storm is the depth P [mm] the user gives for ``--duration`` (ADR-099): a
+run without it, or with a depth not above zero or above the greatest rainfalls on
+earth, is refused. Hydrolog builds a
+hyetograph only of whole time steps (ADR-0046): the step must divide the duration.
+The script stops before any download or delineation, through argparse (exit 2).
 """
 
 import sys
@@ -21,10 +22,42 @@ def runs(monkeypatch) -> list[script.AnalysisConfig]:
     return calls
 
 
-def _main(monkeypatch, tmp_path, *options: str) -> None:
+def _main(monkeypatch, tmp_path, *options: str, depth: str | None = "40") -> None:
     argv = ["analyze_watershed", "--lat", "52.45", "--lon", "17.31"]
+    if depth is not None:
+        argv += ["--precipitation-mm", depth]
     monkeypatch.setattr(sys, "argv", [*argv, "-o", str(tmp_path), *options])
     script.main()
+
+
+def test_a_run_without_a_design_depth_is_refused(monkeypatch, tmp_path, capsys, runs):
+    with pytest.raises(SystemExit) as stop:
+        _main(monkeypatch, tmp_path, depth=None)
+
+    assert stop.value.code == 2
+    assert runs == []
+    assert "--precipitation-mm" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("depth", ["0", "-5", "nan", "inf"])
+def test_a_depth_not_above_zero_is_refused(monkeypatch, tmp_path, capsys, runs, depth):
+    with pytest.raises(SystemExit) as stop:
+        _main(monkeypatch, tmp_path, depth=depth)
+
+    assert stop.value.code == 2
+    assert runs == []
+    assert "Opad projektowy --precipitation-mm" in capsys.readouterr().err
+
+
+def test_a_depth_no_rain_has_reached_is_refused(monkeypatch, tmp_path, capsys, runs):
+    with pytest.raises(SystemExit) as stop:
+        _main(monkeypatch, tmp_path, "--duration", "60", depth="430")
+
+    assert stop.value.code == 2
+    assert runs == []
+    # The words of the API's refusal
+    refusal = "Opad 430 mm w ciągu 60 min jest nierealny"
+    assert refusal in " ".join(capsys.readouterr().err.split())
 
 
 @pytest.mark.parametrize(
@@ -32,9 +65,7 @@ def _main(monkeypatch, tmp_path, *options: str) -> None:
     [
         # 7 min does not divide 60 min
         (("--duration", "60", "--timestep", "7"), "60 min", "--timestep 6"),
-        # 10 min divides the requested 50 min, not the PMAXTP 45 min nearest to it
-        (("--duration", "50", "--timestep", "10"), "45 min", "--timestep 5"),
-        # 9 min divides the PMAXTP 45 min, not the requested 50 min
+        # 9 min does not divide 50 min
         (("--duration", "50", "--timestep", "9"), "50 min", "--timestep 5"),
         # a step longer than the storm is less than one whole step
         (("--duration", "60", "--timestep", "120"), "60 min", "--timestep 60"),
@@ -67,15 +98,16 @@ def test_step_not_above_zero_is_refused(monkeypatch, tmp_path, runs, timestep):
     [
         ((), 60, 5.0),
         (("--duration", "60", "--timestep", "10"), 60, 10.0),
-        (("--duration", "50", "--timestep", "5"), 50, 5.0),
+        (("--duration", "50", "--timestep", "10"), 50, 10.0),
         (("--duration", "90", "--timestep", "7.5"), 90, 7.5),
     ],
 )
 def test_step_that_divides_the_duration_runs_the_analysis(
     monkeypatch, tmp_path, runs, options, duration, timestep
 ):
-    _main(monkeypatch, tmp_path, *options)
+    _main(monkeypatch, tmp_path, *options, depth="42.5")
 
     [config] = runs
+    assert config.precipitation_mm == 42.5
     assert config.duration_min == duration
     assert config.timestep_min == timestep

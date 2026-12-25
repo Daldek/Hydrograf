@@ -1,11 +1,13 @@
 services:
   db:
     # Companion images are pinned by version and digest; Dependabot proposes updates
-    # (Nogat install contract, rule 9, 2026-11-18).
-    image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+    # (Nogat install contract, rule 9, 2026-11-18). After a new image the service
+    # `migrate` updates PostGIS in the database (ADR-098).
+    image: postgis/postgis:16-3.7@sha256:7c8b8ae51a120441fc62a8ff5a3109dd9d8f5f118394092b43d35615bc42bfbf
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
+      # The administrator, which owns the database; the API has a role of its own
       POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
       # The password is never in this file (Nogat DEV-13.1): POSTGRES_PASSWORD of .env
       # in development (docker-compose.override.yml), the secret db_password in
@@ -14,6 +16,14 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/init_scripts:/docker-entrypoint-initdb.d:ro
+    # Only the API and the migrations reach the database, and it reaches nothing
+    networks:
+      - db
+    # The image's user postgres from the start, so the container needs no capability; the
+    # group reads the password file (as the API's below)
+    user: "999:999"
+    group_add:
+      - "${HYDROGRAF_SECRETS_GID:-999}"
     # What a container prints names no request (Nogat DEV-12.7): a size cap suffices
     logging:
       driver: local
@@ -32,12 +42,6 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    cap_add:
-      - CHOWN
-      - SETUID
-      - SETGID
-      - FOWNER
-      - DAC_READ_SEARCH
     command: >
       postgres
         -c shared_buffers=512MB
@@ -53,34 +57,87 @@ services:
       timeout: 5s
       retries: 5
 
+  # Runs before the API at every `up` and ends (ADR-098): as the administrator of the
+  # database it updates PostGIS after a new image, runs the migrations and sets up the
+  # role the API connects as. The API gets neither the role nor its password.
+  migrate:
+    image: ${COMPOSE_PROJECT_NAME}-api
+    container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_migrate
+    command: python -m scripts.migrate_database
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
+      POSTGRES_API_USER: ${POSTGRES_API_USER:-hydro_api}
+    networks:
+      - db
+    depends_on:
+      db:
+        condition: service_healthy
+    group_add:
+      - "${HYDROGRAF_SECRETS_GID:-999}"
+    logging:
+      driver: local
+      options:
+        max-size: "1m"
+        max-file: "3"
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+          pids: 64
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64M
+
   api:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    # Compose's own name for it, written out because `migrate` runs the same image
+    image: ${COMPOSE_PROJECT_NAME}-api
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_api
     environment:
-      # The database of the db service; its password as the db's, from
-      # docker-compose.override.yml or docker-compose.prod.yml
+      # The database of the db service, as the API's own role (ADR-098); its password
+      # from docker-compose.override.yml or docker-compose.prod.yml
       POSTGRES_HOST: db
       POSTGRES_DB: ${POSTGRES_DB:-hydro_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hydro_user}
+      POSTGRES_USER: ${POSTGRES_API_USER:-hydro_api}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DEM_DIR: ${DEM_DIR:-/data/nmt}
-      # The admin key (ADR-086). A deployment keeps it in one host file,
-      # ADMIN_API_KEY_HOST_FILE of .env (~/.config/nogat/keys/hydrograf-admin.key, mode
-      # 0640, group HYDROGRAF_SECRETS_GID), mounted below; given, the API reads it.
-      # ADMIN_API_KEY is for development only and wins over the file when set.
-      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
-      ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
+      # The admin key (ADR-086, ADR-101): one host file, ADMIN_API_KEY_HOST_FILE of .env
+      # (~/.config/nogat/keys/hydrograf-admin.key, mode 0640, group
+      # HYDROGRAF_SECRETS_GID), mounted below. Without it this is blank, which the
+      # entrypoint takes for no key: every admin route refuses
+      HYDROGRAF_ADMIN_API_KEY_FILE: ${ADMIN_API_KEY_HOST_FILE:+/run/secrets/admin_api_key}
       # The ecosystem's GUIs for the menu „Aplikacje” (ADR-082); empty, the table
       # `gui` of nogat.toml, and without it no menu
       HYDROGRAF_GUI: ${HYDROGRAF_GUI:-}
       # The deployment's nogat.toml, mounted below: with `[nogat.operator]` Hydrograf
       # is a public service with its regulamin (ADR-084)
       NOGAT_CONFIG: /config/nogat.toml
-      # Requests per client address and window [s] (DEV-15.9, ADR-084)
+      # The limits of one client (ADR-084, ADR-101): requests in a window [s], reports,
+      # active jobs
       HYDROGRAF_REQUEST_LIMIT: ${HYDROGRAF_REQUEST_LIMIT:-300}
       HYDROGRAF_REQUEST_WINDOW: ${HYDROGRAF_REQUEST_WINDOW:-60}
+      HYDROGRAF_FEEDBACK_LIMIT: ${HYDROGRAF_FEEDBACK_LIMIT:-5}
+      HYDROGRAF_JOB_LIMIT: ${HYDROGRAF_JOB_LIMIT:-2}
+      # Whether others may see the storm sewer network (ADR-103)
+      HYDROGRAF_SEWER_PUBLIC: ${HYDROGRAF_SEWER_PUBLIC:-false}
+      # The one trusted proxy (Nogat AGI-6.9): nginx, on the network `default` below,
+      # whose gateway is the host's side of the published port
+      HYDROGRAF_TRUSTED_PROXIES: ${HYDROGRAF_SUBNET:-10.87.80.0/24}
+      HYDROGRAF_PROXY_PREFIX: ${HYDROGRAF_PROXY_PREFIX:-false}
+      # The hosts it answers for beside localhost and its own address of `gui`, and the
+      # origins whose pages may read the API
+      HYDROGRAF_ALLOWED_HOSTS: ${HYDROGRAF_ALLOWED_HOSTS:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       # The API's logs are /state/hydrograf/logs, mounted below (Nogat DEV-12.6)
       NOGAT_STATE_DIR: /state
       NUMBA_CACHE_DIR: /tmp/numba_cache
@@ -95,6 +152,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - default
+      - db
     dns:
       - 1.1.1.1
       - 9.9.9.9
@@ -123,7 +185,7 @@ services:
       # regulamin)
       - ${NOGAT_CONFIG:-/dev/null}:/config/nogat.toml:ro
       # The deployment's admin key file (ADMIN_API_KEY_HOST_FILE of .env; none: an empty
-      # file, which ADMIN_API_KEY_FILE then does not name)
+      # file, which HYDROGRAF_ADMIN_API_KEY_FILE then does not name)
       - ${ADMIN_API_KEY_HOST_FILE:-/dev/null}:/run/secrets/admin_api_key:ro
       # The access, application and lifecycle logs, deleted by the API after 14 days
       # (Nogat DEV-12.6): <state_dir>/hydrograf of the host, writable by UID 999 like
@@ -144,10 +206,12 @@ services:
       - /tmp:size=2G  # BDOT10k downloads need ~1-2G temp space during bootstrap
 
   nginx:
-    image: nginx:1.31.9-alpine@sha256:0563c36f94a6d3ec3584161b77859f740f7e20b4853f52c796a864ce6908e8ea
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     container_name: ${HYDROGRAF_CONTAINER_PREFIX:-hydro}_nginx
+    # The image's user nginx from the start: no root, no capability, a port above 1023
+    user: "101:101"
     ports:
-      - "127.0.0.1:${HYDROGRAF_PORT:-8080}:80"
+      - "127.0.0.1:${HYDROGRAF_PORT:-8080}:8080"
     volumes:
       - ./frontend:/usr/share/nginx/html:ro
       # The same directories as the API's, so an instance with its own data paths serves them.
@@ -168,18 +232,24 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-      - CHOWN           # nginx needs to chown cache dirs
-      - SETUID          # master forks workers as nginx user
-      - SETGID
     read_only: true
     tmpfs:
       - /tmp:size=10M
-      - /var/cache/nginx:size=50M
-      - /var/run:size=1M
+      - /var/cache/nginx:size=50M,uid=101,gid=101
+      - /run:size=1M,uid=101,gid=101
 
-# The volume and the default network carry the compose project's name (`-p`), never a fixed
-# one, so every instance has its own.
+# The volume and the networks carry the compose project's name (`-p`), never a fixed one,
+# so every instance has its own.
 volumes:
   postgres_data:
+
+networks:
+  # A subnet of its own, so that the API can name it as the network of its proxy; another
+  # instance on the same host needs another one
+  default:
+    ipam:
+      config:
+        - subnet: ${HYDROGRAF_SUBNET:-10.87.80.0/24}
+  # No way out: the database reaches neither the internet nor the host's network
+  db:
+    internal: true

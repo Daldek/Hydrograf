@@ -54,6 +54,7 @@ from core.config import get_settings
 from core.constants import CRS_PL1992, M2_PER_KM2
 from core.hydrology import D8_COL_OFFSET, D8_ROW_OFFSET, D8_VALID
 from core.version import get_version
+from scripts._options import declare_unit
 from scripts.export_catchment_parameters import (
     PANEL_THRESHOLD_M2,
     open_rasters,
@@ -305,7 +306,7 @@ def diagnose_polygon(
 
     rows = []
     for number, e in enumerate(exits, start=1):
-        x, y = cells.transform * (e.cell[1] + 0.5, e.cell[0] + 0.5)
+        x, y = cells.transform @ (e.cell[1] + 0.5, e.cell[0] + 0.5)
         rows.append(
             {
                 "exit_id": number,
@@ -511,7 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--csv", default=None, help="New CSV of the summary (default: OUTPUT.csv)"
     )
-    parser.add_argument(
+    min_exit = parser.add_argument(
         "--min-exit-km2",
         type=float,
         default=DEFAULT_MIN_EXIT_KM2,
@@ -520,6 +521,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"summary [km²] (default: {DEFAULT_MIN_EXIT_KM2})"
         ),
     )
+    declare_unit(min_exit, "km2")
     parser.add_argument(
         "--dem-dir",
         default=None,

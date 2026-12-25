@@ -11,7 +11,6 @@ deployment names no operator (Nogat DEV-15.7).
 """
 
 import json
-from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +18,7 @@ from sqlalchemy.exc import OperationalError
 
 import api.endpoints.site
 from api.main import app
-from core.attribution import PMAXTP, SOILGRIDS_SOURCE
+from core.attribution import SOILGRIDS_SOURCE
 from core.config import get_settings
 from core.database import get_db
 from core.terms import Terms
@@ -40,11 +39,11 @@ def _gugik(products: str) -> str:
     )
 
 
-# Every line of the service: PMAXTP's, then G and SG of a catchment (DEV-20.4), and
-# the lines of each kind of the map's layers
+# Every line of the service: G and SG of a catchment (DEV-20.4), and the lines of each
+# kind of the map's layers. The design depth is the user's: no line (ADR-099)
 LINES = {
-    "attribution": [*PMAXTP.attribution, _gugik("NMT, BDOT10k"), SOILGRIDS_SOURCE],
-    "terms_notice": list(PMAXTP.terms_notice),
+    "attribution": [_gugik("NMT, BDOT10k"), SOILGRIDS_SOURCE],
+    "terms_notice": [],
     "layers": {
         "elevation": {"attribution": [_gugik("NMT")], "terms_notice": []},
         "drainage": {"attribution": [_gugik("NMT, BDOT10k")], "terms_notice": []},
@@ -70,22 +69,6 @@ def terms(monkeypatch):
         monkeypatch.setattr(api.endpoints.site, "current_terms", lambda: value)
 
     return serve
-
-
-@pytest.fixture
-def pmaxtp():
-    """Answer whether `precipitation_data` has rows; None: the database fails."""
-
-    def held(rows: bool | None) -> None:
-        session = MagicMock()
-        if rows is None:
-            session.execute.side_effect = OperationalError("SELECT", {}, Exception())
-        else:
-            session.execute.return_value.scalar.return_value = rows
-        app.dependency_overrides[get_db] = lambda: session
-
-    yield held
-    app.dependency_overrides.pop(get_db, None)
 
 
 @pytest.fixture
@@ -122,7 +105,7 @@ def test_the_start_page_names_hydrograf_s_own_address(client, gui, address, base
 
     # The request's Host is no address to publish
     response = client.get(
-        "/index.html?basin=12&view=map", headers={"Host": "other.example"}
+        "/index.html?basin=12&view=map", headers={"Host": "localhost"}
     )
 
     assert response.status_code == 200
@@ -181,10 +164,10 @@ def test_an_unknown_page_is_not_found(client, page):
 
 
 # nginx passes every path under /api/ to the API (Nogat DEV-15.20): the former routes
-# before /api/v1, the former admin API and any other answer not_found, never a page
+# before /api/v1 and any other answer not_found, never a page
 @pytest.mark.parametrize(
     "path",
-    ["/api/", "/api/no-such-route", "/api/delineate-watershed", "/api/admin/status"],
+    ["/api/", "/api/no-such-route", "/api/delineate-watershed"],
 )
 def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
     response = client.get(path)
@@ -195,9 +178,8 @@ def test_an_unknown_path_under_api_is_the_problem_not_found(client, path):
     assert response.json()["details"] == {"reason": "route_not_found", "path": path}
 
 
-def test_regulamin_of_a_public_deployment(client, terms, pmaxtp):
+def test_regulamin_of_a_public_deployment(client, terms):
     terms(TERMS)
-    pmaxtp(True)
 
     response = client.get("/terms.html")
 
@@ -225,9 +207,8 @@ def test_the_former_address_of_the_regulamin_answers_308_to_it(
     assert response.headers["location"] == "/terms.html"
 
 
-def test_without_an_operator_there_is_no_regulamin(client, terms, pmaxtp):
+def test_without_an_operator_there_is_no_regulamin(client, terms):
     terms(None)
-    pmaxtp(True)
 
     response = client.get("/terms.html")
 
@@ -240,23 +221,21 @@ def test_without_an_operator_there_is_no_regulamin(client, terms, pmaxtp):
     }
 
 
-def test_an_instance_without_pmaxtp_names_no_pmaxtp_line(client, terms, pmaxtp):
-    # Bootstrapped with --skip-precipitation: no design storm, no product of PMAXTP
+def test_the_lines_need_no_database(client, terms):
+    # The lines are the instance's: a database that fails changes none of them
+    def failing_session():
+        raise OperationalError("SELECT", {}, Exception())
+
     terms(TERMS)
-    pmaxtp(False)
+    app.dependency_overrides[get_db] = failing_session
+    try:
+        response = client.get("/api/v1/terms")
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
-    info = client.get("/api/v1/terms").json()
-
-    assert info["attribution"] == [_gugik("NMT, BDOT10k"), SOILGRIDS_SOURCE]
-    assert info["terms_notice"] == []
-    assert info["layers"] == LINES["layers"]
-
-
-def test_the_pmaxtp_lines_stay_when_the_database_cannot_tell(client, terms, pmaxtp):
-    terms(TERMS)
-    pmaxtp(None)
-
-    info = client.get("/api/v1/terms").json()
-
-    assert info["attribution"] == LINES["attribution"]
-    assert info["terms_notice"] == LINES["terms_notice"]
+    assert response.status_code == 200
+    assert response.json() == {
+        "url": "/terms.html",
+        "operator_email": "op@example.pl",
+        **LINES,
+    }

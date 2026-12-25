@@ -109,7 +109,7 @@ def generate_overlay(
             f"After dilation: {dilated_pixels} visible pixels "
             f"({100 * dilated_pixels / (src.width * src.height):.1f}%)"
         )
-        block_transform = src.transform * Affine.scale(factor)
+        block_transform = src.transform @ Affine.scale(factor)
 
     # Reproject the blocks onto the PNG pixels; when shrinking, a pixel keeps the
     # highest order of its blocks.

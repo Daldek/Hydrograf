@@ -1,8 +1,8 @@
 # ADR-088: Lutz's Jg measured at request time on the traced flow path; Euler II's PMAXTP curve scaled by the areal reduction factor
 
 **Date:** 2026-11-21
-**Status:** proposed (implemented in Hydrograf 0.6.0 by commit `86fb9d6` of the branch
-`feat/hydrolog-0.9.0`)
+**Status:** accepted on 2026-12-24, as it has run since Hydrograf 0.6.0 (`86fb9d6`); point 3 goes
+with the PMAXTP grid whose curve it scales ([ADR-099](0099-the-users-design-depth-replaces-pmaxtp.md))
 
 ## Context
 

@@ -2,13 +2,16 @@
 Integration tests for tile (MVT) endpoints and the ``layers thresholds`` command.
 """
 
+import os
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
+from core.config import get_settings
 from core.database import get_db
+from scripts.generate_tiles import write_metadata
 
 
 @pytest.fixture
@@ -310,3 +313,57 @@ class TestThresholdsEndpoint:
         assert data["streams"] == [10000]
         assert data["catchments"] == []
         app.dependency_overrides.clear()
+
+
+class TestPreGeneratedTiles:
+    """The OGC API gives the tile the map takes of ``frontend/tiles`` (ADR-100)."""
+
+    TILE = (
+        "/ogcapi/collections/hydrograf-streams-10000/tiles/WebMercatorQuad/12/1360/2228"
+    )
+
+    @pytest.fixture
+    def tiles_dir(self, tmp_path, monkeypatch, mock_db_with_tile):
+        """The tiles of 10,000 m², one of them, as generate_tiles.py writes them."""
+        tile = tmp_path / "streams_10000" / "12" / "2228" / "1360.pbf"
+        tile.parent.mkdir(parents=True)
+        tile.write_bytes(b"\x1a\x04made")
+        write_metadata(tmp_path, [10000])
+        monkeypatch.setenv("FRONTEND_TILES_DIR", str(tmp_path))
+        get_settings.cache_clear()
+        app.dependency_overrides[get_db] = lambda: mock_db_with_tile
+        yield tmp_path
+        app.dependency_overrides.clear()
+        monkeypatch.undo()
+        get_settings.cache_clear()
+
+    def test_the_tile_is_the_file(self, client, tiles_dir):
+        response = client.get(self.TILE)
+
+        assert response.content == b"\x1a\x04made"
+        assert response.headers["content-type"] == "application/vnd.mapbox-vector-tile"
+        # A new run replaces the file, so it is not kept for long
+        assert response.headers["cache-control"] == "public, max-age=3600"
+
+    def test_no_file_is_no_content_and_never_the_database_s_tile(
+        self, client, tiles_dir
+    ):
+        response = client.get(self.TILE.replace("/1360/", "/1361/"))
+
+        assert (response.status_code, response.content) == (204, b"")
+
+    @pytest.mark.parametrize("collection", ["streams-100000", "land-cover"])
+    def test_what_was_not_generated_comes_of_the_database(
+        self, client, tiles_dir, collection
+    ):
+        response = client.get(self.TILE.replace("streams-10000", collection))
+
+        assert response.content == b"\x1a\x00"
+
+    def test_a_new_run_is_seen_without_a_restart(self, client, tiles_dir):
+        assert client.get(self.TILE).content == b"\x1a\x04made"
+
+        metadata = write_metadata(tiles_dir, [])
+        os.utime(metadata, ns=(1, 1))
+
+        assert client.get(self.TILE).content == b"\x1a\x00"

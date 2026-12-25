@@ -1,0 +1,12 @@
+# Behind a front: the server answers only its clients, each with a key of its own
+# (Nogat AGI-6.13, ADR-101). Add it last, to production for example:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.front.yml up -d
+
+services:
+  api:
+    environment:
+      HYDROGRAF_FRONT_KEY_FILE: /run/secrets/front_keys
+    volumes:
+      # One line per key, `<client> <key>`, mode 0640 with the group HYDROGRAF_SECRETS_GID;
+      # read at the start
+      - ${HYDROGRAF_FRONT_KEY_HOST_FILE:?Set HYDROGRAF_FRONT_KEY_HOST_FILE in .env}:/run/secrets/front_keys:ro

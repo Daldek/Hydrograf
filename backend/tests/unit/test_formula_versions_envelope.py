@@ -4,14 +4,14 @@ The formula versions of a hydrograph against those of Hydrolog's envelope (CMP-2
 Hydrograf computes with Hydrolog's classes and names the specs of the steps it ran in
 ``core.formula_versions``. Hydrolog's ``hydrograph generate`` run on the same inputs
 (those of the response's hand-off, as Hydrolog's GUI opens them) declares in its
-envelope the ``formula_versions`` of the formulas it ran. Both must agree exactly, but
-for the steps Hydrograf does itself: the weighting of the PMAXTP grid and the
-watershed's CN from land cover and equal-area slope. A spec Hydrolog adds or bumps and
-Hydrograf forgets fails here.
+envelope the ``formula_versions`` of the formulas it ran. On the fast path (the
+morphometry given, the design depth the user's) Hydrograf adds no step of its own, so
+both must agree exactly. A spec Hydrolog adds or bumps and Hydrograf forgets fails
+here.
 """
 
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import hydrolog
 import pytest
@@ -20,19 +20,15 @@ from fastapi.testclient import TestClient
 from api.main import app
 from core.database import get_db
 from core.formula_versions import (
-    AREAL_DEPTHS,
     COVER_CN,
     FLOW_PATH_EQUAL_AREA_SLOPE,
     TR55_CN,
-    formula_versions,
 )
-from core.precipitation import DesignDepth
 from tests.job_runner import run_job
 
 # The steps of a hydrograph that Hydrograf computes itself, outside the command
 HYDROGRAFS_OWN = frozenset(
-    spec.name
-    for spec in (*AREAL_DEPTHS.values(), COVER_CN, TR55_CN, FLOW_PATH_EQUAL_AREA_SLOPE)
+    spec.name for spec in (COVER_CN, TR55_CN, FLOW_PATH_EQUAL_AREA_SLOPE)
 )
 
 # The Kamiennik above its mouth into the Kaczawa, as the delineation gives it
@@ -65,7 +61,6 @@ RAINFALLS = {
     "beta": {},
     "beta-shape": {"hyetograph_alpha": 3.5, "hyetograph_beta": 2.0},
     "block": {"hyetograph_type": "block"},
-    "euler_ii": {"hyetograph_type": "euler_ii"},
     "own-series": {
         "custom_precipitation": {"timestep_min": 10, "depths_mm": [5.0, 20.0, 15.5]}
     },
@@ -94,18 +89,16 @@ def client():
 
 
 def _hydrograph(client: TestClient, **options: Any) -> dict[str, Any]:
-    """Hydrograf's hydrograph of the Kamiennik (fast path, PMAXTP lookup patched)."""
+    """Hydrograf's hydrograph of the Kamiennik (fast path, the user's design depth)."""
     body = {
         "latitude": 51.01544,
         "longitude": 15.88984,
-        "duration": "6h",
-        "probability": 1,
+        "precipitation_mm": 73.123456789,
+        "duration_min": 360,
         "morphometry": MORPHOMETRY,
         **options,
     }
-    depth = DesignDepth(73.123456789, "idw", ())
-    with patch("api.endpoints.hydrograph.point_depth", return_value=depth):
-        response = run_job(client, "hydrograph generate", body)
+    response = run_job(client, "hydrograph generate", body)
     assert response.status_code == 200, response.text
     result: dict[str, Any] = response.json()["result"]
     return result
@@ -158,13 +151,4 @@ def test_formula_versions_are_those_of_hydrologs_envelope(
         client, amc=amc, **RAINFALLS[rainfall], **UNIT_HYDROGRAPHS[unit_hydrograph]
     )
 
-    versions = body["formula_versions"]
-    own = {name: v for name, v in versions.items() if name in HYDROGRAFS_OWN}
-    origin = body["handoff"]["provenance"]["rainfall"]
-    assert own == (
-        formula_versions([AREAL_DEPTHS[origin["interpolation"]]])
-        if origin["source"] == "pmaxtp"
-        else {}
-    )
-    computed = {name: v for name, v in versions.items() if name not in own}
-    assert computed == _envelope_versions(body["handoff"])
+    assert body["formula_versions"] == _envelope_versions(body["handoff"])

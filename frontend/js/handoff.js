@@ -45,10 +45,15 @@
     /** Polish plural (app.js): 1 pole, 2–4 pola, 5+ pól. */
     function plural(n, one, few, many) { return Hydrograf.app.plural(n, one, few, many); }
 
-    /** A duration as the scenarios name it: 45 -> "45 min", 90 -> "1,5 h". */
+    /** A duration as the form names it: 45 -> "45 min", 90 -> "1,5 h". */
     function durationText(minutes) {
         if (minutes < 60) return minutes + ' min';
         return String(minutes / 60).replace('.', ',') + ' h';
+    }
+
+    /** A depth [mm] to one decimal as Polish text: 45 -> "45", 45.25 -> "45,3". */
+    function depthText(mm) {
+        return String(Number(mm.toFixed(1))).replace('.', ',');
     }
 
     /** What the hand-off of a network holds, in words (counts of its nodes but the outlet). */
@@ -78,10 +83,13 @@
         if (!subcatchment.rainfall) {
             return 'Zawiera samą ' + watershed + ', bez opadu i wyniku: hydrogram nie jest obliczony.';
         }
-        var rain = doc.provenance.rainfall || {};
-        var rainText = rain.source === 'pmaxtp'
-            ? 'opad PMAXTP (p = ' + String(rain.probability_percent).replace('.', ',') + '%, ' +
-                durationText(rain.duration_min) + ')'
+        // The user's design depth (reduced by the factor the provenance names) or a series
+        var rain = subcatchment.rainfall;
+        var factor = (doc.provenance.rainfall || {}).areal_reduction_factor;
+        var rainText = rain.kind === 'design'
+            ? 'opad projektowy (' + depthText(rain.total_mm) + ' mm' +
+                (factor != null ? ' po redukcji \u00d7 ' + String(factor).replace('.', ',') : '') +
+                ', ' + durationText(rain.duration_min) + ')'
             : 'własną serię opadu';
         var model = UH_MODELS[subcatchment.runoff.uh_model] || subcatchment.runoff.uh_model;
         return 'Zawiera ' + watershed + ', ' + rainText + ', hydrogram jednostkowy ' + model +

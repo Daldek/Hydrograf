@@ -266,7 +266,7 @@ class DepressionScan:
                 depth_sum_m=block_depth_sum,
                 factor=factor,
                 max_depth_m=depth_range[1],
-                transform=transform * Affine.scale(factor),
+                transform=transform @ Affine.scale(factor),
                 crs=dem_src.crs,
                 raster_transform=transform,
                 raster_shape=(height, width),

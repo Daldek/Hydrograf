@@ -1,7 +1,7 @@
 # SCOPE.md - Project Scope
 ## Hydrological Analysis System
 
-**Version:** 1.39
+**Version:** 1.40
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -19,7 +19,7 @@ This document defines precisely:
 ### 1.2 Business Context
 **Problem:** There is no internal tool for fast hydrological analyses of small watersheds.
 
-**Solution:** A web system that uses open data (GUGiK, ISRIC, IMGW-PIB; the flood hazard map of Wody Polskie as an overlay) to delineate watersheds and to compute their parameters and hydrographs.
+**Solution:** A web system that uses open data (GUGiK, ISRIC; the flood hazard map of Wody Polskie as an overlay) to delineate watersheds and to compute their parameters, and computes hydrographs from the design rainfall depth the user enters (ADR-099).
 
 **Users:** Spatial planning specialists in municipalities (without advanced GIS knowledge).
 
@@ -148,13 +148,12 @@ This document defines precisely:
 
 **✅ In scope:**
 
-**Rainfall scenarios:**
-- Source: the Pmax_PT atlas of IMGW (through the API) or measurement data
-- Durations: 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h
-- Probabilities: 0.01%, 0.02%, 0.03%, 0.05%, 0.1%, 0.2%, 0.3%, 0.5%, 1%, 2%, 3%, 5%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 95%, 98%, 98.5%, 99%, 99.5%, 99.9%
-- In total: 432 combinations (16 × 27)
-- The user chooses a scenario (radio buttons)
-- Showing the precipitation value for the centroid of the watershed
+**Design rainfall:**
+- Source: the design rainfall depth P [mm] the user enters for a duration (a design standard, a station statistic, …; ADR-099), or the user's own rainfall series (typed, pasted or imported from CSV, among them a daily series of IMGW-PIB or ČHMÚ exported by Obserwator); Hydrograf holds no precipitation data
+- Durations offered: 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h (the API takes any whole number of steps up to 72 h)
+- A depth above the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm (Jennings 1950), is refused as a slip of units
+- An optional areal reduction factor of the user's own (0 < ARF ≤ 1) multiplies the depth
+- The form names IMGW-PIB's PMAXTP atlas, and Obserwator's view „PMAXTP” for non-commercial use (a link when the deployment runs Obserwator), as places to look a depth up; Hydrograf calls neither
 
 **Time of concentration (tc):**
 - Kirpich formula
@@ -181,7 +180,7 @@ This document defines precisely:
   - Parameter estimation: from_lutz (L the longest flow path, Jg its equal-area slope), from_urban_regression
 - Snyder UH method:
   - Parameters: ct (lag coefficient), cp (peak coefficient); L the longest flow path
-- Hyetograph types: Beta, Block, Euler II (from the PMAXTP depth–duration curve)
+- Hyetograph types: Beta, Block (Euler II, which needs a depth–duration curve, only as an own series; ADR-099)
 
 **Rainfall → runoff transformation:**
 - Discrete convolution: Q(t) = Pe(t) ⊗ UH(t)
@@ -209,12 +208,12 @@ This document defines precisely:
 #### 2.1.4 Admin Panel (ADR-034)
 
 **✅ In scope:**
-- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of ADMIN_API_KEY or ADMIN_API_KEY_FILE in the header X-Admin-Key; no key, no access
+- The admin page `/admin/` on Nogat's kit (`/admin` answers 308; [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md)) with the key of the admin key file in the header X-Admin-Key; no key, no access
 - „Zgłoszenia”, „Statystyki” (`stats.jsonl`; the days shown saved as `hydrograf_stats_<first>_<last>.csv`, Nogat DEV-19.21) and „Stan” (status with the checks database, catchment graph, data directory) of the kit
 - „Zasoby”: CPU/RAM (psutil), DB pool and size, rows of the tables, CatchmentGraph, disk usage of the data
 - „Przetwarzanie NMT”: running the bootstrap pipeline from the panel + real-time logs (SSE), the area drawn on a map or a boundary file
 - „Czyszczenie”: tiles, overlays, dem_mosaic, TRUNCATE of tables; „Granice i kanalizacja”: the boundary and sewer uploads
-- The `/api/v1/admin/*` API: the core routes of Nogat DEV-15.13 (feedback, stats, status) and Hydrograf's own
+- The admin API: under `/api/v1/admin/` the core routes of every panel (feedback, stats, status), under `/api/admin/` Hydrograf's own
 
 ---
 
@@ -225,7 +224,7 @@ This document defines precisely:
 - The `--config` flag of `bootstrap.py`
 - The `--waterbody-mode` flag (3 modes: auto, none, custom) that controls the handling of water bodies ([ADR-031](DECISIONS.md#adr-031-flaga---waterbody-mode-do-sterowania-obsługa-zbiornikow-wodnych))
 - A selector of the DEM resolution in the admin panel (5 m / 1 m)
-- The bootstrap route of the admin API (`POST /api/v1/admin/bootstrap/start`) also takes `waterbody_mode`; the form of „Przetwarzanie NMT” does not offer it
+- The bootstrap route of the admin API (`POST /api/admin/bootstrap/start`) also takes `waterbody_mode`; the form of „Przetwarzanie NMT” does not offer it
 
 ---
 
@@ -238,7 +237,7 @@ This document defines precisely:
 - Database tables: `sewer_nodes` (18 columns), `sewer_network` (16 columns), the flag `is_sewer_augmented`
 - MVT vector tiles of the sewer network: `/api/tiles/sewer/{z}/{x}/{y}.pbf`
 - A sewer overlay on the front-end map
-- Admin: management of the sewer data (upload/status/delete) — 3 `/api/v1/admin/sewer/*` endpoints
+- Admin: management of the sewer data (upload/status/delete) — 3 `/api/admin/sewer/*` endpoints
 - A `sewer` section in the pipeline YAML configuration
 
 ---
@@ -249,7 +248,7 @@ This document defines precisely:
 - The command `network delineate`, run as a job (`POST /api/v1/jobs`): a closing section and 0–30 control points above it (tributaries at their mouths, gauges; the closing section alone is a network), snapped to the streams of the map's threshold within 100 m; „Sieć zlewni” is an option of the mode „Wybierz zlewnię”
 - `POST /api/v1/network/preview` ([ADR-081](decisions/0081-network-preview-on-the-catchment-graph.md)): the same network composed on the catchment graph after every change of the points, in a fraction of a second: the snapped points, the ids of the elements, their areas and outlines, the reach lengths and the errors of the composition, before „Oblicz charakterystyki” runs the delineation
 - The network of HEC-HMS elements: every point a node (J at a confluence, P elsewhere), subcatchments of two kinds for the person (dopływ, the headwater among them, and the przyrzecze of each reach), reaches and junctions, made of the 1 ha sub-catchments, split where a point lies inside one; the areas of the elements sum to the closing section's catchment, checked to the cell
-- Each subcatchment with the parameters of a delineated watershed (area, CN, land cover, soil groups, morphometry, PMAXTP weights); each reach with its length (the difference of the flow distances of its ends), its slope (the NMT at its ends) and a BDOT10k check length
+- Each subcatchment with the parameters of a delineated watershed (area, CN, land cover, soil groups, morphometry); each reach with its length (the difference of the flow distances of its ends), its slope (the NMT at its ends) and a BDOT10k check length
 - The hand-off of the whole network to Hydrolog's „Sieć i trasowanie”: one `nogat-handoff/1` with one `hydrolog-network/1` and the origin of every node (`node_provenance`)
 - Limits: a window of at most 60 million raster cells over the closing section's catchment; one network at a time (a second request waits at most 15 s, then 503)
 
@@ -423,22 +422,7 @@ This document defines precisely:
 
 #### 3.1.4 Precipitation Data
 
-**Source:** IMGW - the Pmax_PT atlas through Obserwator (IMGWTools until its v3.0.0; pinned at tag `v3.12.1`, 3.12.1, package `obserwator`)
-**Format:** Points of a regular grid, not meteorological stations: one request to IMGW per point
-**Spatial extent:** The grid points within the bbox of the analysis, 2 km apart (`--spacing` of `scripts/preprocess_precipitation.py`, bootstrap step 6 uses 2.0)
-**Parameters:**
-- Duration: 5min, 10min, 15min, 30min, 45min, 1h, 1.5h, 2h, 3h, 6h, 12h, 18h, 24h, 36h, 48h, 72h (16 values)
-- Probability: 0.01%, 0.02%, 0.03%, 0.05%, 0.1%, 0.2%, 0.3%, 0.5%, 1%, 2%, 3%, 5%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 95%, 98%, 98.5%, 99%, 99.5%, 99.9% (27 values)
-- In total: 432 scenarios (16 × 27) per point
-- Value: precipitation [mm]
-
-**Preprocessing:**
-- Downloading all 432 scenarios of every grid point (one request per point); the bbox `20.8,52.1,21.2,52.4` gives 238 points, 102,816 records
-- Import into PostGIS (table `precipitation_data`: a record per point, duration and probability, source `IMGW_PMAXTP`)
-- Spatial indexing (GIST)
-- At runtime, the design depth of a watershed is the mean of the grid points weighted by their Thiessen polygons inside it ([ADR-069](decisions/0069-pmaxtp-watershed-mean-by-thiessen-polygons.md)); IDW over the 4 nearest grid points only without a watershed boundary
-
-**Update:** Once a year (or when IMGW publishes new data)
+**None since 0.11.0 (ADR-099):** the design rainfall depth is the user's (§2.1.3). Until 0.11.0 the bootstrap fetched IMGW-PIB's PMAXTP maximum precipitation of a 2 km grid through Obserwator into the table `precipitation_data`, and the design depth of a watershed was the mean of the grid points weighted by their Thiessen polygons inside it (ADR-069); migration 009 drops the table.
 
 #### 3.1.5 Soil Data (HSG)
 
@@ -535,7 +519,7 @@ This document defines precisely:
 **Own libraries:**
 - Hydrolog 0.17.0 (tag `v0.17.0`, range `>=0.17.0,<0.18`; hydrological calculations)
 - Kartograf 0.14.1 (tag `v0.14.1`, range `>=0.14.1,<0.15`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
-- Obserwator 3.12.1 (IMGWTools until its v3.0.0; tag `v3.12.1`, range `>=3.12.1,<4`, package `obserwator`; design precipitation from IMGW)
+- Obserwator is no dependency (ADR-099): the form only names it as a place to look a design depth up, and the browser imports its series export as an own rainfall series
 - Hydrograf 0.11.0 pins the tags Obserwator `v3.12.1`, Hydrolog `v0.17.0` and Kartograf `v0.14.1` (REL-5.3), and its ranges start at them.
 - Hydrograf 0.10.0 pinned the tags Obserwator `v3.12.0`, Hydrolog `v0.16.0` and Kartograf `v0.14.0` of Nogat's release set v0.11.0 (REL-5.3, REL-6.4), and its ranges start at them.
 - Hydrograf 0.8.4 pinned the tags Obserwator `v3.10.0`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13 (REL-5.3, REL-6.4), within unchanged ranges.
@@ -662,7 +646,7 @@ This document defines precisely:
 
 **Data:**
 - ✓ GUGiK data (NMT, BDOT10k): every product made with them carries the line G (the products, the years of their data, the days of download; [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
-- ✓ IMGW-PIB PMAXTP data: every product made with them carries the lines PS, PP, M and the link to the PMAXTP terms RK ([ADR-083](decisions/0083-provider-attribution-in-every-product.md))
+- ✓ IMGW-PIB and ČHMÚ data only in an own rainfall series the user imports (Obserwator's series export): a product made with it carries IMGW-PIB's lines S, P and the link to its terms RD, or ČHMÚ's C and CP ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)); no PMAXTP data (ADR-099)
 - ✓ ISRIC SoilGrids: CC BY 4.0, the line SG on every product made with the soil groups ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 - ✓ OpenStreetMap: ODbL licence (attribution required)
 
@@ -684,7 +668,7 @@ This document defines precisely:
 **Functionally:**
 - ✅ All user stories (MUST HAVE) of [PRD.md](PRD.md) are implemented
 - ✅ The system delineates a watershed for 95%+ of the clicks on streams
-- ✅ It generates a hydrograph for all 432 scenarios
+- ✅ It generates a hydrograph for every duration offered (5 min to 72 h) and a depth the user enters
 
 **Quality:**
 - ✅ Unit tests: > 80% coverage
@@ -720,7 +704,7 @@ This document defines precisely:
 
 **Data:**
 - 🔗 **GUGiK Geoportal:** Availability of the DEM and BDOT10k data
-- 🔗 **IMGW:** A working API or the availability of historical data
+- 🔗 **The user's design depth:** a design standard, a station statistic or IMGW-PIB's atlas (outside Hydrograf)
 - 🔗 **OpenStreetMap:** The map base layer
 
 **Infrastructure:**
@@ -757,12 +741,12 @@ PHASE 3: Hydrograph generation
 
 ### 10.1 High Risk
 
-**Risk 1: IMGW unavailable**
-- **Probability:** Low
-- **Impact:** High (no data = no hydrographs)
+**Risk 1: A wrong design depth entered by the user**
+- **Probability:** Medium
+- **Impact:** High (a wrong hydrograph)
 - **Mitigation:**
-  - Plan A: Download once and store locally
-  - Plan B: Values from the literature (typical values for the region)
+  - A depth above the envelope of the world's greatest point rainfalls for the duration is refused (a slip of units)
+  - The result states P, the duration and the ARF; the form points to where a depth can be looked up
 
 **Risk 2: DEM data quality**
 - **Probability:** Medium
@@ -815,7 +799,7 @@ PHASE 3: Hydrograph generation
 
 - ✅ **F1:** The user can click a point on the map and see the watershed boundary in < 10s
 - ✅ **F2:** The system shows the physiographic parameters of the watershed
-- ✅ **F3:** The user can choose one of the 432 rainfall scenarios
+- ✅ **F3:** The user can enter a design depth for a duration of 5 min to 72 h, or an own rainfall series
 - ✅ **F4:** The system generates a hydrograph in < 5s and shows the chart
 - ✅ **F5:** The user can export the boundary as GeoJSON/Shapefile
 - ✅ **F6:** The user can export the hydrograph as CSV
@@ -965,7 +949,7 @@ PHASE 3: Hydrograph generation
 | **NMT** | Numeryczny Model Terenu - the digital elevation model (DEM) |
 | **CN** | Curve Number - a parameter of the surface runoff |
 | **SCS** | Soil Conservation Service - a hydrological method |
-| **Pmax_PT** | Maximum precipitation of a given probability and duration |
+| **Pmax_PT** | Maximum precipitation of a given probability and duration (IMGW-PIB's PMAXTP; not used by Hydrograf since 0.11.0, ADR-099) |
 | **HSG** | Hydrologic Soil Group - the hydrologic group of a soil (A/B/C/D) |
 | **MVT** | Mapbox Vector Tiles - a format of vector tiles |
 | **BFS** | Breadth-First Search - a graph search that goes level by level |
@@ -974,13 +958,14 @@ PHASE 3: Hydrograph generation
 
 ---
 
-**Document version:** 1.39
+**Document version:** 1.40
 **Date of the last update:** 2026-12-24
 **Current version:** v0.11.0 (`backend/pyproject.toml`): the tags Obserwator `v3.12.1`, Hydrolog `v0.17.0` and Kartograf `v0.14.1`; before it v0.10.0: the tags Obserwator `v3.12.0`, Hydrolog `v0.16.0` and Kartograf `v0.14.0` of Nogat's release set v0.11.0; before it v0.9.0: the tags Obserwator `v3.11.1`, Hydrolog `v0.15.0` and Kartograf `v0.13.0`; before it v0.8.4: the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), the release round of 2026-12-13, with Hydrolog `v0.14.2` and Kartograf `v0.12.0`, and a project's Kartograf store without `root` read as this host's store ([ADR-095](decisions/0095-a-project-store-without-root-is-this-hosts-store.md)); before it v0.8.3: the tags Obserwator `v3.9.8`, Hydrolog `v0.14.2` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-23), the release round of 2026-12-11; before it v0.8.2: the tags Obserwator `v3.9.7`, Hydrolog `v0.14.1` and Kartograf `v0.12.0` of Nogat's release set v0.8.0 (candidate-22), the release round of 2026-12-11; before it v0.8.1: English identifiers ([ADR-093](decisions/0093-english-identifiers.md): the guide at `/guide/`, the terms at `/terms.html`, `hyetograph_*` with `hietogram_*` deprecated), the start page's social preview ([ADR-094](decisions/0094-social-preview-of-the-start-page.md)), Nogat's kit 1.4.2
 **Planned MVP version:** v1.0.0 (CP5)
 **Status:** Approved — the project is in active development
 
 **Change history:**
+- 1.40 (2026-12-24): the user's design depth replaces PMAXTP (ADR-099): 1.1, the design rainfall of 2.1.3, the hyetographs without Euler II, 3.1.4 without precipitation data, 5.1 without Obserwator, the licences of 7.3, 8.1 and 9.1, the risk 1 of 10.1, F3 of 11.1 and the glossary
 - 1.39 (2026-12-24): the current version v0.10.0 with its pins and ranges in 3.1.1, 3.1.2, 3.1.4, 3.1.5 and 5.1; the header and the footer 1.39
 - 1.38 (2026-12-13): Kartograf 0.12.0, the pinned tag, in place of 0.8.2 in the sources of 3.1.1, 3.1.2 and 3.1.5; the header and the footer 1.38
 - 1.37 (2026-12-13): the release of Hydrograf 0.8.4: the current version v0.8.4; the tag Obserwator `v3.10.0` of Nogat's release set v0.9.0 (candidate-24), with Hydrolog `v0.14.2` and Kartograf `v0.12.0` and within the unchanged ranges, in 3.1.4 and 5.1; the header and the footer 1.37

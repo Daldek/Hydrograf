@@ -2,8 +2,8 @@
 
 Hydrograf is a web application for watershed delineation, catchment parameters and design
 hydrographs in Poland: a FastAPI service over PostGIS, a static map front end and an admin
-panel, built on Hydrolog (calculations), Kartograf (spatial data) and Obserwator
-(precipitation). Profile `app` (DEV-1.1; `ecosystem.yaml` is authoritative).
+panel, built on Hydrolog (calculations) and Kartograf (spatial data); the design rainfall
+depth is the user's (ADR-099). Profile `app` (DEV-1.1; `ecosystem.yaml` is authoritative).
 Introduction: [README.md](README.md). The Nogat standard (1.9 at Nogat v0.9.0; the copies
 Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 [standards/](https://github.com/Daldek/Nogat/tree/main/standards)
@@ -27,13 +27,14 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - The runtime path is SQL over PostGIS plus the in-memory `CatchmentGraph` (ADR-001,
   ADR-021, ADR-022); rasters are processed only by the preprocessing pipeline in
   `backend/scripts/`. PostGIS is required.
-- Hydrolog, Kartograf and Obserwator are used only through their public API. They are
+- Hydrolog and Kartograf are used only through their public API. They are
   pinned in `[tool.uv.sources]` of `backend/pyproject.toml`, between releases by the commit
   of Nogat's current release set, in a release by their tags, with the ranges of REL-5.6 in
-  `dependencies` (REL-5.3, REL-6.4, ADR-060, ADR-061). Obserwator (IMGWTools until its
-  v3.0.0) is the distribution `obserwator` (`from obserwator import fetch_pmaxtp`, the
-  `Obserwator*Error` exceptions). Kartograf writes into the store `cache/kartograf/`
-  (ADR-061): every script passes `root=` and `cache=` explicitly. A missing function is a
+  `dependencies` (REL-5.3, REL-6.4, ADR-060, ADR-061). Obserwator is no dependency
+  (ADR-099): the form only names it as a place to look a design depth up, and the browser
+  imports its series export (CSV) as an own rainfall series; Hydrograf never calls it.
+  Kartograf writes into the store `cache/kartograf/` (ADR-061): every script passes
+  `root=` and `cache=` explicitly. A missing function is a
   GitHub issue labelled `request` in the producer's repository (DEV-17.5), not a workaround.
 - The SCS-CN method is valid for catchments up to 250 km²; the API memory limit is 8 GB.
 - Python only from `backend/.venv`, through `uv run` in `backend/` (DEV-6.2).
@@ -65,9 +66,12 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   before the commit (reference a new file without `?v=`; the script adds it): the pages load
   their assets as `?v=<content hash>` to get past the caches of Cloudflare and of the
   browsers. The gate and the CI job `frontend-assets` run it with `--check`.
+- Who may ask is decided in one place, `api/front.py` with Tuga's layer (ADR-101): the
+  clients' keys, the trusted proxy, the hosts. A credential comes only from a file, through
+  `core/credentials.py`, never from a variable that holds it (DEV-13.1).
 - Public service (ADR-084): the client's address never reaches the front end or any log,
-  not even in a traceback (DEV-15.10, DEV-12.5); it lives only in the memory of
-  `api/traffic.py`. `core/nogat_logging.py` is a copy of Nogat's module, never edited here.
+  not even in a traceback (DEV-12.5); it lives only in the memory of
+  `api/traffic.py` and of that layer. `core/nogat_logging.py` is a copy of Nogat's module, never edited here.
   The request limit, the daily totals and the jobs are per process, so the API runs one
   uvicorn process (no `--workers`); a change that needs more processes needs a shared
   store first.
@@ -106,8 +110,8 @@ operations. Production and the other deployment steps: `docs/USAGE.md`, "Deploy"
 ```
 backend/                 # the Python project: pyproject.toml, uv.lock, .venv (not a package)
 ├── api/                 # FastAPI: main.py, catalog.py, envelope.py, jobs.py, errors.py,
-│                        #   traffic.py, endpoints/, dependencies/
-├── core/                # business logic, config, database, errors, messages, _errors
+│                        #   front.py, traffic.py, endpoints/, dependencies/
+├── core/                # business logic, config, credentials, database, errors, messages
 ├── models/schemas.py    # Pydantic request and response models
 ├── scripts/             # preprocessing CLI (bootstrap.py is the orchestrator), README.md
 ├── utils/               # geometry, raster, sheet and NMT-coverage helpers, the Kartograf
@@ -131,7 +135,7 @@ The full module map is in `docs/ARCHITECTURE.md` (backend §2.1, frontend §4.1)
 | Scope (in and out), product requirements | [docs/SCOPE.md](docs/SCOPE.md), [docs/PRD.md](docs/PRD.md) |
 | Architecture, database schema | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA_MODEL.md](docs/DATA_MODEL.md) |
 | Decisions | [docs/DECISIONS.md](docs/DECISIONS.md) (index; ADR-001 to 057), [docs/decisions/](docs/decisions/) (ADR-058 and later) |
-| The producers | [docs/integrations/](docs/integrations/) (KARTOGRAF, HYDROLOG, OBSERWATOR) |
+| The producers | [docs/integrations/](docs/integrations/) (KARTOGRAF, HYDROLOG; OBSERWATOR, the record of the integration removed by ADR-099) |
 | Calculations | [docs/COMPUTATION_PIPELINE.md](docs/COMPUTATION_PIPELINE.md) |
 | Open items | [docs/BACKLOG.md](docs/BACKLOG.md), [docs/TECHNICAL_DEBT.md](docs/TECHNICAL_DEBT.md) |
 | Preprocessing scripts | [backend/scripts/README.md](backend/scripts/README.md) |
@@ -153,9 +157,10 @@ Docker notes above); independent pieces run in parallel.
 ## Cross-project context
 
 Registry entry: [ecosystem.yaml](https://github.com/Daldek/Nogat/blob/main/ecosystem.yaml)
-(Hydrograf). Kartograf (NMT download, land cover, HSG), Hydrolog (hydrographs, concentration
-time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as libraries
-(Critical rules); Hydraulik is a planned compute node.
+(Hydrograf). Kartograf (NMT download, land cover, HSG) and Hydrolog (hydrographs,
+concentration time) are runtime dependencies used as libraries (Critical rules); Obserwator
+is only named in the form as a place to look a design depth up, and its series export is
+an own rainfall series the browser imports (ADR-099); Hydraulik is a planned compute node.
 
 ## Deviations
 
@@ -172,9 +177,9 @@ time) and Obserwator (PMAXTP precipitation) are runtime dependencies used as lib
 - DEV-7.2: `E501` is off in `migrations/versions/*` (28 single-line DDL strings of
   `001_initial_schema.py`).
 - DEV-7.3: `migrations/` is excluded from mypy. Packages without type information
-  (`affine`, `fiona`, `geopandas`, `jsonschema`, `pandas`, `psutil`, `pyflwdir`, `rasterio`,
-  `scipy`, `shapely`, `yaml`) are per-module `ignore_missing_imports` overrides; Hydrolog,
-  Kartograf and Obserwator ship `py.typed` at the pinned heads, so their calls are checked.
+  (`fiona`, `geopandas`, `jsonschema`, `pandas`, `psutil`, `psycopg2`, `pyflwdir`, `rasterio`,
+  `scipy`, `shapely`, `yaml`) are per-module `ignore_missing_imports` overrides; Hydrolog
+  and Kartograf ship `py.typed` at the pinned heads, so their calls are checked.
   `tests.*` allows untyped definitions and calls and does not check the bodies of untyped
   functions (about 2,100 of them); `scripts.*` allows untyped definitions and calls (46
   findings) and its annotated code is checked. To lift an override, annotate the module

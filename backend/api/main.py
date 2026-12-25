@@ -4,9 +4,10 @@ FastAPI application entry point.
 The API is ``/api/v1`` (ADR-091): one route per command of the catalog
 (``api.endpoints.commands``), the server document, the jobs of the long commands, the
 OpenAPI document and its page (``api.endpoints.api_docs``, Nogat AGI-6.12), the GUI's
-own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and
-admin routes. The map tiles stay at ``/api/tiles/`` (nginx's tile proxy of the GUI),
-the pages and ``/health`` at the root.
+own routes (regulamin, feedback, downloads, the deployment's GUIs and base maps) and the
+panel's reports, statistics and status. The routes by which an operator runs the
+instance are ``/api/admin`` (ADR-102). The map tiles stay at ``/api/tiles/`` (nginx's
+tile proxy of the GUI), the pages and ``/health`` at the root.
 """
 
 import asyncio
@@ -21,7 +22,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
-from api import API_BASE
+from api import API_BASE, OPERATOR_BASE
 from api.endpoints import (
     admin,
     api_docs,
@@ -31,6 +32,7 @@ from api.endpoints import (
     gui,
     health,
     jobs,
+    ogcapi,
     server,
     site,
     tiles,
@@ -41,15 +43,18 @@ from api.errors import (
     operation_id,
     problem_responses,
 )
+from api.front import Front, layer
 from api.jobs import JobStore
-from api.traffic import Traffic, keep_traffic, limit_and_count
+from api.traffic import TILES, Traffic, keep_traffic, limit_and_count
 from core import hydrolog_notices
 from core.basemaps import current_basemaps
 from core.catchment_graph import loaded_catchment_graph
 from core.config import get_settings, state_dir
+from core.credentials import admin_key
 from core.database import get_db_session
 from core.errors import HydrografError
 from core.nogat_logging import AccessLog, ServerLog
+from core.table_version import start_extents
 from core.terms import current_terms
 from core.version import get_version
 
@@ -67,9 +72,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan handler.
 
     Starts the logs with a summary of the settings (scalars only: no secret, admin
-    key, database URL or operator's details), then reads the base maps of the
-    deployment (ADR-089): a wrong setting stops the start, its error document, which
-    names the option and the value, the last line of standard error. It installs the
+    key, database URL or operator's details), then reads the clients' keys, the admin
+    key, the proxies and the hosts (ADR-101) and the base maps of the deployment
+    (ADR-089): a wrong setting stops the start, its error document, which names the
+    option and never a key, the last line of standard error. It installs the
     hook that turns Hydrolog's warnings into the hydrograph's notices, ends the jobs a
     previous process left active (``interrupted``, ADR-091), starts loading the
     in-memory catchment graph, fills the regulamin of the deployment and keeps the
@@ -85,10 +91,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             "data_dir": settings.hydrograf_data_dir,
             "dem_dir": settings.dem_dir,
             "cors_origins": settings.cors_origins,
+            "trusted_proxies": settings.hydrograf_trusted_proxies,
+            "allowed_hosts": settings.hydrograf_allowed_hosts,
             "nogat_config": bool(settings.nogat_config),
         }
     )
     try:
+        layer(app)
+        admin_key(get_settings().credential_environ())
         current_basemaps()
     except HydrografError as error:
         log.stop()
@@ -112,6 +122,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             loaded_catchment_graph(db)
     except Exception as e:
         logger.warning("Catchment graph load not started: %s", e)
+    # The extents of the map's layers too, before a client asks (core/table_version.py)
+    with get_db_session() as db:
+        start_extents(db, *ogcapi.extent_tables())
 
     current_terms()
     traffic: Traffic = app.state.traffic
@@ -147,15 +160,17 @@ app = FastAPI(
 install_error_handlers(app)
 install_openapi(app)
 
-# CORS middleware - origins from environment variable
-cors_origins = [origin.strip() for origin in settings.cors_origins.split(",")]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Accept", "Accept-Language", "X-Admin-Key"],
-)
+# The pages of other origins may read the API only where the deployment names them; they
+# write nothing (api/front.py)
+cors_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET"],
+        allow_headers=["Accept", "Accept-Language"],
+    )
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # The request limit and the daily totals of this process (ADR-084)
@@ -163,9 +178,11 @@ app.state.traffic = Traffic(settings)
 app.middleware("http")(limit_and_count)
 # The jobs of the long commands, the active ones listed in the state directory
 app.state.jobs = JobStore(state_dir(settings) / "hydrograf" / "jobs.json")
-# Outermost, so the refusals of the limit are logged too (DEV-12.8); map tiles, the
-# same for every client, only when they fail (DEV-12.5)
-app.add_middleware(AccessLog, log=log, quiet=r"^/api/tiles/")
+# Who may ask: the clients' keys, the trusted proxies, the hosts (AGI-6.9, AGI-6.13)
+app.add_middleware(Front)
+# Outermost, so the refusals of the layer and the limit are logged too (DEV-12.8); map
+# tiles, the same for every client, only when they fail (DEV-12.5)
+app.add_middleware(AccessLog, log=log, quiet=TILES.pattern)
 
 
 # The commands at their catalog routes; the rest of the API below API_BASE; the map
@@ -176,6 +193,7 @@ app.include_router(server.router, prefix=API_BASE, tags=["server"])
 app.include_router(jobs.router, prefix=API_BASE, tags=["jobs"])
 app.include_router(api_docs.router, prefix=API_BASE)
 app.include_router(tiles.router, prefix="/api", include_in_schema=False)
+app.include_router(ogcapi.router)
 app.include_router(feedback.router, prefix=API_BASE, tags=["Feedback"])
 app.include_router(gui.router, prefix=API_BASE, tags=["Ecosystem"])
 app.include_router(basemaps.router, prefix=API_BASE, tags=["Ecosystem"])
@@ -188,14 +206,16 @@ app.include_router(
     responses=problem_responses(401),
 )
 app.include_router(
-    admin.router,
+    admin.core_router,
     prefix=f"{API_BASE}/admin",
     tags=["Admin"],
     responses=problem_responses(401),
 )
-# Every other address under the admin API, after the admin routes so that they win:
+app.include_router(admin.router, prefix=OPERATOR_BASE)
+# Every other address under either admin API, after the admin routes so that they win:
 # the key first, then not_found (Nogat DEV-15.20)
-app.include_router(admin.unknown_router, prefix=API_BASE)
+for _base in (OPERATOR_BASE, f"{API_BASE}/admin"):
+    app.include_router(admin.unknown_router, prefix=_base)
 
 
 @app.get("/", include_in_schema=False)

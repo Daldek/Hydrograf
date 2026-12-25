@@ -81,6 +81,7 @@ from core.land_cover import get_land_cover_for_boundary
 from core.morphometry import area_perimeter_indices
 from core.version import get_version
 from core.watershed_service import build_hsg_stats
+from scripts._options import declare_unit
 from utils.geometry import transform_pl1992_to_wgs84
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -674,7 +675,7 @@ def _outlet_columns(
     polygon_area_km2: float,
 ) -> dict[str, Any]:
     """Position and elevation of the outlet and the NMT watershed of it."""
-    x, y = cells.transform * (outlet[1] + 0.5, outlet[0] + 0.5)
+    x, y = cells.transform @ (outlet[1] + 0.5, outlet[0] + 0.5)
     lon, lat = transform_pl1992_to_wgs84(x, y)
     upstream_km2 = float(cells.acc[outlet]) * cellsize_m * cellsize_m / M2_PER_KM2
     return {
@@ -1009,7 +1010,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_OUTPUT_LAYER,
         help=f"Layer of the output (default: {DEFAULT_OUTPUT_LAYER})",
     )
-    parser.add_argument(
+    threshold = parser.add_argument(
         "--threshold-m2",
         type=int,
         default=PANEL_THRESHOLD_M2,
@@ -1019,6 +1020,7 @@ def build_parser() -> argparse.ArgumentParser:
             "default of the panel)"
         ),
     )
+    declare_unit(threshold, "m2")
     parser.add_argument(
         "--dem-dir",
         default=None,

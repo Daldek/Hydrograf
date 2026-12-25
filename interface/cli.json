@@ -64,10 +64,10 @@
               "type": "string"
             },
             {
-              "default": 1.0,
-              "name": "--probability",
-              "required": false,
-              "type": "number"
+              "name": "--precipitation-mm",
+              "required": true,
+              "type": "number",
+              "unit": "mm"
             },
             {
               "default": false,
@@ -108,7 +108,8 @@
               "default": 10000,
               "name": "--threshold-m2",
               "required": false,
-              "type": "integer"
+              "type": "integer",
+              "unit": "m2"
             },
             {
               "default": null,
@@ -349,12 +350,6 @@
             },
             {
               "default": false,
-              "name": "--skip-precipitation",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": false,
               "name": "--skip-serve",
               "required": false,
               "type": "boolean"
@@ -569,7 +564,8 @@
               "default": 0.01,
               "name": "--min-exit-km2",
               "required": false,
-              "type": "number"
+              "type": "number",
+              "unit": "km2"
             },
             {
               "name": "--output",
@@ -798,7 +794,8 @@
               "default": 100000,
               "name": "--threshold-m2",
               "required": false,
-              "type": "integer"
+              "type": "integer",
+              "unit": "m2"
             }
           ]
         }
@@ -1098,6 +1095,15 @@
     {
       "commands": [
         {
+          "name": "scripts.migrate_database",
+          "options": []
+        }
+      ],
+      "name": "scripts.migrate_database"
+    },
+    {
+      "commands": [
+        {
           "name": "scripts.prepare_area",
           "options": [
             {
@@ -1198,39 +1204,6 @@
         }
       ],
       "name": "scripts.prepare_area"
-    },
-    {
-      "commands": [
-        {
-          "name": "scripts.preprocess_precipitation",
-          "options": [
-            {
-              "name": "--bbox",
-              "required": true,
-              "type": "string"
-            },
-            {
-              "default": 0.5,
-              "name": "--delay",
-              "required": false,
-              "type": "number"
-            },
-            {
-              "default": false,
-              "name": "--dry-run",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "default": 2.0,
-              "name": "--spacing",
-              "required": false,
-              "type": "number"
-            }
-          ]
-        }
-      ],
-      "name": "scripts.preprocess_precipitation"
     },
     {
       "commands": [

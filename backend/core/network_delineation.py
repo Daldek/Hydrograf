@@ -24,7 +24,7 @@ import math
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import numba
@@ -84,7 +84,6 @@ from core.network_tree import (
     UnitOutlet,
     build_network_tree,
 )
-from core.precipitation import thiessen_cells
 from core.raster_io import cells_window, read_window
 from core.raster_service import WINDOW_MARGIN_M
 from core.watershed_service import (
@@ -99,7 +98,6 @@ from models.schemas import (
     HypsometricPoint,
     MorphometricParameters,
     OutletInfo,
-    PmaxtpGridCell,
     WatershedResponse,
 )
 from utils.geometry import transform_geometry_pl1992_to_wgs84, transform_pl1992_to_wgs84
@@ -342,7 +340,7 @@ def delineate_network(
         The loaded catchment graph; its units are ``DEFAULT_THRESHOLD_M2``'s.
     db : Session
         Database session: the extent of the units, the BDOT10k flags and lines,
-        the land cover, the soil groups and the PMAXTP grid.
+        the land cover and the soil groups.
     outlet : Click
         The closing section.
     points : Sequence[Click]
@@ -722,7 +720,7 @@ def catchment_window(
     segment_idxs = cg.get_segment_indices(tree.units, DEFAULT_THRESHOLD_M2)
     xs, ys = zip(
         *(
-            transform * (p.place.cell[1] + 0.5, p.place.cell[0] + 0.5)
+            transform @ (p.place.cell[1] + 0.5, p.place.cell[0] + 0.5)
             for p in tree.points
         ),
         strict=True,
@@ -864,7 +862,7 @@ class NetworkGrid:
 
     def centre(self, cell: tuple[int, int]) -> tuple[float, float]:
         """Centre of a cell of the window, EPSG:2180."""
-        x, y = self.cells.transform * (cell[1] + 0.5, cell[0] + 0.5)
+        x, y = self.cells.transform @ (cell[1] + 0.5, cell[0] + 0.5)
         return float(x), float(y)
 
 
@@ -1183,8 +1181,8 @@ def _element_watershed(
     The terrain of its cells, the flow paths and the overland segment from its
     cells closed downstream, the main channel up its stream cells of the largest
     accumulation, the drainage indices of its units, and from its boundary the
-    perimeter, the shape indices, the land cover, the soil groups and the PMAXTP
-    weights, as ``build_morph_dict_from_graph`` and the response builder of
+    perimeter, the shape indices, the land cover and the soil groups, as
+    ``build_morph_dict_from_graph`` and the response builder of
     ``watershed delineate`` put them together. The cells are measured in
     ``frame``, the rows and columns of the window around them, where ``member``
     holds them and ``outlet`` lies; the arrays of the frame are freed on return.
@@ -1200,7 +1198,7 @@ def _element_watershed(
         labels=None,
         dem_nodata=window.dem_nodata,
         flow_dist_nodata=window.flow_dist_nodata,
-        transform=window.transform * Affine.translation(cols.start, rows.start),
+        transform=window.transform @ Affine.translation(cols.start, rows.start),
         valid=window.valid[rows, cols],
         member=member,
     )
@@ -1221,7 +1219,7 @@ def _element_watershed(
         rasters,
         db,
     )
-    outlet_x, outlet_y = cells.transform * (outlet[1] + 0.5, outlet[0] + 0.5)
+    outlet_x, outlet_y = cells.transform @ (outlet[1] + 0.5, outlet[0] + 0.5)
     outlet_lon, outlet_lat = transform_pl1992_to_wgs84(outlet_x, outlet_y)
     elev_min, elev_max = terrain["elevation_min_m"], terrain["elevation_max_m"]
     elev_mean = terrain["elevation_mean_m"]
@@ -1322,10 +1320,6 @@ def _element_watershed(
         ),
         longest_flow_path_geojson=flow_path_geojson(paths.longest, "longest_flow_path"),
         divide_flow_path_geojson=flow_path_geojson(paths.divide, "divide_flow_path"),
-        pmaxtp_grid=[
-            PmaxtpGridCell(**asdict(cell)) for cell in thiessen_cells(boundary, db)
-        ]
-        or None,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=morphometry.get("cn") is not None,
@@ -1351,7 +1345,7 @@ def _centroid_flow_path_km(
 ) -> float | None:
     """Flow distance from the cell of the centroid down to the outlet [km]."""
     cells = grid.cells
-    col, row = ~cells.transform * (centroid.x, centroid.y)
+    col, row = ~cells.transform @ (centroid.x, centroid.y)
     cell = (math.floor(row), math.floor(col))
     nrows, ncols = cells.valid.shape
     if not (0 <= cell[0] < nrows and 0 <= cell[1] < ncols) or not cells.valid[cell]:

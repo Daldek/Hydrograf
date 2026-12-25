@@ -7,14 +7,25 @@ used across unit and integration tests.
 
 import inspect
 import json
-from collections.abc import Callable, Iterator, Sequence
+import os
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
-import httpx
 import pytest
+
+# Read when api.main is first imported: the host of the TestClient's requests, and the
+# network of nginx, from which the tests' requests of a proxy come
+os.environ["HYDROGRAF_ALLOWED_HOSTS"] = "testserver"
+os.environ["HYDROGRAF_TRUSTED_PROXIES"] = "127.0.0.1,172.18.0.0/16"
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_keys_of_the_account(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Hide the key files of the account that runs the tests (``core.credentials``)."""
+    os.environ["XDG_CONFIG_HOME"] = str(tmp_path_factory.mktemp("config"))
 
 
 @pytest.fixture(autouse=True)
@@ -29,11 +40,12 @@ def _private_kartograf_store(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
-    """Give every test the request limit and daily totals of a new process (ADR-084).
+    """Give every test the limits and daily totals of a new process (ADR-084).
 
     The suite's requests all come from one client address, so one shared limit would
     refuse them after the first 300; the statistics go to the session's temporary
-    directory, never to ``/data``.
+    directory, never to ``/data``. The middleware is made again too, with its layer,
+    which counts the active jobs (``api.front``).
     """
     from api.main import app
     from api.traffic import Traffic
@@ -41,6 +53,15 @@ def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
 
     data_dir = tmp_path_factory.getbasetemp() / "data"
     app.state.traffic = Traffic(Settings(hydrograf_data_dir=str(data_dir)))
+    app.middleware_stack = None
+
+
+@pytest.fixture(autouse=True)
+def _no_kept_extents() -> None:
+    """Give every test a process that has computed no extent (core.table_version)."""
+    from core import table_version
+
+    table_version._extents.clear()
 
 
 @contextmanager
@@ -136,55 +157,3 @@ def log_records(
 def mock_db():
     """Create mock database session."""
     return MagicMock()
-
-
-@pytest.fixture
-def serve_imgw() -> Iterator[
-    Callable[[Callable[[httpx.Request], httpx.Response]], None]
-]:
-    """Answer the HTTP calls of the real obserwator client from a handler, offline.
-
-    Call the returned function with ``handler(request) -> httpx.Response``; whatever
-    obserwator asks for from then on goes to the handler, never to the network.
-    """
-    real_client = httpx.Client
-    patcher = pytest.MonkeyPatch()
-
-    def serve(handler: Callable[[httpx.Request], httpx.Response]) -> None:
-        def client(*args: Any, **kwargs: Any) -> httpx.Client:
-            return real_client(*args, transport=httpx.MockTransport(handler), **kwargs)
-
-        patcher.setattr(httpx, "Client", client)
-
-    yield serve
-    patcher.undo()
-
-
-@pytest.fixture
-def pmaxtp_body() -> Callable[..., dict[str, Any]]:
-    """Build a PMAXTP answer: ``{"data": {"ks": {duration: {probability: mm}}, ...}}``.
-
-    The value of a cell is ``duration / 10 + probability / 100`` for ks, ``+ 1`` for sg
-    and ``0.5`` for rb, so a test can tell which cell a result was read from.
-    """
-
-    def build(
-        durations: Sequence[int], probabilities: Sequence[float]
-    ) -> dict[str, Any]:
-        def key(number: float) -> str:
-            return str(int(number)) if number == int(number) else str(number)
-
-        def table(value: Callable[[int, float], float]) -> dict[str, dict[str, float]]:
-            return {
-                key(d): {key(p): value(d, p) for p in probabilities} for d in durations
-            }
-
-        return {
-            "data": {
-                "ks": table(lambda d, p: d / 10 + p / 100),
-                "sg": table(lambda d, p: d / 10 + p / 100 + 1),
-                "rb": table(lambda d, p: 0.5),
-            }
-        }
-
-    return build

@@ -17,27 +17,14 @@ regulamin's `/regulamin.html` here, the guide's folder `/instrukcja/` in nginx i
 import html
 import logging
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from core.attribution import (
-    CATCHMENT,
-    LAYER_KINDS,
-    NO_PROVIDER,
-    PMAXTP,
-    ProviderLines,
-    data_lines,
-    merge,
-)
+from api.endpoints.layers import lines_of_layers
 from core.config import KIT_DIR, deployment_gui, get_settings
-from core.data_sources import read_data_sources
-from core.database import get_db
 from core.errors import NotFoundError
-from core.precipitation import has_pmaxtp
 from core.terms import FORMER_URL, URL, current_terms
-from models.schemas import LayerLines, TermsInfo
+from models.schemas import TermsInfo
 
 logger = logging.getLogger(__name__)
 
@@ -127,58 +114,24 @@ def former_terms_page() -> RedirectResponse:
     return RedirectResponse(URL, status_code=308)
 
 
-def _pmaxtp_lines(db: Session) -> ProviderLines:
-    """PMAXTP's lines when the instance holds PMAXTP data (``has_pmaxtp``).
-
-    When the database cannot tell, the lines stay: a product of PMAXTP data must
-    carry them, and ``GET /api/v1/terms`` answers without the database otherwise.
-    """
-    try:
-        return PMAXTP if has_pmaxtp(db) else NO_PROVIDER
-    except SQLAlchemyError as e:
-        logger.warning("Cannot tell whether the instance holds PMAXTP data: %s", e)
-        return PMAXTP
-
-
-def service_lines(db: Session) -> ProviderLines:
-    """Return every line of the service's data (core/attribution.py, DEV-20.5).
-
-    Those of the PMAXTP data every design storm is made with, when the instance holds
-    them, then G and SG of the GUGiK and SoilGrids data of the instance.
-    """
-    dates = read_data_sources(get_settings().frontend_data_dir)
-    return merge([_pmaxtp_lines(db), data_lines(CATCHMENT, dates)])
-
-
 @router.get("/terms", response_model=TermsInfo)
-def terms_info(db: Session = Depends(get_db)) -> TermsInfo:
+def terms_info() -> TermsInfo:
     """
     Return the address of the regulamin, the operator's e-mail and the service's lines.
 
     The address and the e-mail are null when the deployment names no operator
     (`[nogat.operator]` of the nogat.toml of NOGAT_CONFIG): the front end then shows no
     link „Regulamin” and no e-mail under „Zgłoś uwagę”. `attribution` and `terms_notice`
-    are every line of the service's data (core/attribution.py): those of the PMAXTP
-    data every design storm is made with, when the instance holds them, then G and SG
-    of the GUGiK and SoilGrids data of the instance, which the welcome window shows in
-    full (Nogat DEV-20.5). `layers` gives the lines of each kind of data of the map's
-    layers, which the strip of the view shows while a layer of the kind is on the map.
+    are every line of the service's data (core/attribution.py): G and SG of the GUGiK
+    and SoilGrids data of the instance, which the welcome window shows in full (Nogat
+    DEV-20.5). `layers` gives the lines of each kind of data of the map's layers, which
+    the strip of the view shows while a layer of the kind is on the map.
     """
     terms = current_terms()
-    dates = read_data_sources(get_settings().frontend_data_dir)
-    lines = service_lines(db)
-    layers = {}
-    for kind, uses in LAYER_KINDS.items():
-        layer = data_lines(uses, dates)
-        layers[kind] = LayerLines(
-            attribution=list(layer.attribution), terms_notice=list(layer.terms_notice)
-        )
     return TermsInfo(
         url=URL if terms else None,
         operator_email=terms.operator_email if terms else None,
-        attribution=list(lines.attribution),
-        terms_notice=list(lines.terms_notice),
-        layers=layers,
+        **lines_of_layers().model_dump(),
     )
 
 
@@ -187,8 +140,8 @@ def count_download() -> Response:
     """
     Count one file the interface saved (the daily total `downloads`, DEV-15.11).
 
-    The interface builds its files (hyetograph CSV and JSON, PMAXTP points, hand-off)
-    in the browser and reports each one here; api/traffic.py adds the answer to the
-    day's totals. Nothing else is stored.
+    The interface builds its files (hyetograph CSV and JSON, hand-off) in the browser
+    and reports each one here; api/traffic.py adds the answer to the day's totals.
+    Nothing else is stored.
     """
     return Response(status_code=204)
