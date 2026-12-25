@@ -514,7 +514,7 @@ def test_hydrograph_readout_reads_the_answer_at_pointer_and_by_keys(tab: Tab) ->
     delineate_watershed(tab)
     hydrograph = rain_hydrograph(tab)["hydrograph"]
     svg = in_view(chart(page, HYDROGRAPH_CHART))
-    peak, at = hydrograph["peak_discharge_m3s"], hydrograph["time_to_peak_min"]
+    peak, at = hydrograph["peak_discharge_m3_per_s"], hydrograph["time_to_peak_min"]
     plot = axes(svg)
     expect(svg.locator(".peak-tag, .peak-label")).to_have_text(
         f"Qmax {pl(peak, 2)} m³/s · {clock(at)}"
@@ -526,7 +526,7 @@ def test_hydrograph_readout_reads_the_answer_at_pointer_and_by_keys(tab: Tab) ->
 
     svg.focus()
     page.keyboard.press("End")
-    times, flows = hydrograph["times_min"], hydrograph["discharge_m3s"]
+    times, flows = hydrograph["times_min"], hydrograph["discharge_m3_per_s"]
     value = flows[-1]
     digits = 2 if value >= 1 or value == 0 else 3
     assert readout(svg) == [
@@ -582,7 +582,7 @@ def test_watershed_charts_bars_in_map_colours_and_curve_reads_elevation(
     land_cover = watershed["land_cover_stats"]["categories"]
     soil_groups = watershed["hsg_stats"]["categories"]
     # The share of the soil that was assumed stands under its chart (ADR-097)
-    assumed = watershed["land_cover_stats"]["hsg_assumed_pct"]
+    assumed = watershed["land_cover_stats"]["hsg_assumed_percent"]
     row = page.locator("#params-hsg tr").inner_text()
     assert "Luki w danych o glebie" in row
     assert assumed > 0 and re.search(rf"\b{assumed:.0f}\s%", row), row
@@ -592,7 +592,7 @@ def test_watershed_charts_bars_in_map_colours_and_curve_reads_elevation(
             "landCoverColor",
             "category",
             CLASS_NAMES,
-            sorted(land_cover, key=lambda c: -c["percentage"]),
+            sorted(land_cover, key=lambda c: -c["area_percent"]),
         ),
         (
             HSG_CHART,
@@ -616,7 +616,7 @@ def test_watershed_charts_bars_in_map_colours_and_curve_reads_elevation(
             })"""
         )
         assert drawn["names"] == [names[row[key]] for row in rows]
-        assert drawn["shares"] == [f"{pl(row['percentage'], 1)} %" for row in rows]
+        assert drawn["shares"] == [f"{pl(row['area_percent'], 1)} %" for row in rows]
         # One bar per class in its colour on the map; a share chart neither zooms
         # nor reads out
         colors = page.evaluate(

@@ -892,18 +892,31 @@
             "title": "Parameters",
             "type": "object"
           },
-          "station": {
+          "provider": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 100,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The station of the view, `<provider>:<code>`; null without one. The fields `provider` and `station_code` are read in its place",
-            "title": "Station"
+            "description": "The provider of the view's station, e.g. `IMGW`; null without one",
+            "title": "Provider"
+          },
+          "station_code": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The station of the view as its provider writes it; null without one. A member `station`, `<provider>:<code>`, is read in its place",
+            "title": "Station Code"
           },
           "view": {
             "description": "The view the report was sent from: the map mode `browse`, `select`, `network`, `profile` or `identify`",
@@ -993,22 +1006,22 @@
             "title": "Area M2",
             "type": "number"
           },
+          "area_percent": {
+            "description": "Share of the area [%]",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Area Percent",
+            "type": "number"
+          },
           "group": {
             "description": "HSG group (A/B/C/D)",
             "title": "Group",
             "type": "string"
-          },
-          "percentage": {
-            "description": "Area percentage [%]",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Percentage",
-            "type": "number"
           }
         },
         "required": [
           "group",
-          "percentage",
+          "area_percent",
           "area_m2"
         ],
         "title": "HsgCategory",
@@ -1794,6 +1807,13 @@
             "title": "Area M2",
             "type": "number"
           },
+          "area_percent": {
+            "description": "Share of the area [%]",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Area Percent",
+            "type": "number"
+          },
           "category": {
             "description": "Land cover category name",
             "title": "Category",
@@ -1812,18 +1832,11 @@
             ],
             "description": "CN of the category for AMC II: area-weighted over its soil-cover complexes, its pieces on each hydrologic soil group (to 0.1); null without soil groups",
             "title": "Cn Value"
-          },
-          "percentage": {
-            "description": "Area percentage [%]",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Percentage",
-            "type": "number"
           }
         },
         "required": [
           "category",
-          "percentage",
+          "area_percent",
           "area_m2"
         ],
         "title": "LandCoverCategory",
@@ -1840,14 +1853,14 @@
             "title": "Categories",
             "type": "array"
           },
-          "forest_pct": {
+          "forest_percent": {
             "description": "Share of forest [%] (Lutz's W)",
             "maximum": 100.0,
             "minimum": 0.0,
-            "title": "Forest Pct",
+            "title": "Forest Percent",
             "type": "number"
           },
-          "hsg_assumed_pct": {
+          "hsg_assumed_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -1859,13 +1872,13 @@
               }
             ],
             "description": "Share of the land cover whose soil group is assumed [%]: the soil data have a gap there, filled with the nearest group (or with the operator's group). Null without soil groups or when the database does not record it",
-            "title": "Hsg Assumed Pct"
+            "title": "Hsg Assumed Percent"
           },
-          "urban_pct": {
+          "urban_percent": {
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
             "maximum": 100.0,
             "minimum": 0.0,
-            "title": "Urban Pct",
+            "title": "Urban Percent",
             "type": "number"
           },
           "weighted_cn": {
@@ -1893,8 +1906,8 @@
         "required": [
           "categories",
           "weighted_imperviousness",
-          "forest_pct",
-          "urban_pct"
+          "forest_percent",
+          "urban_percent"
         ],
         "title": "LandCoverStats",
         "type": "object"
@@ -2683,7 +2696,7 @@
         "type": "object"
       },
       "MorphometricParameters": {
-        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_pct, urban_pct : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
+        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_percent, urban_percent : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
         "properties": {
           "area_km2": {
             "description": "Watershed area [km2]",
@@ -2806,7 +2819,7 @@
             "description": "Longest flow path from watershed divide (boundary) to outlet [km]; null when it starts at the head of the longest flow path",
             "title": "Divide Flow Path Km"
           },
-          "divide_slope": {
+          "divide_slope_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -2815,8 +2828,8 @@
                 "type": "null"
               }
             ],
-            "description": "Divide slope Rp = ΔH/P [‰]",
-            "title": "Divide Slope"
+            "description": "Divide slope Rp = ΔH/P [m/km]",
+            "title": "Divide Slope M Per Km"
           },
           "drainage_density_km_per_km2": {
             "anyOf": [
@@ -2904,7 +2917,7 @@
             "description": "(Elevation of the head of the longest flow path, the hydraulically most distant point of the watershed - outlet elevation) / flow_path_length_km [m/m]",
             "title": "Flow Path Slope M Per M"
           },
-          "forest_pct": {
+          "forest_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -2916,7 +2929,7 @@
               }
             ],
             "description": "Share of forest [%] (Lutz's W)",
-            "title": "Forest Pct"
+            "title": "Forest Percent"
           },
           "form_factor": {
             "anyOf": [
@@ -3099,7 +3112,7 @@
             "description": "Length of the main channel along BDOT10k streams, counted from the outlet upstream [km]",
             "title": "Real Channel Length Km"
           },
-          "relief_ratio": {
+          "relief_ratio_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -3108,8 +3121,8 @@
                 "type": "null"
               }
             ],
-            "description": "Relief ratio R = ΔH/√A [‰]",
-            "title": "Relief Ratio"
+            "description": "Relief ratio R = ΔH/√A [m/km]",
+            "title": "Relief Ratio M Per Km"
           },
           "ruggedness_number": {
             "anyOf": [
@@ -3150,7 +3163,7 @@
             "description": "Stream frequency Fs [1/km2]",
             "title": "Stream Frequency Per Km2"
           },
-          "urban_pct": {
+          "urban_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -3162,7 +3175,7 @@
               }
             ],
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
-            "title": "Urban Pct"
+            "title": "Urban Percent"
           },
           "vertical_crs": {
             "anyOf": [

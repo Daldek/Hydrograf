@@ -6,6 +6,7 @@
 **Status:** Approved
 
 **History:**
+- 1.14 (2026-12-25): the names of Nogat's data model are written: §3 `feedback.context`, §6.4
 - 1.13 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)): §3.13 `data_origins`, §3.9 and §3.10 `updated_at` with its zone (migration 010)
 - 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
 - 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
@@ -720,7 +721,7 @@ CREATE INDEX idx_feedback_created_at ON feedback USING btree (created_at DESC);
 | `user_agent` | TEXT | YES | NULL | The User-Agent the server stored with the old form; NULL in every new report |
 | `diagnostics` | JSONB | YES | NULL | The old form's opt-in diagnostics (the last 50 events, the workspace, the environment; [ADR-053](DECISIONS.md#adr-053-feedback-testerow-z-opt-in-diagnostyka-po-stronie-klienta), superseded); NULL in every new report |
 | `is_read` | BOOLEAN | NO | false | Read in the admin panel |
-| `context` | JSONB | YES | NULL | `{view, station, parameters, app_version}`: the map mode, `null` (Hydrograf has no stations), the view's parameters (map, clicked point, watershed, hydrograph settings, profile line) and the app version the server adds; at most 100,000 bytes as JSON (`FEEDBACK_CONTEXT_MAX_BYTES`); NULL in the reports of the old form |
+| `context` | JSONB | YES | NULL | `{view, provider, station_code, parameters, app_version}` (`station` in the reports stored before): the map mode, twice `null` (Hydrograf has no stations), the view's parameters (map, clicked point, watershed, hydrograph settings, profile line) and the app version the server adds; at most 100,000 bytes as JSON (`FEEDBACK_CONTEXT_MAX_BYTES`); NULL in the reports of the old form |
 
 The admin list (`GET /api/v1/admin/feedback`) gives each report `context` and `legacy`: the four old columns of a report of the old form, `null` for a new report.
 
@@ -1079,8 +1080,8 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   },
   "hydrograph": {
     "times_min": [0, 5, 10, ..., 240],
-    "discharge_m3s": [0, 2.3, 15.8, ..., 0.5],
-    "peak_discharge_m3s": 42.3,
+    "discharge_m3_per_s": [0, 2.3, 15.8, ..., 0.5],
+    "peak_discharge_m3_per_s": 42.3,
     "time_to_peak_min": 75,
     "total_volume_m3": 156780
   },
@@ -1107,7 +1108,7 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   "notices": [
     {"level": "warning", "code": "outside_applicability", "message": "Hydrogram jednostkowy SCS: powierzchnia zlewni = 100 km² – powyżej zakresu stosowania 0–51,8 km². Wynik może być niewiarygodny."}
   ],
-  "hydrolog_version": "0.9.0",
+  "computed_with": {"tool": "hydrolog", "version": "0.9.0", "formula_versions": {...}},
   "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
@@ -1120,7 +1121,7 @@ The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
+`computed_with` (Nogat DAT-7.3) and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` is the same. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
 
 ---
 

@@ -115,8 +115,8 @@ curl -s -X POST http://localhost:8080/api/v1/jobs \
 
 The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until it ends and
 `GET /api/v1/jobs/<id>/result` gives the envelope, whose `result` holds `precipitation`
-(total and effective depths), `hydrograph` (`times_min`, `discharge_m3s`,
-`peak_discharge_m3s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
+(total and effective depths), `hydrograph` (`times_min`, `discharge_m3_per_s`,
+`peak_discharge_m3_per_s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
 (the time of concentration and the methods used).
 
 ### In QGIS

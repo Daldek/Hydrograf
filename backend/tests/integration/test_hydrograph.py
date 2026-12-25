@@ -88,7 +88,7 @@ def _make_morph_dict(cn: int | None = 75) -> dict[str, Any]:
         "form_factor": None,
         "mean_width_km": None,
         # Relief indices
-        "relief_ratio": None,
+        "relief_ratio_m_per_km": None,
         "hypsometric_integral": None,
         # Drainage network indices
         "drainage_density_km_per_km2": None,
@@ -264,14 +264,14 @@ class TestGenerateHydrographEndpoint:
             hydro = data["hydrograph"]
 
             assert "times_min" in hydro
-            assert "discharge_m3s" in hydro
-            assert "peak_discharge_m3s" in hydro
+            assert "discharge_m3_per_s" in hydro
+            assert "peak_discharge_m3_per_s" in hydro
             assert "time_to_peak_min" in hydro
             assert "total_volume_m3" in hydro
 
             assert len(hydro["times_min"]) > 0
-            assert len(hydro["discharge_m3s"]) > 0
-            assert hydro["peak_discharge_m3s"] > 0
+            assert len(hydro["discharge_m3_per_s"]) > 0
+            assert hydro["peak_discharge_m3_per_s"] > 0
             assert hydro["time_to_peak_min"] > 0
             assert hydro["total_volume_m3"] > 0
         finally:
@@ -400,9 +400,9 @@ class TestGenerateHydrographEndpoint:
             "total_area_m2": 10_000_000.0,
             "weighted_cn": 70.0,
             "weighted_imperviousness": 0.08,
-            "forest_pct": 40.0,
-            "urban_pct": 5.0,
-            "hsg_assumed_pct": 0.0,
+            "forest_percent": 40.0,
+            "urban_percent": 5.0,
+            "hsg_assumed_percent": 0.0,
         }
         payload = {
             **self._DEFAULT_PAYLOAD,
@@ -420,9 +420,12 @@ class TestGenerateHydrographEndpoint:
             meta = data["metadata"]
             morph = data["watershed"]["morphometry"]
             handed = data["handoff"]["payload"]["nodes"][0]["watershed"]
-            assert (meta["nash_forest_pct"], meta["nash_urban_pct"]) == (40.0, 5.0)
-            assert (morph["forest_pct"], morph["urban_pct"]) == (40.0, 5.0)
-            assert (handed["forest_pct"], handed["urban_pct"]) == (40.0, 5.0)
+            assert (meta["nash_forest_percent"], meta["nash_urban_percent"]) == (
+                40.0,
+                5.0,
+            )
+            assert (morph["forest_percent"], morph["urban_percent"]) == (40.0, 5.0)
+            assert (handed["forest_percent"], handed["urban_percent"]) == (40.0, 5.0)
         finally:
             app.dependency_overrides.clear()
 
@@ -436,7 +439,7 @@ class TestGenerateHydrographEndpoint:
         mock_db = _make_db_mock()
         app.dependency_overrides[get_db] = lambda: mock_db
         soil_groups = HsgStats(
-            categories=[HsgCategory(group="B", percentage=100.0, area_m2=1e7)],
+            categories=[HsgCategory(group="B", area_percent=100.0, area_m2=1e7)],
             dominant_group="B",
         )
 

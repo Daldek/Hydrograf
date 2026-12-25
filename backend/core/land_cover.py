@@ -133,9 +133,10 @@ def get_land_cover_for_boundary(
     -------
     dict | None
         ``summarize_complexes`` of the land cover in the boundary: ``categories``,
-        ``total_area_m2``, ``weighted_cn``, ``weighted_imperviousness``, ``forest_pct``,
-        ``urban_pct``, ``hsg_assumed_pct`` and ``complexes``; None for an invalid
-        boundary, a database error or a watershed without land cover.
+        ``total_area_m2``, ``weighted_cn``, ``weighted_imperviousness``,
+        ``forest_percent``, ``urban_percent``, ``hsg_assumed_percent`` and
+        ``complexes``; None for an invalid boundary, a database error or a
+        watershed without land cover.
     """
     if not boundary.is_valid:
         return None
@@ -171,15 +172,15 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
     -------
     dict | None
         - categories: one entry per category, largest first: ``category``,
-          ``area_m2``, ``percentage`` and ``cn_value`` (its weighted CN, to 0.1; None
+          ``area_m2``, ``area_percent`` and ``cn_value`` (its weighted CN, to 0.1; None
           when it cannot be determined)
         - total_area_m2: area of the land cover [m2]
         - weighted_cn: CN of the watershed for AMC II, to 0.1; None when that of a
           part cannot be determined
         - weighted_imperviousness: area-weighted imperviousness (0-1), to 0.001
-        - forest_pct, urban_pct: Lutz's W and U [%] (``FOREST_CATEGORIES``,
+        - forest_percent, urban_percent: Lutz's W and U [%] (``FOREST_CATEGORIES``,
           ``URBAN_CATEGORIES``), to 0.1
-        - hsg_assumed_pct: share of the land cover whose soil group was assumed [%],
+        - hsg_assumed_percent: share of the land cover whose soil group was assumed [%],
           to 0.1; None without soil groups and where the database does not record it
         - complexes: the soil-cover complexes of the watershed as (CN, area [m2]),
           one pair per CN, by ascending CN; their weighted mean is ``weighted_cn``;
@@ -255,7 +256,7 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
         {
             "category": category,
             "area_m2": round(area, 1),
-            "percentage": round(area / total_area * 100, 1),
+            "area_percent": round(area / total_area * 100, 1),
             "cn_value": (
                 None
                 if category in without_cn
@@ -285,9 +286,9 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
         if all_pairs
         else None,
         "weighted_imperviousness": round(imperviousness, 3),
-        "forest_pct": _share_pct(category_area, FOREST_CATEGORIES, total_area),
-        "urban_pct": _share_pct(category_area, URBAN_CATEGORIES, total_area),
-        "hsg_assumed_pct": (
+        "forest_percent": _share_percent(category_area, FOREST_CATEGORIES, total_area),
+        "urban_percent": _share_percent(category_area, URBAN_CATEGORIES, total_area),
+        "hsg_assumed_percent": (
             round(assumed_area / total_area * 100, 1)
             if soil_shares and assumed_recorded
             else None
@@ -296,7 +297,7 @@ def summarize_complexes(rows: Iterable[Any]) -> dict[str, Any] | None:
     }
 
 
-def _share_pct(
+def _share_percent(
     category_area: dict[str, float], categories: frozenset[str], total_area_m2: float
 ) -> float:
     """Return the share of the categories in the land cover of a watershed.
@@ -360,7 +361,7 @@ def determine_cn(
         - cn_value: wartosc CN (0-100, wartosci wazone zaokraglone do 0.1)
         - source: zrodlo ('config', 'database_land_cover', 'kartograf_hsg')
         - details: udzialy kategorii pokrycia (``stats``) i udzial pokrycia z przyjeta
-          grupa gleby (``hsg_assumed_pct``); None dla CN z konfiguracji
+          grupa gleby (``hsg_assumed_percent``); None dla CN z konfiguracji
 
     Raises
     ------
@@ -400,7 +401,9 @@ def determine_cn(
         land_cover["weighted_cn"],
         source,
         {
-            "stats": {c["category"]: c["percentage"] for c in land_cover["categories"]},
-            "hsg_assumed_pct": land_cover["hsg_assumed_pct"],
+            "stats": {
+                c["category"]: c["area_percent"] for c in land_cover["categories"]
+            },
+            "hsg_assumed_percent": land_cover["hsg_assumed_percent"],
         },
     )

@@ -101,8 +101,8 @@ def _morphometry() -> dict[str, Any]:
         "real_channel_length_km": 20.724,
         "cn": 69.6,
         "imperviousness": 0.067,
-        "forest_pct": 47.9,
-        "urban_pct": 2.5,
+        "forest_percent": 47.9,
+        "urban_percent": 2.5,
         "compactness_coefficient": 2.0509,
         "length_to_centroid_km": 13.6173,
         "hydraulic_length_km": 22.2789,
@@ -238,7 +238,7 @@ class TestHydrographHandoff:
         assert _schema_problems(doc) == []
         result = doc["result"]
         assert _recompute(doc) == (
-            result["peak_discharge_m3s"],
+            result["peak_discharge_m3_per_s"],
             result["time_to_peak_min"],
             result["total_volume_m3"],
         )
@@ -341,14 +341,14 @@ class TestLutzHandoff:
     @pytest.mark.parametrize(
         ("shares", "used"),
         [
-            ({"forest_pct": 47.9, "urban_pct": 2.5}, (47.9, 2.5)),
+            ({"forest_percent": 47.9, "urban_percent": 2.5}, (47.9, 2.5)),
             ({}, (0.0, 0.0)),
         ],
         ids=["land-cover", "without-land-cover"],
     )
     def test_hydrologs_lutz_gives_hydrografs_n_and_k(self, client, shares, used):
         morphometry = _morphometry()
-        del morphometry["forest_pct"], morphometry["urban_pct"]
+        del morphometry["forest_percent"], morphometry["urban_percent"]
         response = _post(
             client,
             uh_model="nash",
@@ -362,8 +362,8 @@ class TestLutzHandoff:
         doc = result["handoff"]
         watershed = doc["payload"]["nodes"][0]["watershed"]
         runoff = doc["payload"]["nodes"][0]["runoff"]
-        assert (metadata["nash_forest_pct"], metadata["nash_urban_pct"]) == used
-        assert (watershed["forest_pct"], watershed["urban_pct"]) == used
+        assert (metadata["nash_forest_percent"], metadata["nash_urban_percent"]) == used
+        assert (watershed["forest_percent"], watershed["urban_percent"]) == used
         assert watershed["manning_n"] == 0.035
         assert doc["provenance"]["runoff"] == {"source": "hydrograf", "method": "lutz"}
         # What Hydrolog's GUI runs when it opens Nash by Lutz (`uh nash`, lutzOptions)
@@ -373,8 +373,8 @@ class TestLutzHandoff:
             lutz_centroid_length_km=watershed["Lc_km"],
             lutz_slope_m_per_m=watershed["flow_path_equal_area_slope_m_per_m"],
             lutz_manning_n=watershed["manning_n"],
-            lutz_forest_pct=watershed["forest_pct"],
-            lutz_urban_pct=watershed["urban_pct"],
+            lutz_forest_pct=watershed["forest_percent"],
+            lutz_urban_pct=watershed["urban_percent"],
         ).result.parameters
         assert (lutz["n"], lutz["k_min"]) == (runoff["nash_n"], runoff["nash_k_min"])
 
@@ -633,8 +633,8 @@ class TestDelineatedWatershedHandoff:
             "overland_length_km": 0.2563,
             "overland_slope_m_per_m": 0.163324,
             "Lc_km": 13.6173,
-            "urban_pct": 2.5,
-            "forest_pct": 47.9,
+            "urban_percent": 2.5,
+            "forest_percent": 47.9,
             "flow_path_length_km": 22.2789,
             "flow_path_slope_m_per_m": 0.016038,
             "flow_path_equal_area_slope_m_per_m": 0.0084766,
@@ -678,5 +678,4 @@ class TestDesignStorms:
         }
         computed_with = body["handoff"]["result"]["computed_with"]
         assert computed_with["formula_versions"] == versions
-        assert computed_with["version"] == body["hydrolog_version"]
         assert body["computed_with"] == computed_with

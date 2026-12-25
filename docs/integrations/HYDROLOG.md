@@ -67,8 +67,8 @@ needs (the Tc table below; Lutz's estimation `flow_path_length_km`, `Lc_km`,
 (`backend/core/handoff.py`) hands over the values Hydrolog has a key for: `area_km2`,
 `perimeter_km`, `length_km`, the elevations, `mean_slope_m_per_m`, `channel_length_km`,
 `channel_slope_m_per_m`, `cn`, `runoff_coeff`, `retardance`, `overland_length_km`,
-`overland_slope_m_per_m`, `length_to_centroid_km` as `Lc_km`, `manning_n`, `urban_pct`,
-`forest_pct`, `flow_path_length_km`, `flow_path_slope_m_per_m` and
+`overland_slope_m_per_m`, `length_to_centroid_km` as `Lc_km`, `manning_n`, `urban_percent`,
+`forest_percent`, `flow_path_length_km`, `flow_path_slope_m_per_m` and
 `flow_path_equal_area_slope_m_per_m`. The other fields (the shape and relief indices,
 `longest_flow_path_km`, `divide_flow_path_km`, `centroid_flow_path_km`, the hydraulic length,
 the imperviousness) have no key in Hydrolog, and `source` and `crs` are left to the provenance.
@@ -124,7 +124,7 @@ parametry odpływu (metoda tc, estymacja Nasha). W interfejsie: „Kopiuj do Hyd
 
 Nash by Lutz travels as Lutz ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), erratum 2026-11-05): the watershed carries Lutz's
 inputs `flow_path_length_km` (L), `Lc_km`, `flow_path_equal_area_slope_m_per_m` (Jg),
-`manning_n` (0.035), `forest_pct` and `urban_pct` (the land cover shares the computation
+`manning_n` (0.035), `forest_percent` and `urban_percent` (the land cover shares the computation
 used) and the provenance of `runoff` is Hydrolog's own record `{"source": "hydrograf",
 "method": "lutz"}`, so Hydrolog opens Nash in Lutz mode and its `uh nash` gives Hydrograf's
 n and K; `runoff` keeps them for the recomputation.
@@ -327,7 +327,7 @@ from hydrolog import (
 10. **Hydrolog:** `WatershedParameters.from_dict()` → `calculate_tc()`
 11. **Hydrolog:** Hietogram (`_hyetograph`: Beta of the request's α and β, or Block) → `generate()`
 12. **Hydrolog:** `HydrographGenerator` → `generate()`
-13. Budowa odpowiedzi JSON, with `hydrolog_version` and `formula_versions` (`core/formula_versions.py`)
+13. Budowa odpowiedzi JSON, with `computed_with` and `formula_versions` (`core/formula_versions.py`)
 
 A refusal of Hydrolog (`InvalidParameterError`) becomes a problem document through `refusal()` of `core/hydrolog_refusals.py` (below).
 
@@ -489,7 +489,7 @@ Every hyetograph cuts the storm into n = D/Δt whole steps (Hydrolog ADR-0046): 
 
 | Metoda | Klucz API | Parametry wymagane | Uwagi |
 |--------|-----------|---------------------|-------|
-| Lutz (domyślna) | `from_lutz` | `flow_path_length_km` (L), `length_to_centroid_km` (Lc, along the main channel), `flow_path_equal_area_slope_m_per_m` (Jg); `forest_pct`, `urban_pct` | Lutz (1984) after KZGW 2017, eq. 6.17 (Hydrolog ADR-0053: L the longest flow path to the divide, Jg the equal-area slope of its profile; was `channel_length_km` and `channel_slope_m_per_m` until Hydrolog 0.8.x); missing → 422 `lutz_parameters_missing` (reason `missing_morphometry`). Manning's n 0.035 (`LUTZ_MANNING_N`), W = share of forest (`las`), U = share of urbanised land (`zabudowa_mieszkaniowa`, `zabudowa_przemysłowa`, `droga`) from the land cover of the delineation, 0 without it; `area_km2` passed too. The hand-off carries `manning_n`, `forest_pct` and `urban_pct` in the watershed and `{"source": "hydrograf", "method": "lutz"}` as the provenance of `runoff`, so Hydrolog reopens Nash by Lutz ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), erratum 2026-11-05) |
+| Lutz (domyślna) | `from_lutz` | `flow_path_length_km` (L), `length_to_centroid_km` (Lc, along the main channel), `flow_path_equal_area_slope_m_per_m` (Jg); `forest_percent`, `urban_percent` | Lutz (1984) after KZGW 2017, eq. 6.17 (Hydrolog ADR-0053: L the longest flow path to the divide, Jg the equal-area slope of its profile; was `channel_length_km` and `channel_slope_m_per_m` until Hydrolog 0.8.x); missing → 422 `lutz_parameters_missing` (reason `missing_morphometry`). Manning's n 0.035 (`LUTZ_MANNING_N`), W = share of forest (`las`), U = share of urbanised land (`zabudowa_mieszkaniowa`, `zabudowa_przemysłowa`, `droga`) from the land cover of the delineation, 0 without it; `area_km2` passed too. The hand-off carries `manning_n`, `forest_percent` and `urban_percent` in the watershed and `{"source": "hydrograf", "method": "lutz"}` as the provenance of `runoff`, so Hydrolog reopens Nash by Lutz ([ADR-068](../decisions/0068-handoff-to-hydrolog-built-by-the-api.md), erratum 2026-11-05) |
 | Regresja zurbanizowana | `from_urban_regression` | `area_km2`, the imperviousness of the land cover as `urban_fraction` (0 without it), the effective rainfall and its duration of SCS-CN | Rao et al. (1972); the response gives the values in `nash_urban_fraction`, `nash_effective_precip_mm`, `nash_duration_h` |
 
 **Removed 2026-11-05:** the estimation from the time of concentration (`nash_estimation: "from_tc"`, `NashIUH.from_tc()`, deprecated in Hydrolog since 0.6.2 and announced for removal in 1.0.0) and the request field `nash_n` it used. The relation $t_{lag} = 0.6·T_c$ of the SCS hydrograph has no ground in the Nash cascade, so Hydrograf no longer offers it: a request with `from_tc` gets 400 `validation_error` at `/body/nash_estimation` with the allowed values, `GET /api/scenarios` lists only `from_lutz` and `from_urban_regression`, and no Nash estimation computes Tc.
@@ -598,8 +598,8 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
   },
   "hydrograph": {
     "times_min": [0, 5, 10, "..."],
-    "discharge_m3s": [0, 0.1, 0.5, "..."],
-    "peak_discharge_m3s": 12.5,
+    "discharge_m3_per_s": [0, 0.1, 0.5, "..."],
+    "peak_discharge_m3_per_s": 12.5,
     "time_to_peak_min": 45.0,
     "total_volume_m3": 125000
   },
@@ -617,7 +617,7 @@ The job answers `202`; `GET /api/v1/jobs/<id>/result` gives, once it has ended, 
     "hyetograph_type": "beta",
     "uh_model": "scs"
   },
-  "hydrolog_version": "0.9.0",
+  "computed_with": {"tool": "hydrolog", "version": "0.9.0", "formula_versions": {}},
   "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "kirpich": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
@@ -638,7 +638,7 @@ in by the lifespan after the log starts) collects them into a list of the reques
 and passes every warning on to the log; the hydrograph's Hydrolog computations hold numba's
 compiler lock (E5b-08), so a numba compile never takes them away from the hook.
 
-`hydrolog_version` is the version of the installed Hydrolog (`hydrolog_version()` of
+`computed_with` names the installed Hydrolog and its version (`hydrolog_version()` of
 `core/handoff.py`), and `formula_versions` the `formula_version` of each of Hydrolog's
 formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8;
 `formula_versions(hydrograph_specs(...))` of `core/formula_versions.py`): the hyetograph of a

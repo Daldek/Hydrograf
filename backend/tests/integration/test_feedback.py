@@ -18,7 +18,8 @@ from core.version import get_version
 
 CONTEXT = {
     "view": "select",
-    "station": None,
+    "provider": None,
+    "station_code": None,
     "parameters": {"map": {"center": {"lat": 51.2, "lng": 16.2}, "zoom": 12}},
 }
 
@@ -73,7 +74,8 @@ class TestSubmitFeedback:
         assert response.status_code == 200
         assert json.loads(_stored(db)["context"]) == {
             "view": "browse",
-            "station": None,
+            "provider": None,
+            "station_code": None,
             "parameters": {},
             "app_version": get_version(),
         }

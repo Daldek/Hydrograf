@@ -371,9 +371,9 @@ def test_every_element_of_whole_units_has_the_parameters_of_the_panel(
                 differences.append((item.id, field, want, have))
         if element.watershed.outlet.elevation_m != panel.outlet.elevation_m:
             differences.append((item.id, "outlet elevation", panel.outlet, element))
-        shares = {c.category: c.percentage for c in panel.land_cover_stats.categories}
+        shares = {c.category: c.area_percent for c in panel.land_cover_stats.categories}
         mine = {
-            c.category: c.percentage
+            c.category: c.area_percent
             for c in element.watershed.land_cover_stats.categories
         }
         if mine != shares:

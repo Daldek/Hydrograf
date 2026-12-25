@@ -201,8 +201,8 @@
         ]);
 
         fillTable(els.paramsRelief, [
-            ['Wsk. rzeźby R', formatValue(m.relief_ratio, '‰', 2), 'relief_ratio'],
-            ['Spadek działu wodnego R<sub>p</sub>', formatValue(m.divide_slope, '‰', 2), 'divide_slope'],
+            ['Wsk. rzeźby R', formatValue(m.relief_ratio_m_per_km, '‰', 2), 'relief_ratio_m_per_km'],
+            ['Spadek działu wodnego R<sub>p</sub>', formatValue(m.divide_slope_m_per_km, '‰', 2), 'divide_slope_m_per_km'],
             ['Wsp. asymetrii α', formatRatio(m.asymmetry_coefficient, 3), 'asymmetry_coefficient'],
             ['Całka hipsometryczna HI', formatRatio(m.hypsometric_integral, 3), 'hypsometric_integral'],
         ]);
@@ -238,9 +238,9 @@
             if (accHsg) accHsg.classList.remove('d-none');
             Hydrograf.charts.renderHsgChart('chart-hsg', w.hsg_stats.categories, source);
             // The gaps of the soil data: their group is the nearest one, not a read one
-            var assumed = (w.land_cover_stats || {}).hsg_assumed_pct;
+            var assumed = (w.land_cover_stats || {}).hsg_assumed_percent;
             fillTable(els.paramsHsg, [
-                ['Luki w danych o glebie, grupa przyjęta z sąsiedztwa', formatValue(assumed, '%', 0), 'hsg_assumed_pct'],
+                ['Luki w danych o glebie, grupa przyjęta z sąsiedztwa', formatValue(assumed, '%', 0), 'hsg_assumed_percent'],
             ]);
         } else {
             if (accHsg) accHsg.classList.add('d-none');

@@ -216,8 +216,8 @@ def _build_watershed_response(
     if lc_stats is not None:
         morph_dict["cn"] = lc_stats.weighted_cn
         morph_dict["imperviousness"] = round(lc_stats.weighted_imperviousness, 3)
-        morph_dict["forest_pct"] = lc_stats.forest_pct
-        morph_dict["urban_pct"] = lc_stats.urban_pct
+        morph_dict["forest_percent"] = lc_stats.forest_percent
+        morph_dict["urban_percent"] = lc_stats.urban_percent
 
     return WatershedResponse(
         boundary_geojson=_boundary_feature(boundary_poly, area_km2),

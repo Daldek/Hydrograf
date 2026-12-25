@@ -20,7 +20,7 @@ from pydantic import (
 )
 
 from core.constants import DEFAULT_THRESHOLD_M2
-from core.field_names import with_written_names, written_name
+from core.field_names import present_name, with_present_names
 from core.precipitation import MAX_DURATION_MIN, record_depth_error
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
@@ -153,7 +153,7 @@ class MorphometricParameters(BaseModel):
         path, from its head to the DEM stream network of the delineation threshold
     cn : float, optional
         SCS Curve Number (0-100); area-weighted values carry one decimal
-    forest_pct, urban_pct : float, optional
+    forest_percent, urban_percent : float, optional
         Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U
     source : str, optional
         Data source identifier
@@ -210,10 +210,10 @@ class MorphometricParameters(BaseModel):
     imperviousness: float | None = Field(
         None, ge=0, le=1, description="Weighted imperviousness fraction [0-1]"
     )
-    forest_pct: float | None = Field(
+    forest_percent: float | None = Field(
         None, ge=0, le=100, description="Share of forest [%] (Lutz's W)"
     )
-    urban_pct: float | None = Field(
+    urban_percent: float | None = Field(
         None,
         ge=0,
         le=100,
@@ -240,8 +240,12 @@ class MorphometricParameters(BaseModel):
     mean_width_km: float | None = Field(None, ge=0, description="Mean width A/L [km]")
 
     # Relief indices
-    relief_ratio: float | None = Field(None, description="Relief ratio R = ΔH/√A [‰]")
-    divide_slope: float | None = Field(None, description="Divide slope Rp = ΔH/P [‰]")
+    relief_ratio_m_per_km: float | None = Field(
+        None, description="Relief ratio R = ΔH/√A [m/km]"
+    )
+    divide_slope_m_per_km: float | None = Field(
+        None, description="Divide slope Rp = ΔH/P [m/km]"
+    )
     asymmetry_coefficient: float | None = Field(
         None, description="Asymmetry coefficient α = 2*(AL-AP)/A"
     )
@@ -342,7 +346,7 @@ class MorphometricParameters(BaseModel):
     @classmethod
     def either_name(cls, data: Any) -> Any:
         """Take the fields of a request under their old or their present names."""
-        return with_written_names(data)
+        return with_present_names(data)
 
 
 class HypsometricPoint(BaseModel):
@@ -356,7 +360,7 @@ class LandCoverCategory(BaseModel):
     """Single land cover category with statistics."""
 
     category: str = Field(..., description="Land cover category name")
-    percentage: float = Field(..., ge=0, le=100, description="Area percentage [%]")
+    area_percent: float = Field(..., ge=0, le=100, description="Share of the area [%]")
     area_m2: float = Field(..., ge=0, description="Area [m2]")
     cn_value: float | None = Field(
         None,
@@ -389,16 +393,16 @@ class LandCoverStats(BaseModel):
     weighted_imperviousness: float = Field(
         ..., ge=0, le=1, description="Area-weighted imperviousness fraction"
     )
-    forest_pct: float = Field(
+    forest_percent: float = Field(
         ..., ge=0, le=100, description="Share of forest [%] (Lutz's W)"
     )
-    urban_pct: float = Field(
+    urban_percent: float = Field(
         ...,
         ge=0,
         le=100,
         description="Share of urbanised (built-up and transport) land [%] (Lutz's U)",
     )
-    hsg_assumed_pct: float | None = Field(
+    hsg_assumed_percent: float | None = Field(
         None,
         ge=0,
         le=100,
@@ -414,7 +418,7 @@ class HsgCategory(BaseModel):
     """Single HSG category."""
 
     group: str = Field(..., description="HSG group (A/B/C/D)")
-    percentage: float = Field(..., ge=0, le=100, description="Area percentage [%]")
+    area_percent: float = Field(..., ge=0, le=100, description="Share of the area [%]")
     area_m2: float = Field(..., ge=0, description="Area [m²]")
 
 
@@ -1093,7 +1097,7 @@ class MorphometryOrigin(BaseModel):
     @classmethod
     def morphometry_fields(cls, v: list[str]) -> list[str]:
         """Accept the names of fields of the morphometry, each once."""
-        v = [written_name(name) for name in v]
+        v = [present_name(name) for name in v]
         for name in v:
             if name not in MorphometricParameters.model_fields:
                 raise ValueError(f"Nieznane pole morfometrii: {name}.")
@@ -1355,8 +1359,10 @@ class HydrographInfo(BaseModel):
     """Hydrograph results."""
 
     times_min: list[float] = Field(..., description="Time values [min]")
-    discharge_m3s: list[float] = Field(..., description="Discharge values [m3/s]")
-    peak_discharge_m3s: float = Field(..., ge=0, description="Peak discharge [m3/s]")
+    discharge_m3_per_s: list[float] = Field(..., description="Discharge values [m3/s]")
+    peak_discharge_m3_per_s: float = Field(
+        ..., ge=0, description="Peak discharge [m3/s]"
+    )
     time_to_peak_min: float = Field(..., ge=0, description="Time to peak [min]")
     total_volume_m3: float = Field(..., ge=0, description="Total runoff volume [m3]")
 
@@ -1395,10 +1401,10 @@ class HydrographMetadata(BaseModel):
     nash_estimation: str | None = Field(None, description="Nash estimation method")
     nash_n: float | None = Field(None, description="Nash N parameter")
     nash_k_min: float | None = Field(None, description="Nash K parameter [min]")
-    nash_forest_pct: float | None = Field(
+    nash_forest_percent: float | None = Field(
         None, description="Share of forest W in Lutz's estimation [%]"
     )
-    nash_urban_pct: float | None = Field(
+    nash_urban_percent: float | None = Field(
         None, description="Share of urbanised land U in Lutz's estimation [%]"
     )
     nash_urban_fraction: float | None = Field(
@@ -1484,8 +1490,6 @@ class HydrographResponse(BaseModel):
         The links to the terms of the same providers (Nogat DEV-20.7)
     computed_with : ComputedWith
         The tool, its version and the versions of its formulas (Nogat DAT-7.3)
-    hydrolog_version : str
-        The old name of ``computed_with.version``
     formula_versions : dict[str, int]
         The formula_version of each of Hydrolog's formulas it depends on
     """
@@ -1530,11 +1534,6 @@ class HydrographResponse(BaseModel):
         ),
     )
     computed_with: ComputedWith = Field(..., description="What computed the hydrograph")
-    hydrolog_version: str = Field(
-        ...,
-        description="The old name of `computed_with.version`",
-        json_schema_extra={"deprecated": True},
-    )
     formula_versions: dict[str, int] = Field(
         ...,
         description=(
@@ -1804,11 +1803,16 @@ class FeedbackContext(BaseModel):
         description="The view the report was sent from: the map mode `browse`, "
         "`select`, `network`, `profile` or `identify`",
     )
-    station: str | None = Field(
+    provider: str | None = Field(
         None,
-        max_length=200,
-        description="The station of the view, `<provider>:<code>`; null without one. "
-        "The fields `provider` and `station_code` are read in its place",
+        max_length=100,
+        description="The provider of the view's station, e.g. `IMGW`; null without one",
+    )
+    station_code: str | None = Field(
+        None,
+        max_length=100,
+        description="The station of the view as its provider writes it; null without "
+        "one. A member `station`, `<provider>:<code>`, is read in its place",
     )
     parameters: dict[str, Any] = Field(
         default_factory=dict,
@@ -1818,16 +1822,20 @@ class FeedbackContext(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def station_of_code(cls, data: Any) -> Any:
-        """Take a station given as its provider and code (Nogat DAT-2.1)."""
-        if not isinstance(data, dict) or "station_code" not in data:
+    def code_of_station(cls, data: Any) -> Any:
+        """Take a station given in one text by its provider and code (Nogat DAT-2.1)."""
+        if not isinstance(data, dict) or "station" not in data:
             return data
-        rest = {k: v for k, v in data.items() if k not in ("station_code", "provider")}
-        if data["station_code"] is None and rest.get("station") is not None:
+        station = data["station"]
+        rest = {k: v for k, v in data.items() if k != "station"}
+        if station is None or rest.get("station_code") is not None:
             return rest
-        parts = [data.get("provider"), data["station_code"]]
-        station = ":".join(str(part) for part in parts if part is not None)
-        return {**rest, "station": station or None}
+        if not isinstance(station, str):
+            return data
+        provider, separator, code = station.partition(":")
+        if not separator:
+            return {**rest, "station_code": station}
+        return {**rest, "provider": provider, "station_code": code}
 
 
 class FeedbackRequest(BaseModel):

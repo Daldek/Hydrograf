@@ -395,7 +395,7 @@
     /**
      * Submit user feedback.
      *
-     * @param {Object} payload - { message, context: { view, station: null, parameters } };
+     * @param {Object} payload - { message, context: { view, provider: null, station_code: null, parameters } };
      *     the API refuses any other member and adds context.app_version itself
      * @returns {Promise<Object>} { id, status }
      */

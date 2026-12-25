@@ -185,7 +185,7 @@
      * class and its figure (CN, area) left of the bar, the share right of it.
      *
      * @param {string} id - Container element ID
-     * @param {Array} rows - [{ label, cls, extra, percentage }]
+     * @param {Array} rows - [{ label, cls, extra, area_percent }]
      * @param {string} title - The chart's name
      * @param {Object} png - { name, source } of its PNG
      */
@@ -202,11 +202,11 @@
                 id: 'shares',
                 data: rows.map(function (row) {
                     return {
-                        x: row.percentage,
+                        x: row.area_percent,
                         y: row.label,
                         sub: row.extra,
                         cls: row.cls,
-                        text: num(row.percentage, 1) + ' %',
+                        text: num(row.area_percent, 1) + ' %',
                     };
                 }),
             }],
@@ -218,20 +218,20 @@
      * Render land cover shares, one bar per class, the largest first.
      *
      * @param {string} id - Container element ID
-     * @param {Array} categories - Array of { category, percentage, area_m2, cn_value }:
+     * @param {Array} categories - Array of { category, area_percent, area_m2, cn_value }:
      *     cn_value is the CN of the class over its soil groups (AMC II)
      * @param {Object} source - The response whose provider lines go under its PNG
      */
     function renderLandCoverChart(id, categories, source) {
         var rows = categories.slice().sort(function (a, b) {
-            return b.percentage - a.percentage;
+            return b.area_percent - a.area_percent;
         }).map(function (cat) {
             var cls = LAND_COVER[cat.category];
             return {
                 label: cls ? cls.label : cat.category,
                 cls: (cls || OTHER).cls,
                 extra: cat.cn_value != null ? 'CN ' + num(cat.cn_value, 1) : '',
-                percentage: cat.percentage,
+                area_percent: cat.area_percent,
             };
         });
         renderShares(id, rows, 'Udzia\u0142 form pokrycia terenu',
@@ -242,7 +242,7 @@
      * Render HSG soil group shares, one bar per group, A to D.
      *
      * @param {string} id - Container element ID
-     * @param {Array} categories - Array of { group, percentage, area_m2 }
+     * @param {Array} categories - Array of { group, area_percent, area_m2 }
      * @param {Object} source - The response whose provider lines go under its PNG
      */
     function renderHsgChart(id, categories, source) {
@@ -254,7 +254,7 @@
                 label: grp ? grp.label : String(cat.group),
                 cls: (grp || OTHER).cls,
                 extra: cat.area_m2 != null ? num(cat.area_m2 / 1e6, 2) + ' km\u00b2' : '',
-                percentage: cat.percentage,
+                area_percent: cat.area_percent,
             };
         });
         renderShares(id, rows, 'Udzia\u0142 hydrologicznych grup glebowych',

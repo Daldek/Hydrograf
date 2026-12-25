@@ -75,8 +75,8 @@ _WATERSHED_KEYS: Final = {
     "overland_slope_m_per_m": "overland_slope_m_per_m",
     "length_to_centroid_km": "Lc_km",
     "manning_n": "manning_n",
-    "urban_pct": "urban_pct",
-    "forest_pct": "forest_pct",
+    "urban_percent": "urban_percent",
+    "forest_percent": "forest_percent",
     "flow_path_length_km": "flow_path_length_km",
     "flow_path_slope_m_per_m": "flow_path_slope_m_per_m",
     "flow_path_equal_area_slope_m_per_m": "flow_path_equal_area_slope_m_per_m",
@@ -322,7 +322,7 @@ def curve_number_runoff(
 
 
 def hydrograph_result(
-    peak_discharge_m3s: float,
+    peak_discharge_m3_per_s: float,
     time_to_peak_min: float,
     total_volume_m3: float,
     formula_versions: Mapping[str, int],
@@ -331,7 +331,7 @@ def hydrograph_result(
 
     Parameters
     ----------
-    peak_discharge_m3s : float
+    peak_discharge_m3_per_s : float
         Peak discharge [m3/s].
     time_to_peak_min : float
         Time to the peak [min].
@@ -354,7 +354,7 @@ def hydrograph_result(
             "version": hydrolog_version(),
             "formula_versions": dict(formula_versions),
         },
-        "peak_discharge_m3s": float(peak_discharge_m3s),
+        "peak_discharge_m3_per_s": float(peak_discharge_m3_per_s),
         "time_to_peak_min": float(time_to_peak_min),
         "total_volume_m3": float(total_volume_m3),
     }
