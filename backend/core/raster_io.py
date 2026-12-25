@@ -27,6 +27,9 @@ _TILE_CELLS = 256
 # Where a DEM without a CRS can lie to be taken for PL-1992 (west, south, east, north):
 # Poland and its surroundings [m]. PL-2000 and UTM have a coordinate above a million
 _PL1992_EXTENT_M = (100_000.0, 50_000.0, 950_000.0, 950_000.0)
+# How sure PROJ must be [%] that a CRS is EPSG:2180: 60 is the same system in the words
+# of a .prj file (GDAL, ArcGIS) or of PROJ, 25 its name with other parameters
+_CRS_CONFIDENCE = 50
 # The unit of the heights, as rasters name it; a raster mostly names none
 _METRES = frozenset({"", "m", "metre", "metres", "meter", "meters"})
 # The heights a DEM can hold [m]: beyond them lies a cell without data that the raster
@@ -63,7 +66,7 @@ def require_dem(path: Path) -> None:
         if src.crs is not None:
             crs = CRS.from_user_input(src.crs)
             horizontal = crs.sub_crs_list[0] if crs.is_compound else crs
-            if horizontal.to_epsg() != 2180:
+            if horizontal.to_epsg(min_confidence=_CRS_CONFIDENCE) != 2180:
                 raise ValueError(
                     f"{path} is in {horizontal.name}, the pipeline takes a DEM in "
                     "EPSG:2180 (PL-1992): reproject it first (gdalwarp -t_srs "
