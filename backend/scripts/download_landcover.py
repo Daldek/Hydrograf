@@ -224,11 +224,12 @@ def fetch_landcover(
         )
     if provider == "corine":
         request["year"] = year
+    if not skip_existing:
+        request["update"] = "force"
 
     return download_landcover(
         product=provider,
         root=root,
-        update=None if skip_existing else "force",
         cache=MetadataCache(metadata_cache_path) if metadata_cache_path else False,
         **request,
     )
