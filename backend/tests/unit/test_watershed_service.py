@@ -919,6 +919,51 @@ class TestCascadeEscalate:
         assert result["_main_channel_nodes"] == [outlet]
 
 
+@pytest.mark.parametrize(
+    ("corners", "expected_km"),
+    [
+        ([(0, 0), (90, 0), (90, 90), (0, 90)], 0.7),
+        # A U: its centroid lies between the arms
+        (
+            [
+                (0, 0),
+                (90, 0),
+                (90, 90),
+                (80, 90),
+                (80, 10),
+                (10, 10),
+                (10, 90),
+                (0, 90),
+            ],
+            None,
+        ),
+    ],
+)
+def test_the_centroid_flow_path_starts_in_the_watershed(
+    corners, expected_km, monkeypatch
+):
+    """The water at a centroid outside the watershed does not pass its outlet."""
+    settings = SimpleNamespace(resolve_stream_distance_path=lambda: "distance.tif")
+    monkeypatch.setattr("core.config.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "core.watershed_service.sample_stream_distance",
+        lambda points, path: [200.0, 900.0],
+    )
+    cg = _chains({10_000: 1})
+
+    result = build_morph_dict_from_graph(
+        cg=cg,
+        upstream_indices=np.array([0]),
+        boundary_2180=Polygon(corners),
+        outlet_x=0.0,
+        outlet_y=0.0,
+        segment_idx=1,
+        threshold_m2=10_000,
+    )
+
+    assert result["centroid_flow_path_km"] == expected_km
+
+
 class TestLcAlongTheChannel:
     """Lc is measured along the main channel from the outlet (Snyder)."""
 
