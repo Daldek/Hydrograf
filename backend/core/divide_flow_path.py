@@ -222,10 +222,10 @@ def _meets_away_from(edge: np.ndarray, ncols: int, row: int, col: int) -> bool:
         for near_row in range(r - 1, r + 2):
             for near_col in range(max(c - 1, 0), min(c + 2, ncols)):
                 cell = near_row * ncols + near_col
-                k = np.searchsorted(edge, cell)
-                if k < edge.size and edge[k] == cell and not reached[k]:
-                    reached[k] = True
-                    queue[end] = k
+                near = np.searchsorted(edge, cell)
+                if near < edge.size and edge[near] == cell and not reached[near]:
+                    reached[near] = True
+                    queue[end] = near
                     end += 1
     return end < edge.size
 
