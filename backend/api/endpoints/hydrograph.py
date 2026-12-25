@@ -812,7 +812,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         watershed_resp = None
         delineated_lines: ProviderLines | None = None
         if request.morphometry is not None:
-            morphometry = request.morphometry
+            morphometry: MorphometricParameters = request.morphometry
             area_km2 = morphometry.area_km2
             logger.info(
                 f"Fast path: using pre-computed morphometry "

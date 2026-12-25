@@ -328,6 +328,16 @@ class MorphometricParameters(BaseModel):
     )
 
 
+class GivenMorphometry(MorphometricParameters):
+    """The morphometry a request gives, with no field it does not have.
+
+    An ignored field (another spelling, another unit) would leave the hydrograph to a
+    default without a word.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class HypsometricPoint(BaseModel):
     """Single point on hypsometric curve."""
 
@@ -995,6 +1005,9 @@ class CustomPrecipitation(BaseModel):
     attribution: list[SeriesLine] = Field(
         default_factory=list,
         max_length=20,
+    # As HydrographRequest: a field such as a unit is refused, never ignored
+    model_config = ConfigDict(extra="forbid")
+
         description="The attribution lines of the file the series was read from, "
         "unchanged (the column `attribution` of Obserwator's series export): each "
         "must be a line of the data `derived_from` names, else 400 `validation_error` "
@@ -1079,6 +1092,8 @@ class MorphometryOrigin(BaseModel):
             if name not in MorphometricParameters.model_fields:
                 raise ValueError(f"Nieznane pole morfometrii: {name}.")
         if len(set(v)) != len(v):
+    model_config = ConfigDict(extra="forbid")
+
             raise ValueError("Pole morfometrii podano więcej niż raz.")
         return v
 
@@ -1236,7 +1251,7 @@ class HydrographRequest(BaseModel):
         "by tc_method 'kerby' and 'kerby_kirpich', never derived; without it the "
         "request gets 400 tc_inputs_missing.",
     )
-    morphometry: MorphometricParameters | None = Field(
+    morphometry: GivenMorphometry | None = Field(
         None,
         description="Pre-computed morphometry (skips watershed delineation); its "
         "area_km2 has the limit of a delineated catchment (area_limit_km2 of "
