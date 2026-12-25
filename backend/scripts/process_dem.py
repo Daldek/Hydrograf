@@ -1828,6 +1828,8 @@ def _check_options(args: argparse.Namespace, *, stores: bool) -> None:
         raise missing_option("--force")
     if not args.from_intermediates:
         require_path("--input-file", args.input_file)
+        if args.streams_file is not None:
+            require_path("--streams-file", args.streams_file)
         return
     if not args.thresholds_m2:
         raise missing_option("--thresholds-m2")

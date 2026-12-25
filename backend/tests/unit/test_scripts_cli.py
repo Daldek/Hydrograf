@@ -272,6 +272,19 @@ def test_a_clean_without_a_terminal_needs_yes(tmp_path, monkeypatch, capsys):
     assert not raster.exists()
 
 
+def test_streams_that_do_not_exist_are_not_left_out(tmp_path, capsys):
+    """The run went on without burning them, as if none had been asked for."""
+    dem = tmp_path / "dem.tif"
+    dem.touch()
+
+    code = _main(
+        "process_dem", f"--input-file {dem} --streams-file no.gpkg --no-database"
+    )
+
+    assert code == 3
+    assert _error(capsys.readouterr().err)["details"]["flag"] == "--streams-file"
+
+
 @pytest.mark.parametrize(
     ("error", "code", "reason"),
     [
