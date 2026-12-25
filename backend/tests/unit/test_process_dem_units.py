@@ -18,6 +18,7 @@ from shapely.geometry import MultiPolygon, box, shape
 
 from core import unit_hydrology
 from core.active_run import ACTIVE_RUN_FILE, read_active_run
+from core.height_systems import horizontal_crs, vertical_crs
 from scripts import process_dem as single
 from scripts import process_dem_units as units
 from tests.dem_equivalence import (
@@ -515,3 +516,20 @@ def test_a_run_of_catchment_groups_records_the_keys_of_each_unit(
     assert begin["config"]["catchments"] == {"layer": None, "key": "ID_HYD_10"}
     assert stats["catchments"] == sum(map(len, keys.values()))
     assert stats["pgw_owners"] == 3
+
+
+def test_the_rasters_of_heights_of_the_units_name_both_systems(scene, pgw, tmp_path):
+    with rasterio.open(scene.dem_path, "r+") as dem:
+        dem.crs = "EPSG:2180+9651"
+
+    stats = _run(scene, pgw, tmp_path, dry_run=True)
+
+    systems = {}
+    for path in Path(stats["unit_rasters_dir"]).glob("*.vrt"):
+        with rasterio.open(path) as mosaic:
+            assert horizontal_crs(mosaic.crs).to_epsg() == 2180
+            suffix = path.stem.removeprefix(f"{scene.dem_path.stem}_")
+            systems[suffix] = vertical_crs(mosaic.crs)
+    heights = {name for name, system in systems.items() if system == "EPSG:9651"}
+    assert heights == {"01_dem", "02_filled"}
+    assert len(systems) > len(heights)

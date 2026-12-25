@@ -35,6 +35,7 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 - Wejście: ASC / VRT / GeoTIFF
 - Wyjście: `(data: np.ndarray, metadata: dict)` z kluczami: `ncols`, `nrows`, `xllcorner`, `yllcorner`, `cellsize`, `nodata_value`, `crs`, `bounds`, `transform`
 - The mosaic of the sheets (`create_vrt_mosaic()`, `utils/raster_utils.py`): where two sheets have a height for the same cell, the newer flight wins, then the smaller cell, then the later path (`in_precedence()`); the same with `gdalbuildvrt` and with the `rasterio.merge` fallback
+- The CRS of a raster of heights (the mosaic, `01_dem`, `02a_burned`, `02b_smoothed`, `02_filled`) is `EPSG:2180+9651`, both of its systems (`core/height_systems.py`, Nogat DAT-5.2), when the segment of the sheets or the DEM names the system of the heights; every other raster is in `EPSG:2180`. A file with `EPSG:2180` alone is read as before
 
 ### 1.2 Łatanie wewnętrznych luk nodata
 

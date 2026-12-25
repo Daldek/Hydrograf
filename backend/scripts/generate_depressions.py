@@ -49,6 +49,7 @@ from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from core.data_origins import file_origins, raster_files, record_origins
+from core.height_systems import horizontal_crs
 from core.zonal_stats import zonal_bincount, zonal_max
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_max_size
@@ -264,7 +265,7 @@ class DepressionScan:
                 factor=factor,
                 max_depth_m=depth_range[1],
                 transform=transform @ Affine.scale(factor),
-                crs=dem_src.crs,
+                crs=horizontal_crs(dem_src.crs) if dem_src.crs else None,
                 raster_transform=transform,
                 raster_shape=(height, width),
             )
