@@ -780,6 +780,101 @@
     {
       "commands": [
         {
+          "name": "scripts.delineate_dem",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": 5.0,
+              "name": "--hydro-resolution-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "name": "--input-file",
+              "required": true,
+              "short": "-i",
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--latitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "name": "--longitude",
+              "required": true,
+              "type": "number",
+              "unit": "deg"
+            },
+            {
+              "name": "--output-dir",
+              "required": true,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": 50.0,
+              "name": "--snap-distance-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": 10000,
+              "name": "--threshold-m2",
+              "required": false,
+              "type": "integer",
+              "unit": "m2"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.delineate_dem"
+    },
+    {
+      "commands": [
+        {
           "name": "scripts.diagnose_catchment_exits",
           "options": [
             {

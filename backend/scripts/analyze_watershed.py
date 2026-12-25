@@ -212,6 +212,22 @@ def data_lines(uses: frozenset[str] = CATCHMENT) -> ProviderLines:
     return instance_lines(uses, get_settings().frontend_data_dir)
 
 
+def read_attribution_file(directory: Path) -> ProviderLines:
+    """Return the provider lines of the ``ATTRIBUTION.txt`` of a directory, if any."""
+    path = directory / "ATTRIBUTION.txt"
+    if not path.exists():
+        return ProviderLines()
+    lines = [
+        x
+        for x in path.read_text(encoding="utf-8").splitlines()
+        if x and not x.startswith(RETIRED_LINES)
+    ]
+    return ProviderLines(
+        attribution=tuple(x for x in lines if not is_terms(x)),
+        terms_notice=tuple(x for x in lines if is_terms(x)),
+    )
+
+
 def write_attribution_file(output_dir: Path, lines: ProviderLines) -> Path | None:
     """Write the provider lines to ``ATTRIBUTION.txt`` at the root of the outputs.
 
@@ -229,17 +245,7 @@ def write_attribution_file(output_dir: Path, lines: ProviderLines) -> Path | Non
         return None
 
     path = output_dir / "ATTRIBUTION.txt"
-    if path.exists():
-        old = [
-            x
-            for x in path.read_text(encoding="utf-8").splitlines()
-            if x and not x.startswith(RETIRED_LINES)
-        ]
-        existing = ProviderLines(
-            attribution=tuple(x for x in old if not is_terms(x)),
-            terms_notice=tuple(x for x in old if is_terms(x)),
-        )
-        lines = merge([existing, lines])
+    lines = merge([read_attribution_file(output_dir), lines])
 
     path.write_text(
         "".join(f"{x}\n" for x in (*lines.attribution, *lines.terms_notice)),

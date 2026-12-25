@@ -513,7 +513,9 @@ def is_pl1992(crs: CRS) -> bool:
 
 
 @contextmanager
-def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
+def open_rasters(
+    dem_dir: Path, threshold_m2: int, name: str = "dem_mosaic"
+) -> Iterator[PipelineRasters]:
     """Open the rasters of the pipeline in a directory.
 
     With an active unit run in ``dem_dir`` (``active_run.json``) its VRT mosaics are
@@ -525,6 +527,8 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
         Directory of the rasters (DEM_DIR of the API).
     threshold_m2 : int
         Threshold of the label raster.
+    name : str
+        Name of the DEM file of the run, without its suffix.
 
     Yields
     ------
@@ -542,8 +546,8 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
     suffixes["labels"] = f"10_subcatchments_{threshold_m2}"
     # The VRT mosaics of an active unit run take precedence, as for the API
     paths = {
-        name: active_run_raster(dem_dir, suffix) or dem_dir / f"dem_mosaic_{suffix}.tif"
-        for name, suffix in suffixes.items()
+        key: active_run_raster(dem_dir, suffix) or dem_dir / f"{name}_{suffix}.tif"
+        for key, suffix in suffixes.items()
     }
     missing = [str(path) for path in paths.values() if not path.exists()]
     if missing:
