@@ -74,7 +74,12 @@ from core.morphometry_raster import (
     compute_twi,
     gradient_strips,
 )
-from core.raster_io import downsample_raster, read_raster, save_raster_geotiff
+from core.raster_io import (
+    downsample_raster,
+    read_raster,
+    require_dem,
+    save_raster_geotiff,
+)
 from core.stream_extraction import polygonize_subcatchments
 from core.unit_flow_paths import UnitFlowPaths
 from core.unit_hydrology import UnitHydrology, UnitStage, process_unit_hydrology
@@ -593,6 +598,7 @@ def process_dem_units(
             f"stream_burning must be one of {STREAM_BURNING_MODES}, "
             f"not {stream_burning!r}"
         )
+    require_dem(input_path)
     # Refuses a VRT that resamples its sources before any work.
     _file_dependencies(input_path)
 

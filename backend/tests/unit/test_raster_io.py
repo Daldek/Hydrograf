@@ -10,9 +10,99 @@ from rasterio.transform import from_origin, rowcol
 from core.raster_io import (
     cells_window,
     read_ascii_grid,
+    read_raster,
     read_window,
+    require_dem,
+    require_heights,
     save_raster_geotiff,
 )
+
+
+def _write_dem(path, cells=((1.0, 2.0), (3.0, 4.0)), **profile):
+    """A DEM of 1 m cells in PL-1992, with the given parts of its header changed."""
+    data = np.array(cells, dtype=np.float32)
+    unit, scale = profile.pop("unit", None), profile.pop("scale", 1.0)
+    header = {
+        "crs": "EPSG:2180",
+        "transform": from_origin(500_000, 400_000, 1, 1),
+        "nodata": -9999.0,
+    } | profile
+    with rasterio.open(
+        path, "w", driver="GTiff", height=2, width=2, count=1, dtype="float32", **header
+    ) as dst:
+        dst.write(data, 1)
+        dst.scales = (scale,)
+        if unit:
+            dst.units = (unit,)
+    return path
+
+
+class TestRequireDem:
+    """A DEM that would be read as another terrain is refused."""
+
+    @pytest.mark.parametrize(
+        "header",
+        [
+            {},
+            {"unit": "metre"},
+            {"crs": None},
+            # Heights of the national system, as GDAL writes it of a sheet of GUGiK
+            {"crs": "EPSG:2180+9651"},
+        ],
+    )
+    def test_metres_of_pl_1992_are_taken(self, tmp_path, header):
+        require_dem(_write_dem(tmp_path / "dem.tif", **header))
+
+    @pytest.mark.parametrize(
+        ("header", "message"),
+        [
+            ({"crs": "EPSG:2177"}, "reproject it first"),
+            ({"crs": "EPSG:4326"}, "reproject it first"),
+            # PL-2000 without a CRS, as every .asc, and in a mosaic told another CRS
+            (
+                {"crs": None, "transform": from_origin(6_500_000, 5_800_000, 1, 1)},
+                "does not lie in EPSG:2180",
+            ),
+            (
+                {"transform": from_origin(6_500_000, 5_800_000, 1, 1)},
+                "does not lie in EPSG:2180",
+            ),
+            ({"transform": from_origin(500_000, 400_000, 1, 2)}, "square"),
+            ({"unit": "ft"}, "ft"),
+            ({"unit": "cm"}, "cm"),
+            ({"scale": 0.01}, "scale 0.01"),
+        ],
+    )
+    def test_another_system_shape_or_unit_is_refused(self, tmp_path, header, message):
+        path = _write_dem(tmp_path / "dem.tif", **header)
+
+        with pytest.raises(ValueError, match=message):
+            require_dem(path)
+
+
+class TestRequireHeights:
+    @pytest.mark.parametrize("undeclared", [-99999.0, -3.4e38, 25_000.0, np.nan])
+    def test_a_value_that_is_no_height_is_refused(self, undeclared):
+        dem = np.array([[170.0, undeclared], [-9999.0, 171.0]], dtype=np.float32)
+
+        with pytest.raises(ValueError, match="does not declare as nodata"):
+            require_heights(Path("dem.asc"), dem, dem != -9999.0)
+
+    def test_heights_and_declared_nodata_are_taken(self):
+        dem = np.array([[-1.8, 2499.0], [-9999.0, 171.0]], dtype=np.float32)
+
+        require_heights(Path("dem.asc"), dem, dem != -9999.0)
+        require_heights(Path("dem.asc"), dem, np.zeros((2, 2), dtype=bool))
+
+
+@pytest.mark.parametrize("nodata", [np.nan, -9999.0, None])
+def test_nan_cells_are_read_as_nodata(tmp_path, nodata):
+    path = _write_dem(tmp_path / "dem.tif", ((np.nan, 2.0), (3.0, 4.0)), nodata=nodata)
+
+    dem, metadata = read_raster(path)
+
+    assert metadata["nodata_value"] == -9999.0
+    np.testing.assert_array_equal(dem, [[-9999.0, 2.0], [3.0, 4.0]])
 
 
 class TestReadAsciiGrid:

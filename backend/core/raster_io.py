@@ -16,6 +16,7 @@ from typing import Any
 
 import numpy as np
 import rasterio
+from pyproj import CRS
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 
@@ -23,6 +24,105 @@ logger = logging.getLogger(__name__)
 
 # Rows and columns of the tiles of the GeoTIFFs that GeoTiffWriter writes
 _TILE_CELLS = 256
+# Where a DEM without a CRS can lie to be taken for PL-1992 (west, south, east, north):
+# Poland and its surroundings [m]. PL-2000 and UTM have a coordinate above a million
+_PL1992_EXTENT_M = (100_000.0, 50_000.0, 950_000.0, 950_000.0)
+# The unit of the heights, as rasters name it; a raster mostly names none
+_METRES = frozenset({"", "m", "metre", "metres", "meter", "meters"})
+# The heights a DEM can hold [m]: beyond them lies a cell without data that the raster
+# does not declare, or a height in centimetres
+_HEIGHTS_M = (-500.0, 9000.0)
+
+
+def require_dem(path: Path) -> None:
+    """Refuse a DEM that the pipeline would read as another terrain than it is.
+
+    The pipeline takes the cells for squares of EPSG:2180 with heights in metres and
+    writes its rasters so. Only the header of the raster is read.
+
+    Parameters
+    ----------
+    path : Path
+        The DEM (.asc, .vrt, .tif).
+
+    Raises
+    ------
+    ValueError
+        When it is in another horizontal CRS, or without a CRS outside the extent of
+        PL-1992; when its coordinates are beyond those of PL-1992, whatever CRS it
+        declares; when its cells are not square and north-up; or when its band
+        declares another unit than the metre, a scale or an offset.
+    """
+    with rasterio.open(path) as src:
+        # A mosaic declares the CRS it was told, over sheets of PL-2000 too
+        if max(src.bounds.right, src.bounds.top) > 1_000_000:
+            raise ValueError(
+                f"{path} does not lie in EPSG:2180 (PL-1992): its corner is "
+                f"({src.bounds.left:g}, {src.bounds.bottom:g})"
+            )
+        if src.crs is not None:
+            crs = CRS.from_user_input(src.crs)
+            horizontal = crs.sub_crs_list[0] if crs.is_compound else crs
+            if horizontal.to_epsg() != 2180:
+                raise ValueError(
+                    f"{path} is in {horizontal.name}, the pipeline takes a DEM in "
+                    "EPSG:2180 (PL-1992): reproject it first (gdalwarp -t_srs "
+                    "EPSG:2180)"
+                )
+        else:
+            west, south, east, north = _PL1992_EXTENT_M
+            bounds = src.bounds
+            if not (
+                west <= bounds.left < bounds.right <= east
+                and south <= bounds.bottom < bounds.top <= north
+            ):
+                raise ValueError(
+                    f"{path} declares no CRS and does not lie in EPSG:2180 (PL-1992): "
+                    f"its corner is ({bounds.left:g}, {bounds.bottom:g})"
+                )
+        t = src.transform
+        if t.b or t.d or not math.isclose(t.a, -t.e, rel_tol=1e-6):
+            raise ValueError(
+                f"{path} has cells of {t.a:g} x {abs(t.e):g}: the pipeline takes "
+                "square north-up cells"
+            )
+        unit = (src.units[0] or "").strip().lower()
+        if unit not in _METRES or src.scales[0] != 1.0 or src.offsets[0] != 0.0:
+            raise ValueError(
+                f"{path} holds heights in {unit or 'metres'} with the scale "
+                f"{src.scales[0]:g} and the offset {src.offsets[0]:g}: the pipeline "
+                "takes metres as they are stored"
+            )
+
+
+def require_heights(path: Path, dem: np.ndarray, valid: np.ndarray) -> None:
+    """Refuse a DEM whose cells with data hold no heights in metres.
+
+    Parameters
+    ----------
+    path : Path
+        The DEM, for the message.
+    dem : np.ndarray
+        Its cells.
+    valid : np.ndarray
+        The cells that differ from its nodata value (bool).
+
+    Raises
+    ------
+    ValueError
+        When a cell with data is NaN or lies outside ``_HEIGHTS_M``: the raster does
+        not declare its nodata value, or its heights are not metres.
+    """
+    lowest = float(np.min(dem, where=valid, initial=np.inf))
+    highest = float(np.max(dem, where=valid, initial=-np.inf))
+    if lowest > highest:
+        return  # no cell with data
+    # NaN is within nothing
+    if not (_HEIGHTS_M[0] <= lowest and highest <= _HEIGHTS_M[1]):
+        raise ValueError(
+            f"{path} has heights from {lowest:g} to {highest:g}: a cell without data "
+            "whose value the raster does not declare as nodata, or no metres"
+        )
 
 
 class GeoTiffWriter:
@@ -211,6 +311,18 @@ def read_raster(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
             "bounds": src.bounds,
             "transform": src.transform,
         }
+
+    # NaN equals nothing, itself included: a cell without data has a number here
+    if np.issubdtype(data.dtype, np.floating) and np.isnan(np.min(data)):
+        if math.isnan(metadata["nodata_value"]):
+            metadata["nodata_value"] = -9999.0
+        np.nan_to_num(
+            data,
+            copy=False,
+            nan=metadata["nodata_value"],
+            posinf=np.inf,
+            neginf=-np.inf,
+        )
 
     logger.info(f"Read raster: {metadata['nrows']}x{metadata['ncols']} cells")
     logger.info(f"Origin: ({metadata['xllcorner']:.1f}, {metadata['yllcorner']:.1f})")

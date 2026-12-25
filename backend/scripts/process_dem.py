@@ -79,6 +79,8 @@ from core.raster_io import (
     downsample_raster,
     read_ascii_grid,
     read_raster,
+    require_dem,
+    require_heights,
     save_raster_geotiff,
 )
 from core.sewer_service import (
@@ -1183,6 +1185,7 @@ def process_dem(
     base_name = input_path.stem
 
     # 1. Read DEM (supports ASC, VRT, GeoTIFF)
+    require_dem(input_path)
     suffix = input_path.suffix.lower()
     if suffix in (".vrt", ".tif", ".tiff"):
         dem, metadata = read_raster(input_path)
@@ -1200,8 +1203,10 @@ def process_dem(
         dem, stats["enclosed_nodata_cells"] = interpolate_enclosed_nodata(
             dem, nodata, overwrite=True
         )
-    valid_cells = np.sum(dem != nodata)
-    stats["valid_cells"] = int(valid_cells)
+    valid = dem != nodata
+    require_heights(input_path, dem, valid)
+    stats["valid_cells"] = int(np.count_nonzero(valid))
+    del valid
 
     # Save original DEM as GeoTIFF (full resolution, before downsampling)
     if save_intermediates:
