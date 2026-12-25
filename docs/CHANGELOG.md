@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Database, at the next start of a deployment:** migration 009 deletes the PMAXTP rows of `precipitation_data`, and the table when no other row is left. Only a copy of the database made before brings them back ([USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0100)). Reports and the sewer network stay; a user's series was never stored.
 - **Breaking: the request fields `hietogram_type`, `hietogram_alpha` and `hietogram_beta` of `hydrograph generate`**, deprecated since 0.8.1 and announced for removal in 0.9.0 ([ADR-093](decisions/0093-english-identifiers.md)): use `hyetograph_type`, `hyetograph_alpha` and `hyetograph_beta`.
 
+### Fixed
+- **A watershed of `watershed delineate` without a threshold ends at the point** (amends ADR-050). Its boundary and area were right, but the outlet, `elevation_min_m`, the longest flow path, the main channel and the other parameters came from the whole segment of the stream under the point and reached down to its end; an outlet outside the boundary was moved onto the nearest point of the boundary, a hillside. Now everything is measured from the cells above the point. The flow path gets shorter by the way from the point to the end of its segment, so the time of concentration and the hydrograph change too, most in small watersheds. A point beside a stream has no main channel (`channel_length_km` null), where the stream below it was given before. This mode now needs the rasters of the network delineation: 503 `network_rasters_missing` without them. The mode with `threshold_m2` is unchanged.
+
 ### Changed
 - **The filters of `depressions list` carry their units** (Nogat DEV-8.2). The former names work until 0.15.0: the answer has the notice `deprecated`, OpenAPI marks them `deprecated`, the catalog lists the new ones alone; both names with different values are refused. The catalog says that `bbox` is in degrees.
 

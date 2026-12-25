@@ -4,8 +4,9 @@ The commands ``watershed delineate`` and ``watershed preview`` (ADR-091).
 ``watershed delineate`` has two modes:
 - Precomputed (threshold_m2 given): BFS on pre-computed catchment graph,
   ST_Union boundary
-- Precise (no threshold): BFS at the finest threshold (DEFAULT_THRESHOLD_M2,
-  10 000 m²) + on-the-fly raster boundary via pyflwdir
+- Precise (no threshold): the watershed of the cell of the point, delineated and
+  measured on the rasters; the BFS at the finest threshold (DEFAULT_THRESHOLD_M2,
+  10 000 m²) gives only the window they are read in
 
 ``watershed preview``: the sub-catchments precomputed mode will merge, without
 the slow merge, for a progress animation in the GUI.
@@ -110,6 +111,14 @@ def _smooth_polygon_sql(polygon: BaseGeometry, db: Session) -> BaseGeometry:
     return polygon
 
 
+def _boundary_feature(boundary_poly: Polygon, area_km2: float) -> dict[str, Any]:
+    """GeoJSON Feature (WGS84) of the boundary of a watershed with its area."""
+    return polygon_to_geojson_feature(
+        transform_polygon_pl1992_to_wgs84(boundary_poly),
+        properties={"area_km2": round(area_km2, 2)},
+    )
+
+
 def _build_watershed_response(
     cg: CatchmentGraph,
     point_2180: Point,
@@ -123,7 +132,7 @@ def _build_watershed_response(
     include_hypsometric_curve: bool,
     db: Session,
 ) -> WatershedResponse:
-    """Build WatershedResponse from computed data (shared by both modes).
+    """Build WatershedResponse of a precomputed delineation from the graph.
 
     The outlet is the end of the segment of ``outlet_idx_for_stats`` at
     ``merge_threshold``, where the merged sub-catchments close: after a cascade to a
@@ -206,15 +215,8 @@ def _build_watershed_response(
         morph_dict["forest_pct"] = lc_stats.forest_pct
         morph_dict["urban_pct"] = lc_stats.urban_pct
 
-    # Build WGS84 boundary
-    boundary_wgs84 = transform_polygon_pl1992_to_wgs84(boundary_poly)
-    boundary_geojson = polygon_to_geojson_feature(
-        boundary_wgs84,
-        properties={"area_km2": round(area_km2, 2)},
-    )
-
     return WatershedResponse(
-        boundary_geojson=boundary_geojson,
+        boundary_geojson=_boundary_feature(boundary_poly, area_km2),
         outlet=OutletInfo(
             latitude=outlet_lat,
             longitude=outlet_lon,
@@ -423,7 +425,6 @@ def _delineate_precomputed(
 
     boundary_poly = boundary_to_polygon(boundary_2180)
 
-    # Build shared response
     watershed_response = _build_watershed_response(
         cg,
         point_2180,
@@ -480,11 +481,14 @@ def _delineate_precise(
     db: Session,
     include_hypsometric_curve: bool,
 ) -> dict[str, Any]:
-    """Precise mode: BFS at the finest threshold + raster boundary.
+    """Precise mode: the watershed of the cell of the point, from the rasters.
 
-    The raster delineation reads a window around the watershed of that BFS,
-    which holds the watershed of the point (core.raster_service).
+    The raster delineation reads a window around the watershed of a BFS at the
+    finest threshold, which holds the watershed of the point (core.raster_service).
+    The outlet is the cell of the point, and all the parameters are measured from
+    the cells above it (core.network_delineation.measure_basin).
     """
+    from core.network_delineation import measure_basin
     from core.raster_service import delineate_from_point
 
     threshold = DEFAULT_THRESHOLD_M2
@@ -504,24 +508,13 @@ def _delineate_precise(
             threshold_m2=threshold,
         ) from e
 
-    # BFS at the finest threshold (for graph-based network stats)
+    # Raster delineation, in a window around the precomputed watershed of the point
     upstream_indices = cg.traverse_upstream(clicked_idx)
-    upstream_indices_for_stats = upstream_indices
-    outlet_idx_for_stats = clicked_idx
-    stats = cg.aggregate_stats(
-        upstream_indices_for_stats, outlet_idx=outlet_idx_for_stats
-    )
-
-    # Raster delineation for precise boundary, in a window around the
-    # precomputed watershed of the point
     x, y = point_2180.x, point_2180.y
     bounds = catchments_bounds(
         cg.get_segment_indices(upstream_indices, threshold), threshold, db
     )
     raster_result = delineate_from_point(x, y, bounds or (x, y, x, y))
-
-    # Override area from raster (more precise)
-    area_km2 = raster_result["stats"]["area_m2"] / 1_000_000
 
     # Boundary from raster + smoothing
     boundary_raw = raster_result["polygon"]
@@ -533,22 +526,21 @@ def _delineate_precise(
 
     boundary_poly = boundary_to_polygon(boundary_2180)
 
-    # Build shared response
-    watershed_response = _build_watershed_response(
+    watershed_response = measure_basin(
         cg,
-        point_2180,
-        boundary_2180,
-        boundary_poly,
-        upstream_indices_for_stats,
-        outlet_idx_for_stats,
-        threshold,
-        area_km2,
-        stats,
-        include_hypsometric_curve,
         db,
+        raster_result["window"],
+        raster_result["mask"],
+        raster_result["outlet"],
+        boundary_2180,
     )
+    watershed_response.boundary_geojson = _boundary_feature(
+        boundary_poly, watershed_response.area_km2
+    )
+    if not include_hypsometric_curve:
+        watershed_response.hypsometric_curve = None
 
-    logger.info(f"Precise delineation: {area_km2:.2f} km2")
+    logger.info(f"Precise delineation: {watershed_response.area_km2:.2f} km2")
 
     # No cascade, no stream info, no upstream_segment_indices
     return {
