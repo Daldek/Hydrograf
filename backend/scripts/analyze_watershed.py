@@ -355,13 +355,13 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     logger.info("=" * 60)
 
     from scripts.process_dem import process_dem
-    from utils.raster_utils import create_vrt_mosaic, resample_raster
+    from utils.raster_utils import create_vrt_mosaic, in_precedence, resample_raster
 
     # Utwórz mozaikę
     mosaic_path = config.data_dir / "nmt" / "mosaic.tif"
     # Nothing else creates it: the downloads go to the store of cache_dir (ADR-061)
     mosaic_path.parent.mkdir(parents=True, exist_ok=True)
-    mosaic_path = create_vrt_mosaic(input_files, mosaic_path)
+    mosaic_path = create_vrt_mosaic(in_precedence(input_files), mosaic_path)
     logger.info(f"Utworzono mozaikę: {mosaic_path}")
 
     # Resample do zadanej rozdzielczości jeśli różna od 1m

@@ -47,6 +47,19 @@ def _gaps(function: Callable[..., Any], folder: Path, *, dem: Any, nodata: float
     return {"dem": filled.tolist(), "filled": count}
 
 
+def _overlaps(function: Callable[..., Any], folder: Path, *, sheets: Any):
+    for sheet in sheets:
+        path = folder / sheet["file"]
+        path.write_text(f"ncols 1\nnrows 1\ncellsize {sheet['cell_m']}\n")
+        metadata = {
+            "schema": "kartograf-meta/1",
+            "product": "nmt",
+            "extra": {"source": {"acquisition_date": sheet["flight"]}},
+        }
+        path.with_name(f"{path.name}.meta.json").write_text(json.dumps(metadata))
+    return [path.name for path in function(folder / s["file"] for s in sheets)]
+
+
 def _slopes(
     function: Callable[..., Any],
     folder: Path,
@@ -179,6 +192,7 @@ def _rain(function: Callable[..., Any], folder: Path, **series: Any):
 
 
 CALLS: dict[str, Callable[..., Any]] = {
+    "nmt_overlaps": _overlaps,
     "nmt_gaps": _gaps,
     "slopes_m_per_km": _slopes,
     "bdot10k_cover": _cover,

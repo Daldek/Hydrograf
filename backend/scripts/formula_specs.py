@@ -56,6 +56,20 @@ _SOIL_ADR: Final = _decision(
 TIER_B: Final[tuple[TierBSpec, ...]] = (
     # --- GUGiK: heights -----------------------------------------------------------
     TierBSpec(
+        name="nmt_overlaps",
+        function="utils.raster_utils.in_precedence",
+        definition="The sheet that gives the height of a cell several sheets have",
+        convention=_convention(
+            day="the date of the flight in GUGiK's index, as Kartograf keeps it; a "
+            "sheet without one counts as the oldest",
+            gaps="a height of any sheet before a gap",
+            sums="none",
+            order="the newer flight, then the smaller cell (to 1 cm), then the later "
+            "path; the sheets are returned with the one that wins last",
+        ),
+        source=_pipeline("1.1, the mosaic of the sheets"),
+    ),
+    TierBSpec(
         name="nmt_gaps",
         function="core.hydrology.fill_internal_nodata_holes",
         definition="Heights of the small holes of the terrain model [m]",
