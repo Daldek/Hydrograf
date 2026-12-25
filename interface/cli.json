@@ -1559,6 +1559,56 @@
     {
       "commands": [
         {
+          "name": "scripts.generate_formulas",
+          "options": [
+            {
+              "default": false,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "choices": [
+                "en",
+                "pl"
+              ],
+              "default": null,
+              "name": "--lang",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": false,
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": false,
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "scripts.generate_formulas"
+    },
+    {
+      "commands": [
+        {
           "name": "scripts.generate_interface",
           "options": [
             {

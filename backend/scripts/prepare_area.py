@@ -206,14 +206,14 @@ def prepare_area(
     logger.info("Step 3: Creating DEM mosaic")
     logger.info("=" * 60)
 
-    from utils.raster_utils import create_vrt_mosaic, get_mosaic_info
+    from utils.raster_utils import create_vrt_mosaic, get_mosaic_info, in_precedence
 
     # Try VRT first, fallback to GeoTIFF if GDAL unavailable
     mosaic_path = output_dir / "dem_mosaic.vrt"
 
     try:
         mosaic_path = create_vrt_mosaic(
-            input_files=downloaded_files,
+            input_files=in_precedence(downloaded_files),
             output_vrt=mosaic_path,
             resolution="highest",
             nodata=-9999.0,

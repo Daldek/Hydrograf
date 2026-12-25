@@ -6,7 +6,9 @@ wheels are installed. Everything that rasterio can do is done for real on small
 GeoTIFFs written into tmp_path.
 """
 
+import json
 import logging
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -21,6 +23,7 @@ from utils.raster_utils import (
     align_to_cellsize,
     create_vrt_mosaic,
     get_mosaic_info,
+    in_precedence,
     normalize_crs,
     resample_raster,
 )
@@ -379,20 +382,77 @@ class TestCreateVrtMosaic:
             expected = np.array([[1.0, 2.0, 1.0, 2.0], [3.0, 4.0, 3.0, 4.0]])
             assert np.array_equal(merged.read(1), expected)
 
-    def test_merged_tiles_fill_the_nodata_of_earlier_tiles(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(raster_utils, "subprocess", FakeGdal(missing=True))
-        first = np.full((3, 3), 5.0)
-        first[0, 0] = NODATA
-        second = np.full((3, 3), 7.0)  # same extent as the first
-        a = write_geotiff(tmp_path / "a.tif", first)
-        b = write_geotiff(tmp_path / "b.tif", second)
+    @pytest.fixture(params=["gdalbuildvrt", "rasterio.merge"])
+    def way(self, request, monkeypatch):
+        """Both ways to make a mosaic, the first with the real tool."""
+        if request.param == "rasterio.merge":
+            monkeypatch.setattr(raster_utils, "subprocess", FakeGdal(missing=True))
+        elif shutil.which("gdalbuildvrt") is None:
+            pytest.skip("gdalbuildvrt is not installed")
+        return request.param
+
+    def test_the_later_tile_wins_and_its_gaps_keep_the_earlier(self, tmp_path, way):
+        later = np.full((3, 3), 7.0)
+        later[0, 0] = NODATA
+        a = write_geotiff(tmp_path / "a.tif", np.full((3, 3), 5.0))
+        b = write_geotiff(tmp_path / "b.tif", later)  # the same extent
 
         result = create_vrt_mosaic([a, b], tmp_path / "mosaic.vrt", nodata=NODATA)
 
-        expected = np.full((3, 3), 5.0)
-        expected[0, 0] = 7.0
-        with rasterio.open(result) as merged:
-            assert np.array_equal(merged.read(1), expected)
+        expected = np.full((3, 3), 7.0)
+        expected[0, 0] = 5.0
+        with rasterio.open(result) as mosaic:
+            assert np.array_equal(mosaic.read(1), expected)
+
+    @pytest.mark.parametrize("coarse_first", [True, False])
+    def test_a_mosaic_has_the_finest_cells_of_its_tiles(
+        self, tmp_path, way, coarse_first
+    ):
+        coarse = write_geotiff(tmp_path / "a.tif", np.full((3, 3), 5.0), cell=10.0)
+        fine = write_geotiff(
+            tmp_path / "b.tif", np.full((6, 6), 7.0), west=WEST + 30, cell=5.0
+        )
+        tiles = [coarse, fine] if coarse_first else [fine, coarse]
+
+        result = create_vrt_mosaic(tiles, tmp_path / "mosaic.vrt", nodata=NODATA)
+
+        with rasterio.open(result) as mosaic:
+            assert mosaic.res == (5.0, 5.0)
+            assert np.array_equal(
+                mosaic.read(1), np.hstack([np.full((6, 6), 5.0), np.full((6, 6), 7.0)])
+            )
+
+
+class TestInPrecedence:
+    @staticmethod
+    def sheet(folder, name, *, flight=None, cellsize=1.0):
+        path = write_asc(folder / name, 500000.0, cellsize=cellsize)
+        if flight is not None:
+            metadata = {
+                "schema": "kartograf-meta/1",
+                "product": "nmt",
+                "extra": {"source": {"acquisition_date": flight}},
+            }
+            path.with_name(f"{name}.meta.json").write_text(json.dumps(metadata))
+        return path
+
+    def test_the_flight_then_the_cell_then_the_path_decide(self, tmp_path):
+        newest = self.sheet(tmp_path, "a.asc", flight="2024-09-23", cellsize=5.0)
+        fine_b = self.sheet(tmp_path, "b.asc", flight="2024-07-21", cellsize=0.9994)
+        fine_c = self.sheet(tmp_path, "c.asc", flight="2024-07-21")
+        coarse = self.sheet(tmp_path, "d.asc", flight="2024-07-21", cellsize=5.0)
+        unknown = self.sheet(tmp_path, "e.asc")
+
+        ordered = in_precedence([fine_c, newest, unknown, coarse, fine_b])
+
+        assert ordered == [unknown, coarse, fine_b, fine_c, newest]
+
+    def test_sheets_of_one_flight_keep_the_order_of_their_paths(self, tmp_path):
+        sheets = [
+            self.sheet(tmp_path, f"{name}.asc", flight="2024-07-21") for name in "abc"
+        ]
+
+        assert in_precedence(set(sheets)) == sheets
 
 
 class TestDescribeMosaic:

@@ -32,6 +32,7 @@ from shapely.geometry.base import BaseGeometry
 
 from core.catchment_graph import CatchmentGraph
 from scripts.process_dem import process_dem
+from utils.geometry import transform_geometry_pl1992_to_wgs84
 
 # A land cover polygon: category, BDOT10k class, imperviousness, geometry
 LandCover = tuple[str, str, float, BaseGeometry]
@@ -427,6 +428,20 @@ class FakeDatabase:
                 for i in params["idxs"]
                 if i in catchments
             )
+        if "ST_Contains(geom" in sql and "stream_catchments" in sql:
+            point = shapely.Point(params["x"], params["y"])
+            row = next(
+                (
+                    SimpleNamespace(segment_idx=c["segment_idx"])
+                    for c in self.run.catchments[self._threshold(params)]
+                    if wkt.loads(c["wkt"]).contains(point)
+                ),
+                None,
+            )
+            return self._result(row=row)
+        if "ST_ChaikinSmoothing" in sql:
+            # The boundary of the precise mode, here without its smoothing
+            return self._result(row=SimpleNamespace(geom=params["wkb"]))
         if "ST_EndPoint(geom)" in sql:
             segments = self.run.segments[self._threshold(params)]
             x, y = segments[params["seg_idx"] - 1]["coords"][-1]
@@ -453,6 +468,19 @@ class FakeDatabase:
                     geom=shapely.union_all(parts, grid_size=params["grid_m"]).wkb,
                 )
                 for element, parts in by_element.items()
+            )
+        if "FROM stream_network" in sql and "ST_AsGeoJSON" in sql:
+            segments = self.run.segments[self._threshold(params)]
+            return self._result(
+                SimpleNamespace(
+                    segment_idx=i,
+                    geojson=shapely.to_geojson(
+                        transform_geometry_pl1992_to_wgs84(
+                            LineString(segments[i - 1]["coords"])
+                        )
+                    ),
+                )
+                for i in params["idxs"]
             )
         if "FROM stream_network" in sql and "ST_AsBinary(geom)" in sql:
             segments = self.run.segments[self._threshold(params)]

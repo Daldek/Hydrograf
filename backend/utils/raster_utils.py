@@ -16,6 +16,7 @@ import math
 import re
 import subprocess
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -192,6 +193,49 @@ def _sheet_frame(path: Path) -> tuple[float, float, float, float, float]:
         return (*src.bounds, src.res[0])
 
 
+def in_precedence(sheets: Iterable[Path]) -> list[Path]:
+    """Order NMT sheets for ``create_vrt_mosaic``, where the later one wins.
+
+    Where two sheets have a height for the same cell, the one with the newer flight
+    wins, then the one with the smaller cells, then the later one by its path. A sheet
+    without Kartograf metadata counts as the oldest. The order needs the sheets as
+    Kartograf stored them: the copies of ``normalize_crs`` and ``align_to_cellsize``
+    have no metadata, but keep the order they are given.
+
+    Parameters
+    ----------
+    sheets : Iterable[Path]
+        The sheets of a mosaic, in any order.
+
+    Returns
+    -------
+    list[Path]
+        The sheets, the one that wins last.
+    """
+    from kartograf import InvalidSidecarError, read_sidecar
+
+    def rank(sheet: Path) -> tuple[str, float, Path]:
+        try:
+            flight = read_sidecar(sheet).data_date or ""
+        except InvalidSidecarError:
+            flight = ""
+        return flight, -_nominal_cellsize_m(sheet), sheet
+
+    return sorted(sheets, key=rank)
+
+
+def _nominal_cellsize_m(sheet: Path) -> float:
+    """Return the cell size of a sheet to 1 cm: GUGiK's 1 m grids have 0.9994 m too."""
+    if sheet.suffix.lower() == ".asc":
+        cellsize = float(_read_asc_header(sheet).get("cellsize", TARGET_RES_M))
+    else:
+        import rasterio
+
+        with rasterio.open(sheet) as src:
+            cellsize = float(src.res[0])
+    return round(cellsize, 2)
+
+
 def align_to_cellsize(
     input_files: list[Path],
     output_dir: Path,
@@ -321,6 +365,8 @@ def create_vrt_mosaic(
 
     Tries to use GDAL's gdalbuildvrt for true VRT (virtual raster).
     Falls back to rasterio.merge for physical merge if GDAL is unavailable.
+    Both ways give the same cells: where inputs overlap, the later one that has a
+    value wins (``in_precedence`` orders NMT sheets).
 
     Parameters
     ----------
@@ -472,11 +518,12 @@ def _create_mosaic_rasterio(
     src_files = [rasterio.open(f) for f in input_files]
 
     try:
-        # Merge all files
+        # As gdalbuildvrt: the finest cells of the inputs, the last value on top
         mosaic, out_transform = merge(
             src_files,
+            res=min(src.res for src in src_files),
             nodata=nodata,
-            method="first",  # Use first non-nodata value
+            method="last",
         )
 
         # Get metadata from first file

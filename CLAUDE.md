@@ -96,6 +96,7 @@ docker compose up -d db                 # PostGIS; the compose files do not publ
 uv run alembic upgrade head             # in backend/: migrations
 uv run uvicorn api.main:app --reload    # in backend/: API on :8000
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"   # one-off preprocessing
+uv run python -m scripts.generate_formulas    # in backend/: docs/FORMULAS.md from scripts/formula_specs.py
 uv run python -m scripts.generate_interface   # in backend/: interface/ (Nogat AGI-4.5) after a change of the API, the catalog, the settings or the registry; --check fails when stale
 uv run python -m scripts.generate_schemas     # in backend/: schemas/hydrograf-*.schema.json (AGI-4.1) after a change of a result model
 ```
@@ -141,6 +142,7 @@ The full module map is in `docs/ARCHITECTURE.md` (backend §2.1, frontend §4.1)
 | Decisions | [docs/DECISIONS.md](docs/DECISIONS.md) (index; ADR-001 to 057), [docs/decisions/](docs/decisions/) (ADR-058 and later) |
 | The producers | [docs/integrations/](docs/integrations/) (KARTOGRAF, HYDROLOG; OBSERWATOR, the record of the integration removed by ADR-099) |
 | Calculations | [docs/COMPUTATION_PIPELINE.md](docs/COMPUTATION_PIPELINE.md) |
+| What Hydrograf decides on numbers: gaps, covers, soils, areas, which source wins (CMP-1.8) | [docs/FORMULAS.md](docs/FORMULAS.md) |
 | Open items | [docs/BACKLOG.md](docs/BACKLOG.md), [docs/TECHNICAL_DEBT.md](docs/TECHNICAL_DEBT.md) |
 | Preprocessing scripts | [backend/scripts/README.md](backend/scripts/README.md) |
 | Changes for users | [docs/CHANGELOG.md](docs/CHANGELOG.md) |

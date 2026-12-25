@@ -1,0 +1,90 @@
+{
+  "dataset": "pl.gugik.bdot10k",
+  "country": "PL",
+  "product": "bdot10k",
+  "provider": "GUGiK",
+  "horizontal_crs": "EPSG:2180",
+  "vertical_crs": null,
+  "vertical_source": "native",
+  "resolution": null,
+  "nodata": null,
+  "request": {
+    "teryt": "1209",
+    "format": "GPKG",
+    "layers": [
+      "PTGN",
+      "PTKM",
+      "PTLZ",
+      "PTNZ",
+      "PTPL",
+      "PTRK",
+      "PTSO",
+      "PTTR",
+      "PTUT",
+      "PTWP",
+      "PTWZ",
+      "PTZB",
+      "SKJZ",
+      "SWRS"
+    ]
+  },
+  "license": {
+    "id": "PL-PGiK-40a",
+    "attribution": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, BDOT10k (wytworzono 2026, pozyskano 2026-12-23); dane przetworzone",
+    "url": "https://www.geoportal.gov.pl"
+  },
+  "downloaded_at": "2026-12-23T22:08:18.789498+00:00",
+  "kartograf_version": "0.12.0",
+  "producer_version": "0.12.0",
+  "transform": null,
+  "extra": {
+    "source": {
+      "url": "https://opendata.geoportal.gov.pl/bdot10k/schemat2021/GPKG/12/1209_GPKG.zip",
+      "teryt": "1209",
+      "format": "GPKG",
+      "classes": [
+        "PTGN",
+        "PTKM",
+        "PTLZ",
+        "PTNZ",
+        "PTPL",
+        "PTRK",
+        "PTSO",
+        "PTTR",
+        "PTUT",
+        "PTWP",
+        "PTWZ",
+        "PTZB",
+        "SKJZ",
+        "SWRS"
+      ]
+    },
+    "http": {
+      "etag": "\"6ab40a73-25d84bf\"",
+      "last_modified": "Wed, 23 Sep 2026 17:20:51 GMT",
+      "content_length": 39683263
+    },
+    "parent_request": {
+      "bbox": [
+        20.015,
+        49.92,
+        20.045,
+        49.94
+      ],
+      "bbox_crs": "EPSG:4326",
+      "countries": [
+        "PL"
+      ]
+    },
+    "version": {
+      "label": "2026-12-23",
+      "label_source": "downloaded"
+    },
+    "link": "hardlink",
+    "link_target": "../versions/teryt/2026-12-23_c0670000/1209.gpkg"
+  },
+  "sha256": "c0670000ca37c5d5aedaa79654b1fabe53e02d17a2f387187550a674d4ed6eb1",
+  "size_bytes": 62545920,
+  "schema": "kartograf-meta/1",
+  "producer": "kartograf"
+}
