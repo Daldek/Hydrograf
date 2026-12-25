@@ -269,7 +269,7 @@
         els.body.appendChild(section('Teren i gleba', [table(landRows(data))],
             'pokrycie terenu — BDOT10k (GUGiK), CN — tablice TR-55 (Hydrolog) dla klasy pokrycia i grupy glebowej punktu (B, gdy jej brak), przeliczenie AMC — Hydrolog; grupy glebowe — ISRIC SoilGrids; zagłębienia — analiza NMT'));
         els.body.appendChild(section('Sieć spływu', [table(networkRows(data.subcatchment))],
-            'zlewnie cząstkowe i linie spływu z NMT — Hydrograf; ujście sieci to miejsce, w którym woda opuszcza obszar danych Hydrografu (nie musi to być ujście rzeki)'));
+            'zlewnie cząstkowe i linie spływu z NMT — Hydrograf; ujście sieci to miejsce, w którym woda opuszcza obszar danych Hydrografa (nie musi to być ujście rzeki)'));
     }
 
     function showLoading() {

@@ -1190,7 +1190,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
             ),
         ),
         errors=(),
-        summary_pl="Wypisz polecenia Hydrografu z ich trasami i skutkami.",
+        summary_pl="Wypisz polecenia Hydrografa z ich trasami i skutkami.",
         description_pl=(
             "Jeden wpis na polecenie: nazwa, identyfikator operacji, streszczenie, "
             "skutki, czy tylko odczytuje i trasa na tym serwerze (`rest`), oraz `long` "
