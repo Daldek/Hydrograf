@@ -68,6 +68,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import substring
 
+from core.height_systems import horizontal_crs
 from core.hydrology import (
     CONNECTOR,
     LAKE_SNAP_M,
@@ -214,7 +215,7 @@ def read_water(hydro: Path, region: BaseGeometry) -> np.ndarray:
 def read_dem(path: Path, bounds: tuple[float, ...]) -> tuple[np.ndarray, Affine, Any]:
     """Read the DEM in a window of the bounds: (values, transform, nodata)."""
     with rasterio.open(path) as src:
-        if src.crs is None or src.crs.to_epsg() != 2180:
+        if src.crs is None or horizontal_crs(src.crs).to_epsg() != 2180:
             raise ValueError(f"{path} is not in EPSG:2180")
         window = (
             from_bounds(*bounds, transform=src.transform)
@@ -1351,7 +1352,6 @@ def build_parser() -> Parser:
             "GeoPackage BDOT10k z OT_SWRS_L, OT_SWKN_L, OT_SWRM_L i OT_PTWP_A",
             "BDOT10k GeoPackage with OT_SWRS_L, OT_SWKN_L, OT_SWRM_L and OT_PTWP_A",
         ),
-        old=("--hydro",),
         kind=Path,
         required=True,
         exists=True,
@@ -1359,7 +1359,6 @@ def build_parser() -> Parser:
     parser.option(
         "--dem-file",
         tr("NMT w EPSG:2180 (VRT, GeoTIFF)", "DEM in EPSG:2180 (VRT, GeoTIFF)"),
-        old=("--dem",),
         kind=Path,
         required=True,
         exists=True,
@@ -1370,7 +1369,6 @@ def build_parser() -> Parser:
             "obszar: GPKG, z warstwą po dwukropku albo w --layer",
             "the area: a GPKG, its layer after a colon or in --layer",
         ),
-        old=("--area",),
         required=True,
         metavar="FILE",
     )
@@ -1387,7 +1385,6 @@ def build_parser() -> Parser:
             f"zlewnie MPHP z polem {CATCHMENT_CODE}: GPKG[:warstwa]",
             f"MPHP catchments with {CATCHMENT_CODE}: GPKG[:layer]",
         ),
-        old=("--catchments",),
         metavar="FILE",
     )
     parser.option(
@@ -1405,7 +1402,6 @@ def build_parser() -> Parser:
             "nowy GeoPackage na dysku lokalnym",
             "the new GeoPackage, on a local disk",
         ),
-        old=("--out",),
         kind=Path,
         required=True,
     )

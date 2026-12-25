@@ -82,6 +82,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from core.config import get_settings
+from core.data_origins import Origin, file_origins, record_origins
 from scripts._cli import Parser, Result, run, tr
 from utils.soil_groups import SoilPiece
 
@@ -759,6 +760,7 @@ def import_to_database(
     database_url: str,
     batch_size: int = 1000,
     clear_existing: bool = False,
+    origins: Sequence[Origin] = (),
 ) -> tuple[int, int]:
     """
     Import the records of a package into the land_cover table in one transaction.
@@ -773,6 +775,8 @@ def import_to_database(
         Number of records per batch
     clear_existing : bool
         If True, delete the land cover of every county before the import
+    origins : Sequence[Origin]
+        The package, recorded in the same transaction
 
     Returns
     -------
@@ -787,6 +791,7 @@ def import_to_database(
             if clear_existing:
                 logger.info("Clearing existing land_cover data...")
                 conn.execute(text("TRUNCATE TABLE land_cover RESTART IDENTITY CASCADE"))
+            record_origins(conn, "land_cover", origins, whole=clear_existing)
             return replace_land_cover(conn, records, batch_size)
     finally:
         engine.dispose()
@@ -875,6 +880,7 @@ def import_landcover(
         database_url=database_url,
         batch_size=batch_size,
         clear_existing=clear_existing,
+        origins=file_origins([input_path]),
     )
 
     return stats
@@ -894,12 +900,10 @@ def build_parser() -> Parser:
             "policz, co zostałoby wczytane; niczego nie zapisuj",
             "count what would be imported; write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.option(
         "--input-file",
         tr("paczka powiatu (.gpkg)", "the county package (.gpkg)"),
-        old=("--input", "-i"),
         kind=Path,
         required=True,
         exists=True,
@@ -916,7 +920,6 @@ def build_parser() -> Parser:
             "najpierw usuń pokrycie terenu wszystkich powiatów",
             "first delete the land cover of every county",
         ),
-        old=("--clear-existing",),
     )
     return parser
 

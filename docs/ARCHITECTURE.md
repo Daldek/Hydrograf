@@ -144,6 +144,7 @@ Summary of the key ADRs:
 | [ADR-101](decisions/0101-the-server-behind-a-front-and-its-keys.md) | The server behind a front | Tuga's layer around the app: the clients' keys, the trusted proxy and the hosts; every credential from a file |
 | [ADR-102](decisions/0102-the-operators-routes-under-api-admin.md) | The operator's routes under /api/admin/ | Resources, cleanup, DEM processing and the sewer network leave `/api/v1`; the panel's reports, statistics and status stay |
 | [ADR-103](decisions/0103-the-maps-layers-for-another-page.md) | The map's layers for a page of another server | The commands `instance describe`, `layers attribution`, `layers describe`, `layers image` and `layers export`, the terrain as a collection; the storm sewers shown only with `HYDROGRAF_SEWER_PUBLIC` |
+| [ADR-105](decisions/0105-the-origin-of-the-loaded-data.md) | The origin of the loaded data | `data_origins` has a row for each file a set was made from, written in the transaction of its rows; `provenance list` gives them; the three `updated_at` columns know their zone |
 
 ---
 
@@ -180,6 +181,7 @@ backend/
 │       ├── identify.py            # The command point identify (core/point_info.py)
 │       ├── jobs.py                # /api/v1/jobs: POST starts a job of a long command; GET jobs/<id>, GET jobs/<id>/result, POST jobs/<id>/cancel (ADR-091)
 │       ├── layers.py              # The commands of the group layers: availability, thresholds, attribution, describe, image, export (ADR-091, ADR-103)
+│       ├── provenance.py          # The command provenance list: the files the data were made from (ADR-105)
 │       ├── instance.py            # The command instance describe: instance.json as the API gives it (ADR-091)
 │       ├── network.py             # The commands network delineate (ADR-080; long: a job): the network at control points and its hand-off, one network at a time per process; network preview (ADR-081): the same network composed on the catchment graph
 │       ├── profile.py             # The command terrain profile
@@ -201,11 +203,14 @@ backend/
 │   ├── cn_tables.py               # The BDOT10k class of each land cover source, its CN from Hydrolog's table (ADR-097)
 │   ├── config.py                  # YAML config loading (load_config(), get_settings(), resolve_dem_path() — DEM auto-discovery ADR-049), gui_table() of HYDROGRAF_GUI or of nogat.toml (ADR-082, ADR-084), the request limit, the data_dir of the statistics, state_dir() of the logs (Nogat DEV-18.1, DEV-18.2), the base maps' environment variables and KIT_DIR, the kit's directory
 │   ├── constants.py               # Project-wide constants (CRS, unit conversions, limits)
+│   ├── data_origins.py            # The files each loaded set was made from, written by the loaders: the table data_origins (ADR-105)
 │   ├── data_sources.py            # The products of the instance's data and when they were made and downloaded: `sources` of frontend/data/instance.json (ADR-085)
 │   ├── database.py                # Database connection pool
 │   ├── db_bulk.py                 # Bulk INSERT via COPY, timeout mgmt
 │   ├── divide_flow_path.py        # The longest flow paths of a watershed from its farthest cell and from its boundary, on the saved rasters (ADR-048, ADR-070); the equal-area slope of the longest one's profile on the filled DEM, Lutz's Jg (ADR-088)
 │   ├── errors.py                  # HydrografError and its subclasses, one code of the registry each (ERR-1, ERR-4)
+│   ├── field_names.py             # The fields renamed by Nogat's data model (DAT-10.2): what a request may name either way
+│   ├── height_systems.py          # The system of the heights (`vertical_crs`, DAT-5.2) and the two parts of a compound CRS of a raster
 │   ├── formula_versions.py        # The formula_version of each of Hydrolog's formulas a hydrograph or a delineated watershed depends on, read from Hydrolog's specs (Nogat CMP-2.8)
 │   ├── handoff.py                 # The hand-off nogat-handoff/1 to Hydrolog's GUI: build_handoff (a watershed, ADR-068), build_network_handoff (a network, ADR-080)
 │   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one warnings.showwarning hook (api/main.py, after the log starts), a collector per request in a context variable (E5b-06)
@@ -278,11 +283,12 @@ backend/
 │   ├── backfill_outlet_flow_dist.py # Fills stream_catchments.outlet_flow_dist_m (migration 003)
 │   ├── migrate_database.py        # As the administrator: PostGIS of a new image, the migrations, the role of the API (ADR-098)
 │   ├── generate_errors.py         # Generates core/_errors.py from the vendored error registry (ERR-3)
+│   ├── generate_schemas.py        # Generates schemas/hydrograf-<kind>-1.schema.json, the schema of each command's document, from its model (Nogat AGI-4.1)
 │   ├── README.md                  # The scripts and their options
 │   └── clean.py                  # Cleans generated data (rasters, tiles, DB, cache)
 │
 ├── migrations/
-│   └── versions/                  # 001–008: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097)
+│   └── versions/                  # 001–010: 001 the squashed initial schema, 006 drops land_cover.cn_value (ADR-075), 007 adds feedback.context (ADR-084), 008 soil_hsg.assumed (ADR-097), 009 no PMAXTP depths (ADR-099), 010 data_origins (ADR-105)
 │
 ├── utils/
 │   ├── __init__.py
@@ -338,6 +344,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 | `layers image` | `GET /api/v1/layers/image?layer=terrain\|depressions` | `hydrograf-layer-image/1` | the PNG in base64 with its bounds; 404 `no_data`, `layer_missing` |
 | `layers export` | `GET /api/v1/layers/export?layer=lakes\|bdot_streams\|soils` | `hydrograf-layer-export/1` | a FeatureCollection; 404 `no_data`, `layer_missing` |
 | `instance describe` | `GET /api/v1/instance/describe` | `hydrograf-instance/1` | `/data/instance.json`; 404 `no_data`, `instance_not_described`, without it |
+| `provenance list` | `GET /api/v1/provenance/list` | `hydrograf-provenance/1` | [ADR-105](decisions/0105-the-origin-of-the-loaded-data.md): the files of each loaded set; an input that names its set alone: origin unknown |
 | `commands list` | `GET /api/v1/commands/list` | `hydrograf-command-list/1` | 2.2.0a |
 | `commands schema` | `GET /api/v1/commands/schema` | `hydrograf-commands/1` | 2.2.0a |
 
@@ -577,9 +584,11 @@ Errors (application/problem+json):
 - 400 validation_error: coordinates, a non-positive threshold_m2; in the precise mode a point off the rasters
 - 422 calculation_error: the boundary could not be built
 - 422 unsupported (reason window_too_large): precise mode, the window of the rasters holds more than 40 million cells
-- 503 store_unavailable: the catchment graph is not loaded; in the precise mode the DEM is not on the grid of the flow directions (reason raster_grids_differ)
+- 503 store_unavailable: the catchment graph is not loaded; in the precise mode a raster is missing (reason network_rasters_missing) or not on the grid of the flow directions (reason raster_grids_differ)
 - 500 internal_error: the delineation failed
 ```
+
+The two modes close the watershed at different places. The precomputed mode merges whole sub-catchments, so its outlet is the lower end of the segment of the point (`snap_distance_m`, the notice `outlet_far_from_point`). The precise mode closes it at the cell of the point: the outlet is the centre of that cell, and the elevations, the flow paths, the main channel, the drainage indices and the hypsometric curve are measured from the cells above it (`core.network_delineation.measure_basin`), on the six rasters the network delineation reads (`network_rasters_missing` without them). A point beside a stream has no channel: `channel_length_km` and `main_stream_geojson` are null.
 
 The precise mode delineates the watershed of the point with pyflwdir on the flow directions of the preprocessing (`core/raster_service.py`), but reads them and the DEM only in a window: the bounding box of the precomputed watershed of the point at `DEFAULT_THRESHOLD_M2` (`ST_Extent` of its sub-catchments, `catchments_bounds`) plus 50 m. While the delineated watershed touches a side of the window that is not the edge of the rasters, that side moves out by half the window (at least 64 cells) and the delineation runs again, so the result is the one of the whole rasters. A window of more than 40 million cells (1000 km² of 5 m cells, about 1.5 GB at the peak of a delineation) is refused before it is read, and the DEM must have the transform and the shape of `dem_mosaic_03_flowdir.tif`.
 
@@ -845,7 +854,8 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain 
 {
   "schema": "hydrograf-terrain-profile/1",
   "distances_m": [0.0, 10.5, ...],
-  "elevations_m": [150.0, 151.2, ..., 0.0],
+  "elevations_m": [150.0, 151.2, ..., null],
+  "vertical_crs": "EPSG:9651",
   "dem_gaps": [false, false, ..., true],
   "total_length_m": 1050.0,
   "attribution": ["Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT (wytworzono …, pozyskano …); dane przetworzone"],
@@ -854,7 +864,9 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `terrain 
 Response: 404 no_data (no_elevation_data) when no sample has DEM data
 ```
 
-`dem_gaps` marks the samples where the DEM has no data (off its extent, e.g. past the boundary of the clipped data); `elevations_m` holds 0.0 there, so a client must read the mask, not the value (the frontend draws a gap, B5).
+`dem_gaps` marks the samples where the DEM has no data (off its extent, e.g. past the boundary of the clipped data); `elevations_m` holds null there (Nogat DAT-6.3; 0.0 before; the frontend draws a gap, B5).
+
+**The system of heights (DAT-5.2):** every document with a height has `vertical_crs`: this profile, `point identify`, the outlet and the morphometry of a watershed, `network delineate` and the terrain of `layers describe`. It is `nmt.vertical_crs` of `instance.json`, `EPSG:9651` (PL-EVRF2007-NH) for the NMT of GUGiK; an older file names it by the segment of its store, and null means that the file does not say (run `scripts.write_instance_info` again).
 
 `attribution` and `terms_notice` are G of the NMT of the elevations ([ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md)), once, and no terms line. The water of the analysis results was withdrawn with them ([ADR-096](decisions/0096-external-analysis-results-withdrawn.md)).
 
@@ -879,7 +891,6 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
           features, the largest volume first, each with id, volume_m3, area_m2, max_depth_m
           and mean_depth_m; bbox optional, in WGS84
 ```
-`min_volume`, `max_volume`, `min_area` and `max_area`, the former names, work until 0.15.0 with the notice `deprecated`.
 
 #### 2.2.7 MVT Tiles
 ```
@@ -2150,6 +2161,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.53 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)) and the system of heights (Nogat DAT-5.2): §1.2, §2.1, §2.2.0a, §2.2.5
 - 2.52 (2026-12-24): the map's layers for another page ([ADR-103](decisions/0103-the-maps-layers-for-another-page.md)): `layers describe`, `layers image`, `layers export`, the collections `hydrograf-terrain` and `hydrograf-sewer`, `HYDROGRAF_SEWER_PUBLIC`: §1.2, §2.1, §2.2.0a, §2.2.3a
 - 2.51 (2026-12-24): the commands `instance describe` and `layers attribution`: §1.2, §2.1, §2.2.0a
 - 2.50 (2026-12-24): the operator's routes at `/api/admin/` ([ADR-102](decisions/0102-the-operators-routes-under-api-admin.md)): §1.2, §2.1, §2.2.8, §5.2

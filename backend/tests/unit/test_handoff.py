@@ -679,3 +679,4 @@ class TestDesignStorms:
         computed_with = body["handoff"]["result"]["computed_with"]
         assert computed_with["formula_versions"] == versions
         assert computed_with["version"] == body["hydrolog_version"]
+        assert body["computed_with"] == computed_with

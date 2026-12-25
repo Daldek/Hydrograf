@@ -12,7 +12,6 @@ def add_point(parser: Parser, *, required: bool, buffer_km: float = 5.0) -> None
     parser.option(
         "--latitude",
         tr("szerokość geograficzna (WGS84)", "latitude (WGS84)"),
-        old=("--lat",),
         kind=float,
         required=required,
         unit="deg",
@@ -20,15 +19,15 @@ def add_point(parser: Parser, *, required: bool, buffer_km: float = 5.0) -> None
     parser.option(
         "--longitude",
         tr("długość geograficzna (WGS84)", "longitude (WGS84)"),
-        old=("--lon",),
         kind=float,
         required=required,
         unit="deg",
     )
+    if not required:
+        parser.needs("--longitude", "--latitude")
     parser.option(
         "--buffer-km",
         tr("promień obszaru wokół punktu", "radius of the area around the point"),
-        old=("--buffer",),
         kind=float,
         default=buffer_km,
         unit="km",
@@ -47,7 +46,7 @@ def add_scale(parser: Parser) -> None:
 
 def add_metadata_cache(parser: Parser, text: str) -> None:
     """Add the file of Kartograf's metadata cache."""
-    parser.option("--metadata-cache-file", text, old=("--metadata-cache",), kind=Path)
+    parser.option("--metadata-cache-file", text, kind=Path)
 
 
 def add_waterbodies(parser: Parser) -> None:
@@ -69,7 +68,6 @@ def add_waterbodies(parser: Parser) -> None:
             "najmniejszy zbiornik; mniejsze są pomijane",
             "the smallest water body; smaller ones are ignored",
         ),
-        old=("--waterbody-min-area",),
         kind=float,
         unit="m2",
     )
@@ -80,7 +78,7 @@ def add_units_options(parser: Parser, file_text: str) -> None:
     parser.section(
         tr("przetwarzanie jednostkami PGW", "processing by PGW units (ADR-071)")
     )
-    parser.option("--units-file", file_text, old=("--units",), kind=Path, exists=True)
+    parser.option("--units-file", file_text, kind=Path, exists=True)
     parser.option(
         "--units-catchments-file",
         tr(
@@ -89,7 +87,6 @@ def add_units_options(parser: Parser, file_text: str) -> None:
             "catchments (e.g. of the MPHP) grouped into the units, each to the unit it "
             "overlaps most",
         ),
-        old=("--units-catchments",),
         kind=Path,
         exists=True,
     )
@@ -144,7 +141,6 @@ def add_polygons(parser: Parser) -> None:
     parser.option(
         "--input-file",
         tr("GeoPackage z wielokątami", "GeoPackage of the polygons"),
-        old=("--input",),
         kind=Path,
         required=True,
         exists=True,
@@ -168,9 +164,7 @@ def add_polygons(parser: Parser) -> None:
 
 def add_raster(parser: Parser, text: str) -> None:
     """Add the raster a script draws and the CRS it may lack."""
-    parser.option(
-        "--input-file", text, old=("--input",), kind=Path, required=True, exists=True
-    )
+    parser.option("--input-file", text, kind=Path, required=True, exists=True)
     parser.option(
         "--source-crs",
         tr(
@@ -192,7 +186,6 @@ def add_metadata_output(parser: Parser) -> None:
     parser.option(
         "--meta-output",
         tr("plik JSON z metadanymi", "the JSON file of the metadata"),
-        old=("--meta",),
         kind=Path,
         required=True,
     )

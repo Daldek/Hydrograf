@@ -49,6 +49,8 @@ from rasterio.windows import Window
 from rasterio.windows import transform as window_transform
 from scipy.ndimage import find_objects
 
+from core.height_systems import horizontal_crs
+
 logger = logging.getLogger(__name__)
 
 # Rows and columns of a GeoTIFF block (the convention of core.raster_io).
@@ -236,7 +238,7 @@ def _open_raster(
             )
         if not _same_grid(dataset.transform, grid.transform, cell):
             raise ValueError(f"Raster {suffix!r} is not on the pixel grid of the DEM")
-        if dataset.crs != grid.crs:
+        if dataset.crs is None or horizontal_crs(dataset.crs) != grid.crs:
             raise ValueError(f"Raster {suffix!r} is not in the CRS of the DEM")
         dtype = np.dtype(dataset.dtypes[0])
         read = _file_reader(dataset)
@@ -621,7 +623,11 @@ def write_unit_mosaics(
             if dem.nodata is None or dem.crs is None:
                 raise ValueError("The DEM requires a nodata value and a CRS")
             grid = _Grid(
-                dem.height, dem.width, dem.transform, dem.crs, float(dem.nodata)
+                dem.height,
+                dem.width,
+                dem.transform,
+                horizontal_crs(dem.crs),
+                float(dem.nodata),
             )
             if (
                 not isinstance(owners, np.ndarray)

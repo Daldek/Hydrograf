@@ -49,8 +49,8 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
   `HTTPException`, never a code outside the registry (ERR-1). `core/_errors.py` is generated:
   `uv run python -m scripts.generate_errors` after the registry in `schemas/nogat/` changes.
 - A script of `backend/scripts/` declares its options on `scripts/_cli.Parser`, its help with `tr(pl, en)`, and
-  runs through `scripts/_cli.run` (Nogat AGI §3). A renamed option keeps its former name in `old=` until
-  `REMOVED_IN`; `tests/unit/test_scripts_cli.py` checks every script.
+  runs through `scripts/_cli.run` (Nogat AGI §3).
+  `tests/unit/test_scripts_cli.py` checks every script.
 - Names carry units: `area_km2`, `elevation_m`, `discharge_m3s`, `time_concentration_min`,
   `slope_percent`, `precipitation_mm`, `length_km` (DEV-8.2).
 - Front end: colours, fonts, radii and shadows come only from the variables of
@@ -98,6 +98,7 @@ uv run uvicorn api.main:app --reload    # in backend/: API on :8000
 uv run python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4"   # one-off preprocessing
 uv run python -m scripts.generate_formulas    # in backend/: docs/FORMULAS.md from scripts/formula_specs.py
 uv run python -m scripts.generate_interface   # in backend/: interface/ (Nogat AGI-4.5) after a change of the API, the catalog, the settings or the registry; --check fails when stale
+uv run python -m scripts.generate_schemas     # in backend/: schemas/hydrograf-*.schema.json (AGI-4.1) after a change of a result model
 ```
 
 Python 3.12 or newer. The default run and the gate leave out the markers `live`, `db`,

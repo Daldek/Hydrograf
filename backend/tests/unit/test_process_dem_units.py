@@ -1,6 +1,7 @@
 """The run of ``process_dem --units``: what it records, publishes and leaves."""
 
 import contextlib
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import fiona
+import geopandas as gpd
 import numpy as np
 import pytest
 import rasterio
@@ -80,9 +82,10 @@ def store(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         record.calls.append(("checkpoint_unit", run_id, owner, bbox, files))
 
     def publish_run(
-        db: Any, run_id: int, segments: Any, catchments: Any
+        db: Any, run_id: int, segments: Any, catchments: Any, origins: Any
     ) -> dict[str, int]:
         record.calls.append(("publish_run", run_id))
+        record.origins = origins
         if record.publish_error is not None:
             raise record.publish_error
         return {"stream_segments_inserted": 1, "catchments_inserted": 1}
@@ -182,6 +185,25 @@ def test_a_run_records_the_owners_with_cells_and_publishes_after_every_checkpoin
         "unit_mosaics",
         "publish",
     } <= set(stats["stages"])
+
+
+def test_the_origin_of_a_run_names_the_units_their_area_and_the_catchments(
+    scene, pgw, tmp_path, store
+):
+    """Their borders decide where the water is cut (DAT-7.1)."""
+    area = tmp_path / "area.gpkg"
+    gpd.GeoDataFrame(
+        {"name": ["area"]},
+        geometry=[box(XLL_M - 1e4, YLL_M - 1e4, XLL_M + 1e4, YLL_M + 1e4)],
+        crs="EPSG:2180",
+    ).to_file(area)
+
+    _run(scene, pgw, tmp_path, units_area_path=area)
+
+    assert [origin.sha256 for origin in store.origins] == [
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (scene.dem_path, *sorted([pgw, area]))
+    ]
 
 
 def test_a_published_run_is_the_active_one_and_leaves_no_scratch(
@@ -483,6 +505,8 @@ def test_a_run_of_catchment_groups_records_the_keys_of_each_unit(
     assert sum(map(len, keys.values())) > len(CODES)
 
     stats = _run(scene, pgw, tmp_path, units_catchments_path=path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert digest in [origin.sha256 for origin in store.origins]
 
     begin = store.calls[1][1]
     # The far PGW unit holds no catchment and is no unit
