@@ -76,6 +76,24 @@ def mock_db_with_thresholds():
     return mock_session
 
 
+@pytest.mark.parametrize("layer", ["streams", "catchments", "landcover"])
+def test_a_tile_of_a_whole_table_is_empty_without_a_query(
+    client, mock_db_with_tile, layer
+):
+    app.dependency_overrides[get_db] = lambda: mock_db_with_tile
+    try:
+        response = client.get(f"/api/tiles/{layer}/6/35/21.pbf")
+        mock_db_with_tile.execute.assert_not_called()
+        # From level 7 on the query has a time limit of its own, set first
+        assert client.get(f"/api/tiles/{layer}/7/70/42.pbf").content
+    finally:
+        app.dependency_overrides.clear()
+
+    assert (response.status_code, response.content) == (200, b"")
+    limit, _ = mock_db_with_tile.execute.call_args_list
+    assert "statement_timeout" in str(limit.args[0])
+
+
 class TestStreamsMVT:
     """Tests for GET /api/tiles/streams/{z}/{x}/{y}.pbf."""
 
@@ -165,7 +183,7 @@ class TestStreamsMVT:
         """Test various zoom levels work."""
         app.dependency_overrides[get_db] = lambda: mock_db_with_tile
 
-        for z in [0, 5, 10, 15, 18]:
+        for z in [7, 10, 15, 18]:
             response = client.get(f"/api/tiles/streams/{z}/0/0.pbf")
             assert response.status_code == 200, f"Failed for zoom={z}"
 

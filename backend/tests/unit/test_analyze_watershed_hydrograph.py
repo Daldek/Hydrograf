@@ -99,19 +99,20 @@ def test_hydrograph_uses_the_cn_computed_by_the_script(tmp_path, watershed):
     assert q_high["design_storm"]["Qmax_m3s"] > q_low["design_storm"]["Qmax_m3s"]
 
 
-def test_a_storm_shorter_than_tc_scales_the_unit_hydrograph(tmp_path, watershed):
+def test_a_storm_shorter_than_tc_keeps_its_duration(tmp_path, watershed):
+    """The same depth in 40 min runs off lower and later than in 5 min."""
     config = _config(tmp_path, cn=80, tc_method="nrcs")
-    config.duration_min = 5
     morph = calculate_morphometry(config, watershed, db=None)
 
-    hydrograph = generate_hydrograph(config, morph)
+    config.duration_min = 5
+    short = generate_hydrograph(config, morph)
+    config.duration_min = 40
+    long = generate_hydrograph(config, morph)
 
-    storm = hydrograph["design_storm"]
-    assert hydrograph["method"] == "instantaneous"
-    assert storm["Qmax_m3s"] == pytest.approx(max(storm["Q_m3s"]), abs=0.01)
-    assert storm["Qmax_m3s"] == pytest.approx(
-        hydrograph["unit_peak_m3s_mm"] * storm["Q_mm"], rel=0.05
-    )
+    assert long["tc_min"] > config.duration_min
+    assert short["design_storm"]["Q_mm"] == long["design_storm"]["Q_mm"]
+    assert short["design_storm"]["Qmax_m3s"] > long["design_storm"]["Qmax_m3s"]
+    assert short["time_to_peak_min"] < long["time_to_peak_min"]
 
 
 def test_a_hydrograph_without_a_design_depth_is_refused(tmp_path, watershed):
