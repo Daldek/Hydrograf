@@ -1023,7 +1023,7 @@ def step_depressions(output_dir: Path) -> str:
     # The scan computes the depressions tile by tile while they are inserted.
     scan = compute_depressions(str(dem_path), str(filled_path))
     with get_db_session() as db:
-        n_inserted = insert_depressions(db, scan)
+        n_inserted = insert_depressions(db, scan, replace=True)
         # The rasters of step 3 hold what the network was made from
         copy_origins(db, "streams", "depressions")
         db.commit()
