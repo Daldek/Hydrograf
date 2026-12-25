@@ -28,6 +28,18 @@ class TestLoadConfig:
         assert config["dem"]["stream_burning"] == "main"
         assert config["paths"]["cache_dir"] == "/srv/cache"
 
+    def test_a_key_that_nothing_reads_is_logged(self, tmp_path, caplog):
+        from core.config import load_config
+
+        config_file = tmp_path / "config.yaml"
+        config_file.write_text("dem:\n  stream_burnig: main\nsoil:\n  default_hsg: B\n")
+
+        with caplog.at_level(logging.WARNING, logger="core.config"):
+            load_config(str(config_file))
+
+        [message] = caplog.messages
+        assert message.endswith("keys that nothing reads: dem.stream_burnig")
+
     def test_missing_file_returns_defaults(self):
         from core.config import load_config
 

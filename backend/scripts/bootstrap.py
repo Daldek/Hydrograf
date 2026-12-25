@@ -137,6 +137,8 @@ STEPS = (
 
 TOTAL_STEPS = len(STEPS)
 
+DEFAULT_CONFIG_FILE = "config.yaml"
+
 
 def step_name(step: int) -> str:
     """Return the name of a step in the language of the run."""
@@ -660,7 +662,11 @@ def step_process_dem(
 
     cells = stats.get("valid_cells", 0)
     streams = stats.get("stream_segments", 0)
-    burn_info = f", burn={burn_path.name} ({stream_burning})" if burn_path else ""
+    burn_info = (
+        f", burn={burn_path.name} ({stream_burning})"
+        if burn_path
+        else tr(", bez wypalania cieków BDOT10k", ", no BDOT10k streams burned")
+    )
     if fill_enclosed_nodata:
         burn_info += (
             f", enclosed nodata filled ({stats.get('enclosed_nodata_cells', 0)} cells)"
@@ -713,6 +719,7 @@ def step_landcover(
         return tr("0 obiektów, 0 powiatów", "0 features, 0 counties")
 
     total_features = 0
+    failed = []
     for teryt, gpkg in sorted(bdot_paths.items()):
         try:
             lc_stats = import_landcover(
@@ -723,11 +730,17 @@ def step_landcover(
             _record(used, BDOT10K, [gpkg])
         except Exception as e:
             logger.warning(f"Land cover of TERYT {teryt}: {e}")
+            failed.append(teryt)
 
-    return tr(
-        f"{total_features} obiektów, {len(bdot_paths)} powiatów",
-        f"{total_features} features, {len(bdot_paths)} counties",
+    imported = len(bdot_paths) - len(failed)
+    detail = tr(
+        f"{total_features} obiektów, {imported} powiatów",
+        f"{total_features} features, {imported} counties",
     )
+    if failed:
+        listed = ", ".join(failed)
+        detail += tr(f", nie wczytano: {listed}", f", not imported: {listed}")
+    return detail
 
 
 def step_soil_hsg(
@@ -1672,7 +1685,7 @@ def build_parser() -> Parser:
         "--config-file",
         tr("plik konfiguracji YAML", "the YAML configuration file"),
         old=("--config",),
-        default="config.yaml",
+        default=DEFAULT_CONFIG_FILE,
         metavar="FILE",
     )
     parser.option(
@@ -1731,6 +1744,8 @@ def _configuration(path: str) -> dict[str, Any]:
     from core.config import load_config
     from core.hydrology import STREAM_BURNING_MODES
 
+    if path != DEFAULT_CONFIG_FILE:
+        require_path("--config-file", Path(path))
     config = load_config(path)
     logger.info(f"Configuration: {path}")
     dem, soil = config["dem"], config["soil"]

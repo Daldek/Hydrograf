@@ -576,15 +576,32 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
     return result
 
 
+def _unknown_keys(known: dict[str, Any], given: dict[str, Any]) -> list[str]:
+    """Return the keys of *given* that *known* lacks, each as ``section.key``."""
+    unknown = []
+    for key, value in given.items():
+        if key not in known:
+            unknown.append(str(key))
+        elif isinstance(known[key], dict) and isinstance(value, dict):
+            unknown += [f"{key}.{name}" for name in _unknown_keys(known[key], value)]
+    return unknown
+
+
 def load_config(path: str) -> dict[str, Any]:
     """Load pipeline config from a YAML file, merging with defaults.
 
     If the file does not exist, returns default configuration.
-    Partial YAML files are merged — missing keys fall back to defaults.
+    Partial YAML files are merged — missing keys fall back to defaults. A key that
+    nothing reads (a slip, or a setting of an earlier version) is logged.
     """
     config = deepcopy(_DEFAULT_CONFIG)
     if os.path.exists(path):
         with open(path) as f:
             user_config = yaml.safe_load(f) or {}
+        unknown = _unknown_keys(config, user_config)
+        if unknown:
+            logger.warning(
+                "%s has keys that nothing reads: %s", path, ", ".join(unknown)
+            )
         config = _deep_merge(config, user_config)
     return config

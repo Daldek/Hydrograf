@@ -224,7 +224,7 @@ class MorphometricParameters(BaseModel):
     )
     form_factor: float | None = Field(None, description="Horton form factor Ff")
     lemniscate_ratio: float | None = Field(
-        None, description="Chorley lemniscate ratio Cl = 0.5*L/A"
+        None, description="Chorley lemniscate ratio Cl = pi*L^2/(4*A)"
     )
     mean_width_km: float | None = Field(None, ge=0, description="Mean width A/L [km]")
 
@@ -328,6 +328,16 @@ class MorphometricParameters(BaseModel):
     )
 
 
+class GivenMorphometry(MorphometricParameters):
+    """The morphometry a request gives, with no field it does not have.
+
+    An ignored field (another spelling, another unit) would leave the hydrograph to a
+    default without a word.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class HypsometricPoint(BaseModel):
     """Single point on hypsometric curve."""
 
@@ -391,6 +401,16 @@ class LandCoverStats(BaseModel):
             "group). Null without soil groups or when the database does not record it"
         ),
     )
+    covered_percent: float | None = Field(
+        None,
+        ge=0,
+        le=100,
+        description=(
+            "Share of the watershed that the land cover covers [%]: below 100 at the "
+            "border of Poland, where BDOT10k ends, and beside a county that was not "
+            "loaded. The CN and the shares are those of this part"
+        ),
+    )
 
 
 class HsgCategory(BaseModel):
@@ -444,6 +464,12 @@ class WatershedResponse(BaseModel):
         "length_km (whole path) and own_length_km (the part); null when both "
         "paths start at one cell",
     )
+    reaches_data_edge: bool | None = Field(
+        None,
+        description="The watershed meets the edge of the terrain's data elsewhere than "
+        "at its outlet, so land beyond the edge may drain into it and the area, the "
+        "lengths and the discharge may be too small; null when it was not checked",
+    )
     formula_versions: dict[str, int] = Field(
         default_factory=dict,
         description="The formula_version of each of Hydrolog's formulas the "
@@ -471,11 +497,16 @@ class DelineateNotice(BaseModel):
     level: Literal["info", "warning"] = Field(
         ..., description="warning: the result needs the person's attention"
     )
-    code: Literal["outlet_far_from_point"] = Field(
+    code: Literal[
+        "outlet_far_from_point", "reaches_data_edge", "land_cover_incomplete"
+    ] = Field(
         ...,
         description="outlet_far_from_point: the outlet lies more than 500 m from the "
         "point of the request (`snap_distance_m`), at the end of the stream segment "
-        "that the water of the point flows down (E7-GAP-04)",
+        "that the water of the point flows down (E7-GAP-04); reaches_data_edge: the "
+        "watershed meets the edge of the terrain's data (`watershed.reaches_data_edge`)"
+        "; land_cover_incomplete: the land cover covers less than 99% of it "
+        "(`land_cover_stats.covered_percent`)",
     )
     message: str = Field(..., description="Polish text of the notice")
 
@@ -515,8 +546,7 @@ class DelineateResponse(BaseModel):
         description="Distance from the point of the request to `watershed.outlet` "
         "[m] (E7-GAP-04): in the precomputed mode the end of the stream segment where "
         "the merged sub-catchments close (after a cascade, a segment of the coarser "
-        "threshold); in the precise mode, whose boundary starts at the clicked cell, "
-        "the end of the point's segment at 10 000 m2 moved onto the boundary",
+        "threshold); in the precise mode the centre of the cell of the point",
     )
     handoff: dict[str, Any] | None = Field(
         None,
@@ -975,6 +1005,9 @@ class CustomPrecipitation(BaseModel):
         The terms lines of the file the series was read from, unchanged
     """
 
+    # As HydrographRequest: a field such as a unit is refused, never ignored
+    model_config = ConfigDict(extra="forbid")
+
     timestep_min: float = Field(
         ..., description="Interval length of the series [min]", examples=[10]
     )
@@ -1058,6 +1091,8 @@ class MorphometryOrigin(BaseModel):
     changed : list[str]
         Fields of the morphometry the person changed after the delineation
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     latitude: float = Field(
         ..., ge=-90, le=90, description="Outlet latitude of the delineated watershed"
@@ -1236,7 +1271,7 @@ class HydrographRequest(BaseModel):
         "by tc_method 'kerby' and 'kerby_kirpich', never derived; without it the "
         "request gets 400 tc_inputs_missing.",
     )
-    morphometry: MorphometricParameters | None = Field(
+    morphometry: GivenMorphometry | None = Field(
         None,
         description="Pre-computed morphometry (skips watershed delineation); its "
         "area_km2 has the limit of a delineated catchment (area_limit_km2 of "

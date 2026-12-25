@@ -56,7 +56,8 @@ from tests.e2e.test_watershed import CLICK_CELL, DELINEATION, js_fixed, wait_for
 HYDROGRAPH = job_started("hydrograph generate")
 # The own rainfall series [mm per 5 min]: a storm of an hour peaking in its fifth step
 RAIN_MM = (1, 2, 4, 8, 12, 8, 4, 2, 1, 0.5, 0.5, 0.5)
-RAIN_CSV = ("\n".join(str(depth) for depth in RAIN_MM) + "\n").encode()
+# In another unit, which the header states and the page converts
+RAIN_CSV = ("\n".join(["opad [cm]", *(str(mm / 10) for mm in RAIN_MM)]) + "\n").encode()
 # The design depth typed into the form [mm], for its default duration of an hour [min]
 DESIGN_DEPTH_MM = 45
 DESIGN_DURATION_MIN = 60

@@ -14,6 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A watershed of `watershed delineate` without a threshold ends at the point** (amends ADR-050). Its boundary and area were right, but the outlet, `elevation_min_m`, the longest flow path, the main channel and the other parameters came from the whole segment of the stream under the point and reached down to its end; an outlet outside the boundary was moved onto the nearest point of the boundary, a hillside. Now everything is measured from the cells above the point. The flow path gets shorter by the way from the point to the end of its segment, so the time of concentration and the hydrograph change too, most in small watersheds. A point beside a stream has no main channel (`channel_length_km` null), where the stream below it was given before. This mode now needs the rasters of the network delineation: 503 `network_rasters_missing` without them. The mode with `threshold_m2` is unchanged.
+- **A DEM that the pipeline would read as another terrain is refused**: another coordinate system than EPSG:2180 (also a file without one whose coordinates lie elsewhere), cells that are not square, heights in another unit, a scale or an offset, and heights that are none, such as a nodata value the raster does not declare. It was processed as it stood and written as EPSG:2180. Cells of NaN are read as nodata.
+- **The storm sewers of the preprocessing** (`sewer.enabled`). An inlet or an outlet in the right or lower half of a cell was put into the neighbouring cell; the columns that the settings name as the invert elevation and the depth of a node were not read, so that every inlet got the default depth and the database neither; the water of a cell with two inlets entered the sewer twice; water of an outlet outside the DEM was added at its opposite side. **Run the preprocessing again** when you load sewers.
+- **A newer version of a terrain sheet replaces its converted copy.** A sheet of PL-2000 or of a finer cell size was converted once and the copy used in every later run, also when the store held a newer sheet of the same name.
+- **A resampled DEM has square cells of the size asked for.** Where the extent was no multiple of it, the cells were stretched to fit and the areas and slopes computed as if they were not.
+- **Missing data stop or show, not only in the log.** A layer of BDOT10k that cannot be read stops the import of its county (the CN was that of the other layers) or the burning of the streams, and the bootstrap names the counties it did not import and says when it burned no streams. A key of `config.yaml` that nothing reads is named in the log, and a `--config-file` that does not exist is refused.
+- **`hydrograph generate` refuses a field that `morphometry`, `morphometry_origin` or `custom_precipitation` does not have** (422). It was ignored: a depth with a `unit`, or a misspelled slope, gave a hydrograph of something else.
+- `scripts/analyze_watershed.py`: `--use-cached` takes `--cn`, refuses results of another threshold and computes from the morphometry as it was measured (the slopes were rounded to 4 decimals, which changed the time of concentration); the map shows the outlet of the watershed, not the given point, and the JSON holds it with the warnings of the delineation; the hyetograph is named `Beta(2,5)`, as it is computed; sheets in PL-2000 are converted before the mosaic.
 
 ### Changed
 
@@ -39,6 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `clean` without a terminal needs `--yes`; an answer piped to it is no longer read.
   - An option with one value given twice, a shortened option (`--thresh`), and two ways to give the area at once are refused; before, the last or the first one won in silence.
 - The hints of a refused set name `archiwista project restore` and `project verify`, and the call `kartograf soil hsg` with `--crs EPSG:2180`: the names of the releases of Archiwista and Kartograf that follow the same convention.
+
+### Security
+
+- **The address of a map tile no longer holds the processor.** `/api/tiles/streams`, `catchments` and `landcover` computed with any zoom level of the address, so that one request without a key could take a processor and the memory. A tile that does not exist (a level beyond 24, a row or a column the level does not have) is refused with 404 `unknown_tile`, as at `/ogcapi/`.
+
+### Added
+
+- **A watershed says when its data end inside it**, by two warnings of `watershed delineate`. `reaches_data_edge` (`watershed.reaches_data_edge`): the watershed meets the edge of the terrain's data elsewhere than at its outlet, so it may be larger than shown. `land_cover_incomplete` (`land_cover_stats.covered_percent`): the land cover covers less than 99% of it, at the border of Poland or beside a county that was not loaded, and the CN is that of this part. Until now both gave a result without a word.
+- **`hydrograph generate` with a point alone gives the warnings of the watershed** it delineates, `outlet_far_from_point` included: its outlet is the end of a stream segment.
+- **Your own rainfall with another unit in its header is converted**: „opad [cm]” and „czas [h]” of a CSV file or a pasted column were read as mm and min. Depth may be in mm, cm, m or in, time in s, min, h or d; another unit is refused, and the panel says what it converted.
 
 ## [0.12.0] - 2026-12-25
 

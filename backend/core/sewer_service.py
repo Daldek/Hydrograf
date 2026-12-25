@@ -96,8 +96,8 @@ def build_sewer_graph(topology: ParsedTopology) -> SewerGraph:
         }
         # Copy optional attributes
         for attr in (
-            "invert_elev",
-            "depth",
+            "invert_elev_m",
+            "depth_m",
             "diameter",
             "rim_elevation",
             "max_depth",
@@ -270,13 +270,19 @@ def reconstruct_inlet_fa(
     """Reconstruct FA for inlet cells (set to nodata by drain_points).
 
     For each inlet, sum FA from 8 neighbors whose D8 fdir points to inlet cell.
-    Sets inlet["fa_value"] in-place.
+    Sets inlet["fa_value"] in-place. The water of a cell enters the network once: the
+    first of several inlets in one cell takes it, the others get 0.
     """
     nrows, ncols = fa.shape
+    taken: set[tuple[int, int]] = set()
 
     for inlet in inlets:
         row, col = inlet["row"], inlet["col"]
         reconstructed = 0
+        if (row, col) in taken:
+            inlet["fa_value"] = 0
+            continue
+        taken.add((row, col))
 
         for d8_code in _D8_DR:
             # Neighbor that flows TO (row, col) is at (row - dr, col - dc)
@@ -327,6 +333,14 @@ def propagate_fa_downstream(
             continue
 
         row, col = outlet["row"], outlet["col"]
+        if not (0 <= row < nrows and 0 <= col < ncols):
+            logger.warning(
+                "Outlet %s at (%d,%d) outside DEM: its water leaves the area",
+                outlet["id"],
+                row,
+                col,
+            )
+            continue
         fa[row, col] += surplus
 
         # Walk downstream
@@ -437,8 +451,8 @@ def insert_sewer_data(
         # Compute slope from endpoint elevations if available
         from_node = graph.nodes[edge["from_idx"]]
         to_node = graph.nodes[edge["to_idx"]]
-        invert_start = from_node.get("invert_elev")
-        invert_end = to_node.get("invert_elev")
+        invert_start = from_node.get("invert_elev_m")
+        invert_end = to_node.get("invert_elev_m")
         slope_pct = None
         if invert_start is not None and invert_end is not None and edge["length_m"] > 0:
             slope_pct = abs(invert_start - invert_end) / edge["length_m"] * 100

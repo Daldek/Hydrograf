@@ -6,7 +6,11 @@ import rasterio
 from rasterio.transform import from_origin
 from shapely.geometry import LineString
 
-from core.divide_flow_path import _farthest_heads, compute_flow_paths
+from core.divide_flow_path import (
+    _farthest_heads,
+    compute_flow_paths,
+    reaches_data_edge,
+)
 from core.hydrology import D8_DIRECTIONS
 
 CELL = 10.0
@@ -52,6 +56,45 @@ def _write(path, array, dtype, nodata):
     ) as dst:
         dst.write(array.astype(dtype), 1)
     return str(path)
+
+
+class TestReachesDataEdge:
+    """A watershed in rows and columns 2-7 of a 10 x 10 raster, its outlet at (7, 5)."""
+
+    OUTLET = (7, 5)
+
+    @staticmethod
+    def _member() -> np.ndarray:
+        member = np.zeros((10, 10), dtype=bool)
+        member[2:8, 2:8] = True
+        return member
+
+    def test_a_watershed_inside_the_data_does_not(self):
+        assert not reaches_data_edge(
+            self._member(), np.ones((10, 10), dtype=bool), self.OUTLET
+        )
+
+    def test_a_side_of_it_at_the_end_of_the_raster_or_of_the_data_does(self):
+        valid = np.ones((10, 10), dtype=bool)
+        cut = self._member()[2:]  # the raster begins in its first row
+        assert reaches_data_edge(cut, valid[2:], (5, 5))
+
+        valid[:2] = False
+        assert reaches_data_edge(self._member(), valid, self.OUTLET)
+
+    def test_the_edge_at_its_outlet_does_not_count(self):
+        valid = np.ones((10, 10), dtype=bool)
+        valid[8:, 4:7] = False
+
+        assert not reaches_data_edge(self._member(), valid, self.OUTLET)
+
+    def test_a_hole_in_the_data_is_no_edge(self):
+        valid = np.ones((10, 10), dtype=bool)
+        valid[4, 4] = False
+        member = self._member()
+        member[4, 4] = False
+
+        assert not reaches_data_edge(member, valid, self.OUTLET)
 
 
 @pytest.fixture

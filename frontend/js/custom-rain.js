@@ -29,6 +29,14 @@
     var EPS = 1e-6;
     var NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
     var LETTER_RE = /[a-ząćęłńóśźż_]/i;
+    // The units a column may state in square brackets at the end of its header
+    // ("opad [cm]"), by the unit of the series: the factor as [times, by], so that a
+    // power of ten rounds once
+    var UNIT_RE = /\[([^\]]*)\]\s*$/;
+    var UNITS = {
+        mm: { mm: [1, 1], cm: [10, 1], m: [1000, 1], in: [127, 5] },
+        min: { min: [1, 1], s: [1, 60], h: [60, 1], d: [1440, 1] },
+    };
 
     var _maxSteps = 2000;               // replaced by custom_precipitation_max_steps (`hydrograph scenarios`)
     var _watershed = null;              // watershed response the series belongs to
@@ -52,6 +60,29 @@
     /** Header text such as "opad [mm]": letters and not a number (1e3 is a number). */
     function isLabel(text) {
         return LETTER_RE.test(text) && Number.isNaN(parseNumber(text));
+    }
+
+    /**
+     * How the numbers of a column of a file or a paste are taken in `unit`, by the unit
+     * its header states. Returns { convert, note } with the text said after the import
+     * ('' when the numbers are the file's), or { error } for another unit (Polish).
+     */
+    function columnReading(header, unit) {
+        var found = UNIT_RE.exec(header || '');
+        var declared = found ? found[1].trim() : '';
+        var factor = new Map(Object.entries(UNITS[unit])).get(declared || unit);
+        if (!factor) {
+            return {
+                error: 'kolumna „' + header + '” jest w „' + declared + '”, a potrzebna jest jednostka ' +
+                    Object.keys(UNITS[unit]).join(', ') + '.',
+            };
+        }
+        if (factor[0] === factor[1]) return { convert: function (value) { return value; }, note: '' };
+        return {
+            // 15 digits: 0.07 cm is 0.7 mm, not 0.7000000000000001
+            convert: function (value) { return Number((value * factor[0] / factor[1]).toPrecision(15)); },
+            note: ' Kolumnę „' + header + '” przeliczono na ' + unit + '.',
+        };
     }
 
     /** Minutes without floating point noise (0.1 * 3 → "0.3"). */
@@ -311,7 +342,8 @@
     /**
      * Values of pasted text: one per line or tab-separated (a spreadsheet row);
      * from a block of several columns the last filled column is taken.
-     * A leading header cell (text that is not a number) is skipped.
+     * A leading header cell (text that is not a number) is no value; the unit it states
+     * converts the values. Returns { values, note } or { error } (Polish).
      */
     function splitPaste(text) {
         var lines = text.replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
@@ -325,15 +357,30 @@
         } else {
             values = lines[0].split('\t').map(function (c) { return c.trim(); });
         }
-        if (values.length > 1 && isLabel(values[0])) values.shift();
-        return values;
+        if (values.length < 2 || !isLabel(values[0])) return { values: values, note: '' };
+        var reading = columnReading(values.shift(), 'mm');
+        if (reading.error) return { error: reading.error };
+        if (reading.note) {
+            values = values.map(function (cell) {
+                var value = parseNumber(cell);
+                return value === null || !isFinite(value) ? cell : String(reading.convert(value));
+            });
+        }
+        return { values: values, note: reading.note };
     }
 
     function onPaste(e) {
         var input = cellInput(e.target);
         if (!input || !e.clipboardData) return;
-        var values = splitPaste(e.clipboardData.getData('text/plain'));
-        if (values.length < 2) return;      // one value: the browser pastes it
+        var pasted = splitPaste(e.clipboardData.getData('text/plain'));
+        if (pasted.error) {
+            e.preventDefault();
+            showMessage('bad', 'Nie wklejono: ' + pasted.error);
+            return;
+        }
+        var values = pasted.values;
+        // One value: the browser pastes it, unless a header came with it
+        if (values.length < 2 && !pasted.note) return;
         e.preventDefault();
 
         var dims = readDims();
@@ -351,7 +398,7 @@
         values.forEach(function (v, k) { _cells[start + k] = v; });
         if (end > dims.n) setDims(end, dims.step);
         showMessage('info', 'Wklejono ' + values.length + ' wartości od wiersza ' + (start + 1) +
-            (end > dims.n ? '; czas trwania wydłużono do ' + fmt(end * dims.step) + ' min.' : '.'));
+            (end > dims.n ? '; czas trwania wydłużono do ' + fmt(end * dims.step) + ' min.' : '.') + pasted.note);
         fillInputs();
         changed();
     }
@@ -385,9 +432,10 @@
      * Obserwator's series export (header `date,…,attribution,terms_notice`):
      * see parseObserwator. Otherwise one column: depths [mm] with the current
      * step. Two columns: time [min] (end of each step, or 0 for the start of
-     * the first one) and depth [mm] with a uniform step. Optional header row;
+     * the first one) and depth [mm] with a uniform step. Optional header row, whose
+     * units in square brackets convert the columns (columnReading);
      * separator `,` `;` or tab; decimal comma with `;` or tab (and in quoted cells).
-     * Returns { depths, step, columns } or { error } (Polish, with the line).
+     * Returns { depths, step, columns, note } or { error } (Polish, with the line).
      */
     function parseCsv(text, currentStep) {
         text = text.replace(/^\uFEFF/, '');
@@ -431,6 +479,14 @@
             };
         }
 
+        var names = header && header.cells.length === columns ? header.cells : [];
+        var depthReading = columnReading(names[columns - 1], 'mm');
+        var timeReading = columnReading(columns === 2 ? names[0] : '', 'min');
+        if (depthReading.error || timeReading.error) {
+            return { error: depthReading.error || timeReading.error };
+        }
+        var note = timeReading.note + depthReading.note;
+
         var times = [];
         var depths = [];
         for (var i = 0; i < rows.length; i++) {
@@ -446,13 +502,13 @@
             if (depth < 0) {
                 return { error: 'wiersz ' + r.line + ': opad nie może być ujemny (' + depthText + ').' };
             }
-            depths.push(depth);
+            depths.push(depthReading.convert(depth));
             if (columns === 2) {
                 var t = parseNumber(r.cells[0]);
                 if (t === null || !isFinite(t)) {
                     return { error: 'wiersz ' + r.line + ': czas „' + r.cells[0] + '” nie jest liczbą.' };
                 }
-                times.push(t);
+                times.push(timeReading.convert(t));
             }
         }
 
@@ -460,7 +516,7 @@
             if (!currentStep) {
                 return { error: 'plik ma jedną kolumnę (opad), więc potrzebny jest poprawny krok czasowy — popraw pole „Krok czasowy”.' };
             }
-            return { depths: depths, step: currentStep, columns: 1 };
+            return { depths: depths, step: currentStep, columns: 1, note: note };
         }
 
         // Two columns: times at the end of each step (step, 2·step, …) or from 0
@@ -488,7 +544,7 @@
                 };
             }
         }
-        return { depths: depths, step: step, columns: 2 };
+        return { depths: depths, step: step, columns: 2, note: note };
     }
 
     /** Rows like "1,5" without a header may be one column with decimal commas. */
@@ -689,7 +745,7 @@
                 setOrigin(null);
                 showMessage('info', 'Zaimportowano ' + steps(parsed.depths.length) + ' po ' + fmt(parsed.step) +
                     ' min z pliku „' + file.name + '”' +
-                    (parsed.columns === 2 ? ' (kolumny czas i opad).' : ' (kolumna opadu).'));
+                    (parsed.columns === 2 ? ' (kolumny czas i opad).' : ' (kolumna opadu).') + parsed.note);
             }
             changed();
         }, function () {

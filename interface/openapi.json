@@ -400,6 +400,7 @@
         "type": "object"
       },
       "CustomPrecipitation": {
+        "additionalProperties": false,
         "description": "User-supplied rainfall series replacing the design storm.\n\nAttributes\n----------\ntimestep_min : float\n    Length of every interval of the series [min], > 0\ndepths_mm : list[float]\n    Rainfall depth in each interval [mm], >= 0, 1-2000 values\nderived_from : str, optional\n    The provider's data the series came from, so that the products made with it\n    carry their lines (Nogat DEV §20; ADR-083): ``\"imgw\"`` and ``\"chmu\"`` for a\n    series of IMGW-PIB's archives or of ČHMÚ's open data, as Obserwator's series\n    export holds them\nattribution : list[str]\n    The attribution lines of the file the series was read from, unchanged\nterms_notice : list[str]\n    The terms lines of the file the series was read from, unchanged",
         "properties": {
           "attribution": {
@@ -827,6 +828,500 @@
         "title": "FileLayer",
         "type": "object"
       },
+      "GivenMorphometry": {
+        "additionalProperties": false,
+        "description": "The morphometry a request gives, with no field it does not have.\n\nAn ignored field (another spelling, another unit) would leave the hydrograph to a\ndefault without a word.",
+        "properties": {
+          "area_km2": {
+            "description": "Watershed area [km2]",
+            "minimum": 0.0,
+            "title": "Area Km2",
+            "type": "number"
+          },
+          "asymmetry_coefficient": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Asymmetry coefficient α = 2*(AL-AP)/A",
+            "title": "Asymmetry Coefficient"
+          },
+          "centroid_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flow path from watershed centroid to outlet [km]",
+            "title": "Centroid Flow Path Km"
+          },
+          "channel_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Main channel length along the DEM stream network, from the outlet to the channel head at the accumulation threshold [km]",
+            "title": "Channel Length Km"
+          },
+          "channel_slope_m_per_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Main channel slope: (elevation of its source, the channel head, - outlet elevation) / channel_length_km [m/m]",
+            "title": "Channel Slope M Per M"
+          },
+          "circularity_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Miller circularity ratio Rc",
+            "title": "Circularity Ratio"
+          },
+          "cn": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SCS Curve Number for AMC II: area-weighted over the soil-cover complexes (land cover x hydrologic soil group)",
+            "title": "Cn"
+          },
+          "compactness_coefficient": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gravelius compactness coefficient Kc",
+            "title": "Compactness Coefficient"
+          },
+          "crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "EPSG:2180",
+            "description": "Coordinate reference system",
+            "title": "Crs"
+          },
+          "divide_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from watershed divide (boundary) to outlet [km]; null when it starts at the head of the longest flow path",
+            "title": "Divide Flow Path Km"
+          },
+          "divide_slope": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Divide slope Rp = ΔH/P [‰]",
+            "title": "Divide Slope"
+          },
+          "drainage_density_km_per_km2": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Drainage density Dd [km/km2]",
+            "title": "Drainage Density Km Per Km2"
+          },
+          "elevation_max_m": {
+            "description": "Maximum elevation [m a.s.l.]",
+            "title": "Elevation Max M",
+            "type": "number"
+          },
+          "elevation_mean_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Area-weighted mean elevation [m a.s.l.]",
+            "title": "Elevation Mean M"
+          },
+          "elevation_min_m": {
+            "description": "Minimum elevation [m a.s.l.]",
+            "title": "Elevation Min M",
+            "type": "number"
+          },
+          "elongation_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Schumm elongation ratio Re",
+            "title": "Elongation Ratio"
+          },
+          "flow_path_equal_area_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Equal-area slope of the longitudinal profile of the longest flow path, the same D8 path as flow_path_length_km on the filled DEM: S = 2A/L², A the area of the profile above the outlet elevation (trapezoid rule), Hydrolog's equal_area_slope; Lutz's Jg (KZGW 2017, annex 2, p. 97) [m/m]; null without the filled DEM or for a profile without positive area",
+            "title": "Flow Path Equal Area Slope M Per M"
+          },
+          "flow_path_length_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from the hydraulically most distant point of the watershed (usually on the divide, possibly on a ridge inside the watershed) to the outlet, along the flow directions of the DEM [km]",
+            "title": "Flow Path Length Km"
+          },
+          "flow_path_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "(Elevation of the head of the longest flow path, the hydraulically most distant point of the watershed - outlet elevation) / flow_path_length_km [m/m]",
+            "title": "Flow Path Slope M Per M"
+          },
+          "forest_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of forest [%] (Lutz's W)",
+            "title": "Forest Pct"
+          },
+          "form_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Horton form factor Ff",
+            "title": "Form Factor"
+          },
+          "hydraulic_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from the hydraulically most distant point of the watershed to the outlet [km] (the value of flow_path_length_km)",
+            "title": "Hydraulic Length Km"
+          },
+          "hypsometric_integral": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hypsometric integral HI",
+            "title": "Hypsometric Integral"
+          },
+          "imperviousness": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Weighted imperviousness fraction [0-1]",
+            "title": "Imperviousness"
+          },
+          "lemniscate_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
+            "title": "Lemniscate Ratio"
+          },
+          "length_km": {
+            "description": "Watershed length [km]",
+            "minimum": 0.0,
+            "title": "Length Km",
+            "type": "number"
+          },
+          "length_to_centroid_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance from outlet to boundary centroid [km]",
+            "title": "Length To Centroid Km"
+          },
+          "longest_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from most remote cell to outlet [km]",
+            "title": "Longest Flow Path Km"
+          },
+          "max_strahler_order": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum Strahler stream order",
+            "title": "Max Strahler Order"
+          },
+          "mean_slope_m_per_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Area-weighted mean slope [m/m]",
+            "title": "Mean Slope M Per M"
+          },
+          "mean_width_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean width A/L [km]",
+            "title": "Mean Width Km"
+          },
+          "overland_length_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Overland segment of the longest flow path, from its head (the hydraulically most distant point) to the first cell of the DEM stream network at the delineation threshold [km]",
+            "title": "Overland Length Km"
+          },
+          "overland_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Drop along the overland segment / its length [m/m]",
+            "title": "Overland Slope M Per M"
+          },
+          "perimeter_km": {
+            "description": "Watershed perimeter [km]",
+            "minimum": 0.0,
+            "title": "Perimeter Km",
+            "type": "number"
+          },
+          "real_channel_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Length of the main channel along BDOT10k streams, counted from the outlet upstream [km]",
+            "title": "Real Channel Length Km"
+          },
+          "relief_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relief ratio R = ΔH/√A [‰]",
+            "title": "Relief Ratio"
+          },
+          "ruggedness_number": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ruggedness number Rn",
+            "title": "Ruggedness Number"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Hydrograf",
+            "description": "Data source",
+            "title": "Source"
+          },
+          "stream_frequency_per_km2": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stream frequency Fs [1/km2]",
+            "title": "Stream Frequency Per Km2"
+          },
+          "urban_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
+            "title": "Urban Pct"
+          }
+        },
+        "required": [
+          "area_km2",
+          "perimeter_km",
+          "length_km",
+          "elevation_min_m",
+          "elevation_max_m"
+        ],
+        "title": "GivenMorphometry",
+        "type": "object"
+      },
       "HsgCategory": {
         "description": "Single HSG category.",
         "properties": {
@@ -990,7 +1485,7 @@
           "morphometry": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MorphometricParameters"
+                "$ref": "#/components/schemas/GivenMorphometry"
               },
               {
                 "type": "null"
@@ -1682,6 +2177,20 @@
             },
             "title": "Categories",
             "type": "array"
+          },
+          "covered_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the watershed that the land cover covers [%]: below 100 at the border of Poland, where BDOT10k ends, and beside a county that was not loaded. The CN and the shares are those of this part",
+            "title": "Covered Percent"
           },
           "forest_pct": {
             "description": "Share of forest [%] (Lutz's W)",
@@ -2823,7 +3332,7 @@
                 "type": "null"
               }
             ],
-            "description": "Chorley lemniscate ratio Cl = 0.5*L/A",
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
             "title": "Lemniscate Ratio"
           },
           "length_km": {
@@ -3019,6 +3528,7 @@
         "type": "object"
       },
       "MorphometryOrigin": {
+        "additionalProperties": false,
         "description": "Where the pre-computed morphometry of a hydrograph request came from.\n\nThe interface sends the morphometry of a delineation; it names the outlet of the\nwatershed and the fields the person changed since (the advanced mode), which the\nhand-off of the response gives as the provenance of the watershed.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude of the delineated watershed in WGS84\nlongitude : float\n    Outlet longitude of the delineated watershed in WGS84\nchanged : list[str]\n    Fields of the morphometry the person changed after the delineation",
         "properties": {
           "changed": {
@@ -3680,7 +4190,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
+            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
             "title": "Code",
             "type": "string"
           },
@@ -5268,7 +5778,7 @@
             "type": "string"
           },
           "snap_distance_m": {
-            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode, whose boundary starts at the clicked cell, the end of the point's segment at 10 000 m2 moved onto the boundary",
+            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode the centre of the cell of the point",
             "minimum": 0.0,
             "title": "Snap Distance M",
             "type": "number"
@@ -5641,6 +6151,18 @@
           "outlet": {
             "$ref": "#/components/schemas/OutletInfo",
             "description": "Outlet point information"
+          },
+          "reaches_data_edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The watershed meets the edge of the terrain's data elsewhere than at its outlet, so land beyond the edge may drain into it and the area, the lengths and the discharge may be too small; null when it was not checked",
+            "title": "Reaches Data Edge"
           }
         },
         "required": [

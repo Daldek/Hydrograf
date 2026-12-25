@@ -23,7 +23,7 @@
           integrity="sha384-1TZtfVz7qtwR5vD7cMwjGT+9uiK4lqE3pbUOPwYO6OCpb+TYP0S9vLIhG02JCU04">
 
     <!-- Nogat design tokens, shell chrome, the kit's app menu, strip, base maps and charts, then the app -->
-    <link rel="stylesheet" href="css/tokens.css?v=13f047c859">
+    <link rel="stylesheet" href="css/tokens.css?v=c5fa890cad">
     <link rel="stylesheet" href="css/chrome.css?v=e22e41b328">
     <link rel="stylesheet" href="nogat/nogat-app-menu.css?v=2c096d0122">
     <link rel="stylesheet" href="nogat/nogat-sources.css?v=96c6637445">
@@ -409,7 +409,7 @@
                                                 </button>
                                                 <input id="custom-rain-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="d-none" tabindex="-1" aria-hidden="true">
                                             </div>
-                                            <p id="custom-rain-csv-hint" class="custom-rain-hint">CSV: jedna kolumna opadu [mm] (z bieżącym krokiem) albo dwie kolumny: czas [min], opad [mm] z równym krokiem. Separator <code>,</code> <code>;</code> lub tabulator; przy <code>;</code> i tabulatorze także przecinek dziesiętny. Także eksport szeregu Obserwatora (<code>obserwator series export … --variables P --format csv</code>) z opadem dobowym IMGW-PIB lub ČHMÚ: kolumna „P [mm]” dzień po dniu (krok 1440 min), najwyżej 2000 dni (dłuższy zakres skróć opcjami <code>--start</code>, <code>--end</code>); linie źródła danych z pliku idą z hydrogramem i jego plikami.</p>
+                                            <p id="custom-rain-csv-hint" class="custom-rain-hint">CSV: jedna kolumna opadu [mm] (z bieżącym krokiem) albo dwie kolumny: czas [min], opad [mm] z równym krokiem. Inna jednostka w nagłówku, np. „opad [cm]” albo „czas [h]”, jest przeliczana. Separator <code>,</code> <code>;</code> lub tabulator; przy <code>;</code> i tabulatorze także przecinek dziesiętny. Także eksport szeregu Obserwatora (<code>obserwator series export … --variables P --format csv</code>) z opadem dobowym IMGW-PIB lub ČHMÚ: kolumna „P [mm]” dzień po dniu (krok 1440 min), najwyżej 2000 dni (dłuższy zakres skróć opcjami <code>--start</code>, <code>--end</code>); linie źródła danych z pliku idą z hydrogramem i jego plikami.</p>
                                             <div class="custom-rain-table">
                                                 <table>
                                                     <thead><tr><th scope="col">Czas [min]</th><th scope="col">Opad [mm]</th></tr></thead>
@@ -676,7 +676,7 @@
 <script defer src="js/hydrograph.js?v=e27e756f80"></script>
 <script defer src="js/rain-export.js?v=243de0b025"></script>
 <script defer src="js/advanced.js?v=4dc792c449"></script>
-<script defer src="js/custom-rain.js?v=362ae8a29c"></script>
+<script defer src="js/custom-rain.js?v=37c6619685"></script>
 <script defer src="js/depressions.js?v=f68d555b78"></script>
 <script defer src="js/feedback.js?v=c8e39d7dc2"></script>
 <script defer src="js/instance.js?v=04b557b531"></script>

@@ -70,8 +70,6 @@ OPEN: Final = "public, max-age=3600"
 # The matrices the tile sets name, those of the pre-generated tiles
 MIN_ZOOM: Final = 7
 MAX_ZOOM: Final = 18
-# The last matrix of WebMercatorQuad
-LAST_ZOOM: Final = 24
 # The conditions of reuse of GUGiK's data, which every collection is made of
 GUGIK_TERMS: Final = (
     "https://www.gov.pl/web/gugik/ponowne-wykorzystanie-informacji-sektora-publicznego"
@@ -501,10 +499,7 @@ def tile(
 ) -> Response:
     """Answer a tile; 204 where the collection has nothing."""
     _check_tms(tms)
-    if not (0 <= z <= LAST_ZOOM and 0 <= row < 2**z and 0 <= col < 2**z):
-        raise NotFoundError(
-            "unknown_tile", reason="unknown_tile", z=z, row=row, col=col
-        )
+    tiles.require_tile(z, row, col)
     static = _static_tiles(collection)
     if static is not None:
         path = static / str(z) / str(col) / f"{row}.pbf"
@@ -571,7 +566,7 @@ def _web_mercator_quad() -> dict[str, Any]:
     half = 20037508.3427892
     pixel_m = 0.00028
     matrices = []
-    for z in range(LAST_ZOOM + 1):
+    for z in range(tiles.LAST_ZOOM + 1):
         cell = 2 * half / 256 / 2**z
         matrices.append(
             {
