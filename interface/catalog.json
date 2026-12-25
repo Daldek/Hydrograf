@@ -46,7 +46,7 @@
           "rules": [
             "Zacznij tutaj, potem zapytaj commands schema o jedno polecenie."
           ],
-          "summary": "Wypisz polecenia Hydrografu z ich trasami i skutkami."
+          "summary": "Wypisz polecenia Hydrografa z ich trasami i skutkami."
         }
       },
       "name": "commands list",
