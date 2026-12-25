@@ -107,7 +107,7 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # dependencies Szkarpawa and Statystyk, at their commits in the set while their releases
 # are pending; Tuga at the tag Szkarpawa pins.
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "094d1119377d8fb1773976ef01f776647cf4b28f" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "8b06f1bd7c73e7545b0a25dc342dd29a35cba6f4" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "2eeb9f2f3debce0848c4f78a380b12cc78e15372" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.0" }
 
 [tool.ruff]
