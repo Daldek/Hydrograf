@@ -2,7 +2,7 @@
 # Stage 1: builder — install build tools and compile deps
 # ============================================================
 # The base image is pinned by version and digest; Dependabot proposes updates.
-FROM python:3.12.16-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS builder
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
 
 WORKDIR /build
 
@@ -48,7 +48,7 @@ RUN uv sync --locked --no-dev --no-install-project && \
 # ============================================================
 # Stage 2: runtime — lean production image
 # ============================================================
-FROM python:3.12.16-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.15.2-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e
 
 WORKDIR /app
 
