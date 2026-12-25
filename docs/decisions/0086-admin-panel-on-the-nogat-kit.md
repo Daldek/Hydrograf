@@ -1,5 +1,7 @@
 # ADR-086: The admin panel on Nogat's kit: /admin/, the core API and Hydrograf's sections
 
+> **Superseded in part by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**: the kit's panel. The page is the front's.
+
 > **Amended by [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md) (2026-11-25):** the area map draws the first raster base map the
 > deployment allows (`gugik-osm` by default, none without one) through the kit's
 > `nogat-basemaps.js`, and the page's `img-src` admits `data:` beside its origin (Leaflet's

@@ -3,18 +3,15 @@ The admin API of Hydrograf (Nogat DEV-15.22, ADR-086, ADR-102).
 
 `router`, under /api/admin/: Hydrograf's own sections of the panel, by which an operator
 runs the instance: resources, cleanup, the DEM bootstrap, the boundary upload and the
-storm sewer. `core_router`, under /api/v1/admin/: `status` and `stats`, the views every
-GUI's panel has (the reports are in `feedback.py`). Every route needs the admin key
-(`api/dependencies/admin_auth.py`), and so does every other address under either, which
-answers `not_found` once the key is checked (Nogat DEV-15.20).
+storm sewer. Every route needs the admin key (`api/dependencies/admin_auth.py`), and so
+does every other address under it, which answers `not_found` once the key is checked
+(Nogat DEV-15.20).
 """
 
 import asyncio
-import datetime
 import logging
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -23,10 +20,10 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Iterable
 from pathlib import Path
-from typing import Any, Literal, NotRequired, TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
 import psutil
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
@@ -35,15 +32,12 @@ from sqlalchemy.pool import QueuePool
 
 from api.dependencies.admin_auth import verify_admin_key
 from api.routing import DbRoute
-from api.traffic import Traffic
 from core.catchment_graph import (
     GRAPH_LOAD_TIMEOUT_S,
-    catchment_graph_loading,
     get_catchment_graph,
     loaded_catchment_graph,
     wait_for_catchment_graph,
 )
-from core.config import get_settings
 from core.database import get_db, get_db_engine
 from core.errors import (
     ConflictError,
@@ -52,8 +46,6 @@ from core.errors import (
     InvalidRequestError,
     NotFoundError,
 )
-from core.usage import TOTALS, utc_today
-from core.version import get_version
 from scripts.clean import DB_TABLES, dir_size, execute_clean, force_rmtree
 from utils.kartograf_store import refuse_shared_store
 
@@ -63,8 +55,8 @@ logger = logging.getLogger(__name__)
 # Path constants
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-FRONTEND_DATA = PROJECT_ROOT / "frontend" / "data"
-FRONTEND_TILES = PROJECT_ROOT / "frontend" / "tiles"
+INSTANCE_DATA = PROJECT_ROOT / "instance" / "data"
+INSTANCE_TILES = PROJECT_ROOT / "instance" / "tiles"
 DATA_NMT = PROJECT_ROOT / "data" / "nmt"
 DATA_HYDRO = PROJECT_ROOT / "data" / "hydro"
 DATA_SEWER = PROJECT_ROOT / "data" / "sewer"
@@ -72,10 +64,6 @@ CACHE_DIR = PROJECT_ROOT / "cache"
 
 ALLOWED_SEWER_EXTENSIONS = {".shp", ".gpkg", ".geojson", ".json", ".zip"}
 MAX_SEWER_UPLOAD_MB = 100
-
-# When this process started: the module is imported as the API starts
-_STARTED_AT = datetime.datetime.now(datetime.UTC)
-_STARTED = time.monotonic()
 
 # ---------------------------------------------------------------------------
 # Routers (all endpoints require admin auth)
@@ -85,7 +73,6 @@ router = APIRouter(
     include_in_schema=False,
     route_class=DbRoute,
 )
-core_router = APIRouter(dependencies=[Depends(verify_admin_key)], route_class=DbRoute)
 
 
 # ---------------------------------------------------------------------------
@@ -181,212 +168,6 @@ def _sum_mb(sizes: Iterable[float | None]) -> float | None:
 
 
 # ---------------------------------------------------------------------------
-# Status: GET /api/v1/admin/status of Nogat DEV-15.13, the view „Stan” of the panel
-# ---------------------------------------------------------------------------
-class DiskSpace(BaseModel):
-    """The file system of the data directory; null where it cannot be read."""
-
-    free_bytes: int | None = Field(description="Free space in bytes")
-    total_bytes: int | None = Field(description="Size in bytes")
-
-
-class StatusCheck(BaseModel):
-    """One check of the status (docs/USAGE.md "Admin panel")."""
-
-    name: str = Field(description="database, catchment_graph or data_dir")
-    status: Literal["ok", "warning", "failed"] = Field(description="What it found")
-    detail: str = Field(description="What it found, in Polish")
-
-
-class StatusResponse(BaseModel):
-    """The server and its checks (Nogat DEV-15.13)."""
-
-    app: str = Field(description="Hydrograf")
-    version: str = Field(description="Hydrograf version, from backend/pyproject.toml")
-    started_at: str = Field(description="Start of the process, ISO 8601 with offset")
-    uptime_s: int = Field(description="Seconds since the start")
-    data_dir: str = Field(description="The deployment's data_dir (HYDROGRAF_DATA_DIR)")
-    disk: DiskSpace
-    checks: list[StatusCheck]
-
-
-@core_router.get("/status", response_model=StatusResponse)
-def server_status(db: Session = Depends(get_db)) -> StatusResponse:
-    """Return the server and its checks: the database, the catchment graph, data_dir."""
-    data_dir = Path(get_settings().hydrograf_data_dir)
-    return StatusResponse(
-        app="Hydrograf",
-        version=get_version(),
-        started_at=_STARTED_AT.isoformat(timespec="seconds"),
-        uptime_s=int(time.monotonic() - _STARTED),
-        data_dir=str(data_dir),
-        disk=_disk_space(data_dir),
-        checks=[
-            _database_check(db),
-            _catchment_graph_check(),
-            _data_dir_check(data_dir),
-        ],
-    )
-
-
-def _disk_space(path: Path) -> DiskSpace:
-    """Return the free and the total bytes of the file system that holds ``path``."""
-    try:
-        usage = shutil.disk_usage(path)
-    except OSError:
-        return DiskSpace(free_bytes=None, total_bytes=None)
-    return DiskSpace(free_bytes=usage.free, total_bytes=usage.total)
-
-
-def _database_check(db: Session) -> StatusCheck:
-    """Whether PostGIS answers a query."""
-    try:
-        db.execute(text("SELECT 1"))
-    except Exception as error:
-        cause = (str(error).splitlines() or [type(error).__name__])[0]
-        return StatusCheck(
-            name="database",
-            status="failed",
-            detail=f"Baza danych nie odpowiada: {cause}",
-        )
-    return StatusCheck(name="database", status="ok", detail="Baza danych odpowiada.")
-
-
-def _catchment_graph_check() -> StatusCheck:
-    """Whether the in-memory catchment graph of the delineation is loaded."""
-    graph = get_catchment_graph()
-    if catchment_graph_loading():
-        return StatusCheck(
-            name="catchment_graph",
-            status="warning",
-            detail=(
-                "Graf zlewni się wczytuje; do końca wczytywania wyznaczanie zlewni i "
-                "sieci oraz hydrogram odpowiadają 503 („Spróbuj ponownie za chwilę.”)."
-            ),
-        )
-    if not graph.loaded:
-        return StatusCheck(
-            name="catchment_graph",
-            status="warning",
-            detail=(
-                "Graf zlewni nie jest wczytany: baza danych nie ma sieci cieków albo "
-                "wczytanie się nie udało (log aplikacji). Następne wyznaczenie "
-                "zlewni zacznie go wczytywać."
-            ),
-        )
-    thresholds = ", ".join(_grouped(t) for t in graph.thresholds_m2())
-    return StatusCheck(
-        name="catchment_graph",
-        status="ok",
-        detail=(
-            f"Wczytany: {_grouped(graph._n)} zlewni cząstkowych, progi {thresholds} m²."
-        ),
-    )
-
-
-def _data_dir_check(data_dir: Path) -> StatusCheck:
-    """Whether the daily statistics can be written: ``<data_dir>/hydrograf``.
-
-    Before the first write that directory does not exist yet, and ``data_dir``,
-    where it is then made, is checked.
-    """
-    own = data_dir / "hydrograf"
-    folder = own if own.exists() else data_dir
-    if not folder.is_dir():
-        problem = f"Nie ma katalogu {folder}"
-    elif not os.access(folder, os.W_OK | os.X_OK):
-        problem = f"Katalog {folder} nie jest zapisywalny"
-    else:
-        return StatusCheck(
-            name="data_dir", status="ok", detail=f"Katalog {folder} jest zapisywalny."
-        )
-    return StatusCheck(
-        name="data_dir",
-        status="failed",
-        detail=f"{problem}: statystyki dzienne nie są zapisywane.",
-    )
-
-
-def _grouped(number: int) -> str:
-    """Return a whole number with its thousands apart, as Polish writes it: 41 515."""
-    return f"{number:,}".replace(",", "\u00a0")
-
-
-# ---------------------------------------------------------------------------
-# Statistics: GET /api/v1/admin/stats of Nogat DEV-15.13, the view „Statystyki”
-# ---------------------------------------------------------------------------
-# Days of the period when the request gives no `from`, the last one included
-STATS_DAYS = 30
-
-
-class StatsDay(BaseModel):
-    """One UTC day of `stats.jsonl` (Nogat DEV-15.11; USAGE.md "Public service")."""
-
-    date: datetime.date
-    visitors: int
-    page_views: int
-    stations_opened: int
-    analyses_run: int
-    downloads: int
-
-
-class StatsTotals(BaseModel):
-    """The sums of the days of the period: every total but the visitors."""
-
-    page_views: int
-    stations_opened: int
-    analyses_run: int
-    downloads: int
-
-
-class StatsResponse(BaseModel):
-    """The days of a period and their sums (Nogat DEV-15.13)."""
-
-    days: list[StatsDay] = Field(
-        description="The days of the file in the period, in date order; the current "
-        "day as counted so far"
-    )
-    totals: StatsTotals
-
-
-@core_router.get("/stats", response_model=StatsResponse)
-async def daily_stats(
-    request: Request,
-    first: datetime.date | None = Query(
-        None, alias="from", description="First UTC day; default 29 days before `to`"
-    ),
-    last: datetime.date | None = Query(
-        None, alias="to", description="Last UTC day; default today"
-    ),
-) -> StatsResponse:
-    """Return the daily totals between two UTC days, both included, and their sums.
-
-    The lines of `<data_dir>/hydrograf/stats.jsonl` (Nogat DEV-15.11); the current day
-    is what earlier processes stored of it plus what this one has counted so far.
-    Runs in the event loop, like the middleware that counts, so it reads the totals
-    of this process between two of its requests.
-    """
-    last = last or utc_today()
-    first = first or last - datetime.timedelta(days=STATS_DAYS - 1)
-    if first > last:
-        raise InvalidRequestError(
-            "stats_period_reversed",
-            reason="stats_period_reversed",
-            first=first.isoformat(),
-            last=last.isoformat(),
-        )
-    traffic: Traffic = request.app.state.traffic
-    days = traffic.stats.days(first, last, traffic.usage.day, traffic.usage.totals())
-    totals = {
-        name: sum(day[name] for day in days) for name in TOTALS if name != "visitors"
-    }
-    return StatsResponse(
-        days=[StatsDay.model_validate(day) for day in days],
-        totals=StatsTotals.model_validate(totals),
-    )
-
-
-# ---------------------------------------------------------------------------
 # Resources: the section „Zasoby” of the panel
 # ---------------------------------------------------------------------------
 # DB_TABLES imported from scripts.clean — single source of truth
@@ -471,10 +252,10 @@ def resources(db: Session = Depends(get_db)) -> ResourcesResponse:
             tables[table] = 0
 
     # Disk usage: the directories are walked in threads of their own (E5b-02)
-    sizes = _DIR_SIZES.measure([FRONTEND_DATA, FRONTEND_TILES, DATA_NMT, CACHE_DIR])
+    sizes = _DIR_SIZES.measure([INSTANCE_DATA, INSTANCE_TILES, DATA_NMT, CACHE_DIR])
     disk = {
-        "frontend_data_mb": sizes[FRONTEND_DATA],
-        "frontend_tiles_mb": sizes[FRONTEND_TILES],
+        "frontend_data_mb": sizes[INSTANCE_DATA],
+        "frontend_tiles_mb": sizes[INSTANCE_TILES],
         "nmt_data_mb": sizes[DATA_NMT],
         "cache_mb": sizes[CACHE_DIR],
     }
@@ -526,8 +307,8 @@ _CLEANUP_COMPONENTS: dict[str, _CleanupTarget] = {
 _ESTIMATE_DIRS = {
     "rasters": DATA_NMT,
     "hydro": DATA_HYDRO,
-    "overlays": FRONTEND_DATA,
-    "tiles": FRONTEND_TILES,
+    "overlays": INSTANCE_DATA,
+    "tiles": INSTANCE_TILES,
     "cache": CACHE_DIR,
 }
 
@@ -1286,7 +1067,7 @@ def sewer_delete(db: Session = Depends(get_db)) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Any other address of the admin API (Nogat DEV-15.20, DEV-15.13)
 # ---------------------------------------------------------------------------
-# Its own router, which api/main.py includes after every admin route of both bases, so
+# Its own router, which api/main.py includes after every admin route of its base, so
 # they win
 unknown_router = APIRouter(
     dependencies=[Depends(verify_admin_key)], include_in_schema=False

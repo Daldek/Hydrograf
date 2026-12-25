@@ -20,8 +20,8 @@ Usage:
 
     python -m scripts.generate_depressions \
         --dem-file ../data/nmt/dem.tif --filled-file ../data/nmt/dem_filled.tif \
-        --output ../frontend/data/depressions.png \
-        --meta-output ../frontend/data/depressions.json
+        --output ../instance/data/depressions.png \
+        --meta-output ../instance/data/depressions.json
 """
 
 import argparse
@@ -772,8 +772,8 @@ def build_parser() -> Parser:
         ),
         examples=(
             f"{inputs} --check",
-            f"{inputs} --force --output ../frontend/data/depressions.png "
-            "--meta-output ../frontend/data/depressions.json",
+            f"{inputs} --force --output ../instance/data/depressions.png "
+            "--meta-output ../instance/data/depressions.json",
         ),
         check=tr(
             "policz zagłębienia i pokaż wynik; niczego nie zapisuj",

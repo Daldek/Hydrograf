@@ -1,14 +1,13 @@
-"""Timing of the dynamic vector tile endpoints at the levels the map asks (Tile load).
+"""Timing of the vector tiles PostGIS makes at the levels the map asks (Tile load).
 
 ADR-092: at one scale MapLibre asks a vector tile one level lower than the Leaflet map
-did, each tile four times the area, and the endpoints of ``api/endpoints/tiles.py``
-answer them with ``ST_AsMVT`` and no simplification at query time. For each tiled
-vector layer the test times its endpoint over the data of the database of
+did, each tile four times the area, and ``core/map_tiles.py``
+makes them with ``ST_AsMVT`` and no simplification at query time. For each tiled
+vector layer the test times its function over the data of the database of
 ``DATABASE_URL`` (a deployment's; the test loads no data of its own) at the layer's
 first level and at 1:10 000, against the level one higher over the same ground, which
 the Leaflet map asked at the same scale: the p95 of the map's level stays within four
-times the other's and under the 15 s after which nginx cuts the tile proxy
-(``docker/nginx.conf``). A layer without data in the database is skipped. The
+times the other's and under 15 s. A layer without data in the database is skipped. The
 ``benchmark`` marker is no check of CI: ``-s`` prints the numbers.
 
 Run: cd backend && uv run pytest tests/performance/test_tile_load.py -m benchmark -s
@@ -23,7 +22,7 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
-from api.endpoints.tiles import get_landcover_tile, get_sewer_mvt, get_streams_mvt
+from core import map_tiles
 from tests.conftest_db import requires_db
 
 pytest_plugins = ["tests.conftest_db"]
@@ -32,8 +31,8 @@ Tile = tuple[int, int, int]
 Extent = tuple[float, float, float, float]
 Ask = Callable[[Session, int, int, int], object]
 
-# nginx's proxy_read_timeout of location /api/tiles/
-PROXY_TIMEOUT_MS = 15_000
+# The wait for a tile that a reader of the map still bears
+LONGEST_MS = 15_000
 # The map's tile holds four of the level above
 BUDGET_FACTOR = 4
 # The map's first levels (js/map.js: tiles_metadata.json of generate_tiles.py for the
@@ -101,7 +100,7 @@ def _children(tiles: list[Tile]) -> list[Tile]:
 
 
 def _p95_ms(db: Session, ask: Ask, tiles: list[Tile]) -> float:
-    """The 95th percentile of the endpoint's time over the tiles [ms]."""
+    """The 95th percentile of the function's time over the tiles [ms]."""
     times = []
     for _ in range(REPEAT):
         for z, x, y in tiles:
@@ -128,7 +127,7 @@ def _assert_within_budget(
         f"{ours / theirs:.2f}×"
     )
     assert ours <= BUDGET_FACTOR * theirs, (name, level, ours, theirs)
-    assert ours < PROXY_TIMEOUT_MS, (name, level, ours)
+    assert ours < LONGEST_MS, (name, level, ours)
 
 
 @pytest.fixture
@@ -158,7 +157,7 @@ def test_streams_tiles_within_budget(db: Session, at_10000: bool) -> None:
         first = STREAMS_FIRST_LEVELS.get(threshold, STREAMS_FIRST_LEVEL)
 
         def ask(session: Session, z: int, x: int, y: int, t: int = threshold) -> object:
-            return get_streams_mvt(z, x, y, threshold=t, db=session)
+            return map_tiles.streams(t, z, x, y, session)
 
         level = LEVEL_AT_10000 if at_10000 else first
         _assert_within_budget(db, f"streams {threshold} m²", ask, extent, level)
@@ -176,7 +175,7 @@ def test_landcover_tiles_within_budget(db: Session, level: int) -> None:
         pytest.skip("no land cover in the database")
 
     def ask(session: Session, z: int, x: int, y: int) -> object:
-        return get_landcover_tile(z, x, y, db=session)
+        return map_tiles.land_cover(z, x, y, session)
 
     _assert_within_budget(db, "land cover", ask, extent, level)
 
@@ -193,6 +192,6 @@ def test_sewer_tiles_within_budget(db: Session, level: int) -> None:
         pytest.skip("no sewer in the database")
 
     def ask(session: Session, z: int, x: int, y: int) -> object:
-        return get_sewer_mvt(z, x, y, db=session)
+        return map_tiles.sewer(z, x, y, session)
 
     _assert_within_budget(db, "sewer", ask, extent, level)

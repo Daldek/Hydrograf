@@ -1,10 +1,10 @@
 r"""Write ``instance.json``: what the data of this Hydrograf instance cover.
 
-The welcome dialog and the guide of the front end read ``/data/instance.json`` to name
-the area of the instance; without the file they show a neutral text. The API reads its
-``sources`` for the line G of GUGiK's data (Nogat DEV §20, ``core.data_sources``). The
-bootstrap writes it at the end of a run; this script (re)writes it for an instance
-whose data already exist, without a bootstrap run::
+``GET /api/v1/instance/describe`` gives it, and a front's page names the area of the
+instance by it. The API reads its ``sources`` for the line G of GUGiK's data (Nogat
+DEV §20, ``core.data_sources``). The bootstrap writes it at the end of a run; this
+script (re)writes it for an instance whose data already exist, without a bootstrap
+run::
 
     python -m scripts.write_instance_info --area-name "zlewnia Kaczawy do Legnicy" \
         --geometry /data/boundary/area.gpkg \
@@ -378,7 +378,7 @@ def _dem_resolution_m(nmt_dir: Path) -> float | None:
 
 def build_parser() -> Parser:
     """Build the CLI parser."""
-    from scripts.bootstrap import DEFAULT_DATA_DIR, FRONTEND_DIR
+    from scripts.bootstrap import DEFAULT_DATA_DIR, INSTANCE_DIR
 
     parser = Parser(
         "write_instance_info",
@@ -446,7 +446,7 @@ def build_parser() -> Parser:
         "--frontend-data",
         tr("katalog, który nginx podaje jako /data", "directory nginx serves as /data"),
         kind=Path,
-        default=FRONTEND_DIR / "data",
+        default=INSTANCE_DIR / "data",
         metavar="DIR",
     )
     parser.section(

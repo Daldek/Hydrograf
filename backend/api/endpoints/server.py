@@ -3,11 +3,9 @@ What this server serves, ``GET /api/v1/server`` (``nogat-server/1``, AGI-6.7, AD
 
 One entry for Hydrograf: its version, its API's major and base, its capabilities in its
 own words (the groups of its catalog, the catalog itself and the jobs), its OGC API and
-the lines of the providers of its data. A server that shows its own page adds the
-address of its GUI (the deployment's ``[nogat] gui`` table names it, else the root of
-this host) and its regulamin with its version where the deployment names an operator; on
-one that serves a front (``api.front``) both are the front's. Every address on this host
-is relative to the document, so that it reads right behind any prefix.
+the lines of the providers of its data. It serves no GUI and no regulamin: both are the
+front's (ADR-104). Every address on this host is relative to the document, so that it
+reads right behind any prefix.
 """
 
 from typing import Any
@@ -17,10 +15,8 @@ from pydantic import BaseModel, Field
 
 from api.catalog import COMMANDS
 from api.envelope import TOOL
-from api.front import front_keys
 from core.attribution import CATCHMENT, instance_lines
-from core.config import deployment_gui, get_settings
-from core.terms import URL, current_terms
+from core.config import get_settings
 from core.version import get_version
 
 router = APIRouter()
@@ -41,13 +37,6 @@ def capabilities() -> list[str]:
     return [*groups, "catalog", "jobs"]
 
 
-class ServerTerms(BaseModel):
-    """The regulamin the service serves and its version."""
-
-    url: str = Field(..., description="Its address, relative to this document")
-    version: str = Field(..., description="Its version, e.g. 1.1")
-
-
 class ServerService(BaseModel):
     """Hydrograf's entry in ``nogat-server/1``."""
 
@@ -58,14 +47,6 @@ class ServerService(BaseModel):
     )
     ogcapi: str = Field(..., description="The landing page of its OGC API")
     capabilities: list[str] = Field(..., description="What the server serves")
-    gui: str | None = Field(
-        None, description="The address of its GUI; absent on a server behind a front"
-    )
-    terms: ServerTerms | None = Field(
-        None,
-        description="Its regulamin, where the deployment names an operator; absent on "
-        "a server behind a front",
-    )
     attribution: list[str] = Field(
         ..., description="The attribution lines of its data's providers (DEV-20.6)"
     )
@@ -91,12 +72,6 @@ def server_document() -> dict[str, Any]:
         "ogcapi": f"{ROOT}ogcapi/",
         "capabilities": capabilities(),
     }
-    if front_keys() is None:
-        service["gui"] = deployment_gui(get_settings()).get(TOOL) or ROOT
-        terms = current_terms()
-        if terms is not None:
-            url = f"{ROOT}{URL.removeprefix('/')}"
-            service["terms"] = {"url": url, "version": terms.version}
     service["attribution"] = list(lines.attribution)
     service["terms_notice"] = list(lines.terms_notice)
     return {"schema": SERVER_SCHEMA, "services": [service]}
@@ -108,8 +83,8 @@ def server_document() -> dict[str, Any]:
     response_model_exclude_none=True,
     summary="Describe what this server serves.",
     description=(
-        "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities, its "
-        "GUI, its regulamin and its providers' lines. The first request of a client "
+        "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities and "
+        "its providers' lines. The first request of a client "
         "or a proxy that does not know this server."
     ),
 )

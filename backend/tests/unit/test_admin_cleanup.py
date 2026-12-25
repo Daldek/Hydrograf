@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from api.dependencies.admin_auth import verify_admin_key
-from api.endpoints.admin import _CLEANUP_COMPONENTS, FRONTEND_TILES, router
+from api.endpoints.admin import _CLEANUP_COMPONENTS, INSTANCE_TILES, router
 from api.errors import install_error_handlers
 from core.database import get_db
 
@@ -105,7 +105,7 @@ class TestCleanupEstimate:
 
     @patch(
         "api.endpoints.admin._DIR_SIZES",
-        _sizes_of(lambda path: None if path == FRONTEND_TILES else 5.5),
+        _sizes_of(lambda path: None if path == INSTANCE_TILES else 5.5),
     )
     def test_a_target_with_a_directory_still_walked_has_no_size(self, app):
         app.dependency_overrides[get_db] = lambda: _make_mock_db()

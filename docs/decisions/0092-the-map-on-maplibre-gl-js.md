@@ -1,5 +1,7 @@
 # ADR-092: The map on MapLibre GL JS 6.14.0 instead of Leaflet
 
+> **Superseded in part by [ADR-104](0104-the-front-end-moves-to-the-front.md) (2026-12-24)**: the map. The page is the front's.
+
 **Date:** 2026-11-25
 **Status:** accepted (2026-11-24; Nogat DEV-15.7, DEV-15.13, DEV-15.15). Supersedes [ADR-003](../DECISIONS.md#adr-003-leafletjs-zamiast-google-maps); amends [ADR-065](0065-nogat-visual-identity-and-archiwista-shell.md),
 [ADR-085](0085-gugik-and-soilgrids-lines-own-files-and-logs.md), [ADR-086](0086-admin-panel-on-the-nogat-kit.md) and [ADR-089](0089-shared-base-maps-from-the-nogat-kit.md).

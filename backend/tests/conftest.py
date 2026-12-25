@@ -51,8 +51,7 @@ def _fresh_traffic(tmp_path_factory: pytest.TempPathFactory) -> None:
     from api.traffic import Traffic
     from core.config import Settings
 
-    data_dir = tmp_path_factory.getbasetemp() / "data"
-    app.state.traffic = Traffic(Settings(hydrograf_data_dir=str(data_dir)))
+    app.state.traffic = Traffic(Settings())
     app.middleware_stack = None
 
 

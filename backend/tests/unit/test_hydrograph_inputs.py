@@ -563,7 +563,7 @@ class TestLayerAvailability:
         answer = client.get("/api/v1/layers/availability").json()
 
         assert answer["result"]["sewer"] is False
-        assert client.get("/api/tiles/sewer/12/2228/1360.pbf").status_code == 404
+        assert client.get("/ogcapi/collections/hydrograf-sewer").status_code == 404
 
     @pytest.mark.parametrize("exists", [True, False])
     def test_reports_sewer_presence(self, exists):

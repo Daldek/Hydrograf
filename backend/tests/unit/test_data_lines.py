@@ -9,7 +9,6 @@ text, so they must equal its templates byte for byte.
 
 import json
 import os
-import re
 import sqlite3
 from pathlib import Path
 
@@ -34,31 +33,20 @@ from scripts.write_instance_info import (
     write_instance_info,
 )
 
-KIT_SOURCES = (
-    Path(__file__).resolve().parents[3] / "frontend" / "nogat" / "nogat-sources.js"
-)
 
+def test_the_lines_are_those_of_the_standard_byte_for_byte():
+    """Nogat DEV §20: a front that reads the lines knows them by these words."""
+    template = GUGIK_SOURCE.format(products="<p>", period="<o>", date="<d>")
 
-def _kit_line(mark: str) -> str:
-    """A line of LINES of the kit's nogat-sources.js, as DEV §20 writes it."""
-    text = KIT_SOURCES.read_text(encoding="utf-8")
-    match = re.search(rf'^  {mark}: "(.*)",$', text, re.MULTILINE)
-    assert match, mark
-    return match[1]
-
-
-def test_g_and_sg_are_the_templates_of_the_kit_byte_for_byte():
-    """A drifted text would leave the strip without GK and SK."""
-    template = GUGIK_SOURCE.format(
-        products="`<products>`", period="`<period>`", date="`<date>`"
+    assert template == (
+        "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, <p> "
+        "(wytworzono <o>, pozyskano <d>); dane przetworzone"
     )
-    assert template == _kit_line("G")
-    assert _kit_line("SG") == SOILGRIDS_SOURCE
-
-
-def test_cp_is_the_line_of_the_kit_byte_for_byte():
-    """The strip reads an old CP as the kit's CP: a drifted text shows two lines."""
-    assert _kit_line("CP") == CHMU_PROCESSED
+    assert SOILGRIDS_SOURCE == (
+        "Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 "
+        "(https://creativecommons.org/licenses/by/4.0/); dane przetworzone"
+    )
+    assert CHMU_PROCESSED == "Dane ČHMÚ zostały przetworzone"
 
 
 def test_g_writes_one_value_or_the_first_and_last_with_dashes():

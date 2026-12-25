@@ -759,7 +759,7 @@ bootstrap step 5 (ADR-078). The CN of `cn_calculator.py` reads the same layers b
 
 ### 11.3 Land cover MVT tiles
 
-`/api/tiles/landcover/{z}/{x}/{y}.pbf` serves the `land_cover` table as Mapbox Vector Tiles
+The collection `hydrograf-land-cover` of `/ogcapi/` serves the `land_cover` table as Mapbox Vector Tiles
 (`ST_AsMVTGeom`, generated on request). The attributes in a tile are `category` and
 `bdot_class`.
 
