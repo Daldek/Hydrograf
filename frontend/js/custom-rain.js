@@ -29,10 +29,11 @@
     var EPS = 1e-6;
     var NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
     var LETTER_RE = /[a-ząćęłńóśźż_]/i;
-    // The units a column may state in square brackets at the end of its header
-    // ("opad [cm]"), by the unit of the series: the factor as [times, by], so that a
+    // The units a column may state in brackets at the end of its header ("opad [cm]",
+    // "opad (cm)"; round ones may hold a remark instead), by the unit of the series: the factor as [times, by], so that a
     // power of ten rounds once
     var UNIT_RE = /\[([^\]]*)\]\s*$/;
+    var ROUND_RE = /\(([^()]*)\)\s*$/;
     var UNITS = {
         mm: { mm: [1, 1], cm: [10, 1], m: [1000, 1], in: [127, 5] },
         min: { min: [1, 1], s: [1, 60], h: [60, 1], d: [1440, 1] },
@@ -65,12 +66,22 @@
     /**
      * How the numbers of a column of a file or a paste are taken in `unit`, by the unit
      * its header states. Returns { convert, note } with the text said after the import
-     * ('' when the numbers are the file's), or { error } for another unit (Polish).
+     * ('' when the numbers are the file's, without a word on them), or { error } for
+     * another unit (Polish).
      */
     function columnReading(header, unit) {
         var found = UNIT_RE.exec(header || '');
-        var declared = found ? found[1].trim() : '';
+        var round = found ? null : ROUND_RE.exec(header || '');
+        var declared = found || round ? (found || round)[1].trim() : '';
         var factor = new Map(Object.entries(UNITS[unit])).get(declared || unit);
+        // A remark in round brackets; a rate, such as mm/h, is a unit all the same
+        if (!factor && round && declared.indexOf('/') < 0) {
+            return {
+                convert: function (value) { return value; },
+                note: ' Kolumna „' + header + '”: „' + declared + '” to nie jest znana jednostka, ' +
+                    'wartości przyjęto w ' + unit + '.',
+            };
+        }
         if (!factor) {
             return {
                 error: 'kolumna „' + header + '” jest w „' + declared + '”, a potrzebna jest jednostka ' +
@@ -433,7 +444,7 @@
      * see parseObserwator. Otherwise one column: depths [mm] with the current
      * step. Two columns: time [min] (end of each step, or 0 for the start of
      * the first one) and depth [mm] with a uniform step. Optional header row, whose
-     * units in square brackets convert the columns (columnReading);
+     * units in brackets convert the columns (columnReading);
      * separator `,` `;` or tab; decimal comma with `;` or tab (and in quoted cells).
      * Returns { depths, step, columns, note } or { error } (Polish, with the line).
      */

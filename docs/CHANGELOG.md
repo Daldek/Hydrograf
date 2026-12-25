@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A watershed says when its data end inside it**, by two warnings of `watershed delineate`. `reaches_data_edge` (`watershed.reaches_data_edge`): the watershed meets the edge of the terrain's data elsewhere than at its outlet, so it may be larger than shown. `land_cover_incomplete` (`land_cover_stats.covered_percent`): the land cover covers less than 99% of it, at the border of Poland or beside a county that was not loaded, and the CN is that of this part. Until now both gave a result without a word.
 - **`hydrograph generate` with a point alone gives the warnings of the watershed** it delineates, `outlet_far_from_point` included: its outlet is the end of a stream segment.
-- **Your own rainfall with another unit in its header is converted**: „opad [cm]” and „czas [h]” of a CSV file or a pasted column were read as mm and min. Depth may be in mm, cm, m or in, time in s, min, h or d; another unit is refused, and the panel says what it converted.
+- **Your own rainfall with another unit in its header is converted**: „opad [cm]”, „opad (cm)” and „czas [h]” of a CSV file or a pasted column were read as mm and min. Depth may be in mm, cm, m or in, time in s, min, h or d; another unit is refused, and the panel says what it converted.
 
 ## [0.12.0] - 2026-12-25
 
