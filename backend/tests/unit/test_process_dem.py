@@ -25,6 +25,7 @@ from core.hydrology import (
 from core.morphometry_raster import (
     _compute_gradients,
     compute_aspect_from_gradients,
+    compute_slope_from_gradients,
     compute_strahler_from_fdir,
     compute_twi,
     gradient_strips,
@@ -761,6 +762,32 @@ class TestBurnStreamsIntoDem:
         assert diag["cells_burned"] == 0
         assert diag["streams_loaded"] == 0
         np.testing.assert_array_equal(burned, original)
+
+
+class TestGradientsAtTheEdgeOfTheData:
+    """The cells beside nodata and on the frame have the slope of the terrain."""
+
+    def test_a_plane_has_one_slope_and_aspect_to_its_edge(self):
+        rows, cols = np.mgrid[0:7, 0:9]
+        dem = 100.0 + 0.3 * cols + 0.4 * rows  # 10 m cells: 5 %, falling north-west
+        dem[4:, 5:] = NODATA
+        dem[2, 2] = NODATA
+        valid = dem != NODATA
+
+        dx, dy = _compute_gradients(dem, 10.0, NODATA)
+
+        np.testing.assert_allclose(compute_slope_from_gradients(dx, dy)[valid], 5.0)
+        np.testing.assert_allclose(
+            compute_aspect_from_gradients(dx, dy)[valid], 323.1301, atol=1e-3
+        )
+
+    def test_a_cell_with_no_neighbour_is_flat(self):
+        dem = np.full((3, 3), NODATA)
+        dem[1, 1] = 100.0
+
+        dx, dy = _compute_gradients(dem, 10.0, NODATA)
+
+        assert (dx[1, 1], dy[1, 1]) == (0.0, 0.0)
 
 
 class TestComputeAspectFromGradients:
