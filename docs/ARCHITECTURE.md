@@ -255,6 +255,9 @@ backend/
 │   ├── _cli.py                    # The command line of every script (Nogat AGI §3): Parser, run(), the error document, the former names
 │   ├── _options.py                # The options several scripts share
 │   ├── nogat_cli.py               # Nogat's checks of a program (a copy), run by tests/unit/test_scripts_cli.py
+│   ├── nogat_formulas.py          # Nogat's specs of formulas and conventions (a copy)
+│   ├── formula_specs.py           # What Hydrograf decides on its providers' numbers (CMP-1.8), run by tests/unit/test_cmp.py
+│   ├── generate_formulas.py       # Generates docs/FORMULAS.md from formula_specs.py
 │   ├── bootstrap.py               # Orchestrator: runs the full preprocessing pipeline
 │   ├── process_dem.py             # NMT processing of the whole raster into the stream and catchment tables; --units-file runs process_dem_units.py
 │   ├── process_dem_units.py       # The DEM bootstrap by PGW units on the grid of the input DEM (ADR-071)

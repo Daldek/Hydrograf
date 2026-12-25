@@ -1,0 +1,29 @@
+{
+  "spec": "soil_groups",
+  "function": "utils.soil_groups.soil_polygons",
+  "source": {
+    "url": "https://maps.isric.org/mapserv?map=/map/clay.map",
+    "retrieved": "2026-12-23",
+    "piece": "rows 3 to 7 and columns 3 to 9 of the soil groups that Kartograf 0.12.0 made of clay, sand and silt of SoilGrids 2.0 in 0-5 cm (1 A, 2 B, 3 C, 4 D, 0 no data: the reservoir of Dobczyce); the cells of 250 m were placed on it by their centres"
+  },
+  "arguments": {
+    "west": 20.021191325113442,
+    "north": 49.93342211497917,
+    "cell_x": 0.0022037421812206924,
+    "cell_y": 0.0022814201433973835,
+    "codes": [
+      [2, 2, 2, 2, 2, 3, 3],
+      [2, 2, 0, 0, 3, 3, 3],
+      [2, 2, 0, 0, 2, 2, 2],
+      [2, 2, 2, 0, 3, 3, 3],
+      [2, 2, 2, 2, 2, 2, 2]
+    ],
+    "bbox": [573250.0, 229250.0, 574250.0, 229750.0]
+  },
+  "expected": {
+    "B": 187500.0,
+    "B assumed": 187500.0,
+    "C assumed": 62500.0,
+    "C": 62500.0
+  }
+}

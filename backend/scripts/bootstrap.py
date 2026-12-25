@@ -556,7 +556,12 @@ def step_process_dem(
     sys.path.insert(0, str(BACKEND_DIR))
     from core.constants import PIPELINE_THRESHOLDS_M2
     from scripts.process_dem import process_dem
-    from utils.raster_utils import align_to_cellsize, create_vrt_mosaic, normalize_crs
+    from utils.raster_utils import (
+        align_to_cellsize,
+        create_vrt_mosaic,
+        in_precedence,
+        normalize_crs,
+    )
 
     nmt_dir = output_dir / "nmt"
     nmt_dir.mkdir(parents=True, exist_ok=True)
@@ -564,7 +569,7 @@ def step_process_dem(
     # Exactly the sheets returned by step 2 (standard paths, or the version paths
     # of a set) — never a directory scan: the store keeps every version of a sheet
     # under versions/ (and full_sheet/ links), and other resolutions may sit in it.
-    nmt_files = sorted(set(downloaded_files))
+    nmt_files = in_precedence(set(downloaded_files))
 
     # Reproject PUWG 2000 files to EPSG:2180 before mosaicking
     normalized_files = normalize_crs(nmt_files, nmt_dir / "reprojected")
