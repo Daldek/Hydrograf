@@ -891,6 +891,8 @@ Response: Mapbox Vector Tiles (PBF)
 ```
 The tiles stay at `/api/tiles/` (`api/endpoints/tiles.py`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md)), the one path below `/api/` outside `/api/v1`: they are no command and no part of the API (no envelope, not in the OpenAPI document), the map's URLs and caches key them, and they keep their own limit (ten times the general one, §2.2.1b) and their quiet access log (§7.1). Their thresholds, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
+Errors: 404 not_found (reason unknown_tile): z is not 0 to 24, or the level has no such x or y
+(the sewer layer answers an empty tile outside the levels 9 to 20)
 GET /api/v1/layers/thresholds
 
 Response: 200 OK; the envelope of `layers thresholds`, its result:

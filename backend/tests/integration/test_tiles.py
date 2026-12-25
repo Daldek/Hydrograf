@@ -76,6 +76,32 @@ def mock_db_with_thresholds():
     return mock_session
 
 
+@pytest.mark.parametrize("layer", ["streams", "catchments", "landcover"])
+@pytest.mark.parametrize(
+    "tile",
+    [
+        "1000000000/0/0",  # 2**z alone would take the processor for seconds
+        "25/0/0",
+        "-1/0/0",
+        "10/1024/340",
+        "10/550/1024",
+        "10/-1/340",
+    ],
+)
+def test_a_tile_that_does_not_exist_is_refused_before_any_work(
+    client, mock_db_with_tile, layer, tile
+):
+    app.dependency_overrides[get_db] = lambda: mock_db_with_tile
+    try:
+        response = client.get(f"/api/tiles/{layer}/{tile}.pbf")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 404
+    assert response.json()["details"]["reason"] == "unknown_tile"
+    mock_db_with_tile.execute.assert_not_called()
+
+
 class TestStreamsMVT:
     """Tests for GET /api/tiles/streams/{z}/{x}/{y}.pbf."""
 

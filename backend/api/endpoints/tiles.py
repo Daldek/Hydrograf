@@ -14,6 +14,7 @@ jumps between zoom levels.
 """
 
 import logging
+from typing import Final
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import text
@@ -22,10 +23,13 @@ from sqlalchemy.orm import Session
 from api.routing import DbRoute
 from core.config import get_settings
 from core.database import get_db
-from core.errors import NoDataError
+from core.errors import NoDataError, NotFoundError
 
 logger = logging.getLogger(__name__)
 router = APIRouter(route_class=DbRoute)
+
+# The last matrix of WebMercatorQuad
+LAST_ZOOM: Final = 24
 
 _EMPTY_MVT = b""
 
@@ -38,8 +42,24 @@ _CACHE_MISS = {"Cache-Control": "no-store"}
 _CACHE_SEWER = {"Cache-Control": "private, no-store"}
 
 
+def require_tile(z: int, row: int, col: int) -> None:
+    """Refuse a tile that WebMercatorQuad does not have, before 2**z is computed.
+
+    Raises
+    ------
+    NotFoundError
+        ``unknown_tile``: ``z`` is not 0 to ``LAST_ZOOM``, or the matrix has no such row
+        or column.
+    """
+    if not (0 <= z <= LAST_ZOOM and 0 <= row < 2**z and 0 <= col < 2**z):
+        raise NotFoundError(
+            "unknown_tile", reason="unknown_tile", z=z, row=row, col=col
+        )
+
+
 def _tile_to_bbox_3857(z: int, x: int, y: int) -> tuple[float, float, float, float]:
-    """Convert XYZ tile coordinates to EPSG:3857 bounding box."""
+    """Convert XYZ tile coordinates to EPSG:3857 bounding box (``require_tile``)."""
+    require_tile(z, row=y, col=x)
     n = 2**z
     # Web Mercator bounds
     world = 20037508.3427892
