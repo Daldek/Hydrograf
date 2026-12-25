@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The water of a storm sewer whose outlet runs over the ground into the inlet of another sewer goes through that one too (`sewer.enabled`). It ended there, so the streams below the second outlet had too small an upstream area (`upstream_area_km2`), or none where they fell under a threshold. Sewers whose water comes back to their own inlets by way of other sewers are refused.
 - An uploaded boundary of a ZIP with `AREA.SHP`, or with the `._AREA.shp` that macOS adds, is read, and so is a name with two dots in it. Metres without a coordinate system are refused, not taken for degrees.
 - An ASCII grid without `NODATA_value`, or of one row, is read; it was refused, its first row of heights taken for the header.
 - A failed load of the hydrography says why and leaves the session of the database usable, with its own time limit; it ended with „current transaction is aborted”. A stream network that cannot be read is an error and is read again at the next request, not kept as an empty one.

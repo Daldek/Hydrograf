@@ -1485,7 +1485,7 @@ def process_dem(
         reconstruct_inlet_fa(acc, fdir, inlets)
 
         # 4b. Route FA through sewer graph
-        route_fa_through_sewer(sewer_graph)
+        route_fa_through_sewer(sewer_graph, fdir)
 
         # 4c. Propagate FA downstream from outlets
         outlets = sewer_graph.get_nodes_by_type("outlet")

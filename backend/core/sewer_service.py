@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections import deque
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -298,22 +299,72 @@ def reconstruct_inlet_fa(
         inlet["fa_value"] = reconstructed
 
 
-def route_fa_through_sewer(graph: SewerGraph) -> None:
-    """Route FA through sewer graph: sum inlet FA per outlet.
+def _ground_path(
+    fdir: np.ndarray, outlet: dict[str, Any]
+) -> tuple[list[tuple[int, int]], tuple[int, int] | None]:
+    """Follow the water of an outlet over the ground.
 
-    For each outlet, BFS upstream to find all inlets, sum their fa_value.
-    Sets outlet["total_upstream_fa"] in-place.
+    Returns
+    -------
+    tuple
+        (its cells, down to the edge of the DEM, a cell met before or a drain; the drain
+        when it ends in one, where an inlet may take the water, else None)
     """
-    for outlet in graph.get_nodes_by_type("outlet"):
-        inlet_ids = graph.get_upstream_inlets(outlet["id"])
-        total = 0
-        for iid in inlet_ids:
-            idx = graph._node_lookup[iid]
-            node = graph.nodes[idx]
-            fa_val = node.get("fa_value", 0) or 0
-            total += fa_val
-        outlet["total_upstream_fa"] = total
-        logger.info(f"Outlet {outlet['id']}: {len(inlet_ids)} inlets, total_fa={total}")
+    nrows, ncols = fdir.shape
+    row, col = outlet.get("row", -1), outlet.get("col", -1)
+    cells: dict[tuple[int, int], None] = {}
+    while 0 <= row < nrows and 0 <= col < ncols and (row, col) not in cells:
+        cells[row, col] = None
+        d8 = int(fdir[row, col])
+        if d8 not in _D8_DR:
+            return list(cells), (row, col)
+        row, col = row + _D8_DR[d8], col + _D8_DC[d8]
+    return list(cells), None
+
+
+def route_fa_through_sewer(graph: SewerGraph, fdir: np.ndarray) -> None:
+    """Route FA through the sewers, from upstream down: sum inlet FA per outlet.
+
+    The water of an outlet that runs over the ground into the inlet of another sewer
+    goes through that sewer too, so its outlets come after. Sets
+    ``outlet["total_upstream_fa"]`` and adds that water to the ``fa_value`` of the inlet
+    in-place.
+
+    Raises
+    ------
+    ValueError
+        The water of an outlet comes back to its own inlets, through whatever sewers.
+    """
+    takers: dict[tuple[int, int], dict[str, Any]] = {}
+    for inlet in graph.get_nodes_by_type("inlet"):
+        # An inlet that was not burned has no fa_value: the water passes over it
+        if inlet.get("fa_value") is not None and "row" in inlet:
+            takers.setdefault((inlet["row"], inlet["col"]), inlet)
+    outlets = {outlet["id"]: outlet for outlet in graph.get_nodes_by_type("outlet")}
+    inlets_of = {code: graph.get_upstream_inlets(code) for code in outlets}
+    fed: dict[Any, dict[str, Any]] = {}
+    for code, outlet in outlets.items():
+        _, drain = _ground_path(fdir, outlet)
+        if drain in takers:
+            fed[code] = takers[drain]
+    above = {
+        code: [other for other, inlet in fed.items() if inlet["id"] in inlets_of[code]]
+        for code in outlets
+    }
+    try:
+        order = list(TopologicalSorter(above).static_order())
+    except CycleError as error:
+        raise ValueError(
+            "Sewer feedback loop: the water of the outlets "
+            f"{', '.join(str(code) for code in error.args[1])} comes back to its inlets"
+        ) from error
+    for code in order:
+        inlets = [graph.nodes[graph._node_lookup[i]] for i in inlets_of[code]]
+        total = sum(inlet.get("fa_value") or 0 for inlet in inlets)
+        outlets[code]["total_upstream_fa"] = total
+        if code in fed:
+            fed[code]["fa_value"] += total
+        logger.info(f"Outlet {code}: {len(inlets)} inlets, total_fa={total}")
 
 
 def propagate_fa_downstream(
@@ -321,20 +372,12 @@ def propagate_fa_downstream(
     fdir: np.ndarray,
     outlets: list[dict[str, Any]],
 ) -> None:
-    """Propagate FA surplus from sewer outlets downstream along fdir.
-
-    Sorts outlets by total_upstream_fa ascending (smallest first).
-    For each outlet: injects surplus at cell, walks downstream adding surplus.
-    Anti-cycle protection via visited set.
-    """
+    """Add the water of each outlet to the cells it runs over (``_ground_path``)."""
     nrows, ncols = fa.shape
-    sorted_outlets = sorted(outlets, key=lambda o: o.get("total_upstream_fa", 0))
-
-    for outlet in sorted_outlets:
+    for outlet in outlets:
         surplus = outlet.get("total_upstream_fa", 0)
         if surplus <= 0:
             continue
-
         row, col = outlet["row"], outlet["col"]
         if not (0 <= row < nrows and 0 <= col < ncols):
             logger.warning(
@@ -344,35 +387,12 @@ def propagate_fa_downstream(
                 col,
             )
             continue
-        fa[row, col] += surplus
+        cells, _ = _ground_path(fdir, outlet)
+        rows, cols = np.array(cells).T
+        fa[rows, cols] += surplus
 
-        # Walk downstream
-        visited = set()
-        current_r, current_c = row, col
-        while True:
-            if (current_r, current_c) in visited:
-                break
-            visited.add((current_r, current_c))
-
-            d8 = int(fdir[current_r, current_c])
-            if d8 <= 0 or d8 not in _D8_DR:
-                break
-
-            nr = current_r + _D8_DR[d8]
-            nc = current_c + _D8_DC[d8]
-
-            if nr < 0 or nr >= nrows or nc < 0 or nc >= ncols:
-                break
-
-            fa[nr, nc] += surplus
-            current_r, current_c = nr, nc
-
-    max_surplus = max(
-        (o.get("total_upstream_fa", 0) for o in sorted_outlets), default=0
-    )
-    logger.info(
-        f"FA propagation: {len(sorted_outlets)} outlets, max surplus={max_surplus}"
-    )
+    max_surplus = max((o.get("total_upstream_fa", 0) for o in outlets), default=0)
+    logger.info(f"FA propagation: {len(outlets)} outlets, max surplus={max_surplus}")
 
 
 def insert_sewer_data(
