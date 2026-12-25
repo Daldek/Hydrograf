@@ -440,8 +440,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wybierz przekrój zamykający, który odwadnia mniejszą zlewnię.",
     ),
     "network_rasters_missing": Message(
-        "Rasters of the network delineation are missing: {rasters}.",
-        "Brakuje rastrów do wyznaczenia sieci: {rasters}.",
+        "Rasters of the terrain are missing: {rasters}.",
+        "Brakuje rastrów terenu: {rasters}.",
         "Contact the administrator.",
         "Skontaktuj się z administratorem.",
     ),
