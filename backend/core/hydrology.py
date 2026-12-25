@@ -540,8 +540,8 @@ def burn_streams_into_dem(
     tuple
         (burned_dem, diagnostics) where diagnostics is a dict with:
         - cells_burned: number of DEM cells lowered
-        - streams_loaded: number of stream features loaded
-        - streams_in_extent: number of stream features intersecting DEM extent
+        - streams_loaded, streams_in_extent: number of geometries burned: the parts
+          of the selected features that reach into the DEM extent
     """
     from rasterio.features import rasterize
 
@@ -656,7 +656,8 @@ def _rasterize_line_ordered(
 # than REVERSED_LINE_RISE_M (ADR-072); else the way it is digitized (BDOT10k
 # digitizes a watercourse downstream). A profile shorter than
 # REVERSED_LINE_MIN_LENGTH_M, whose quarters are no longer than an embankment, rises
-# by nothing
+# by nothing; its length is its cells times their side, so a diagonal line has to be
+# up to 1.41 times longer
 REVERSED_LINE_RISE_M = 2.0
 REVERSED_LINE_MIN_LENGTH_M = 200.0
 WATERCOURSE_RISE_M = 0.5
@@ -1378,8 +1379,8 @@ def smooth_streams_monotonic(
 
 # A watercourse line within LAKE_SNAP_M of a water body belongs to it: BDOT10k lines
 # often stop short of the shore (on the area h07 the median gap of the lines near a
-# lake is 9 m, the 90th percentile 17 m), and water bodies within LAKE_SNAP_M of each
-# other (reeds, marshes) are classified as one
+# lake is 9 m, the 90th percentile 17 m), and water bodies whose buffers of LAKE_SNAP_M
+# touch (reeds, marshes), at most 2 * LAKE_SNAP_M apart, are classified as one
 LAKE_SNAP_M = 20.0
 # Floating-point slack of the length of a line beyond its contact with a lake [m]
 _LAKE_CONTACT_EPS_M = 1e-6
@@ -1462,8 +1463,9 @@ def classify_endorheic_lakes(
     the DEM is read along those lines near water bodies only. The DEM never decides
     anything else, and a line's elevations at its ends are not compared.
 
-    Water bodies within ``LAKE_SNAP_M`` of each other form one cluster that is
-    classified as a whole: an outflow of any of them makes all of them exorheic.
+    Water bodies whose buffers of ``LAKE_SNAP_M`` touch, so at most twice that apart,
+    form one cluster that is classified as a whole: an outflow of any of them makes
+    all of them exorheic.
 
     Parameters
     ----------
