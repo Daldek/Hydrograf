@@ -135,7 +135,7 @@ def _on_grid(window):
     """GRID under the centre of each cell of the window, NODATA off it."""
     expected = np.full(window.data.shape, NODATA, dtype=np.float32)
     for r, c in np.ndindex(window.data.shape):
-        x, y = window.transform * (c + 0.5, r + 0.5)
+        x, y = window.transform @ (c + 0.5, r + 0.5)
         row, col = int((Y_TOP - y) // CELL), int((x - X0) // CELL)
         if 0 <= row < GRID.shape[0] and 0 <= col < GRID.shape[1]:
             expected[r, c] = GRID[row, col]
@@ -171,7 +171,7 @@ class TestReadWindow:
         window = _read(raster, (x0, y0, x1, y1))
 
         assert np.array_equal(window.data, GRID[1:5, 2:11])
-        assert window.transform * (0, 0) == (X0 + 2 * CELL, Y_TOP - CELL)
+        assert window.transform @ (0, 0) == (X0 + 2 * CELL, Y_TOP - CELL)
         assert window.nodata == NODATA
 
     def test_window_crossing_the_edge_is_filled_with_nodata(self, raster):
@@ -192,7 +192,7 @@ class TestReadWindow:
 
         assert window.data.shape == (4, 5)
         assert np.all(window.data == NODATA)
-        assert window.transform * (0, 0) == (X0 + 39 * CELL, Y_TOP + 22 * CELL)
+        assert window.transform @ (0, 0) == (X0 + 39 * CELL, Y_TOP + 22 * CELL)
 
     def test_margin_widens_the_window(self, raster):
         x, y = _centre(2, 3)
@@ -200,7 +200,7 @@ class TestReadWindow:
         window = _read(raster, (x, y, x, y), margin_m=2 * CELL)
 
         assert window.data.shape == (7, 7)
-        assert window.transform * (0, 0) == (X0, Y_TOP + CELL)
+        assert window.transform @ (0, 0) == (X0, Y_TOP + CELL)
         assert np.array_equal(window.data, _on_grid(window))
 
     def test_points_on_the_edges_of_the_bounds_lie_in_the_window(self, raster):

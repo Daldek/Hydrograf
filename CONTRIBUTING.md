@@ -15,10 +15,11 @@ cd backend && uv sync --locked && cd ..
 GATE_CHECK_AUTHOR=0 scripts/gate.sh
 ```
 
-The gate runs the tests that need no database. The tests marked `db` need PostGIS: start
-the database (`docker compose up -d db`), run `uv run alembic upgrade head` and
-`uv run pytest tests -m "db and not benchmark"` in `backend/`; CI runs them too.
-The compose files do not publish the port of `db`, so commands on the host do not reach it.
+The gate runs the tests that need no database. The tests marked `db` need a PostGIS of
+their own, for example the image of `docker-compose.yml` started with `docker run` and a
+published port (the compose files publish none). Name its administrator in `DATABASE_URL`,
+without the password, put the password in the file `POSTGRES_PASSWORD_FILE` names, and run `uv run pytest tests -m "db and not benchmark"` in `backend/`: the tests migrate it and
+run as the API's role. CI runs them too.
 
 [`CLAUDE.md`](CLAUDE.md) lists the rules of the project for people and agents who develop
 it.
@@ -28,7 +29,7 @@ it.
 - **Plans.** A change of a public interface or across several modules starts with a plan
   (goal, options, decision, steps) that the maintainer approves; a decision with
   alternatives is recorded as an ADR in [`docs/DECISIONS.md`](docs/DECISIONS.md).
-- **Producers.** Hydrograf uses Hydrolog, Kartograf and Obserwator through their public
+- **Producers.** Hydrograf uses Hydrolog and Kartograf through their public
   APIs. If a producer lacks a function, open an issue labelled `request` in its repository
   instead of working around it here.
 - **Language.** Code, identifiers, docstrings, comments, logs, tests, documentation,
@@ -83,7 +84,7 @@ Please also tick the CLA box in the pull request template.
 
 Found a bug or have a feature idea? Open an issue at
 <https://github.com/Daldek/Hydrograf/issues> with as much detail as you can (steps to
-reproduce, expected and actual behaviour, the versions of Hydrograf, Hydrolog, Kartograf
-and Obserwator).
+reproduce, expected and actual behaviour, the versions of Hydrograf, Hydrolog and
+Kartograf).
 
 Security problems are not reported as public issues: see [`SECURITY.md`](SECURITY.md).

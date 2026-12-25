@@ -2,17 +2,17 @@
 Contract: nginx answers an unknown path with 404, never the start page (DEV-15.20).
 
 The locations of `docker/nginx.conf` and of its TLS variant
-`docker/nginx-ssl.conf.template` are read and a path is matched as nginx matches it:
-the exact location (`=`), else nginx's 301 to a proxied folder for the folder's name
-without its slash, else the longest prefix, which ends the search when it is `^~`, else
-the first regular expression in the file's order, else that longest prefix. Every path
-below `/api/` is the API's, which answers the problem `not_found` for a route it does
-not have and checks the admin key first at and below `/api/v1/admin`: no regular
+`docker/nginx-ssl.conf.template` are read and a path is matched as nginx matches it: the
+exact location (`=`), else nginx's 301 to a proxied folder for the folder's name without
+its slash, else the longest prefix, which ends the search when it is `^~`, else the
+first regular expression in the file's order, else that longest prefix. Every path below
+`/api/` is the API's, which answers the problem `not_found` for a route it does not have
+and checks the admin key first at and below `/api/admin` and `/api/v1/admin`: no regular
 expression of the static files takes such a path. The kit's API page at `/api/v1/docs/`
 (Nogat AGI-6.12) and its two files reach the API, whose CSP alone they carry, and the
-page's address without its slash the API's 308. `location /` sends a file or a
-folder's `index.html` and is 404 otherwise; FastAPI's former `/docs` and `/redoc` were
-never the site's, so they stay the front end's.
+page's address without its slash the API's 308. `location /` sends a file or a folder's
+`index.html` and is 404 otherwise; FastAPI's former `/docs` and `/redoc` were never the
+site's, so they stay the front end's.
 """
 
 import re
@@ -100,18 +100,22 @@ def _match(locations: list[Location], path: str) -> Location:
         ("/api/", "^~ /api/"),
         ("/api/no-such-route", "^~ /api/"),
         ("/api/delineate-watershed", "^~ /api/"),
-        ("/api/admin/status", "^~ /api/"),
         ("/api/no-such-file.js", "^~ /api/"),
         ("/api/no-such-page.html", "^~ /api/"),
         ("/api/v1/no-such-route.css", "^~ /api/v1/"),
-        ("/api/v1/admin", "= /api/v1/admin"),
-        ("/api/v1/admin/no-such-route.js", "^~ /api/v1/admin/"),
-        ("/api/v1/admin/no-such-tile.pbf", "^~ /api/v1/admin/"),
+        ("/api/admin", "= /api/admin"),
+        ("/api/admin/no-such-route.js", "^~ /api/admin/"),
+        ("/api/admin/no-such-tile.pbf", "^~ /api/admin/"),
+        ("/api/v1/admin", "^~ /api/v1/"),
+        ("/api/v1/admin/resources", "^~ /api/v1/"),
         # The API's own locations keep winning
         ("/api/v1/watershed/delineate", "^~ /api/v1/"),
-        ("/api/v1/admin/status", "^~ /api/v1/admin/"),
-        ("/api/v1/admin/bootstrap/stream", "= /api/v1/admin/bootstrap/stream"),
+        ("/api/admin/resources", "^~ /api/admin/"),
+        ("/api/admin/bootstrap/stream", "= /api/admin/bootstrap/stream"),
+        ("/api/v1/admin/status", "^~ /api/v1/"),
         ("/api/tiles/streams/10/560/330.pbf", "^~ /api/tiles/"),
+        ("/ogcapi/", "^~ /ogcapi/"),
+        ("/ogcapi/collections", "^~ /ogcapi/"),
         ("/health", "= /health"),
         # The API page and its files (Nogat AGI-6.12), not the static .js and .css
         ("/api/v1/docs", "= /api/v1/docs"),

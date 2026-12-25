@@ -55,7 +55,7 @@ def _write_dem(directory, dem, transform=TRANSFORM):
         directory / "east.tif",
         dem[:, split:].copy(),
         DEM_NODATA,
-        transform * Affine.translation(split, 0),
+        transform @ Affine.translation(split, 0),
     )
     sources = "".join(
         "<SimpleSource>"
@@ -226,7 +226,7 @@ class TestWindowedDelineation:
         _, polygon, stats = valleys.whole(*OUTLET)
         _write_tif(tmp_path / "dem_mosaic.tif", valleys.dem, DEM_NODATA)
         uncut = np.pad(valleys.dem, 10, constant_values=450.0)
-        _write_dem(tmp_path, uncut, TRANSFORM * Affine.translation(-10, -10))
+        _write_dem(tmp_path, uncut, TRANSFORM @ Affine.translation(-10, -10))
 
         result = valleys.delineate(*OUTLET)
 
@@ -264,7 +264,7 @@ class TestRefusals:
         if change == "one more column":
             _write_dem(tmp_path, np.pad(dem, ((0, 0), (0, 1)), constant_values=0))
         elif change == "origin half a cell east":
-            _write_dem(tmp_path, dem, TRANSFORM * Affine.translation(0.5, 0))
+            _write_dem(tmp_path, dem, TRANSFORM @ Affine.translation(0.5, 0))
         else:
             _write_dem(tmp_path, dem, from_origin(X0, Y_TOP, CELL / 2, CELL / 2))
 

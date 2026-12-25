@@ -22,9 +22,11 @@ import yaml
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from rasterio.errors import RasterioError
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 
+from core import credentials
 from core.active_run import active_run_raster
+from core.errors import InvalidSettingError
 from utils.kartograf_store import DEFAULT_HSG_DEPTH_RULE
 
 logger = logging.getLogger(__name__)
@@ -172,6 +174,17 @@ def _raster_grid(path: str) -> tuple[tuple[int, int], Any] | None:
         return None
 
 
+def _password_of_file(variable: str, path: str) -> str:
+    """Return the text of the file ``path`` that ``variable`` names, else empty."""
+    if not path:
+        return ""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise ValueError(f"{variable} {path} is not UTF-8 text") from None
+    return text.rstrip("\n")
+
+
 class Settings(BaseSettings):
     """
     Application settings loaded from environment variables.
@@ -183,26 +196,44 @@ class Settings(BaseSettings):
     log_level : str
         Logging level (DEBUG, INFO, WARNING, ERROR)
     cors_origins : str
-        Comma-separated list of allowed CORS origins
+        Comma-separated list of the origins whose pages may read the API; empty, none
     """
 
     # Database - can be set via DATABASE_URL or individual components. The password
-    # (Nogat DEV-13.1) is POSTGRES_PASSWORD, else the text of the file that
-    # POSTGRES_PASSWORD_FILE names (the secret of docker-compose.prod.yml), read by
-    # database_password(); never logged
-    database_url_override: str | None = None
+    # (Nogat DEV-13.1) is the text of the file keys/hydrograf-postgres-password.key,
+    # else of the one POSTGRES_PASSWORD_FILE names (the secret of
+    # docker-compose.prod.yml), read by database_password(); never logged. Its value in
+    # POSTGRES_PASSWORD, here only to be seen, is refused
     postgres_db: str = "hydro_db"
     postgres_user: str = "hydro_user"
-    postgres_password: str = ""
-    postgres_password_file: str = ""
+    postgres_password: str | None = None
+    postgres_password_file: str | None = None
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
+    # The role the API connects as in Docker Compose (ADR-098), which
+    # scripts.migrate_database creates as the administrator; the API itself reads its
+    # role and password from POSTGRES_USER and POSTGRES_PASSWORD(_FILE) above
+    postgres_api_user: str = "hydro_api"
+    postgres_api_password_file: str = ""
+
     # API
     log_level: str = "INFO"
-    cors_origins: str = (
-        "http://localhost,http://localhost:8080,http://127.0.0.1,http://127.0.0.1:8080"
-    )
+    cors_origins: str = ""
+
+    # The keys of the server's clients (Nogat AGI-6.13, api/front.py): the file
+    # keys/hydrograf-front.key, else the one HYDROGRAF_FRONT_KEY_FILE names, read once
+    # at the start; without it the server asks no client for a key. A key in
+    # HYDROGRAF_FRONT_KEY is refused
+    hydrograf_front_key: str | None = None
+    hydrograf_front_key_file: str | None = None
+
+    # Without the clients' keys: the proxies whose X-Forwarded-For, -Proto and -Prefix
+    # are believed, addresses or networks (in Docker Compose the network of its nginx),
+    # and the hosts the server answers for beside localhost, the loopback addresses and
+    # its own address of the table `gui`; both separated by commas (AGI-6.9)
+    hydrograf_trusted_proxies: str = "127.0.0.1"
+    hydrograf_allowed_hosts: str = ""
 
     # Database safety
     db_statement_timeout_ms: int = 120000  # 120s
@@ -216,9 +247,17 @@ class Settings(BaseSettings):
     # Stream distance raster path (for flow path point sampling)
     stream_distance_path: str = ""
 
+    # Whether the operator may show the storm sewer network he loaded to others
+    # (docs/USAGE.md "Data and licensing"); without it no public answer holds it
+    hydrograf_sewer_public: bool = False
+
     # Frontend data served by nginx under /data/ (mounted in the API container);
     # holds instance.json and the BDOT10k water bodies the API reads
     frontend_data_dir: str = "/frontend/data"
+
+    # The pre-generated tiles nginx serves under /tiles/ (scripts/generate_tiles.py),
+    # mounted in the API container too
+    frontend_tiles_dir: str = "/frontend/tiles"
 
     # The GUIs of the deployment that the app menu of the top bar lists (ADR-082): the
     # table `gui` of `[nogat]` in nogat.toml (DEV-15.4, DEV-18.1) as a JSON object,
@@ -230,10 +269,18 @@ class Settings(BaseSettings):
     # and `[nogat]` (core.basemaps); empty, none is read
     nogat_config: str = ""
 
-    # Requests per client address and window (DEV-15.9, ADR-084): pages and API routes;
-    # map tiles have ten times the limit in the same window
+    # The limits of one client, its key or without the clients' keys its address
+    # (AGI-6.9, ADR-084, ADR-101): requests of pages and API routes in a window, map
+    # tiles ten times as many; reports of „Zgłoś uwagę” in 5 minutes; active jobs. A
+    # front is one client: its deployment sets them for all its visitors
     hydrograf_request_limit: int = Field(300, ge=1)
     hydrograf_request_window: int = Field(60, ge=1)  # seconds
+    hydrograf_feedback_limit: int = Field(5, ge=1)
+    hydrograf_job_limit: int = Field(2, ge=1)
+
+    # Whether the proxy in front sets or clears X-Forwarded-Prefix, the path it serves
+    # Hydrograf under, for the absolute links of /ogcapi/ (Nogat AGI-6.9)
+    hydrograf_proxy_prefix: bool = False
 
     # The deployment's data_dir (DEV-18.2): the daily statistics are
     # <data_dir>/hydrograf/stats.jsonl (DEV-15.11)
@@ -332,75 +379,102 @@ class Settings(BaseSettings):
         candidate = os.path.join(self.dem_dir, f"dem_mosaic_{raster}.tif")
         return candidate if os.path.exists(candidate) else None
 
-    # The admin key (Nogat DEV-15.13, ADR-086): ADMIN_API_KEY, else the text of the file
-    # ADMIN_API_KEY_FILE names, read on every request; with neither, every admin route
-    # refuses (401, admin_key_not_configured). Never logged.
-    admin_api_key: str = ""
-    admin_api_key_file: str = ""
+    # The admin key (Nogat DEV-13.1, ADR-086, ADR-101): the file
+    # keys/hydrograf-admin.key, else the one HYDROGRAF_ADMIN_API_KEY_FILE names, read on
+    # every request; with neither, every admin route refuses (401,
+    # admin_key_not_configured). Never logged. A key in HYDROGRAF_ADMIN_API_KEY is
+    # refused
+    hydrograf_admin_api_key: str | None = None
+    hydrograf_admin_api_key_file: str | None = None
+
+    def credential_environ(self) -> dict[str, str]:
+        """Return the environment ``core.credentials`` reads, `.env` included."""
+        given = {
+            name: getattr(self, name.lower())
+            for variable in credentials.VARIABLES.values()
+            for name in (variable, f"{variable}_FILE")
+        }
+        return {
+            **os.environ,
+            **{name: value for name, value in given.items() if value is not None},
+        }
 
     def database_password(self) -> str:
-        """Return the password of the database URL built from ``POSTGRES_*``.
+        """Return the database's password, empty without its file (Nogat DEV-13.1).
 
-        POSTGRES_PASSWORD when it is set (a person's one-off command, Nogat DEV-13.1),
-        else the text of the file POSTGRES_PASSWORD_FILE names without its trailing
-        newlines, as the entrypoint of the db's image reads the same file, else empty.
+        It is the text of the file without its trailing newlines, as the entrypoint of
+        the db's image reads the same file.
 
         Raises
         ------
+        InvalidSettingError
+            When POSTGRES_PASSWORD holds the password itself.
         OSError
             When the file cannot be read; the error names the file, never its text.
         ValueError
             When the file is not UTF-8 text.
         """
-        path = self.postgres_password_file
-        if self.postgres_password or not path:
-            return self.postgres_password
-        try:
-            text = Path(path).read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            raise ValueError(
-                f"POSTGRES_PASSWORD_FILE {path} is not UTF-8 text"
-            ) from None
-        return text.rstrip("\n")
+        found = credentials.source_of("postgres-password", self.credential_environ())
+        if found.path is None:
+            return ""
+        return _password_of_file(str(found.source), str(found.path))
+
+    def api_role_password(self) -> str:
+        """Return the password that ``scripts.migrate_database`` gives the API's role.
+
+        The text of the file POSTGRES_API_PASSWORD_FILE names, read as in
+        :meth:`database_password`; empty without one.
+        """
+        return _password_of_file(
+            "POSTGRES_API_PASSWORD_FILE", self.postgres_api_password_file
+        )
 
     @property
     def database_url(self) -> str:
         """Build PostgreSQL connection URL.
 
-        DATABASE_URL, else DATABASE_URL_OVERRIDE, else the URL of the ``POSTGRES_*``
-        settings with the password of ``database_password()``, escaped, so that every
-        character of it reaches the database.
+        The address of DATABASE_URL, for a test or a one-off command, else that of the
+        ``POSTGRES_*`` settings, with the password of ``database_password()``, escaped,
+        so that every character of it reaches the database.
+
+        Raises
+        ------
+        InvalidSettingError
+            When DATABASE_URL holds a password (Nogat DEV-13.1).
         """
-        # DATABASE_URL first: the whole URL of a test or a one-off command
         env_url = os.getenv("DATABASE_URL")
         if env_url:
-            return env_url
-        if self.database_url_override:
-            return self.database_url_override
-        return URL.create(
-            "postgresql",
-            username=self.postgres_user,
-            password=self.database_password(),
-            host=self.postgres_host,
-            port=self.postgres_port,
-            database=self.postgres_db,
-        ).render_as_string(hide_password=False)
+            url = make_url(env_url)
+            if url.password is not None or "password" in url.query:
+                raise InvalidSettingError(
+                    "database_url_password",
+                    reason="credential_in_environment",
+                    variable="DATABASE_URL",
+                )
+        else:
+            url = URL.create(
+                "postgresql",
+                username=self.postgres_user,
+                host=self.postgres_host,
+                port=self.postgres_port,
+                database=self.postgres_db,
+            )
+        return url.set(password=self.database_password() or None).render_as_string(
+            hide_password=False
+        )
 
     def warn_if_default_credentials(self) -> None:
         """Log a warning when the database URL is built without a password.
 
-        Only the URL built from ``POSTGRES_*`` uses ``database_password()``:
-        DATABASE_URL and ``database_url_override`` give the whole URL with its
-        credentials. Called at start (``get_settings()``), it reads the file of
-        POSTGRES_PASSWORD_FILE, so that a deployment whose secret cannot be read stops
-        there.
+        Called at start (``get_settings()``), it builds the URL, so that a deployment
+        whose secret cannot be read, or stands in a variable, stops there. A one-off
+        DATABASE_URL without a password is no fault: libpq has its own password file.
         """
-        if os.getenv("DATABASE_URL") or self.database_url_override:
-            return
-        if not self.database_password():
+        password = make_url(self.database_url).password
+        if not password and not os.getenv("DATABASE_URL"):
             logger.warning(
-                "The database password is empty. Set POSTGRES_PASSWORD_FILE "
-                "(or POSTGRES_PASSWORD for development)."
+                "The database password is empty. Set POSTGRES_PASSWORD_FILE to the "
+                "file that holds it."
             )
 
     model_config = SettingsConfigDict(

@@ -18,20 +18,9 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from pydantic.json_schema import SkipJsonSchema
 
 from core.constants import DEFAULT_THRESHOLD_M2
-from core.precipitation import DURATION_MIN_TO_STR, VALID_PROBABILITIES
-
-# The request fields of `hydrograph generate` renamed in 0.8.1 (ADR-093): old name to
-# new. The old names stay accepted through 0.8.x with the notice `deprecated`, hidden
-# from `commands schema` and OpenAPI; Hydrograf 0.9.0 removes them.
-DEPRECATED_HYDROGRAPH_FIELDS: dict[str, str] = {
-    "hietogram_type": "hyetograph_type",
-    "hietogram_alpha": "hyetograph_alpha",
-    "hietogram_beta": "hyetograph_beta",
-}
-DEPRECATED_FIELDS_REMOVED_IN = "0.9.0"
+from core.precipitation import MAX_DURATION_MIN, record_depth_error
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -418,23 +407,6 @@ class HsgStats(BaseModel):
     dominant_group: str = Field(..., description="Dominant HSG group")
 
 
-class PmaxtpGridCell(BaseModel):
-    """A PMAXTP grid point and the area of its Thiessen polygon in a watershed."""
-
-    model_config = ConfigDict(allow_inf_nan=False)
-
-    easting_m: float = Field(..., description="Grid point easting, EPSG:2180 [m]")
-    northing_m: float = Field(..., description="Grid point northing, EPSG:2180 [m]")
-    area_km2: float = Field(
-        ..., gt=0, description="Area of its Thiessen polygon inside the watershed [km2]"
-    )
-
-
-# Grid points one watershed may weigh: a 250 km2 watershed on the default 2 km grid
-# has about 90, a 0.5 km grid would give about 1100
-PMAXTP_GRID_MAX_CELLS = 2000
-
-
 class WatershedResponse(BaseModel):
     """Watershed delineation result."""
 
@@ -470,13 +442,6 @@ class WatershedResponse(BaseModel):
         "only its part up to its first cell on the longest flow path, properties "
         "length_km (whole path) and own_length_km (the part); null when both "
         "paths start at one cell",
-    )
-    pmaxtp_grid: list[PmaxtpGridCell] | None = Field(
-        None,
-        description="PMAXTP grid points weighing the watershed's design depth: the "
-        "areas of their Thiessen polygons inside it (ADR-069); send them back as "
-        "`pmaxtp_grid` of `hydrograph generate` with `morphometry`; null "
-        "without grid data around the watershed",
     )
     formula_versions: dict[str, int] = Field(
         default_factory=dict,
@@ -990,7 +955,7 @@ SeriesLine = Annotated[str, StringConstraints(max_length=1000)]
 
 class CustomPrecipitation(BaseModel):
     """
-    User-supplied rainfall series replacing the PMAXTP design storm.
+    User-supplied rainfall series replacing the design storm.
 
     Attributes
     ----------
@@ -1000,9 +965,9 @@ class CustomPrecipitation(BaseModel):
         Rainfall depth in each interval [mm], >= 0, 1-2000 values
     derived_from : str, optional
         The provider's data the series came from, so that the products made with it
-        carry their lines (Nogat DEV §20; ADR-083): ``"pmaxtp"`` for a copy of a
-        PMAXTP hyetogram, ``"imgw"`` and ``"chmu"`` for a series of IMGW-PIB's
-        archives or of ČHMÚ's open data, as Obserwator's series export holds them
+        carry their lines (Nogat DEV §20; ADR-083): ``"imgw"`` and ``"chmu"`` for a
+        series of IMGW-PIB's archives or of ČHMÚ's open data, as Obserwator's series
+        export holds them
     attribution : list[str]
         The attribution lines of the file the series was read from, unchanged
     terms_notice : list[str]
@@ -1017,15 +982,14 @@ class CustomPrecipitation(BaseModel):
         description="Rainfall depth per interval [mm]",
         examples=[[0.5, 2.0, 6.5, 3.0, 1.0]],
     )
-    derived_from: Literal["pmaxtp", "imgw", "chmu"] | None = Field(
+    derived_from: Literal["imgw", "chmu"] | None = Field(
         None,
-        description="The data the series came from, edited or not: `pmaxtp`, a copy "
-        "of a PMAXTP hyetogram of this server (the interface's „Wczytaj z bieżącego "
-        "hietogramu”); `imgw` and `chmu`, a series of IMGW-PIB's archives "
-        "(danepubliczne.imgw.pl) or of ČHMÚ's open data, such as Obserwator's series "
-        "export (`obserwator-series-csv`) holds. The response and its hand-off then "
-        "carry those data's `attribution` and `terms_notice` (Nogat DEV §20); null "
-        "for the user's own data",
+        description="The data the series came from, edited or not: `imgw` and "
+        "`chmu`, a series of IMGW-PIB's archives (danepubliczne.imgw.pl) or of "
+        "ČHMÚ's open data, such as Obserwator's series export "
+        "(`obserwator-series-csv`) holds. The response and its hand-off then carry "
+        "those data's `attribution` and `terms_notice` (Nogat DEV §20); null for "
+        "the user's own data, a copy of the design hyetograph among them",
     )
     attribution: list[SeriesLine] = Field(
         default_factory=list,
@@ -1128,14 +1092,16 @@ class HydrographRequest(BaseModel):
         Latitude in WGS84 (decimal degrees)
     longitude : float
         Longitude in WGS84 (decimal degrees)
-    duration : str, optional
-        Rainfall duration (full PMAXTP range: '5min'...'72h');
-        required unless custom_precipitation is given
-    probability : float, optional
-        Exceedance probability [%]; required unless custom_precipitation is given
+    duration_min : float, optional
+        Duration of the design storm [min], up to 72 h; required with
+        ``precipitation_mm`` unless custom_precipitation is given
+    precipitation_mm : float, optional
+        The user's design rainfall depth P for that duration [mm], > 0 and below the
+        envelope of the world's greatest point rainfalls; required with
+        ``duration_min`` unless custom_precipitation is given
     timestep_min : float, optional
         Time step for calculations [min], default 5.0 (ignored for a custom series);
-        it divides the duration, and with Euler II it is at least 5 min
+        it divides the duration
     tc_method : str, optional
         Time of concentration method ('kirpich', 'nrcs', 'giandotti', 'faa', 'kerby',
         'kerby_kirpich'), default 'nrcs'; Hydrolog computes it from the inputs the
@@ -1145,8 +1111,7 @@ class HydrographRequest(BaseModel):
     tc_retardance : float, optional
         Kerby's retardance N, required by 'kerby' and 'kerby_kirpich'; never derived
     hyetograph_type : str, optional
-        Hyetograph type ('beta', 'block', 'euler_ii'), default 'beta'; Euler II is
-        built from the PMAXTP depth-duration curve of the probability
+        Hyetograph type ('beta', 'block'), default 'beta'
     uh_model : str, optional
         Unit hydrograph model ('scs', 'snyder', 'nash'), default 'scs'
     snyder_ct : float, optional
@@ -1159,14 +1124,16 @@ class HydrographRequest(BaseModel):
     amc : {'I', 'II', 'III'}, optional
         Antecedent moisture condition applied to CN, default 'II'
     custom_precipitation : CustomPrecipitation, optional
-        Own rainfall series; replaces PMAXTP and the hyetograph
+        Own rainfall series; replaces the design depth and the hyetograph
     morphometry_origin : MorphometryOrigin, optional
         Outlet and changed fields of the delineation `morphometry` came from
-    pmaxtp_grid : list[PmaxtpGridCell], optional
-        With `morphometry`: the delineation's Thiessen weights of the PMAXTP grid
     areal_reduction_factor : float, optional
-        The user's own areal reduction factor of the PMAXTP depth (0, 1]; none
+        The user's own areal reduction factor of the design depth (0, 1]; none
     """
+
+    # A field the command does not have is refused, never ignored: an ignored storm or
+    # shape would give the hydrograph of another one
+    model_config = ConfigDict(extra="forbid")
 
     latitude: float = Field(
         ...,
@@ -1182,17 +1149,29 @@ class HydrographRequest(BaseModel):
         description="Longitude in WGS84 (decimal degrees)",
         examples=[21.01],
     )
-    duration: str | None = Field(
+    duration_min: float | None = Field(
         None,
-        pattern=r"^(5min|10min|15min|30min|45min|1h|1\.5h|2h|3h|6h|12h|18h|24h|36h|48h|72h)$",
-        description="Rainfall duration (required unless custom_precipitation is given)",
-        examples=["1h"],
+        gt=0,
+        le=MAX_DURATION_MIN,
+        allow_inf_nan=False,
+        description="Duration of the design storm [min], up to 72 h (4320 min), a "
+        "whole number of `timestep_min` steps; required with `precipitation_mm` "
+        "unless custom_precipitation is given",
+        examples=[60],
     )
-    probability: float | None = Field(
+    precipitation_mm: float | None = Field(
         None,
-        description="Exceedance probability [%] "
-        "(required unless custom_precipitation is given)",
-        examples=[10],
+        gt=0,
+        allow_inf_nan=False,
+        description="The design rainfall depth P [mm] of the storm, which the user "
+        "enters for `duration_min` (a quantile of a design standard, a station "
+        "statistic, ...), as the mean over the catchment; Hydrograf holds no "
+        "precipitation data (ADR-099). Above 0 and at most the envelope of the "
+        "world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm "
+        "with D in hours (Jennings 1950; 422 mm for 1 h), else 400 "
+        "`validation_error`; required with `duration_min` unless custom_precipitation "
+        "is given",
+        examples=[45.0],
     )
     timestep_min: float = Field(
         5.0,
@@ -1200,39 +1179,25 @@ class HydrographRequest(BaseModel):
         le=60,
         description="Time step for calculations [min]. The duration of the design "
         "storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 "
-        "min divides every PMAXTP duration), and with hyetograph_type euler_ii the "
-        "step is at least 5 min, where the PMAXTP depth-duration curve starts; "
-        "otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
+        "min divides every duration of whole minutes that ends in 0 or 5), "
+        "otherwise 400 storm_not_whole_steps",
     )
     tc_method: str = Field(
         "nrcs",
         pattern=r"^(kirpich|nrcs|giandotti|faa|kerby|kerby_kirpich)$",
         description="Time of concentration method",
     )
-    hyetograph_type: str = Field(
+    hyetograph_type: Literal["beta", "block"] = Field(
         "beta",
-        pattern=r"^(beta|block|euler_ii)$",
         description="Hyetograph distribution type: Beta (hyetograph_alpha, "
-        "hyetograph_beta), block, or Euler type II of ATV-DVWK-A 118 built from the "
-        "PMAXTP depth-duration curve of the probability (the depths of every PMAXTP "
-        "duration, weighed over the watershed as the design depth and reduced by "
-        "areal_reduction_factor)",
+        "hyetograph_beta) or block. Euler type II, which needs a depth-duration "
+        "curve, is given as an own series (custom_precipitation)",
     )
     hyetograph_alpha: float = Field(
         2.0, gt=0, le=20, description="Beta hyetograph alpha parameter"
     )
     hyetograph_beta: float = Field(
         5.0, gt=0, le=20, description="Beta hyetograph beta parameter"
-    )
-    # The deprecated names of the three fields above (DEPRECATED_HYDROGRAPH_FIELDS)
-    hietogram_type: SkipJsonSchema[str | None] = Field(
-        None, pattern=r"^(beta|block|euler_ii)$", exclude=True
-    )
-    hietogram_alpha: SkipJsonSchema[float | None] = Field(
-        None, gt=0, le=20, exclude=True
-    )
-    hietogram_beta: SkipJsonSchema[float | None] = Field(
-        None, gt=0, le=20, exclude=True
     )
     uh_model: Literal["scs", "snyder", "nash"] = Field(
         "scs",
@@ -1282,8 +1247,9 @@ class HydrographRequest(BaseModel):
     )
     custom_precipitation: CustomPrecipitation | None = Field(
         None,
-        description="Own rainfall series; replaces PMAXTP and the hyetograph "
-        "(duration, probability, hyetograph_* and timestep_min are then ignored)",
+        description="Own rainfall series; replaces the design depth and the "
+        "hyetograph (duration_min, precipitation_mm, areal_reduction_factor, "
+        "hyetograph_* and timestep_min are then ignored)",
     )
     morphometry_origin: MorphometryOrigin | None = Field(
         None,
@@ -1291,128 +1257,75 @@ class HydrographRequest(BaseModel):
         "watershed and the fields the person changed since; the hand-off of the "
         "response names them (without it, it gives the morphometry as the user's)",
     )
-    pmaxtp_grid: list[PmaxtpGridCell] | None = Field(
-        None,
-        max_length=PMAXTP_GRID_MAX_CELLS,
-        description="With `morphometry`: the `pmaxtp_grid` of the delineation, so "
-        "the PMAXTP depth is the watershed mean over these Thiessen polygons; "
-        "without it the depth is interpolated at the point (IDW of the 4 nearest "
-        "grid points). Ignored without `morphometry` (the watershed is delineated "
-        "and weighed again) and with `custom_precipitation`",
-    )
     areal_reduction_factor: float | None = Field(
         None,
         gt=0,
         le=1,
-        description="The user's own areal reduction factor of the PMAXTP depth "
-        "(0 < ARF <= 1): the depth used is the PMAXTP depth (watershed mean or IDW "
-        "at the point) times ARF. Null (default): no reduction; Hydrograf never "
-        "estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
+        description="The user's own areal reduction factor of the design depth "
+        "(0 < ARF <= 1): the depth used is `precipitation_mm` times ARF, a point "
+        "depth reduced to the catchment. Null (default): no reduction; Hydrograf "
+        "never estimates the factor itself (ADR-069, ADR-099). Ignored with "
+        "`custom_precipitation`",
         examples=[0.95],
     )
 
-    @model_validator(mode="after")
-    def deprecated_names(self) -> "HydrographRequest":
-        """Take a deprecated field's value under its new name; both must agree."""
-        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items():
-            value = getattr(self, old)
-            if value is None:
-                continue
-            if new in self.model_fields_set and getattr(self, new) != value:
-                raise ValueError(
-                    f"Pola {old} i {new} mają różne wartości; podaj tylko {new} "
-                    f"({old} to jego przestarzała nazwa)."
-                )
-            setattr(self, new, value)
-        return self
-
-    def deprecated_fields(self) -> list[str]:
-        """Return the deprecated field names the request gave, in table order."""
-        return [
-            old
-            for old in DEPRECATED_HYDROGRAPH_FIELDS
-            if getattr(self, old) is not None
-        ]
+    @field_validator("precipitation_mm")
+    @classmethod
+    def depth_below_record(cls, v: float | None, info: ValidationInfo) -> float | None:
+        """Refuse a depth above the world's greatest point rainfalls of its duration."""
+        duration_min = info.data.get("duration_min")
+        if v is None or duration_min is None:
+            return v
+        error = record_depth_error(v, duration_min)
+        if error:
+            raise ValueError(error)
+        return v
 
     @model_validator(mode="after")
     def design_storm_or_custom(self) -> "HydrographRequest":
-        """Require a PMAXTP design storm (duration and probability) or own series."""
+        """Require a design storm (depth and duration) or an own series."""
         if self.custom_precipitation is None and (
-            self.duration is None or self.probability is None
+            self.precipitation_mm is None or self.duration_min is None
         ):
             raise ValueError(
-                "Podaj czas trwania (duration) i prawdopodobieństwo (probability) "
-                "opadu albo własny szereg opadu (custom_precipitation)."
+                "Podaj opad projektowy (precipitation_mm) i czas jego trwania "
+                "(duration_min) albo własny szereg opadu (custom_precipitation)."
             )
         return self
-
-
-class PmaxtpPoint(BaseModel):
-    """A PMAXTP grid point used for the design depth."""
-
-    easting_m: float = Field(..., description="Easting, EPSG:2180 [m]")
-    northing_m: float = Field(..., description="Northing, EPSG:2180 [m]")
-    latitude: float = Field(..., description="Latitude, WGS84 [deg]")
-    longitude: float = Field(..., description="Longitude, WGS84 [deg]")
-    precipitation_mm: float = Field(
-        ..., ge=0, description="PMAXTP depth of the scenario at the point [mm]"
-    )
-    weight: float = Field(
-        ..., ge=0, le=1, description="Share of the point in the depth [-]"
-    )
-    area_km2: float | None = Field(
-        None,
-        description="Thiessen: area of its polygon inside the watershed [km2]",
-    )
-    distance_m: float | None = Field(
-        None, description="IDW: distance from the point of the request [m]"
-    )
 
 
 class PrecipitationInfo(BaseModel):
     """Precipitation event information."""
 
-    source: Literal["pmaxtp", "custom"] = Field(
-        ..., description="Rainfall origin: PMAXTP design storm or own series"
+    source: Literal["depth", "custom"] = Field(
+        ...,
+        description="Rainfall origin: `depth`, the user's design depth in the "
+        "request's hyetograph, or `custom`, an own series",
     )
     total_mm: float = Field(
         ...,
         ge=0,
-        description="Total precipitation used [mm]: for PMAXTP `pmaxtp_depth_mm` "
-        "times `areal_reduction_factor` when one was given",
+        description="Total precipitation used [mm]: `design_depth_mm` times "
+        "`areal_reduction_factor` when one was given, or the sum of the series",
     )
-    pmaxtp_depth_mm: float | None = Field(
+    design_depth_mm: float | None = Field(
         None,
         ge=0,
-        description="PMAXTP depth before any areal reduction [mm] (the watershed "
-        "mean or IDW at the point; null for a custom series)",
+        description="The design depth the request gave (`precipitation_mm`) before "
+        "any areal reduction [mm]; null for a custom series",
     )
     areal_reduction_factor: float | None = Field(
         None,
-        description="The user's areal reduction factor applied to the PMAXTP "
+        description="The user's areal reduction factor applied to the design "
         "depth (null: no reduction, and for a custom series)",
     )
     duration_min: float = Field(..., ge=0, description="Duration [min]")
-    probability_percent: float | None = Field(
-        ..., description="Exceedance probability [%] (null for a custom series)"
-    )
     timestep_min: float = Field(..., ge=0, description="Time step [min]")
     times_min: list[float] = Field(..., description="Time values [min]")
     intensities_mm: list[float] = Field(..., description="Precipitation depths [mm]")
     effective_mm: list[float] = Field(
         default_factory=list,
         description="Effective precipitation depths per timestep [mm]",
-    )
-    interpolation: Literal["thiessen", "idw"] | None = Field(
-        None,
-        description="How the PMAXTP depth came from the grid: 'thiessen', the "
-        "watershed mean over Thiessen polygons, or 'idw' at the point of the "
-        "request (null for a custom series)",
-    )
-    pmaxtp_points: list[PmaxtpPoint] = Field(
-        default_factory=list,
-        description="The grid points of the PMAXTP depth with their depths and "
-        "weights (empty for a custom series)",
     )
 
 
@@ -1554,24 +1467,22 @@ class HydrographResponse(BaseModel):
         description=(
             "The lines the terms of its data's providers require on every product "
             "made with this result, verbatim, to show with it and to carry on (Nogat "
-            "DEV §20, ADR-083), in the order of DEV-20.4: for a PMAXTP rainfall, and "
-            "an own series derived from one, the source with the address of the "
-            "PMAXTP page, the note that the data were processed and the monograph of "
-            "the project; for an own series of IMGW-PIB's archives or of ČHMÚ's open "
-            "data (`derived_from` `imgw`, `chmu`) the source and the note that the "
-            "data were processed; then G for the GUGiK products of a watershed "
-            "Hydrograf delineated (NMT, BDOT10k) with the years their data were "
-            "created and the days they were downloaded, and SG for its soil groups; "
-            "empty for the user's own series and watershed"
+            "DEV §20, ADR-083), in the order of DEV-20.4: for an own series of "
+            "IMGW-PIB's archives or of ČHMÚ's open data (`derived_from` `imgw`, "
+            "`chmu`) the source and the note that the data were processed; then G "
+            "for the GUGiK products of a watershed Hydrograf delineated (NMT, "
+            "BDOT10k) with the years their data were created and the days they were "
+            "downloaded, and SG for its soil groups; empty for the user's design "
+            "depth or own series with the user's own watershed"
         ),
     )
     terms_notice: list[str] = Field(
         ...,
         description=(
             "The links to the terms of the same providers, one line each (Nogat "
-            "DEV-20.7): for PMAXTP data the link to the PMAXTP terms, for IMGW-PIB's "
-            "archives that to the terms of danepubliczne.imgw.pl; shown right after "
-            "`attribution`; ČHMÚ's data, G and SG need none"
+            "DEV-20.7): for IMGW-PIB's archives the link to the terms of "
+            "danepubliczne.imgw.pl; shown right after `attribution`; ČHMÚ's data, G "
+            "and SG need none"
         ),
     )
     hydrolog_version: str = Field(
@@ -1582,8 +1493,8 @@ class HydrographResponse(BaseModel):
         description=(
             "The formula_version of each of Hydrolog's formulas the hydrograph "
             "depends on, by the name of its spec, sorted (Nogat CMP-2.8): the "
-            "weighting of the PMAXTP grid, the hyetograph, the SCS-CN retention and "
-            "runoff, the AMC conversion, the time of concentration and the unit "
+            "hyetograph, the SCS-CN retention and runoff, the AMC conversion, the "
+            "time of concentration and the unit "
             "hydrograph or the estimation of Nash's n and K, the convolution, and on "
             "the full path those of the delineated watershed "
             "(`watershed.formula_versions`)"
@@ -1902,7 +1813,32 @@ class LayerLines(BaseModel):
     terms_notice: list[str] = Field(..., description=DATA_TERMS_NOTICE)
 
 
-class TermsInfo(BaseModel):
+class LayerAttribution(BaseModel):
+    """The lines of the providers of the service's data (Nogat DEV §20)."""
+
+    attribution: list[str] = Field(
+        ...,
+        description="Every attribution line of the service's data (Nogat DEV §20), "
+        "in the order of DEV-20.4: G of the GUGiK products of the instance's data "
+        "with their dates, and SG for its soil groups",
+    )
+    terms_notice: list[str] = Field(
+        ...,
+        description="The terms-of-use lines of the same data (Nogat DEV-20.7), after "
+        "`attribution`",
+    )
+    layers: dict[str, LayerLines] = Field(
+        ...,
+        description="The lines of each kind of data of the map's layers, for the "
+        "strip of the view while a layer of the kind is shown: `elevation` (the NMT "
+        "layer, the depressions), `drainage` (the streams and catchments of the flow "
+        "analysis, the NMT burned with the BDOT10k watercourses), `topography` "
+        "(BDOT10k land cover, water bodies and stream lines) and `soils` (the soil "
+        "groups); empty lines for a kind the instance has no data of",
+    )
+
+
+class TermsInfo(LayerAttribution):
     """The regulamin of the deployment and the lines of the service's data (ADR-084).
 
     Nogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the
@@ -1920,27 +1856,6 @@ class TermsInfo(BaseModel):
         ...,
         description="The operator's e-mail, named under „Zgłoś uwagę” for a reply "
         "(DEV-15.12); null without the regulamin",
-    )
-    attribution: list[str] = Field(
-        ...,
-        description="Every attribution line of the service's data (Nogat DEV §20), "
-        "in the order of DEV-20.4: those of the PMAXTP data of IMGW-PIB every "
-        "hydrograph is made with (DEV-20.2), then G of the GUGiK products of the "
-        "instance's data with their dates, and SG for its soil groups",
-    )
-    terms_notice: list[str] = Field(
-        ...,
-        description="The terms-of-use lines of the same data (Nogat DEV-20.7), after "
-        "`attribution`",
-    )
-    layers: dict[str, LayerLines] = Field(
-        ...,
-        description="The lines of each kind of data of the map's layers, for the "
-        "strip of the view while a layer of the kind is shown: `elevation` (the NMT "
-        "layer, the depressions), `drainage` (the streams and catchments of the flow "
-        "analysis, the NMT burned with the BDOT10k watercourses), `topography` "
-        "(BDOT10k land cover, water bodies and stream lines) and `soils` (the soil "
-        "groups); empty lines for a kind the instance has no data of",
     )
 
 
@@ -2001,13 +1916,10 @@ class Basemap(BaseModel):
 
 
 class ScenariosResponse(BaseModel):
-    """What ``hydrograph generate`` accepts: its durations, methods and limits."""
+    """What ``hydrograph generate`` accepts: its duration, methods and limits."""
 
-    durations: list[str] = Field(
-        ..., description="PMAXTP rainfall durations, `5min` to `72h`, shortest first"
-    )
-    probabilities: list[float] = Field(
-        ..., description="PMAXTP exceedance probabilities [%], smallest first"
+    max_duration_min: float = Field(
+        ..., description="Longest duration of a design storm [min] (72 h)"
     )
     tc_methods: list[str] = Field(
         ..., description="Methods of the time of concentration"
@@ -2035,7 +1947,9 @@ class LayerAvailability(BaseModel):
     """Which optional layers of the map hold data on this server."""
 
     sewer: bool = Field(
-        ..., description="The sewer network or its nodes hold at least one row"
+        ...,
+        description="The operator offers the sewer network to others and it holds "
+        "at least one row",
     )
 
 
@@ -2050,6 +1964,153 @@ class LayerThresholds(BaseModel):
         description="Thresholds of the sub-catchments [m2], smallest first: the "
         "values of `threshold_m2` of a precomputed delineation",
     )
+
+
+class TiledLayer(BaseModel):
+    """A layer of the map that is a collection of ``/ogcapi/``."""
+
+    collection: str = Field(..., description="Its id in `/ogcapi/collections`")
+    min_zoom: int = Field(..., description="The first matrix with tiles")
+    max_zoom: int = Field(..., description="The last matrix with tiles")
+
+
+class StreamsLayer(BaseModel):
+    """The stream network, a collection of tiles for each threshold."""
+
+    collections: dict[str, str] = Field(
+        ..., description="The collection's id by the least drained area [m2]"
+    )
+    bounds: list[float] | None = Field(
+        None, description="West, south, east and north, WGS84 degrees"
+    )
+    min_zoom: int = Field(..., description="The first matrix with tiles")
+    max_zoom: int = Field(..., description="The last matrix with tiles")
+    threshold_min_zoom: dict[str, int] = Field(
+        ..., description="By threshold, the first matrix worth asking; may be empty"
+    )
+
+
+class RasterLayer(BaseModel):
+    """What the pipeline tells of a layer it drew."""
+
+    bounds: list[float] = Field(
+        ..., description="West, south, east and north, WGS84 degrees"
+    )
+    generated_at: str | None = Field(None, description="When it was drawn (RFC 3339)")
+
+
+class TerrainLayer(RasterLayer):
+    """The terrain in colours, as tiles, as one image or as both."""
+
+    color_min_m: float = Field(..., description="Height of the first colour [m a.s.l.]")
+    color_max_m: float = Field(..., description="Height of the last colour [m a.s.l.]")
+    elevation_min_m: float = Field(..., description="Lowest height [m a.s.l.]")
+    elevation_max_m: float = Field(..., description="Highest height [m a.s.l.]")
+    image: bool = Field(..., description="Whether `layers image` has it")
+    collection: str | None = Field(
+        None, description="Its id in `/ogcapi/collections`; absent without tiles"
+    )
+    min_zoom: int | None = Field(None, description="The first matrix with tiles")
+    max_zoom: int | None = Field(None, description="The last matrix with tiles")
+
+
+class FileLayer(BaseModel):
+    """A layer that ``layers export`` gives."""
+
+
+class MapLayers(BaseModel):
+    """The layers of the map; one the instance does not have is absent."""
+
+    streams: StreamsLayer | None = None
+    land_cover: TiledLayer | None = None
+    terrain: TerrainLayer | None = None
+    depressions: RasterLayer | None = Field(None, description="See `layers image`")
+    lakes: FileLayer | None = Field(None, description="See `layers export`")
+    bdot_streams: FileLayer | None = Field(None, description="See `layers export`")
+    soils: FileLayer | None = Field(None, description="See `layers export`")
+    sewer: TiledLayer | None = Field(
+        None, description="Only where the operator offers the network to others"
+    )
+
+
+class LayerImageQuery(BaseModel):
+    """The options of ``layers image``, in the query of its GET route."""
+
+    layer: Literal["terrain", "depressions"] = Field(..., description="The layer")
+
+
+class LayerImage(BaseModel):
+    """A layer of the map that is one image."""
+
+    layer: str = Field(..., description="The layer asked for")
+    media_type: Literal["image/png"]
+    bounds: list[float] = Field(
+        ..., description="West, south, east and north of the image, WGS84 degrees"
+    )
+    data_base64: str = Field(..., description="The PNG file in base64")
+    attribution: list[str] = Field(
+        ..., description="Source lines of its data, to show (Nogat DEV-20.1)"
+    )
+    terms_notice: list[str] = Field(
+        ..., description="Texts a provider requires in full (DEV-20.6)"
+    )
+
+
+class LayerExportQuery(BaseModel):
+    """The options of ``layers export``, in the query of its GET route."""
+
+    layer: Literal["lakes", "bdot_streams", "soils"] = Field(
+        ..., description="The layer"
+    )
+
+
+class LayerGeoJson(BaseModel):
+    """The features of a layer of the map."""
+
+    layer: str = Field(..., description="The layer asked for")
+    geojson: dict[str, Any] = Field(
+        ..., description="A GeoJSON FeatureCollection, WGS84"
+    )
+    attribution: list[str] = Field(
+        ..., description="Source lines of its data, to show (Nogat DEV-20.1)"
+    )
+    terms_notice: list[str] = Field(
+        ..., description="Texts a provider requires in full (DEV-20.6)"
+    )
+
+
+class InstanceArea(BaseModel):
+    """The area the data of an instance cover."""
+
+    name: str | None = Field(..., description="Its name, given by the operator")
+    area_km2: float | None = Field(..., description="Its area [km2]")
+    boundary: str | None = Field(None, description="The name of its boundary file")
+
+
+class InstanceDescription(BaseModel):
+    """What the data of an instance cover and were made from."""
+
+    area: InstanceArea
+    counties: list[str] | None = Field(
+        ..., description="TERYT codes of the BDOT10k packages; null when unknown"
+    )
+    nmt: dict[str, Any] = Field(
+        ..., description="`resolution_m` of the NMT and the `segment` of its store"
+    )
+    hsg: dict[str, Any] | None = Field(
+        ..., description="`depth_rule` of the soil groups and the `segment`"
+    )
+    set: dict[str, Any] | None = Field(
+        ...,
+        description="`project`, `name` and `closed_at` of the set of data; null for "
+        "data downloaded by area",
+    )
+    sources: dict[str, Any] | None = Field(
+        ...,
+        description="Per product (`NMT`, `BDOT10k`, `SoilGrids`) the years its data "
+        "were `created` and the days its files were `acquired`",
+    )
+    generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
 class DepressionsQuery(BaseModel):
@@ -2074,61 +2135,6 @@ class DepressionsResponse(BaseModel):
         ...,
         description="At most 500 polygons, the largest volume first, each with "
         "`id`, `volume_m3`, `area_m2`, `max_depth_m` and `mean_depth_m`",
-    )
-
-
-# The durations [min] and exceedance probabilities [%] of PMAXTP's tables
-_DURATION_MIN = Literal[tuple(sorted(DURATION_MIN_TO_STR))]  # type: ignore[valid-type]
-_PROBABILITY_PERCENT = Literal[tuple(sorted(VALID_PROBABILITIES))]  # type: ignore[valid-type]
-
-
-class DesignDepthRequest(BaseModel):
-    """The options of ``precipitation depth``: a catchment and a PMAXTP scenario."""
-
-    boundary: dict[str, Any] = Field(
-        ...,
-        description="The catchment as a GeoJSON Polygon or MultiPolygon, or a Feature "
-        "of one, in WGS84: `result.watershed.boundary_geojson` of `watershed "
-        "delineate`",
-    )
-    duration_min: _DURATION_MIN = Field(  # type: ignore[valid-type]
-        ..., description="Rainfall duration [min], a duration of PMAXTP's tables"
-    )
-    probability_percent: _PROBABILITY_PERCENT = Field(  # type: ignore[valid-type]
-        ...,
-        description="Exceedance probability [%], a probability of PMAXTP's tables",
-    )
-
-
-class DesignDepthResponse(BaseModel):
-    """A catchment's PMAXTP design depth: its Thiessen mean over the grid (ADR-069)."""
-
-    pmaxtp_depth_mm: float = Field(
-        ...,
-        ge=0,
-        description="The catchment's mean PMAXTP depth [mm], unrounded: the depth "
-        "`hydrograph generate` uses for the same watershed and scenario, before any "
-        "areal reduction factor",
-    )
-    duration_min: int = Field(..., description="Rainfall duration [min]")
-    probability_percent: float = Field(..., description="Exceedance probability [%]")
-    interpolation: Literal["thiessen"] = Field(
-        ...,
-        description="thiessen: the mean over the Thiessen polygons of the grid points "
-        "inside the boundary",
-    )
-    area_km2: float = Field(..., ge=0, description="Area of the boundary [km2]")
-    pmaxtp_points: list[PmaxtpPoint] = Field(
-        ..., description="The grid points with their depths, weights and areas"
-    )
-    attribution: list[str] = Field(
-        ...,
-        description="PMAXTP's lines (Nogat DEV §20, ADR-083): the source with the "
-        "address of the PMAXTP page, the note that the data were processed and the "
-        "monograph of the project",
-    )
-    terms_notice: list[str] = Field(
-        ..., description="The link to the PMAXTP terms (Nogat DEV-20.7)"
     )
 
 

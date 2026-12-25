@@ -1,7 +1,7 @@
 # ADR-062: Keep affine below 3 until pyflwdir releases its fix
 
 **Date:** 2026-10-25
-**Status:** accepted
+**Status:** closed on 2026-12-24: the cap is lifted (the update at the end)
 
 ## Context
 
@@ -60,3 +60,18 @@ ADR.
 - When pyflwdir 0.5.13 is on PyPI: raise `pyflwdir` to `>=0.5.13`, drop the cap, refresh the
   lock, run the gate, and compare the results of the pipeline on a test area, because the
   order of cells changed.
+
+## Update 2026-12-24
+
+The fix came out in pyflwdir 0.6.0 (2026-11-10; there was no 0.5.13). The ranges are now
+`pyflwdir>=0.6,<0.7` and `affine>=3,<4`, the range of Archiwista, so one environment holds
+both projects.
+
+The change of the cell order that this decision asked to compare was compared on two crops of
+the NMT, 2,000 × 2,000 cells of 5 m each (7.0 million cells with data), between
+pyflwdir 0.5.12 with affine 2.4.0 and pyflwdir 0.6.0 with affine 3.0.1. The filled DEM, the
+flow directions, the accumulation, the slope, the basins, the stream mask, the labels of the
+sub-catchments and the stream segments with their downstream links (thresholds of 10,000,
+100,000 and 1,000,000 m²) are equal bit for bit. The distance to the outlet differs in the last
+bits of a float32, on 1.6 and 0.1 % of the cells. The pipeline orders the cells by sorting, not
+by the new default.

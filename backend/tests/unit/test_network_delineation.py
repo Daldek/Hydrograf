@@ -667,7 +667,7 @@ def test_rasters_off_one_grid_are_refused(run, tmp_path):
     with rasterio.open(slope) as src:
         profile, data = src.profile, src.read(1)
     slope.unlink()
-    profile["transform"] = profile["transform"] * rasterio.Affine.translation(1, 0)
+    profile["transform"] = profile["transform"] @ rasterio.Affine.translation(1, 0)
     with rasterio.open(slope, "w", **profile) as dst:
         dst.write(data, 1)
 

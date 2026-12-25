@@ -20,7 +20,9 @@ The OpenAPI document (``install_openapi``) is the API's, at ``/api/v1/openapi.js
 its paths relative to the API's base and its ``servers`` URL relative to the
 document, so that it reads right behind a prefix (AGI-6.2). It documents the problem
 of each status an operation answers with and shows FastAPI's 422 as the 400
-``validation_error`` that the API sends.
+``validation_error`` that the API sends. Every operation names the client's key it
+needs on a server that has a file of them (``api.front``), an admin operation the admin
+key too.
 """
 
 import logging
@@ -477,6 +479,10 @@ def install_error_handlers(app: FastAPI) -> None:
 
 # ---- OpenAPI -------------------------------------------------------------------------
 
+# The scheme of a client's key (AGI-6.13), and the refusal of Tuga's layer without one
+CLIENT_KEY: Final = "ClientKey"
+_CLIENT_REFUSAL: Final = "ClientRefusal"
+
 # The example of a problem in the document: (code, message ID, details)
 Example = tuple[str, str, dict[str, Any]]
 # One example per documented status
@@ -536,8 +542,8 @@ _CODE_EXAMPLES: Final[dict[str, Example]] = {
     "not_found": _EXAMPLES[404],
     "no_data": (
         "no_data",
-        "no_precipitation_data",
-        {"reason": "no_precipitation_data", "latitude": 51.0192, "longitude": 15.885},
+        "no_elevation_data",
+        {"reason": "no_elevation_data"},
     ),
     "unsupported": _EXAMPLES[422],
     "calculation_error": (
@@ -653,9 +659,46 @@ def install_openapi(app: FastAPI) -> None:
             }
             schema["servers"] = SERVERS
             _document_problems(schema)
+            _document_client_key(schema)
         return app.openapi_schema or {}
 
     app.openapi = document  # type: ignore[method-assign]
+
+
+def _document_client_key(schema: dict[str, Any]) -> None:
+    """Add the clients' key to every operation, as what some servers ask (AGI-6.13)."""
+    components = schema["components"]
+    components.setdefault("securitySchemes", {})[CLIENT_KEY] = {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The key of a front or a calling tool, on a server with a file "
+        "of its clients' keys; another server asks for none",
+    }
+    components["responses"] = {
+        _CLIENT_REFUSAL: {
+            "description": "Unauthorized: a server with a file of its clients' keys "
+            "got none (`front_key_missing`) or one it does not know "
+            "(`front_key_invalid`)",
+            "content": {
+                PROBLEM_MEDIA_TYPE: {
+                    "schema": {"$ref": "#/components/schemas/Problem"},
+                    "example": problem_body(
+                        "unauthorized",
+                        detail="The request carries no client key",
+                        instance="/api/v1/example",
+                        hint="Send the client's key as Authorization: Bearer <key>.",
+                        details={"reason": "front_key_missing"},
+                    ),
+                }
+            },
+        }
+    }
+    refusal = {"$ref": f"#/components/responses/{_CLIENT_REFUSAL}"}
+    for operations in schema["paths"].values():
+        for operation in operations.values():
+            own = operation.get("security", [{}])
+            operation["security"] = [*own, *({**o, CLIENT_KEY: []} for o in own)]
+            operation["responses"].setdefault("401", refusal)
 
 
 def _document_problems(schema: dict[str, Any]) -> None:

@@ -1,7 +1,7 @@
 """Daily totals of the use of Hydrograf (Nogat DEV-15.11, ADR-084).
 
 Hydrograf counts its use in totals per UTC day only. For each request the limit of
-``core.request_limit`` counts, a visitor is the HMAC-SHA-256 of the client address and
+``api.traffic`` counts, a visitor is the HMAC-SHA-256 of the client address and
 the User-Agent under a 32-byte random salt drawn at start and at each 00:00 UTC; the
 salt and the hashes stay in this process's memory to count the day's distinct visitors
 and are never written. Each UTC day is one JSON object per line of

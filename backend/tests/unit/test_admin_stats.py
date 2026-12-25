@@ -35,7 +35,7 @@ def traffic(tmp_path, monkeypatch):
 def client(traffic):
     app = FastAPI()
     install_error_handlers(app)
-    app.include_router(admin.router, prefix="/api/v1/admin")
+    app.include_router(admin.core_router, prefix="/api/v1/admin")
     app.dependency_overrides[verify_admin_key] = lambda: None
     app.state.traffic = traffic
     return TestClient(app)

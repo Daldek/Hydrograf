@@ -27,7 +27,6 @@ API with the client's address appended to ``X-Forwarded-For``.
 
 import http.client
 import json
-import os
 import re
 import shutil
 import socket
@@ -67,6 +66,7 @@ from scripts.generate_depressions import (
     insert_depressions,
 )
 from scripts.process_dem import process_dem
+from tests.conftest_db import environment_of
 from tests.fixtures.pipeline_run import (
     NETWORK_CELL_M,
     NETWORK_SHAPE,
@@ -424,20 +424,21 @@ def build_data(url: str, root: Path) -> dict[str, Any] | None:
 
     if not shutil.which("tippecanoe"):
         return None
-    subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "scripts.generate_tiles",
-            "--output-dir",
-            str(tiles_dir),
-        ],
-        cwd=BACKEND,
-        env={**os.environ, "DATABASE_URL": url},
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    with environment_of(url) as environment:
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "scripts.generate_tiles",
+                "--output-dir",
+                str(tiles_dir),
+            ],
+            cwd=BACKEND,
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
     meta: dict[str, Any] = json.loads(
         (tiles_dir / "tiles_metadata.json").read_text(encoding="utf-8")
     )
@@ -468,22 +469,24 @@ def _api(url: str, root: Path) -> Iterator[str]:
     """Run the API under uvicorn on the database ``url`` and the data root."""
     port = _free_port()
     log_path = root / "uvicorn.log"
-    env = {
-        **os.environ,
-        "DATABASE_URL": url,
+    key_path = root / "admin.key"
+    key_path.touch(mode=0o600)
+    key_path.write_text(ADMIN_KEY, encoding="utf-8")
+    settings = {
         "DEM_DIR": str(root / "nmt"),
         "FRONTEND_DATA_DIR": str(root / "frontend-data"),
+        "FRONTEND_TILES_DIR": str(root / "frontend-tiles"),
         "HYDROGRAF_DATA_DIR": str(root / "data"),
         "HYDROGRAF_STATE_DIR": str(root / "state"),
-        "ADMIN_API_KEY": ADMIN_KEY,
-        "ADMIN_API_KEY_FILE": "",
+        "HYDROGRAF_ADMIN_API_KEY_FILE": str(key_path),
         "HYDROGRAF_REQUEST_LIMIT": "1000000",
+        "HYDROGRAF_SEWER_PUBLIC": "true",
         "HYDROGRAF_GUI": "",
         "NOGAT_CONFIG": "",
         "PYTHONUNBUFFERED": "1",
     }
     base = f"http://127.0.0.1:{port}"
-    with open(log_path, "wb") as log:
+    with environment_of(url) as environment, open(log_path, "wb") as log:
         process = subprocess.Popen(
             [
                 sys.executable,
@@ -494,10 +497,11 @@ def _api(url: str, root: Path) -> Iterator[str]:
                 "127.0.0.1",
                 "--port",
                 str(port),
+                "--no-proxy-headers",
                 "--no-access-log",
             ],
             cwd=BACKEND,
-            env=env,
+            env={**environment, **settings},
             stdout=log,
             stderr=subprocess.STDOUT,
         )
@@ -622,7 +626,7 @@ class _PagesHandler(BaseHTTPRequestHandler):
 
     def _route(self) -> None:
         path = urlsplit(self.path).path
-        if path.startswith("/api/") or path == "/health":
+        if path.startswith(("/api/", "/ogcapi/")) or path == "/health":
             status, headers, body = self._proxy(self.path)
             self._send(status, headers + self._server_headers(), body)
         elif path == "/admin":

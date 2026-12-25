@@ -96,7 +96,7 @@ database_url = os.getenv(
 - ~~`utils/raster_utils.py` — 0% coverage~~ DONE — `test_raster_utils.py` (99%, 2026-10-25)
 - `scripts/bootstrap.py` — **20 tests** (`test_bootstrap.py`) — NEW
 - `scripts/download_landcover.py` — **17 tests** (`test_download_landcover.py`) — NEW
-- `scripts/preprocess_precipitation.py` — **12 tests** (`test_preprocess_precipitation.py`) — NEW
+- ~~`scripts/preprocess_precipitation.py` — 12 tests (`test_preprocess_precipitation.py`)~~ REMOVED with the script and its tests (ADR-099: no precipitation data)
 - `scripts/generate_dem_overlay.py` — ~~0% coverage~~ `test_generate_overlays.py`
 - `scripts/generate_tiles.py` — ~~0% coverage~~ `test_generate_tiles_metadata.py`
 - `scripts/prepare_area.py` — ~~0% coverage~~ `test_process_dem_callers.py`

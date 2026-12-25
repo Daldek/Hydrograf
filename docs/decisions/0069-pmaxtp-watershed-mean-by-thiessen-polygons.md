@@ -1,5 +1,10 @@
 # ADR-069: The PMAXTP design depth is the watershed mean by Thiessen polygons
 
+> **Superseded by [ADR-099](0099-the-users-design-depth-replaces-pmaxtp.md) (2026-12-24):** Hydrograf holds no PMAXTP data; the design depth
+> is the one the user enters (`precipitation_mm` for `duration_min`), with no grid, no
+> Thiessen or IDW weighting and no `pmaxtp_grid`. The user's own areal reduction factor
+> stays, for the user's depth.
+
 **Date:** 2026-11-05
 **Status:** accepted (2026-11-05)
 

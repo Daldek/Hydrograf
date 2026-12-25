@@ -21,6 +21,8 @@ from scipy.sparse.csgraph import breadth_first_order
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.orm import Session
 
+from core.table_version import table_version
+
 logger = logging.getLogger(__name__)
 
 _FETCH_SIZE = 50_000
@@ -1233,17 +1235,6 @@ _loader_lock = threading.Lock()
 # another bootstrap shared the disk, in the scenario test of 2026-11-15/16)
 GRAPH_LOAD_TIMEOUT_S = 1800.0
 
-# (file node, writes) of the two tables the graph is loaded from; NULLs for a
-# table that does not exist
-_NETWORK_VERSION_SQL = text("""
-    SELECT pg_relation_filenode(t.oid) AS filenode,
-           pg_stat_get_tuples_inserted(t.oid) + pg_stat_get_tuples_updated(t.oid)
-               + pg_stat_get_tuples_deleted(t.oid) AS writes
-    FROM (VALUES (1, to_regclass('stream_catchments')),
-                 (2, to_regclass('stream_network'))) AS t(n, oid)
-    ORDER BY t.n
-""")
-
 
 def get_catchment_graph() -> CatchmentGraph:
     """Get or create the global CatchmentGraph instance (thread-safe).
@@ -1262,31 +1253,12 @@ def get_catchment_graph() -> CatchmentGraph:
 def network_version(db: Session) -> tuple[int | None, ...]:
     """Return the version of the stream network in the database, cheap to read.
 
-    The file nodes and the write counters of ``stream_catchments`` and
-    ``stream_network`` in PostgreSQL's cumulative statistics. Every row that a
-    publication of a run, the BDOT10k stream matching after it, a backfill or a
-    manual change inserts, updates or deletes adds to the counters, and TRUNCATE
-    gives a table a new file node. The writer's backend adds a transaction's
-    counts after the transaction ends: when it goes idle, but at most once a
-    second (otherwise ten seconds later), or when it disconnects. So a new
-    version never comes before the rows it counts are committed, and comes
-    seconds after. A reset of the statistics or a write that is rolled back
-    changes the version without changing the network: one needless reload.
-
-    Parameters
-    ----------
-    db : Session
-        Database session. PostgreSQL keeps the statistics a transaction read first
-        until it ends, so a session reads a new version in a new transaction.
-
-    Returns
-    -------
-    tuple[int | None, ...]
-        File node and writes of ``stream_catchments``, then of ``stream_network``;
-        None for a table that does not exist.
+    That of ``stream_catchments``, then of ``stream_network``
+    (:func:`core.table_version.table_version`). Every row that a publication of a run,
+    the BDOT10k stream matching after it, a backfill or a manual change writes gives a
+    new one.
     """
-    rows = db.execute(_NETWORK_VERSION_SQL).fetchall()
-    return tuple(value for row in rows for value in (row.filenode, row.writes))
+    return table_version(db, "stream_catchments", "stream_network")
 
 
 def loaded_catchment_graph(db: Session) -> CatchmentGraph | None:

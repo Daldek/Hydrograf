@@ -8,8 +8,6 @@ pre-computed sub-catchments, as ``watershed delineate`` does.
 """
 
 import logging
-from collections.abc import Mapping
-from dataclasses import asdict
 from typing import Any
 
 import numpy as np
@@ -21,7 +19,6 @@ from hydrolog import (
     SCSCN,
     BetaHyetograph,
     BlockHyetograph,
-    EulerIIHyetograph,
     HydrographGenerator,
     Hyetograph,
     HyetographResult,
@@ -43,7 +40,6 @@ from core import hydrolog_notices
 from core.attribution import (
     CATCHMENT,
     NO_PROVIDER,
-    PMAXTP,
     SERIES_ORIGINS,
     ProviderLines,
     instance_lines,
@@ -70,29 +66,17 @@ from core.handoff import (
     build_handoff,
     curve_number_runoff,
     delineated_origin,
+    depth_origin,
     design_storm,
     given_origin,
     hydrograph_result,
     hydrolog_version,
-    pmaxtp_origin,
     rainfall_series,
     watershed_name,
     watershed_parameters,
 )
 from core.hydrolog_refusals import refusal
-from core.precipitation import (
-    DURATION_MIN_TO_STR,
-    DURATION_STR_TO_MIN,
-    VALID_DURATIONS_STR,
-    VALID_PROBABILITIES,
-    DesignDepth,
-    ThiessenCell,
-    UnknownGridPointError,
-    areal_depth,
-    point_depth,
-    validate_duration,
-    validate_probability,
-)
+from core.precipitation import MAX_DURATION_MIN
 from core.watershed_service import (
     boundary_to_polygon,
     merge_catchment_boundaries,
@@ -100,35 +84,24 @@ from core.watershed_service import (
 )
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
-    DEPRECATED_FIELDS_REMOVED_IN,
-    DEPRECATED_HYDROGRAPH_FIELDS,
     CustomPrecipitation,
     HydrographInfo,
     HydrographMetadata,
-    HydrographNotice,
     HydrographRequest,
     HydrographResponse,
     MorphometricParameters,
     NoOptions,
-    PmaxtpPoint,
     PrecipitationInfo,
     ScenariosResponse,
     WaterBalance,
     WatershedResponse,
 )
-from utils.geometry import (
-    transform_pl1992_to_wgs84,
-    transform_wgs84_to_pl1992,
-)
+from utils.geometry import transform_wgs84_to_pl1992
 
 logger = logging.getLogger(__name__)
 
 # Manning's n of the channel in Lutz's estimation of Nash's n and K
 LUTZ_MANNING_N = 0.035
-
-# The shortest duration of the PMAXTP depth-duration curve, where Euler II's curve
-# starts: its time step is at least this long (Hydrolog ADR-0042, `not_covered`)
-EULER_II_SHORTEST_MIN = float(min(DURATION_MIN_TO_STR))
 
 # A duration is a whole number of steps to this fraction of it, as Hydrolog counts
 # the steps of a hyetograph (ADR-0046)
@@ -216,9 +189,8 @@ def _compute_watershed(
     (``_select_precomputed``), merged from a coarser threshold above 300 of them, which
     the merge of thousands of 1 ha sub-catchments needed minutes for (E5b-04); a
     catchment above the SCS-CN limit is refused before anything is merged. The
-    morphometry with the CN of the land cover, the PMAXTP cells of the design depth
-    (ADR-069) and the lines of the data are those of the watershed, as
-    ``scripts/analyze_watershed.py`` takes them.
+    morphometry with the CN of the land cover and the lines of the data are those of
+    the watershed, as ``scripts/analyze_watershed.py`` takes them.
 
     Parameters
     ----------
@@ -279,109 +251,6 @@ def _compute_watershed(
     )
     lines = watershed_lines(watershed, get_settings().frontend_data_dir)
     return watershed, watershed.morphometry, selection.area_km2, lines
-
-
-def _design_depth(
-    request: HydrographRequest,
-    point_2180: Point,
-    cells: list[ThiessenCell] | None,
-    duration_str: str,
-    probability: float,
-    db: Session,
-) -> DesignDepth:
-    """PMAXTP depth of the design storm (ADR-069).
-
-    The watershed mean over the Thiessen polygons ``cells``; without them (own
-    morphometry without ``pmaxtp_grid``) the inverse distance weighting at the point.
-
-    Raises
-    ------
-    InvalidRequestError
-        ``validation_error`` (400) when a cell of the request's ``pmaxtp_grid`` is
-        not a grid point
-    NoDataError
-        ``no_data`` (404) when the grid has no data there
-    """
-    no_data = NoDataError(
-        "no_precipitation_data",
-        reason="no_precipitation_data",
-        latitude=request.latitude,
-        longitude=request.longitude,
-    )
-    try:
-        depth = (
-            point_depth(point_2180, duration_str, probability, db)
-            if cells is None
-            else areal_depth(cells, duration_str, probability, db)
-        )
-    except UnknownGridPointError as e:
-        if request.morphometry is None:
-            # The cells came from the table: the scenario has no data there
-            raise no_data from e
-        raise InvalidRequestError(
-            "pmaxtp_grid_point_unknown",
-            reason="pmaxtp_grid_point_unknown",
-            easting_m=round(e.easting_m, 2),
-            northing_m=round(e.northing_m, 2),
-        ) from e
-    if depth is None:
-        raise no_data
-    return depth
-
-
-def _depth_duration_mm(
-    request: HydrographRequest,
-    point_2180: Point,
-    cells: list[ThiessenCell] | None,
-    probability: float,
-    factor: float,
-    db: Session,
-) -> dict[str, float]:
-    """PMAXTP depth-duration curve of the probability, for Euler II (ADR-069).
-
-    The depth of every PMAXTP duration at the probability, each weighed as the
-    design depth (``_design_depth``: the Thiessen mean over the watershed, or the
-    IDW at the point), times the user's areal reduction factor: the storm holds the
-    depth of its duration (Hydrolog ADR-0042), so a reduced total needs the curve
-    reduced alike.
-
-    Parameters
-    ----------
-    request : HydrographRequest
-        The request.
-    point_2180 : Point
-        The point of the request in EPSG:2180.
-    cells : list[ThiessenCell] or None
-        The Thiessen cells of the watershed, None for the IDW at the point.
-    probability : float
-        Exceedance probability [%].
-    factor : float
-        The areal reduction factor, 1 without one.
-    db : Session
-        Database session.
-
-    Returns
-    -------
-    dict[str, float]
-        The depth [mm] by duration [min] written as text, from 5 min to 72 h, as
-        Hydrolog's ``precip pmaxtp`` gives the curve.
-    """
-    return {
-        str(minutes): _design_depth(
-            request, point_2180, cells, key, probability, db
-        ).precipitation_mm
-        * factor
-        for minutes, key in DURATION_MIN_TO_STR.items()
-    }
-
-
-def pmaxtp_points(depth: DesignDepth) -> list[PmaxtpPoint]:
-    """Return the grid points of a design depth with their WGS84 coordinates."""
-    points = []
-    for point in depth.points:
-        lon, lat = transform_pl1992_to_wgs84(point.easting_m, point.northing_m)
-        points.append(PmaxtpPoint(latitude=lat, longitude=lon, **asdict(point)))
-    return points
 
 
 def _effective_duration_min(
@@ -600,72 +469,29 @@ def _estimate_nash_params(
     return {"n": nash.n, "k": nash.k_min, "k_unit": "min"}, nash_meta
 
 
-# The design hyetographs of a PMAXTP storm (`allowed` of unknown_hyetograph_type)
-HYETOGRAPH_TYPES = ("beta", "block", "euler_ii")
+# The design hyetographs of a design depth (`hyetograph_types` of the scenarios)
+HYETOGRAPH_TYPES = ("beta", "block")
 
 # Request AMC code -> Hydrolog enum
 AMC_BY_CODE = {"I": AMC.I, "II": AMC.II, "III": AMC.III}
 
 
-def deprecated_notices(request: HydrographRequest) -> list[HydrographNotice]:
-    """Return the notice ``deprecated`` of each field given under its old name.
-
-    The fields ``hietogram_*`` of Hydrograf 0.8.0 answer as ``hyetograph_*`` through
-    0.8.x; the notice names the new field and the version that removes the old one
-    (ADR-093).
-    """
-    given = request.deprecated_fields()
-    return [
-        HydrographNotice(
-            level="warning",
-            code="deprecated",
-            message=(
-                f"Pole {old} jest przestarzałe: użyj {new}. "
-                f"Hydrograf {DEPRECATED_FIELDS_REMOVED_IN} usunie nazwę {old}."
-            ),
-        )
-        for old, new in DEPRECATED_HYDROGRAPH_FIELDS.items()
-        if old in given
-    ]
-
-
-def _hyetograph(
-    request: HydrographRequest, depth_duration_mm: Mapping[str, float] | None
-) -> Hyetograph:
+def _hyetograph(request: HydrographRequest) -> Hyetograph:
     """Return Hydrolog's design hyetograph of the request.
 
     Parameters
     ----------
     request : HydrographRequest
-        Request of a PMAXTP design storm.
-    depth_duration_mm : Mapping[str, float] or None
-        The PMAXTP depth-duration curve of Euler II (``_depth_duration_mm``).
+        Request of a design depth.
 
     Returns
     -------
     Hyetograph
-        Beta of the request's α and β, the block, or Euler II of the curve.
-
-    Raises
-    ------
-    InvalidRequestError
-        ``unknown_hyetograph_type`` (400) for another type (the request's pattern
-        admits none).
+        The block, or Beta of the request's α and β.
     """
-    if request.hyetograph_type == "beta":
-        return BetaHyetograph(
-            alpha=request.hyetograph_alpha, beta=request.hyetograph_beta
-        )
     if request.hyetograph_type == "block":
         return BlockHyetograph()
-    if request.hyetograph_type == "euler_ii" and depth_duration_mm is not None:
-        return EulerIIHyetograph(depth_duration_mm)
-    raise InvalidRequestError(
-        "unknown_hyetograph_type",
-        reason="unknown_hyetograph_type",
-        value=request.hyetograph_type,
-        allowed=list(HYETOGRAPH_TYPES),
-    )
+    return BetaHyetograph(alpha=request.hyetograph_alpha, beta=request.hyetograph_beta)
 
 
 def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> HyetographResult:
@@ -695,13 +521,13 @@ def _custom_hyetograph(depths_mm: list[float], timestep_min: float) -> Hyetograp
     )
 
 
-def _design_storm(request: HydrographRequest) -> tuple[str, float]:
-    """Return the validated duration and probability of the PMAXTP design storm.
+def _design_storm(request: HydrographRequest) -> tuple[float, float]:
+    """Return the duration and the depth of the user's design storm.
 
     The storm is made of whole time steps (Hydrolog ADR-0046): its duration is a
-    whole number of steps of ``timestep_min``, and Euler II, built from the PMAXTP
-    depth-duration curve, has a step no shorter than the curve's first duration
-    (Hydrolog ADR-0042). Both are refused here, before the watershed is delineated.
+    whole number of steps of ``timestep_min``, refused here otherwise, before the
+    watershed is delineated. ``HydrographRequest`` has bounded the depth by its
+    duration already.
 
     Parameters
     ----------
@@ -710,30 +536,25 @@ def _design_storm(request: HydrographRequest) -> tuple[str, float]:
 
     Returns
     -------
-    tuple[str, float]
-        Duration key (e.g. ``"1h"``) and probability [%].
+    tuple[float, float]
+        Duration [min] and depth [mm] of the request.
 
     Raises
     ------
     InvalidRequestError
-        ``validation_error`` (400) when the duration or the probability is missing
-        (``HydrographRequest`` rejects such a request already), with reason
+        ``validation_error`` (400) when the duration or the depth is missing
+        (``HydrographRequest`` rejects such a request already), and with reason
         ``not_multiple`` (``storm_not_whole_steps``) when the duration is not a whole
-        number of steps, and with reason ``not_covered``
-        (``euler_ii_step_below_curve``) when the step of Euler II is shorter than
-        the curve's first duration.
-    ValueError
-        When the duration or the probability is not one of PMAXTP's values.
+        number of steps.
     """
-    if request.duration is None or request.probability is None:
+    if request.duration_min is None or request.precipitation_mm is None:
         raise InvalidRequestError(
             "invalid_parameters",
             reason="invalid_parameters",
-            cause="duration and probability are required without custom_precipitation",
+            cause="duration_min and precipitation_mm are required without "
+            "custom_precipitation",
         )
-    duration_str = validate_duration(request.duration)
-    probability = validate_probability(request.probability)
-    duration_min = float(DURATION_STR_TO_MIN[duration_str])
+    duration_min = float(request.duration_min)
     step = request.timestep_min
     steps = max(round(duration_min / step), 1)
     if abs(steps * step - duration_min) > WHOLE_STEPS_TOLERANCE * duration_min:
@@ -743,14 +564,7 @@ def _design_storm(request: HydrographRequest) -> tuple[str, float]:
             duration_min=duration_min,
             timestep_min=step,
         )
-    if request.hyetograph_type == "euler_ii" and step < EULER_II_SHORTEST_MIN:
-        raise InvalidRequestError(
-            "euler_ii_step_below_curve",
-            reason="not_covered",
-            shortest_min=EULER_II_SHORTEST_MIN,
-            timestep_min=step,
-        )
-    return duration_str, probability
+    return duration_min, float(request.precipitation_mm)
 
 
 def _handoff_watershed(
@@ -821,13 +635,12 @@ def _storm_shape(request: HydrographRequest) -> dict[str, float]:
     Parameters
     ----------
     request : HydrographRequest
-        Request of a PMAXTP design storm.
+        Request of a design depth.
 
     Returns
     -------
     dict[str, float]
-        ``alpha`` and ``beta`` of the Beta hyetograph; nothing for the block and for
-        Euler II, whose shape is its depth-duration curve.
+        ``alpha`` and ``beta`` of the Beta hyetograph; nothing for the block.
     """
     if request.hyetograph_type == "beta":
         return {"alpha": request.hyetograph_alpha, "beta": request.hyetograph_beta}
@@ -928,15 +741,15 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     """
     Generate the direct runoff hydrograph of a point: ``hydrograph generate``.
 
-    Uses SCS-CN method (CN adjusted for the requested AMC) with either a
-    PMAXTP design storm distributed by a hyetograph or a user-supplied
-    rainfall series, and a configurable time of concentration method.
+    Uses SCS-CN method (CN adjusted for the requested AMC) with either the user's
+    design depth distributed by a hyetograph or a user-supplied rainfall series,
+    and a configurable time of concentration method (ADR-099).
     Watershed delineation via CatchmentGraph (~87k nodes, ~5-50ms BFS).
 
     Parameters
     ----------
     request : HydrographRequest
-        Request with coordinates, rainfall (duration + probability or
+        Request with coordinates, rainfall (duration_min + precipitation_mm or
         custom_precipitation), AMC and options
     db : Session
         Database session (of the job that runs it)
@@ -945,15 +758,12 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     -------
     Outcome
         ``HydrographResponse``: the hydrograph with the watershed, precipitation and
-        results; Hydrolog's warnings about the computation as Polish notices, and
-        the notice ``deprecated`` for each request field given under its old name
+        results; Hydrolog's warnings about the computation as Polish notices
 
     Raises
     ------
     NotFoundError
         ``not_found`` (404) when no catchment lies at the point
-    NoDataError
-        ``no_data`` (404) when there is no precipitation for the point
     InvalidRequestError
         ``validation_error`` (400) for invalid parameters
     UnsupportedError
@@ -972,7 +782,10 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 f"custom series ({len(custom.depths_mm)} x {custom.timestep_min} min)"
             )
         else:
-            rain_desc = f"duration={request.duration}, p={request.probability}%"
+            rain_desc = (
+                f"design depth {request.precipitation_mm} mm "
+                f"in {request.duration_min} min"
+            )
         logger.info(
             "Generating hydrograph for "
             f"({request.latitude:.6f}, {request.longitude:.6f}), "
@@ -981,13 +794,11 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
 
         # ===== STEP 1: Validate parameters =====
         if custom is None:
-            duration_str, design_probability = _design_storm(request)
-            probability: float | None = design_probability
-            duration_min = float(DURATION_STR_TO_MIN[duration_str])
+            duration_min, depth_mm = _design_storm(request)
             timestep_min = request.timestep_min
-            rain_lines = PMAXTP
+            # The user's depth: data of no provider (ADR-099)
+            rain_lines = NO_PROVIDER
         else:
-            probability = None
             duration_min = len(custom.depths_mm) * custom.timestep_min
             timestep_min = custom.timestep_min
             # The lines of the data the series came from, its file's checked first
@@ -1008,29 +819,19 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 f"(area={area_km2:.2f} km2, CN={morphometry.cn})"
             )
             _require_area_within_limit(area_km2)
-            pmaxtp_grid = request.pmaxtp_grid
         else:
-            # Full path: the morphometry, CN and PMAXTP grid of the delineation, as
-            # the interface sends them on the fast path
+            # Full path: the morphometry and CN of the delineation, as the interface
+            # sends them on the fast path
             watershed_resp, morphometry, area_km2, delineated_lines = (
                 _compute_watershed(point_2180, db)
             )
-            pmaxtp_grid = watershed_resp.pmaxtp_grid
         morph_dict = morphometry.model_dump(exclude_none=True)
         cn = morphometry.cn
         if cn is None:
             raise NoDataError("cn_missing", reason="cn_missing")
-        pmaxtp_cells = (
-            None
-            if pmaxtp_grid is None
-            else [
-                ThiessenCell(cell.easting_m, cell.northing_m, cell.area_km2)
-                for cell in pmaxtp_grid
-            ]
-        )
 
-        # ===== Precipitation: own series or PMAXTP design storm =====
-        depth: DesignDepth | None = None
+        # ===== Precipitation: own series or the user's design storm =====
+        design_depth_mm: float | None = None
         if custom is not None:
             precip_result = _custom_hyetograph(custom.depths_mm, timestep_min)
             hyetograph_type = None
@@ -1041,31 +842,19 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 f"in {duration_min:.0f} min"
             )
         else:
-            # PMAXTP depth: the watershed mean, or at the point without the grid
-            depth = _design_depth(
-                request, point_2180, pmaxtp_cells, duration_str, design_probability, db
-            )
-            # The user's own areal reduction factor; none by default (ADR-069)
+            design_depth_mm = depth_mm
+            # The user's own areal reduction factor; none by default (ADR-099)
             arf = request.areal_reduction_factor
-            factor = 1.0 if arf is None else arf
-            precip_mm = depth.precipitation_mm * factor
+            precip_mm = depth_mm * (1.0 if arf is None else arf)
             logger.debug(
-                f"Precipitation: {precip_mm:.1f} mm for {duration_str}, "
-                f"p={probability}% ({depth.interpolation}, "
-                f"{len(depth.points)} grid points, ARF {arf})"
+                "Precipitation: %.1f mm in %.0f min (design depth %.1f mm, ARF %s)",
+                precip_mm,
+                duration_min,
+                depth_mm,
+                arf,
             )
-
             hyetograph_type = request.hyetograph_type
-            # Euler II is built from the PMAXTP depth-duration curve of the
-            # probability (Hydrolog ADR-0042), weighed as the design depth
-            curve = (
-                _depth_duration_mm(
-                    request, point_2180, pmaxtp_cells, design_probability, factor, db
-                )
-                if hyetograph_type == "euler_ii"
-                else None
-            )
-            precip_result = _hyetograph(request, curve).generate(
+            precip_result = _hyetograph(request).generate(
                 total_mm=precip_mm,
                 duration_min=duration_min,
                 timestep_min=timestep_min,
@@ -1074,17 +863,9 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 request.hyetograph_type,
                 precip_mm,
                 duration_min,
-                depth_duration_mm=curve,
                 **_storm_shape(request),
             )
-            rainfall_origin = pmaxtp_origin(
-                design_probability,
-                duration_min,
-                request.latitude,
-                request.longitude,
-                depth.interpolation,
-                arf,
-            )
+            rainfall_origin = depth_origin(arf)
         precip_total_mm = float(precip_result.total_mm)
 
         # ===== Time of concentration (Hydrolog, from the method's own inputs) =====
@@ -1188,7 +969,6 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         versions = formula_versions(
             hydrograph_specs(
                 hyetograph_type=hyetograph_type,
-                interpolation_method=None if depth is None else depth.interpolation,
                 tc_method=tc_method if request.uh_model == "scs" else None,
                 uh_model=request.uh_model,
                 nash_estimation=nash_meta.get("estimation"),
@@ -1236,10 +1016,10 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         response = HydrographResponse(
             watershed=watershed_resp,
             precipitation=PrecipitationInfo(
-                source="custom" if custom is not None else "pmaxtp",
+                source="custom" if custom is not None else "depth",
                 total_mm=round(precip_total_mm, 2),
+                design_depth_mm=design_depth_mm,
                 duration_min=duration_min,
-                probability_percent=probability,
                 timestep_min=timestep_min,
                 times_min=precip_result.times_min.tolist(),
                 intensities_mm=[
@@ -1248,14 +1028,9 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 effective_mm=[
                     round(x, 3) for x in hydro_result.effective_precip_mm.tolist()
                 ],
-                pmaxtp_depth_mm=(
-                    None if depth is None else round(depth.precipitation_mm, 2)
-                ),
                 areal_reduction_factor=(
                     None if custom is not None else request.areal_reduction_factor
                 ),
-                interpolation=None if depth is None else depth.interpolation,
-                pmaxtp_points=[] if depth is None else pmaxtp_points(depth),
             ),
             hydrograph=HydrographInfo(
                 times_min=hydro_result.hydrograph.times_min.tolist(),
@@ -1304,10 +1079,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
 
         return Outcome(
             response,
-            notices=[
-                *deprecated_notices(request),
-                *hydrolog_notices.notices(caught),
-            ],
+            notices=hydrolog_notices.notices(caught),
         )
 
     except HydrografError:
@@ -1332,12 +1104,11 @@ def list_scenarios(options: NoOptions, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``ScenariosResponse``: the durations, probabilities, methods and limits.
+        ``ScenariosResponse``: the longest duration, the methods and the limits.
     """
     return Outcome(
         ScenariosResponse(
-            durations=sorted(VALID_DURATIONS_STR, key=lambda d: DURATION_STR_TO_MIN[d]),
-            probabilities=sorted(VALID_PROBABILITIES),
+            max_duration_min=MAX_DURATION_MIN,
             tc_methods=[
                 "nrcs",
                 "kirpich",

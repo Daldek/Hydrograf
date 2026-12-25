@@ -97,7 +97,7 @@ class SetInputs:
     area : Path
         The area file, its SHA-256 checked.
     area_bbox_wgs84 : Box
-        The box of the area (step 6, the precipitation grid).
+        The box of the area (WGS84), shown in the header of the bootstrap.
     digest : str
         ``pins_sha256`` of the set: the one of the file, else computed.
     resolution : str

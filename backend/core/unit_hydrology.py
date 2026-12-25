@@ -298,7 +298,7 @@ def _outlet_distance(
     result: np.ndarray,
     nrows: int,
     ncols: int,
-    transform: Any,
+    transform: np.ndarray,
 ) -> None:
     """Reverse D8 order, including one step at every cross-owner boundary."""
     result[:] = -9999.0
@@ -308,10 +308,10 @@ def _outlet_distance(
         if down < 0:
             result[i] = 0.0
         else:
-            # pyflwdir adds in float32 (NumPy 2 keeps a Python float weak), so the
-            # step is rounded to float32 first: the same bits as stream_distance.
-            result[i] = result[down] + np.float32(
-                _cell_distance(i, down, ncols, latlon=False, transform=transform)
+            # Added in float64 and rounded in ``result``, as pyflwdir's compiled
+            # stream_distance does: the same bits
+            result[i] = result[down] + _cell_distance(
+                i, down, ncols, latlon=False, transform=transform
             )
 
 
@@ -582,7 +582,7 @@ def process_unit_hydrology(
             distance.ravel(),
             nrows,
             ncols,
-            transform,
+            np.asarray(transform),
         )
     grid_metadata: dict[str, Any] = {
         "cellsize": cellsize_m,

@@ -433,8 +433,8 @@ def _load_stream_features(
 
     streams_path = str(streams_path)
     nrows, ncols = dem_shape
-    left, top = transform * (0, 0)
-    right, bottom = transform * (ncols, nrows)
+    left, top = transform @ (0, 0)
+    right, bottom = transform @ (ncols, nrows)
     dem_bounds = box(
         min(left, right),
         min(top, bottom),
@@ -611,7 +611,7 @@ def _bresenham(r0: int, c0: int, r1: int, c1: int) -> list[tuple[int, int]]:
 
 def _cell_of(transform: Affine, x: float, y: float) -> tuple[int, int]:
     """Return the (row, col) of the raster cell that contains a point."""
-    col, row = ~transform * (x, y)
+    col, row = ~transform @ (x, y)
     return math.floor(row), math.floor(col)
 
 
@@ -1728,7 +1728,7 @@ def _add_drain_point(
     """Add drain point (row, col) for an endorheic lake."""
     rep_pt = lake_geom.representative_point()
     inv_transform = ~transform
-    col_f, row_f = inv_transform * (rep_pt.x, rep_pt.y)
+    col_f, row_f = inv_transform @ (rep_pt.x, rep_pt.y)
     row, col = int(row_f), int(col_f)
     nrows, ncols = dem.shape
     if 0 <= row < nrows and 0 <= col < ncols:

@@ -78,7 +78,7 @@ def head_cells(rows: list[Any], metadata: dict[str, Any]) -> np.ndarray:
     for i, row in enumerate(rows):
         if row.x is None or row.y is None:
             continue
-        col_f, row_f = inverse * (row.x, row.y)
+        col_f, row_f = inverse @ (row.x, row.y)
         r, c = int(np.floor(row_f)), int(np.floor(col_f))
         if 0 <= r < nrows and 0 <= c < ncols:
             heads[i] = r * ncols + c

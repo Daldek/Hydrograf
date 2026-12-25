@@ -83,13 +83,13 @@
       ],
       "examples": [
         {
-          "call": "GET /api/v1/commands/schema?command=precipitation%20depth",
+          "call": "GET /api/v1/commands/schema?command=terrain%20profile",
           "result": {
             "result": {
               "commands": [
                 {
-                  "name": "precipitation depth",
-                  "operation_id": "hydrograf_precipitation_depth"
+                  "name": "terrain profile",
+                  "operation_id": "hydrograf_terrain_profile"
                 }
               ],
               "schema": "hydrograf-commands/1"
@@ -190,7 +190,7 @@
           "name": "min_volume",
           "required": false,
           "type": "number",
-          "unit": "m³"
+          "unit": "m3"
         },
         {
           "default": 1000000000.0,
@@ -199,7 +199,7 @@
           "name": "max_volume",
           "required": false,
           "type": "number",
-          "unit": "m³"
+          "unit": "m3"
         },
         {
           "default": 100,
@@ -208,7 +208,7 @@
           "name": "min_area",
           "required": false,
           "type": "number",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "default": 1000000000.0,
@@ -217,7 +217,7 @@
           "name": "max_area",
           "required": false,
           "type": "number",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "description": "Bounding box 'minlon,minlat,maxlon,maxlat' (WGS84)",
@@ -245,7 +245,7 @@
     },
     {
       "check": null,
-      "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry` with its `pmaxtp_grid`; the design depth is its PMAXTP mean for `duration` and `probability` (the depth of `precipitation depth`), distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: for the depth alone use `precipitation depth`. Limit: catchments up to 250 km² (SCS-CN; 422 above).",
+      "description": "Computes the direct-runoff hydrograph at the outlet of a point's watershed: the watershed is delineated as `watershed delineate` does, or taken from `morphometry`; the design storm is the depth `precipitation_mm` the user gives for `duration_min` (Hydrograf holds no rainfall data), times the user's `areal_reduction_factor` if any, distributed by the hyetograph; the effective rainfall by SCS-CN with the AMC, the time of concentration by `tc_method` and the unit hydrograph by `uh_model`, all with Hydrolog. Returns the rainfall, the hydrograph, the water balance, Hydrolog's warnings as notices and the hand-off with the result. Served as a job only: a large catchment takes minutes. When not: without a design depth; look one up in IMGW-PIB's PMAXTP atlas (https://klimat.imgw.pl/opady-maksymalne), on IMGW-PIB's terms, the user answering for the right to use the value. Limit: catchments up to 250 km² (SCS-CN; 422 above); depths up to the envelope of the world's greatest point rainfalls, 422 · D^0.475 mm (D in hours).",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -256,7 +256,6 @@
       "errors": [
         "validation_error",
         "not_found",
-        "no_data",
         "unsupported",
         "calculation_error",
         "store_unavailable",
@@ -266,7 +265,7 @@
       ],
       "examples": [
         {
-          "call": "POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration\": \"1h\", \"probability\": 1}}",
+          "call": "POST /api/v1/jobs {\"command\": \"hydrograph generate\", \"options\": {\"latitude\": 51.01917, \"longitude\": 15.88497, \"duration_min\": 60, \"precipitation_mm\": 45}}",
           "result": {
             "notices": [],
             "result": {
@@ -275,8 +274,9 @@
                 "time_to_peak_min": 310.0
               },
               "precipitation": {
+                "design_depth_mm": 45.0,
                 "duration_min": 60.0,
-                "source": "pmaxtp"
+                "source": "depth"
               },
               "schema": "hydrograf-hydrograph/1"
             },
@@ -290,13 +290,13 @@
       "function": "api.endpoints.hydrograph.generate_hydrograph",
       "i18n": {
         "pl": {
-          "description": "Oblicza hydrogram odpływu bezpośredniego w ujściu zlewni punktu: zlewnia jest wyznaczana jak w `watershed delineate` albo brana z `morphometry` z jej `pmaxtp_grid`; opad miarodajny to średnia PMAXTP zlewni dla `duration` i `probability` (ten sam co z `precipitation depth`), rozłożona hietogramem; opad efektywny metodą SCS-CN z AMC, czas koncentracji metodą `tc_method`, hydrogram jednostkowy modelem `uh_model`, wszystko w Hydrologu. Tylko jako zadanie: duża zlewnia liczy się minuty. Kiedy nie: dla samego opadu użyj `precipitation depth`. Limit: zlewnie do 250 km² (SCS-CN).",
+          "description": "Oblicza hydrogram odpływu bezpośredniego w ujściu zlewni punktu: zlewnia jest wyznaczana jak w `watershed delineate` albo brana z `morphometry`; opad projektowy to wysokość `precipitation_mm`, którą użytkownik podaje dla `duration_min` (Hydrograf nie ma danych opadowych), razy jego `areal_reduction_factor`, jeśli jest, rozłożona hietogramem; opad efektywny metodą SCS-CN z AMC, czas koncentracji metodą `tc_method`, hydrogram jednostkowy modelem `uh_model`, wszystko w Hydrologu. Tylko jako zadanie: duża zlewnia liczy się minuty. Kiedy nie: bez opadu projektowego; wartość weź z atlasu PMAXTP IMGW-PIB (https://klimat.imgw.pl/opady-maksymalne), na warunkach IMGW-PIB, za prawo do jej użycia odpowiadasz Ty. Limit: zlewnie do 250 km² (SCS-CN); opad do obwiedni największych opadów zmierzonych na świecie, 422 · D^0,475 mm (D w godzinach).",
           "rules": [
             "Uruchom jako zadanie: POST /api/v1/jobs z {\"command\": \"hydrograph generate\", \"options\": {…}}, śledź jobs/<id> do końca i odczytaj jobs/<id>/result.",
-            "Podaj duration i probability z `hydrograph scenarios` albo custom_precipitation.",
+            "Podaj precipitation_mm z duration_min, całkowitą wielokrotnością timestep_min, albo custom_precipitation. Powyżej ok. 10 km² opad to średnia w zlewni, nie wartość w punkcie.",
             "Podaj tc_runoff_coeff dla metody faa, tc_retardance dla kerby i kerby_kirpich."
           ],
-          "summary": "Wygeneruj hydrogram projektowy zlewni w Polsce z opadu PMAXTP lub własnego szeregu."
+          "summary": "Wygeneruj hydrogram projektowy zlewni w Polsce z opadu projektowego lub własnego szeregu."
         }
       },
       "long": true,
@@ -313,7 +313,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -325,31 +325,34 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
-          "description": "Rainfall duration (required unless custom_precipitation is given)",
+          "description": "Duration of the design storm [min], up to 72 h (4320 min), a whole number of `timestep_min` steps; required with `precipitation_mm` unless custom_precipitation is given",
           "examples": [
-            "1h"
+            60
           ],
-          "name": "duration",
-          "pattern": "^(5min|10min|15min|30min|45min|1h|1\\.5h|2h|3h|6h|12h|18h|24h|36h|48h|72h)$",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Exceedance probability [%] (required unless custom_precipitation is given)",
-          "examples": [
-            10
-          ],
-          "name": "probability",
+          "exclusive_minimum": 0,
+          "max": 4320.0,
+          "name": "duration_min",
           "required": false,
           "type": "number",
-          "unit": "%"
+          "unit": "min"
+        },
+        {
+          "description": "The design rainfall depth P [mm] of the storm, which the user enters for `duration_min` (a quantile of a design standard, a station statistic, ...), as the mean over the catchment; Hydrograf holds no precipitation data (ADR-099). Above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h), else 400 `validation_error`; required with `duration_min` unless custom_precipitation is given",
+          "examples": [
+            45.0
+          ],
+          "exclusive_minimum": 0,
+          "name": "precipitation_mm",
+          "required": false,
+          "type": "number",
+          "unit": "mm"
         },
         {
           "default": 5.0,
-          "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every PMAXTP duration), and with hyetograph_type euler_ii the step is at least 5 min, where the PMAXTP depth-duration curve starts; otherwise 400 storm_not_whole_steps or euler_ii_step_below_curve",
+          "description": "Time step for calculations [min]. The duration of the design storm must be a whole number of steps (Hydrolog ADR-0046; the default 5 min divides every duration of whole minutes that ends in 0 or 5), otherwise 400 storm_not_whole_steps",
           "max": 60,
           "min": 1,
           "name": "timestep_min",
@@ -367,9 +370,18 @@
         },
         {
           "default": "beta",
-          "description": "Hyetograph distribution type: Beta (hyetograph_alpha, hyetograph_beta), block, or Euler type II of ATV-DVWK-A 118 built from the PMAXTP depth-duration curve of the probability (the depths of every PMAXTP duration, weighed over the watershed as the design depth and reduced by areal_reduction_factor)",
+          "description": "Hyetograph distribution type: Beta (hyetograph_alpha, hyetograph_beta) or block. Euler type II, which needs a depth-duration curve, is given as an own series (custom_precipitation)",
+          "enum": [
+            {
+              "meaning": "the depth distributed by a Beta curve of hyetograph_alpha and hyetograph_beta",
+              "value": "beta"
+            },
+            {
+              "meaning": "the depth spread evenly over the duration",
+              "value": "block"
+            }
+          ],
           "name": "hyetograph_type",
-          "pattern": "^(beta|block|euler_ii)$",
           "required": false,
           "type": "string"
         },
@@ -488,7 +500,7 @@
           "type": "string"
         },
         {
-          "description": "Own rainfall series; replaces PMAXTP and the hyetograph (duration, probability, hyetograph_* and timestep_min are then ignored)",
+          "description": "Own rainfall series; replaces the design depth and the hyetograph (duration_min, precipitation_mm, areal_reduction_factor, hyetograph_* and timestep_min are then ignored)",
           "name": "custom_precipitation",
           "required": false,
           "type": "object"
@@ -500,14 +512,7 @@
           "type": "object"
         },
         {
-          "description": "With `morphometry`: the `pmaxtp_grid` of the delineation, so the PMAXTP depth is the watershed mean over these Thiessen polygons; without it the depth is interpolated at the point (IDW of the 4 nearest grid points). Ignored without `morphometry` (the watershed is delineated and weighed again) and with `custom_precipitation`",
-          "items": "object",
-          "name": "pmaxtp_grid",
-          "required": false,
-          "type": "array"
-        },
-        {
-          "description": "The user's own areal reduction factor of the PMAXTP depth (0 < ARF <= 1): the depth used is the PMAXTP depth (watershed mean or IDW at the point) times ARF. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069). Ignored with `custom_precipitation`",
+          "description": "The user's own areal reduction factor of the design depth (0 < ARF <= 1): the depth used is `precipitation_mm` times ARF, a point depth reduced to the catchment. Null (default): no reduction; Hydrograf never estimates the factor itself (ADR-069, ADR-099). Ignored with `custom_precipitation`",
           "examples": [
             0.95
           ],
@@ -529,14 +534,14 @@
       },
       "rules": [
         "Run it as a job: POST /api/v1/jobs with {\"command\": \"hydrograph generate\", \"options\": {…}}, then follow jobs/<id> until it ends and read jobs/<id>/result.",
-        "Give duration and probability, values of `hydrograph scenarios`, or custom_precipitation.",
+        "Give precipitation_mm with duration_min, a whole number of timestep_min steps, or custom_precipitation. Above about 10 km² the depth is the mean over the catchment, not a value at one point.",
         "Give tc_runoff_coeff with tc_method faa, tc_retardance with kerby or kerby_kirpich."
       ],
-      "summary": "Generate the design hydrograph of a watershed in Poland from PMAXTP rainfall or an own series."
+      "summary": "Generate the design hydrograph of a watershed in Poland from a design rainfall depth or an own series."
     },
     {
       "check": null,
-      "description": "The PMAXTP durations and exceedance probabilities, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.",
+      "description": "The longest duration of a design storm, the methods of the time of concentration, the hyetographs, the unit hydrographs and Nash's estimations, the AMC classes, Snyder's default coefficients, the most steps of an own series and the area limit. When to use: to fill a form or check values before `hydrograph generate`. When not: it computes nothing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -554,11 +559,7 @@
           "result": {
             "result": {
               "area_limit_km2": 250.0,
-              "durations": [
-                "5min",
-                "10min",
-                "15min"
-              ],
+              "max_duration_min": 4320.0,
               "schema": "hydrograf-scenarios/1"
             },
             "status": "ok"
@@ -571,11 +572,11 @@
       "function": "api.endpoints.hydrograph.list_scenarios",
       "i18n": {
         "pl": {
-          "description": "Czasy trwania i prawdopodobieństwa przewyższenia PMAXTP, metody czasu koncentracji, hietogramy, hydrogramy jednostkowe i estymacje Nasha, klasy AMC, domyślne współczynniki Snydera, największą liczbę kroków własnego szeregu i limit powierzchni. Kiedy: do wypełnienia formularza. Niczego nie oblicza.",
+          "description": "Najdłuższy czas trwania opadu projektowego, metody czasu koncentracji, hietogramy, hydrogramy jednostkowe i estymacje Nasha, klasy AMC, domyślne współczynniki Snydera, największą liczbę kroków własnego szeregu i limit powierzchni. Kiedy: do wypełnienia formularza. Niczego nie oblicza.",
           "rules": [
-            "Bierz duration i probability hydrogramu z tych list."
+            "Podawaj duration_min hydrogramu do max_duration_min."
           ],
-          "summary": "Wypisz czasy trwania i prawdopodobieństwa opadu, metody i limity, które przyjmuje `hydrograph generate`."
+          "summary": "Wypisz najdłuższy czas trwania opadu, metody i limity, które przyjmuje `hydrograph generate`."
         }
       },
       "name": "hydrograph scenarios",
@@ -591,13 +592,135 @@
         "schema": "hydrograf-scenarios/1"
       },
       "rules": [
-        "Take duration and probability of a hydrograph from these lists."
+        "Keep duration_min of a hydrograph up to max_duration_min."
       ],
-      "summary": "List the rainfall durations, probabilities, methods and limits that `hydrograph generate` accepts."
+      "summary": "List the longest duration, the methods and the limits that `hydrograph generate` accepts."
     },
     {
       "check": null,
-      "description": "`sewer` is true when the server holds a sewer network. When to use: to hide the layers whose tiles would be empty. It computes nothing.",
+      "description": "The area with its name and size, the counties, the resolution of the NMT, the rule of the soil groups, the set of data and the dates of each provider's product. When to use: to tell a person where this server has data, before a delineation. Limit: an instance whose operator wrote no description answers 404 no_data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "no_data",
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/instance/describe",
+          "result": {
+            "result": {
+              "area": {
+                "area_km2": 790.1,
+                "name": "zlewnia Kaczawy do Legnicy"
+              },
+              "counties": [
+                "0207"
+              ],
+              "schema": "hydrograf-instance/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.instance.describe_instance",
+      "i18n": {
+        "pl": {
+          "description": "Obszar z nazwą i powierzchnią, powiaty, rozdzielczość NMT, reguła grup glebowych, zestaw danych i daty każdego produktu dostawców. Kiedy: żeby powiedzieć, gdzie serwer ma dane, przed wyznaczeniem zlewni. Ograniczenie: instancja bez opisu odpowiada 404 no_data.",
+          "rules": [
+            "W każdym polu może być null, gdy dane operatora go nie podają."
+          ],
+          "summary": "Opisz, co obejmują dane tego serwera: obszar, powiaty, NMT i daty źródeł."
+        }
+      },
+      "name": "instance describe",
+      "operation_id": "hydrograf_instance_describe",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/instance/describe"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-instance/1"
+      },
+      "rules": [
+        "Expect null in any member the operator's data do not tell."
+      ],
+      "summary": "Describe what the data of this server cover: the area, the counties, the NMT and the dates of the sources."
+    },
+    {
+      "check": null,
+      "description": "`attribution` and `terms_notice` hold every line of the instance's data, `layers` those of each kind of data: elevation, drainage, topography and soils. When to use: to credit the providers beside a map of the layers. When not: a result of another command carries its own lines.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/layers/attribution",
+          "result": {
+            "result": {
+              "attribution": [
+                "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k (wytworzono 2020, 2026, pozyskano 2026-10-29); dane przetworzone"
+              ],
+              "schema": "hydrograf-layer-attribution/1",
+              "terms_notice": []
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.layers.layer_attribution",
+      "i18n": {
+        "pl": {
+          "description": "`attribution` i `terms_notice` mają wszystkie wiersze danych instancji, `layers` wiersze każdego rodzaju danych: elevation, drainage, topography i soils. Kiedy: do podania źródeł przy mapie warstw. Kiedy nie: wynik innego polecenia ma własne wiersze.",
+          "rules": [
+            "Pokaż każdy wiersz attribution i terms_notice bez zmian."
+          ],
+          "summary": "Podaj wiersze dostawców danych, które pokazują warstwy mapy."
+        }
+      },
+      "name": "layers attribution",
+      "operation_id": "hydrograf_layers_attribution",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/layers/attribution"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-layer-attribution/1"
+      },
+      "rules": [
+        "Show every line of attribution and terms_notice as it is."
+      ],
+      "summary": "Give the providers' lines of the data that the map's layers show."
+    },
+    {
+      "check": null,
+      "description": "`sewer` is true when the server holds a sewer network its operator offers to others. When to use: to hide the layers whose tiles would be empty. It computes nothing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -650,6 +773,228 @@
         "Hide a layer whose member is false."
       ],
       "summary": "Report which optional map layers hold data on this server."
+    },
+    {
+      "check": null,
+      "description": "A layer with `collection` is a tile set below /ogcapi/collections; the depressions, and the terrain with `image`, come from layers image; lakes, bdot_streams and soils from layers export. A layer the server does not have is absent. When to use: to draw the server's map elsewhere. When not: to compute anything; the other commands read the data itself.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/layers/describe",
+          "result": {
+            "result": {
+              "lakes": {},
+              "land_cover": {
+                "collection": "hydrograf-land-cover",
+                "max_zoom": 18,
+                "min_zoom": 7
+              },
+              "schema": "hydrograf-map-layers/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.layers.describe_layers",
+      "i18n": {
+        "pl": {
+          "description": "Warstwa z `collection` to zestaw kafelków pod /ogcapi/collections; zagłębienia oraz teren z `image` daje layers image, a lakes, bdot_streams i soils layers export. Warstwy, której serwer nie ma, brak w odpowiedzi. Kiedy: do narysowania mapy serwera gdzie indziej. Kiedy nie: do obliczeń; inne polecenia czytają same dane.",
+          "rules": [
+            "Pokaż przy warstwach wiersze z layers attribution."
+          ],
+          "summary": "Opisz warstwy mapy, które ma ten serwer, i skąd je czytać."
+        }
+      },
+      "name": "layers describe",
+      "operation_id": "hydrograf_layers_describe",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/layers/describe"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-map-layers/1"
+      },
+      "rules": [
+        "Show the lines of layers attribution beside the layers."
+      ],
+      "summary": "Describe the map's layers this server has and where each is read."
+    },
+    {
+      "check": null,
+      "description": "The whole layer as the map draws it, WGS84. When to use: to draw it elsewhere. When not: for one point use point identify. Limit: the geometry is made for a map, and the answer can have several megabytes.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "no_data",
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/layers/export?layer=lakes",
+          "result": {
+            "result": {
+              "layer": "lakes",
+              "schema": "hydrograf-layer-export/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.layers.layer_export",
+      "i18n": {
+        "pl": {
+          "description": "Cała warstwa tak, jak rysuje ją mapa, w WGS84. Kiedy: do narysowania jej gdzie indziej. Kiedy nie: dla jednego punktu jest point identify. Ograniczenie: geometria jest przygotowana dla mapy, a odpowiedź może mieć kilka megabajtów.",
+          "rules": [
+            "Pokaż przy warstwie każdy wiersz attribution."
+          ],
+          "summary": "Podaj obiekty warstwy mapy jako GeoJSON."
+        }
+      },
+      "name": "layers export",
+      "operation_id": "hydrograf_layers_export",
+      "options": [
+        {
+          "description": "The layer",
+          "enum": [
+            {
+              "meaning": "the water bodies of BDOT10k",
+              "value": "lakes"
+            },
+            {
+              "meaning": "the rivers, canals and ditches of BDOT10k",
+              "value": "bdot_streams"
+            },
+            {
+              "meaning": "the hydrologic soil groups",
+              "value": "soils"
+            }
+          ],
+          "name": "layer",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/layers/export"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-layer-export/1"
+      },
+      "rules": [
+        "Show every line of attribution beside the layer."
+      ],
+      "summary": "Give the features of a layer of the map as GeoJSON."
+    },
+    {
+      "check": null,
+      "description": "The PNG in base64 with the WGS84 bounds it covers. When to use: to lay it over a map. When not: for heights use terrain profile or point identify, for the depressions themselves depressions list. Limit: the answer can have several megabytes.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "no_data",
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/layers/image?layer=depressions",
+          "result": {
+            "result": {
+              "bounds": [
+                15.88,
+                50.98,
+                16.04,
+                51.05
+              ],
+              "layer": "depressions",
+              "media_type": "image/png",
+              "schema": "hydrograf-layer-image/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.layers.layer_image",
+      "i18n": {
+        "pl": {
+          "description": "PNG w base64 z granicami WGS84, które obejmuje. Kiedy: do nałożenia na mapę. Kiedy nie: wysokości dają terrain profile i point identify, a same zagłębienia depressions list. Ograniczenie: odpowiedź może mieć kilka megabajtów.",
+          "rules": [
+            "Pokaż przy obrazie każdy wiersz attribution."
+          ],
+          "summary": "Podaj warstwę mapy, która jest jednym obrazem: teren albo zagłębienia."
+        }
+      },
+      "name": "layers image",
+      "operation_id": "hydrograf_layers_image",
+      "options": [
+        {
+          "description": "The layer",
+          "enum": [
+            {
+              "meaning": "the heights in colours with hill shading",
+              "value": "terrain"
+            },
+            {
+              "meaning": "the closed depressions by their depth",
+              "value": "depressions"
+            }
+          ],
+          "name": "layer",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/layers/image"
+      },
+      "result": {
+        "cardinality": "single",
+        "schema": "hydrograf-layer-image/1"
+      },
+      "rules": [
+        "Show every line of attribution beside the image."
+      ],
+      "summary": "Give a layer of the map that is one image: the terrain or the depressions."
     },
     {
       "check": null,
@@ -803,7 +1148,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -895,7 +1240,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -971,7 +1316,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -983,7 +1328,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2] of the sub-catchment network to read (the flow lines on the map); raised to 10000, the default, if lower",
@@ -994,7 +1339,7 @@
           "name": "threshold_m2",
           "required": false,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -1010,266 +1355,6 @@
         "Give latitude and longitude in WGS84 decimal degrees."
       ],
       "summary": "Report what Hydrograf knows at a point: coordinates, terrain, waters, land cover and sub-catchment."
-    },
-    {
-      "check": null,
-      "description": "The mean over the catchment of the PMAXTP depths of the server's grid, each grid point weighted by the area of its Thiessen polygon inside the boundary (the method of the Polish methodology for design floods), with each point's depth and weight and PMAXTP's lines. It is the depth `hydrograph generate` takes, unrounded and without an areal reduction factor. When to use: with `result.watershed.boundary_geojson` of `watershed delineate`, before a hydrograph computed elsewhere. When not: for a point without a boundary use Obserwator's `pmaxtp fetch`. Limit: 10 000 km².",
-      "effects": {
-        "destructive": false,
-        "idempotent": true,
-        "network": false,
-        "read_only": true,
-        "writes": "none"
-      },
-      "errors": [
-        "validation_error",
-        "no_data",
-        "unsupported",
-        "rate_limited",
-        "internal_error"
-      ],
-      "examples": [
-        {
-          "call": "POST /api/v1/precipitation/depth {\"boundary\": {\"type\": \"Polygon\", \"coordinates\": [[[15.85, 51.0], [15.95, 51.0], [15.95, 51.06], [15.85, 51.06], [15.85, 51.0]]]}, \"duration_min\": 60, \"probability_percent\": 1}",
-          "result": {
-            "result": {
-              "duration_min": 60,
-              "interpolation": "thiessen",
-              "probability_percent": 1,
-              "schema": "hydrograf-design-depth/1"
-            },
-            "status": "ok"
-          }
-        }
-      ],
-      "families": [
-        "core"
-      ],
-      "function": "api.endpoints.precipitation.design_depth",
-      "i18n": {
-        "pl": {
-          "description": "Średnia z wysokości opadu PMAXTP siatki serwera po zlewni, z wagą punktu równą powierzchni jego wieloboku Thiessena w granicy (metoda polskiej metodyki obliczania przepływów miarodajnych), z wysokością i wagą każdego punktu oraz liniami PMAXTP. To ten sam opad, który bierze `hydrograph generate`, bez zaokrąglenia i bez współczynnika redukcji obszarowej. Kiedy: z granicą z `watershed delineate`. Kiedy nie: dla punktu bez granicy użyj `pmaxtp fetch` Obserwatora. Limit: 10 000 km².",
-          "rules": [
-            "Wyślij boundary jako Polygon lub MultiPolygon GeoJSON albo Feature z nim, w WGS84.",
-            "duration_min i probability_percent to wartości z tabel PMAXTP."
-          ],
-          "summary": "Oblicz opad miarodajny PMAXTP zlewni dla czasu trwania i prawdopodobieństwa."
-        }
-      },
-      "name": "precipitation depth",
-      "operation_id": "hydrograf_precipitation_depth",
-      "options": [
-        {
-          "description": "The catchment as a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84: `result.watershed.boundary_geojson` of `watershed delineate`",
-          "name": "boundary",
-          "required": true,
-          "type": "object"
-        },
-        {
-          "description": "Rainfall duration [min], a duration of PMAXTP's tables",
-          "enum": [
-            {
-              "meaning": "5 min of rainfall",
-              "value": 5
-            },
-            {
-              "meaning": "10 min of rainfall",
-              "value": 10
-            },
-            {
-              "meaning": "15 min of rainfall",
-              "value": 15
-            },
-            {
-              "meaning": "30 min of rainfall",
-              "value": 30
-            },
-            {
-              "meaning": "45 min of rainfall",
-              "value": 45
-            },
-            {
-              "meaning": "1 h of rainfall",
-              "value": 60
-            },
-            {
-              "meaning": "1.5 h of rainfall",
-              "value": 90
-            },
-            {
-              "meaning": "2 h of rainfall",
-              "value": 120
-            },
-            {
-              "meaning": "3 h of rainfall",
-              "value": 180
-            },
-            {
-              "meaning": "6 h of rainfall",
-              "value": 360
-            },
-            {
-              "meaning": "12 h of rainfall",
-              "value": 720
-            },
-            {
-              "meaning": "18 h of rainfall",
-              "value": 1080
-            },
-            {
-              "meaning": "24 h of rainfall",
-              "value": 1440
-            },
-            {
-              "meaning": "36 h of rainfall",
-              "value": 2160
-            },
-            {
-              "meaning": "48 h of rainfall",
-              "value": 2880
-            },
-            {
-              "meaning": "72 h of rainfall",
-              "value": 4320
-            }
-          ],
-          "name": "duration_min",
-          "required": true,
-          "type": "integer",
-          "unit": "min"
-        },
-        {
-          "description": "Exceedance probability [%], a probability of PMAXTP's tables",
-          "enum": [
-            {
-              "meaning": "exceeded in a year with a probability of 0.01 % (return period 1e+04 years)",
-              "value": 0.01
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.02 % (return period 5000 years)",
-              "value": 0.02
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.03 % (return period 3333 years)",
-              "value": 0.03
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.05 % (return period 2000 years)",
-              "value": 0.05
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.1 % (return period 1000 years)",
-              "value": 0.1
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.2 % (return period 500 years)",
-              "value": 0.2
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.3 % (return period 333.3 years)",
-              "value": 0.3
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 0.5 % (return period 200 years)",
-              "value": 0.5
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 1 % (return period 100 years)",
-              "value": 1
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 2 % (return period 50 years)",
-              "value": 2
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 3 % (return period 33.33 years)",
-              "value": 3
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 5 % (return period 20 years)",
-              "value": 5
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 10 % (return period 10 years)",
-              "value": 10
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 20 % (return period 5 years)",
-              "value": 20
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 30 % (return period 3.333 years)",
-              "value": 30
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 40 % (return period 2.5 years)",
-              "value": 40
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 50 % (return period 2 years)",
-              "value": 50
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 60 % (return period 1.667 years)",
-              "value": 60
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 70 % (return period 1.429 years)",
-              "value": 70
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 80 % (return period 1.25 years)",
-              "value": 80
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 90 % (return period 1.111 years)",
-              "value": 90
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 95 % (return period 1.053 years)",
-              "value": 95
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 98 % (return period 1.02 years)",
-              "value": 98
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 98.5 % (return period 1.015 years)",
-              "value": 98.5
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 99 % (return period 1.01 years)",
-              "value": 99
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 99.5 % (return period 1.005 years)",
-              "value": 99.5
-            },
-            {
-              "meaning": "exceeded in a year with a probability of 99.9 % (return period 1.001 years)",
-              "value": 99.9
-            }
-          ],
-          "name": "probability_percent",
-          "required": true,
-          "type": "number",
-          "unit": "%"
-        }
-      ],
-      "rest": {
-        "key": false,
-        "method": "POST",
-        "path": "/api/v1/precipitation/depth"
-      },
-      "result": {
-        "cardinality": "single",
-        "schema": "hydrograf-design-depth/1"
-      },
-      "rules": [
-        "Send boundary as a GeoJSON Polygon or MultiPolygon, or a Feature of one, in WGS84.",
-        "duration_min and probability_percent are values of PMAXTP's tables."
-      ],
-      "summary": "Compute a catchment's PMAXTP design depth for a duration and a probability."
     },
     {
       "check": null,
@@ -1348,7 +1433,7 @@
     },
     {
       "check": null,
-      "description": "Delineates the watershed draining to the stream cell nearest the point on the server's precomputed flow network and returns its boundary as GeoJSON, outlet, area, morphometry, land cover and soil groups with the CN, the weights of the PMAXTP grid (`pmaxtp_grid`), the hand-off to Hydrolog (`handoff`, nogat-handoff/1) and the providers' lines. With `threshold_m2` it merges precomputed sub-catchments in seconds; without it the boundary is traced on the rasters from the exact point (precise mode, slower). When to use: first, before a hydrograph or a design depth; `result.watershed.boundary_geojson` feeds `precipitation depth`, `result.handoff.payload.nodes/0/watershed` Hydrolog's `hydrograph generate`. When not: for several outlets and tributaries use `network delineate`. Limit: only where the server's data lie (404 elsewhere); above 250 km² `hydrograph_available` is false.",
+      "description": "Delineates the watershed draining to the stream cell nearest the point on the server's precomputed flow network and returns its boundary as GeoJSON, outlet, area, morphometry, land cover and soil groups with the CN, the hand-off to Hydrolog (`handoff`, nogat-handoff/1) and the providers' lines. With `threshold_m2` it merges precomputed sub-catchments in seconds; without it the boundary is traced on the rasters from the exact point (precise mode, slower). When to use: first, before a hydrograph; `result.watershed.morphometry` feeds `hydrograph generate` (`morphometry`), `result.handoff.payload.nodes/0/watershed` Hydrolog's `hydrograph generate`. When not: for several outlets and tributaries use `network delineate`. Limit: only where the server's data lie (404 elsewhere); above 250 km² `hydrograph_available` is false.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1392,7 +1477,7 @@
       "function": "api.endpoints.watershed.delineate_watershed",
       "i18n": {
         "pl": {
-          "description": "Wyznacza zlewnię odcinka cieku najbliższego punktowi na przeliczonej sieci spływu serwera i zwraca jej granicę w GeoJSON, ujście, powierzchnię, parametry morfometryczne, pokrycie terenu i grupy glebowe z CN, wagi siatki PMAXTP (`pmaxtp_grid`), przekazanie do Hydrologa (`handoff`) i linie dostawców danych. Z `threshold_m2` łączy przeliczone zlewnie elementarne w kilka sekund; bez niego granica jest wyznaczana na rastrach od dokładnego punktu (tryb dokładny, wolniejszy). Kiedy: najpierw, przed hydrogramem lub opadem miarodajnym. Kiedy nie: dla wielu przekrojów użyj `network delineate`. Limit: tylko w obszarze danych serwera; powyżej 250 km² `hydrograph_available` jest false.",
+          "description": "Wyznacza zlewnię odcinka cieku najbliższego punktowi na przeliczonej sieci spływu serwera i zwraca jej granicę w GeoJSON, ujście, powierzchnię, parametry morfometryczne, pokrycie terenu i grupy glebowe z CN, przekazanie do Hydrologa (`handoff`) i linie dostawców danych. Z `threshold_m2` łączy przeliczone zlewnie elementarne w kilka sekund; bez niego granica jest wyznaczana na rastrach od dokładnego punktu (tryb dokładny, wolniejszy). Kiedy: najpierw, przed hydrogramem. Kiedy nie: dla wielu przekrojów użyj `network delineate`. Limit: tylko w obszarze danych serwera; powyżej 250 km² `hydrograph_available` jest false.",
           "rules": [
             "Podaj latitude i longitude w stopniach dziesiętnych WGS84.",
             "Podaj threshold_m2 z `layers thresholds` (catchments) dla szybkiego trybu.",
@@ -1414,7 +1499,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -1426,7 +1511,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2]. If provided, uses pre-computed catchments (fast). If omitted, performs precise on-the-fly delineation.",
@@ -1437,7 +1522,7 @@
           "name": "threshold_m2",
           "required": false,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         },
         {
           "default": false,
@@ -1522,7 +1607,7 @@
           "name": "latitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Longitude in WGS84 (decimal degrees)",
@@ -1534,7 +1619,7 @@
           "name": "longitude",
           "required": true,
           "type": "number",
-          "unit": "°"
+          "unit": "deg"
         },
         {
           "description": "Flow accumulation threshold [m2], as in precomputed delineation",
@@ -1545,7 +1630,7 @@
           "name": "threshold_m2",
           "required": true,
           "type": "integer",
-          "unit": "m²"
+          "unit": "m2"
         }
       ],
       "rest": {
@@ -1566,5 +1651,5 @@
   ],
   "schema": "hydrograf-commands/1",
   "tool": "hydrograf",
-  "version": "0.11.0"
+  "version": "0.12.0"
 }

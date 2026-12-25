@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.11.0"
+version = "0.12.0"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -46,24 +46,20 @@ dependencies = [
     "scipy>=1.12.0",
     "numba>=0.58",
     # DEM processing
-    "pyflwdir>=0.5.8",
+    "pyflwdir>=0.6,<0.7",
     "rasterio>=1.3.9",
     "Pillow>=10.0.0",
-    # affine 3.x is an attrs class, not a namedtuple, and pyflwdir passes the transform
-    # to a numba function (`Cannot determine Numba type of affine.Affine`, 2026-10-18;
-    # Deltares/pyflwdir#108). pyflwdir 0.5.12, its latest release, still fails
-    # (re-checked 2026-10-25, ADR-062); the fix (#109) waits for 0.5.13. Lift the cap
-    # with that release.
-    "affine>=2.4,<3",
-    # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): precipitation PMAXTP of
-    # Obserwator, spatial data download of Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and
-    # the calculations of Hydrolog. Each range starts at the release pinned in
-    # `[tool.uv.sources]` (REL-5.6) with the upper bound of REL-5.2: Obserwator from
-    # 3.12.1 (one below it takes PMAXTP from the former atlas of 1986-2015), Kartograf
-    # 0.14.1 and Hydrolog 0.17.0, the first with the cover table `cover_cn`.
-    "obserwator>=3.12.1,<4",
-    "kartograf>=0.14.1,<0.15",
+    # The range of Archiwista. An affine 3 needs pyflwdir 0.6, which no longer passes the
+    # transform itself to numba (ADR-062)
+    "affine>=3,<4",
+    # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
+    # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
+    # range starts at the release pinned in `[tool.uv.sources]` (REL-5.6) with the upper
+    # bound of REL-5.2: Kartograf 0.15.0 and Hydrolog 0.17.0.
+    "kartograf>=0.15.0,<0.16",
     "hydrolog>=0.17.0,<0.18",
+    # Who may ask the server: the clients' keys, the proxy, the hosts (AGI-6.9, AGI-6.13)
+    "tuga>=0.1.0,<0.2",
     "requests>=2.31",
     # Process monitoring, utilities, caching
     "psutil>=5.9",
@@ -87,6 +83,8 @@ dev = [
     "mypy>=1.13",
     "pytest-benchmark>=4.0",
     "jsonschema>=4.23",
+    # Nogat's suite of a server (tests/integration/test_front_key.py)
+    "tuga[testing]",
     # The whole OpenAPI document (tests/contract/test_openapi.py, AGI-6.6)
     "openapi-spec-validator>=0.7",
     # The browser tests of tests/e2e (Chromium: `uv run playwright install chromium`)
@@ -104,12 +102,11 @@ package = false
 build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.uv.sources]
-# Nogat's release set candidate-29 (REL-5.3, REL-6.4), by their release tags: Obserwator,
-# Kartograf and Hydrolog, with Hydrolog's git dependencies Szkarpawa and Statystyk (and
-# Szkarpawa's Tuga) at the tags it pins.
-obserwator = { git = "https://github.com/Daldek/Obserwator.git", tag = "v3.12.1" }
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.14.1" }
+# The release tags (REL-5.3, REL-6.4) of Kartograf, Hydrolog, with its git dependencies
+# Szkarpawa and Statystyk at the tags it pins, and Tuga at the tag Szkarpawa pins.
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.15.0" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.17.0" }
+tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.0" }
 
 [tool.ruff]
 target-version = "py312"
@@ -142,13 +139,14 @@ plugins = ["pydantic.mypy"]
 # Third-party packages without type information: no py.typed marker, and the stub
 # packages are not in the lock.
 module = [
-    "affine",
     "fiona",
     "fiona.*",
     "geopandas",
     "jsonschema",
     "pandas",
     "psutil",
+    "psycopg2",
+    "psycopg2.*",
     "pyflwdir",
     "pyflwdir.*",
     "rasterio",

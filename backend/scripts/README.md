@@ -9,7 +9,7 @@ leave in PostGIS, in `frontend/data/` and in `frontend/tiles/` (ADR-021, ADR-022
   `.venv/bin/python -m scripts.<name>` (or `uv run python -m scripts.<name>`).
 - A running PostgreSQL/PostGIS database with the Alembic migrations applied (`bootstrap.py` does
   both).
-- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.14.1` (0.14.1) in `backend/pyproject.toml` (range `>=0.14.1,<0.15`, installed by `uv sync --locked`; details in
+- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.15.0` (0.15.0) in `backend/pyproject.toml` (range `>=0.15.0,<0.16`, installed by `uv sync --locked`; details in
   [docs/integrations/KARTOGRAF.md](../../docs/integrations/KARTOGRAF.md)):
   - NMT (DEM): elevation data from GUGiK
   - BDOT10k: one GeoPackage package per county (*powiat*) from GUGiK, every layer; the land cover
@@ -40,8 +40,8 @@ exFAT or SMB); `prepare_area.py` keeps its own store in `<output>/kartograf`.
 
 ### `bootstrap.py`: one-command setup
 
-The orchestrator: ten steps from an empty machine to a running system. Steps 1 to 3 are critical
-(a failure stops the pipeline and the exit code is 1); steps 4 to 10 are optional and the pipeline
+The orchestrator: nine steps from an empty machine to a running system. Steps 1 to 3 are critical
+(a failure stops the pipeline and the exit code is 1); steps 4 to 9 are optional and the pipeline
 continues when one fails.
 
 | Step | What it does | Skip flag |
@@ -51,11 +51,10 @@ continues when one fails.
 | 3 | processes the DEM: the VRT mosaic of the sheets of step 2, the BDOT10k hydro layers for stream burning, `process_dem` (`stream_network`, `stream_catchments`) | - |
 | 4 | downloads the BDOT10k packages of the counties of the mosaic and imports them into `land_cover`; from a set: the pinned packages | `--skip-landcover` |
 | 5 | HSG: the raster of Poland of `soil.hsg_depth_rule` (a version of the store), clipped to the mosaic, polygonized into `soil_hsg`, the soil under the wetlands (`OT_OIMK_A`) of the BDOT10k packages of step 4 group D (ADR-078); from a set: the pinned raster of the rule and the pinned packages. The map layer `frontend/data/soil_hsg.geojson` is simplified by 5 m | `--skip-hsg` |
-| 6 | IMGW precipitation (PMAXTP) on a 2 km grid into `precipitation_data` | `--skip-precipitation` |
-| 7 | depressions (blue spots) from the filled DEM | `--skip-depressions` |
-| 8 | MVT tiles (`tippecanoe`) | `--skip-tiles` |
-| 9 | DEM and stream overlays (PNG) and the DEM tile pyramid | `--skip-overlays` |
-| 10 | starts the Docker Compose stack | `--skip-serve` |
+| 6 | depressions (blue spots) from the filled DEM | `--skip-depressions` |
+| 7 | MVT tiles (`tippecanoe`) | `--skip-tiles` |
+| 8 | DEM and stream overlays (PNG) and the DEM tile pyramid | `--skip-overlays` |
+| 9 | starts the Docker Compose stack | `--skip-serve` |
 
 **Usage:**
 
@@ -81,7 +80,7 @@ cd backend
 
 # Skip optional steps
 .venv/bin/python -m scripts.bootstrap --bbox "20.8,52.1,21.2,52.4" \
-    --skip-precipitation --skip-tiles
+    --skip-depressions --skip-tiles
 ```
 
 **Parameters:**
@@ -130,7 +129,7 @@ that does not reach the frame of the raster (8-connected) from the data around i
 distance weighting, `core.hydrology.interpolate_enclosed_nodata`) before anything else, so the fill
 fills it like any ground and every cell drains to the outer edge of the data. The filled cells are DEM
 cells of the run from then on: owned by a unit, routed and published in every raster, `01_dem`
-included, and the depressions of step 7 count them. A value that is not `true` or `false` is refused
+included, and the depressions of step 6 count them. A value that is not `true` or `false` is refused
 (`validation_error`, exit 2). The run logs the setting, step 3 reports the filled cells, a run by
 units records it in its settings and the record of a set keeps it.
 
@@ -184,7 +183,7 @@ area that the segment of `--resolution` lacks may be pinned at a finer resolutio
 `nmt/pl_1992_1m_evrf2007`; GUGiK publishes some sheets only at 1 m): step 3 averages it onto the
 run's cells, and the dry-run, the log and `bootstrap_set.json` (`inputs.nmt.finer_sheets`) name
 those sheets (ADR-087). Steps 2 to 5
-read the pinned files (step 2 reports `N/N arkuszy z zestawu`); steps 6 to 10 do not change. The
+read the pinned files (step 2 reports `N/N arkuszy z zestawu`); steps 6 to 9 do not change. The
 run logs the set and writes `<output>/bootstrap_set.json` (`hydrograf-bootstrap-set/1`: project,
 set, `pins_sha256`, inputs, `stream_burning`, `fill_enclosed_nodata`, `hsg_depth_rule`, start, end,
 status); a run without a set removes the file.
@@ -254,6 +253,19 @@ The hint names the Archiwista action that fixes the set: „Zamknij zestaw”, �
 and `--sewer-layer` (the line layer of a multi-layer file); they override the `sewer` section of the
 configuration.
 
+**The origin of the files you give.** Hydrograf downloads neither the catchments of
+`--units-catchments` nor a sewer network, and it adds no source line for them. Before a run for a
+service that others use, write down for each file its owner, edition, the date and way you got it,
+and the licence or consent that lets you process and show it:
+
+- **MPHP10k catchments.** dane.gov.pl lists the map under CC BY 4.0
+  (https://dane.gov.pl/pl/dataset/2167), but Wody Polskie give its vector files on request only. A
+  copy of unknown origin does not carry that licence with it: ask for the file, or run `--units`
+  without catchments.
+- **Sewer network.** The terms are those of the file's owner, usually a municipality or a water
+  company; no general licence covers such data. With `HYDROGRAF_SEWER_PUBLIC=true` the map
+  shows the network to everyone who opens the service.
+
 A failed step 2 can be run again: the sheets that are already in the store are used without a
 request and only the rest is downloaded. The accumulation thresholds of step 3 are fixed at 10000,
 100000, 1000000 and 10000000 m² (`core.constants.PIPELINE_THRESHOLDS_M2`; `docs/BACKLOG.md`: a
@@ -302,7 +314,7 @@ cd backend
 | `overlays` | PNG and JSON overlays (also `instance.json`) and the DEM tile pyramid (`frontend/data/`) |
 | `geojson` | the GeoJSON exports (`frontend/data/*.geojson`) |
 | `tiles` | MVT tiles and mbtiles (`frontend/tiles/`) |
-| `db` | truncates the tables `stream_network`, `stream_catchments`, `bdot_streams`, `depressions`, `land_cover`, `precipitation_data`, `soil_hsg`, `sewer_nodes` and `sewer_network` |
+| `db` | truncates the tables `stream_network`, `stream_catchments`, `bdot_streams`, `depressions`, `land_cover`, `soil_hsg`, `sewer_nodes` and `sewer_network` |
 | `cache` | the large products of the Kartograf store that Kartograf fetches again (`cache/kartograf/nmt` and `cache/kartograf/landcover`), `cache/kartograf_meta.db*`, and the directories of the 0.7.0 layout, whole: `cache/nmt`, `cache/bdot10k`, `cache/soil_hsg` (nothing reads them any more, ADR-061). The HSG raster of Poland, its SoilGrids inputs and the marker of the store stay: they are small, Poland-wide and reusable. A shared store (`HYDROGRAF_KARTOGRAF_ROOT`, ADR-066) stays whole |
 
 The standard clean takes the first six components; `--include-cache` adds `cache` and
@@ -698,7 +710,7 @@ the database stays as it was. A later run with the same inputs (the text of the 
 of the other files) and settings resumes the latest stopped or failed run and restores its routed units
 whose stage files are intact (the grid is filled again only for a unit that is not); `--no-resume` begins
 a new run, and a run held by another process is refused. Tiles come from the published rows
-(`generate_tiles.py`, bootstrap step 8) as for any run.
+(`generate_tiles.py`, bootstrap step 7) as for any run.
 
 ### `backfill_flow_path_heads.py`: fill the flow path heads of existing data
 
@@ -1036,32 +1048,6 @@ them group D (ADR-078).
 
 ---
 
-### `preprocess_precipitation.py`: IMGW precipitation
-
-Downloads the PMAXTP maximum precipitation of IMGW (through Obserwator 3.12.1, the package
-`obserwator` pinned by its tag `v3.12.1`, range `>=3.12.1,<4`) for a grid of points inside a
-bounding box and stores every scenario, 16 durations x 27 probabilities = 432 per point, in the table
-`precipitation_data`.
-
-```bash
-cd backend
-
-# A small test around Warsaw
-.venv/bin/python -m scripts.preprocess_precipitation --bbox "20.8,52.1,21.2,52.4" --spacing 5.0
-
-# Dry run: show the grid points
-.venv/bin/python -m scripts.preprocess_precipitation --bbox "20.8,52.1,21.2,52.4" --dry-run
-```
-
-| Parameter | Description | Default |
-|---|---|---|
-| `--bbox` | the bounding box (WGS84): `min_lon,min_lat,max_lon,max_lat` (required) | - |
-| `--spacing` | the grid spacing in km | 2.0 |
-| `--delay` | the delay between the requests in s | 0.5 |
-| `--dry-run` | only show the grid points, download nothing | off |
-
----
-
 ## Checking the data
 
 ### In the database
@@ -1122,9 +1108,10 @@ ORDER BY threshold_m2;
    `tests/unit/test_process_dem_callers.py` (the DEM step before it).
 4. **Real downloads are not tested**: the offline test suite runs the real Kartograf against stubbed
    providers (`docs/integrations/KARTOGRAF.md` §10).
-5. **`analyze_watershed.py` cuts its storm into whole steps** (Hydrolog ADR-0046): `--timestep`
-   (default 5 min) must be above zero and divide both `--duration` (default 60 min), the storm
-   without PMAXTP data, and the PMAXTP duration nearest to it, the storm with them. Another step
-   stops the script before any work with exit 2 and a Polish message that suggests a step dividing
-   both (`--duration 50 --timestep 10`: the nearest PMAXTP duration is 45 min, the message
-   suggests `--timestep 5`). Test: `tests/unit/test_analyze_watershed_timestep.py`.
+5. **`analyze_watershed.py` needs the design depth and cuts its storm into whole steps** (ADR-099,
+   Hydrolog ADR-0046): the design storm is the depth P [mm] the user gives with `--precipitation-mm`
+   (required, above zero) for `--duration` (default 60 min), and `--timestep` (default 5 min) must
+   be above zero and divide `--duration`. Otherwise the script stops before any work with exit 2
+   and a Polish message; for a step that does not divide the duration the message suggests one that
+   does (`--duration 50 --timestep 9`: `--timestep 5`). Test:
+   `tests/unit/test_analyze_watershed_timestep.py`.

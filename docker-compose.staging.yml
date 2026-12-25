@@ -17,18 +17,32 @@ services:
           memory: 1536M
           cpus: "1.0"
 
+  migrate:
+    image: hydrograf-api:staging
+    container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_migrate
+    environment:
+      POSTGRES_DB: ${HYDROGRAF_STAGING_DB:-hydro_db}
+      # The two passwords as in the production overlay
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_API_PASSWORD_FILE: /run/secrets/db_api_password
+    secrets:
+      - db_password
+      - db_api_password
+
   api:
     image: hydrograf-api:staging
     container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_api
     environment:
-      # The database of the db service (POSTGRES_HOST of the base) and its password
-      # from the same secret, as in the production overlay
+      # The database of the db service (POSTGRES_HOST of the base) and the password of
+      # the API's own role from its secret, as in the production overlay
       POSTGRES_DB: ${HYDROGRAF_STAGING_DB:-hydro_db}
-      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_api_password
+      # nginx on the staging network, as in docker-compose.yml
+      HYDROGRAF_TRUSTED_PROXIES: ${HYDROGRAF_STAGING_SUBNET:-10.87.81.0/24}
       # The Kartograf store shared with Archiwista (ADR-066), mounted below.
       HYDROGRAF_KARTOGRAF_ROOT: /kartograf
     secrets:
-      - db_password
+      - db_api_password
     deploy:
       resources:
         limits:
@@ -47,17 +61,19 @@ services:
     container_name: ${HYDROGRAF_STAGING_NAME:-hydro_staging}_nginx
     # Localhost only, as production (hydro_nginx)
     ports: !override
-      - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:80"
+      - "127.0.0.1:${HYDROGRAF_STAGING_PORT:-8081}:8080"
     volumes:
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-data:/usr/share/nginx/html/data:ro
       - ${HYDROGRAF_STAGING_ROOT:?}/${HYDROGRAF_STAGING_SET:-copy}/frontend-tiles:/usr/share/nginx/html/tiles:ro
 
 secrets:
-  # The staging database password alone, in a directory of its own (never production's
-  # SECRETS_DIR): mode 0640 with the group HYDROGRAF_SECRETS_GID, which the API's user
-  # (UID 999) joins, as in the production overlay; the db reads it as root
+  # The staging passwords, each alone, in a directory of its own (never production's
+  # SECRETS_DIR): mode 0640 with the group HYDROGRAF_SECRETS_GID, which the containers'
+  # user (UID 999) joins, as in the production overlay
   db_password:
     file: ${HYDROGRAF_STAGING_SECRETS_DIR:?Set HYDROGRAF_STAGING_SECRETS_DIR}/db_password.txt
+  db_api_password:
+    file: ${HYDROGRAF_STAGING_SECRETS_DIR:?}/db_api_password.txt
 
 volumes:
   postgres_data:
@@ -66,3 +82,9 @@ volumes:
 networks:
   default:
     name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_default
+    # Not production's; another staging project on the host needs another one
+    ipam: !override
+      config:
+        - subnet: ${HYDROGRAF_STAGING_SUBNET:-10.87.81.0/24}
+  db:
+    name: ${HYDROGRAF_STAGING_NAME:-hydrograf_staging}_db

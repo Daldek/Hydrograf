@@ -1,20 +1,20 @@
 /**
  * Hydrograf provider lines (Nogat DEV §20).
  *
- * A product made with a provider's data (the PMAXTP precipitation of IMGW-PIB, an own
- * rainfall series of IMGW-PIB's or ČHMÚ's data from Obserwator's series export, the
- * NMT and BDOT10k of GUGiK and the SoilGrids of ISRIC behind every layer and result of
- * Hydrograf) carries the lines the provider's terms require: `attribution`, then
- * `terms_notice`, arrays of strings in the API responses (backend/core/attribution.py
- * is their one place). On screen the view has one strip of them, the kit's
- * <nogat-sources id="view-sources"> under the map (DEV-20.5, ECO-064, ECO-068): every
- * surface of the view (the hydrograph panel, the own rainfall series, the delineated
- * watershed, the network, the layers of Hydrograf's data on the map, the point card)
- * hands it the lines of the data it shows with show(), and the strip holds their union,
+ * A product made with a provider's data (an own rainfall series of IMGW-PIB's or
+ * ČHMÚ's data from Obserwator's series export, the NMT and BDOT10k of GUGiK and the
+ * SoilGrids of ISRIC behind every layer and result of Hydrograf) carries the lines the
+ * provider's terms require: `attribution`, then `terms_notice`, arrays of strings in
+ * the API responses (backend/core/attribution.py is their one place). On screen the
+ * view has one strip of them, the kit's <nogat-sources id="view-sources"> under the
+ * map (DEV-20.5, ECO-064, ECO-068): every surface of the view (the hydrograph panel,
+ * the own rainfall series, the delineated watershed, the network, the layers of
+ * Hydrograf's data on the map, the point card) hands it the lines of the data it shows
+ * with show(), and the strip holds their union,
  * each line once, grouped by provider in the order of DEV-20.4; the kit draws GK and
  * SK from G and SG. The exports carry them in full, byte for byte: the trailing CSV
- * columns `attribution` and `terms_notice`, and the JSON and GeoJSON fields of the
- * same names. Without lines nothing is shown or added.
+ * columns `attribution` and `terms_notice`, and the JSON fields of the same names.
+ * Without lines nothing is shown or added.
  */
 (function () {
     'use strict';
@@ -24,7 +24,7 @@
     var KEYS = ['attribution', 'terms_notice'];
     // The lines each surface of the view shows, by surface (show)
     var _shown = {};
-    // DEV-20.4 orders the lines by provider: IMGW-PIB (S, P, PS, PP, M), ČHMÚ (C, CP),
+    // DEV-20.4 orders the lines by provider: IMGW-PIB (S, P), ČHMÚ (C, CP),
     // GUGiK (G), ISRIC (SG), ČÚZK (Z); a line of another provider follows them. The
     // lines themselves come from the responses, in their order within a provider.
     var PROVIDERS = [/Meteorologii i Gospodarki Wodnej/, /ČHMÚ/, /GUGiK/, /ISRIC/, /ČÚZK/];
@@ -204,10 +204,9 @@
     }
 
     /**
-     * The fields `attribution` and `terms_notice` of a JSON document, or the
-     * foreign members of a GeoJSON FeatureCollection, with the lines of
-     * `source` (DEV-20.5), to be merged into the document where it puts them;
-     * a field without lines is left out.
+     * The fields `attribution` and `terms_notice` of a JSON document with the
+     * lines of `source` (DEV-20.5), to be merged into the document where it puts
+     * them; a field without lines is left out.
      */
     function fields(source) {
         var l = lines(source);

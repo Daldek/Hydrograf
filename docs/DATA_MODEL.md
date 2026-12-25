@@ -1,11 +1,12 @@
 # DATA_MODEL.md - Model Danych
 ## System Analizy Hydrologicznej
 
-**Wersja:** 1.11
+**Wersja:** 1.12
 **Data:** 2026-12-24
 **Status:** Approved
 
 **History:**
+- 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
 - 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
 - 1.10 (2026-11-22): the release of 0.6.0 (Hydrolog 0.9.0): §6.4 the example's `hydrolog_version` 0.9.0 (it named a development version) and its `formula_versions` with `equal_area_slope` and `tr55_cn`, which the full path joins from the delineated watershed of §6.2; `precipitation.times_min` the ends of the steps, 5 to 60 min.
 - 1.9 (2026-11-21): Hydrolog 0.9.0 ([ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)): §6.2 `flow_path_equal_area_slope_m_per_m` in the morphometry and the watershed's `formula_versions`; §6.3 the whole steps of a design storm (`storm_not_whole_steps`, `euler_ii_step_below_curve`); §6.4 the notice `outside_applicability`, `hydrolog_version` and `formula_versions`, Euler II's `depth_duration_mm` in the hand-off.
@@ -47,14 +48,12 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 ┌─────────────────────┐       ┌─────────────────────────┐
 │ precipitation_data  │       │      land_cover          │
 ├─────────────────────┤       ├─────────────────────────┤
-│ id (PK)             │       │ id (PK)                  │
-│ geom                │       │ geom                     │
-│ duration            │       │ category                 │
-│ probability         │       │ imperviousness           │
-│ precipitation_mm    │       │ bdot_class               │
-│ source              │       └─────────────────────────┘
-│ updated_at          │
-└─────────────────────┘
+│ (DROP TABLE,        │       │ id (PK)                  │
+│  migration 009,     │       │ geom                     │
+│  ADR-099)           │       │ category                 │
+└─────────────────────┘       │ imperviousness           │
+                              │ bdot_class               │
+                              └─────────────────────────┘
                                 ┌─────────────────────────┐
 ┌─────────────────────┐         │     soil_hsg             │
 │  stream_network     │         ├─────────────────────────┤
@@ -161,68 +160,9 @@ Ten dokument definiuje kompletny model danych systemu analizy hydrologicznej:
 
 ---
 
-### 3.2 Tabela: `precipitation_data`
+### 3.2 ~~Tabela: `precipitation_data`~~ — REMOVED (ADR-099)
 
-**Opis:** Dane opadowe z IMGW - maksymalne opady dla różnych czasów trwania i prawdopodobieństw.
-
-**Schemat SQL:**
-```sql
-CREATE TABLE precipitation_data (
-    id SERIAL PRIMARY KEY,
-    geom GEOMETRY(Point, 2180) NOT NULL,
-    duration VARCHAR(10) NOT NULL,
-    probability DOUBLE PRECISION NOT NULL,  -- migracja 020: zmiana z INT na DOUBLE PRECISION
-    precipitation_mm DOUBLE PRECISION NOT NULL,
-    source VARCHAR(50) NOT NULL,  -- IMGW_PMAXTP, the only source scripts/preprocess_precipitation.py writes
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT valid_duration CHECK (duration IN (
-        '5min','10min','15min','30min','45min','1h','1.5h','2h',
-        '3h','6h','12h','18h','24h','36h','48h','72h'
-    )),  -- migracja 019/020: rozszerzono z 7 do 16 wartości
-    CONSTRAINT valid_probability CHECK (probability IN (
-        0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9
-    )),  -- migracja 020: zmiana z 6 INT na 27 FLOAT
-    CONSTRAINT positive_precipitation CHECK (precipitation_mm >= 0),
-    CONSTRAINT unique_precipitation_scenario UNIQUE (geom, duration, probability)
-);
-
--- Indeksy
-CREATE INDEX idx_precipitation_geom ON precipitation_data USING GIST(geom);
-CREATE INDEX idx_precipitation_scenario ON precipitation_data(duration, probability);
-CREATE INDEX idx_precipitation_duration ON precipitation_data(duration);
-CREATE INDEX idx_precipitation_probability ON precipitation_data(probability);
-
--- Komentarze
-COMMENT ON TABLE precipitation_data IS 'Maksymalne opady projektowe';
-COMMENT ON COLUMN precipitation_data.duration IS 'Czas trwania opadu: 5min..72h (16 wartości)';
-COMMENT ON COLUMN precipitation_data.probability IS 'Prawdopodobieństwo przewyższenia [%]: 0.01..99.9 (27 wartości FLOAT)';
-COMMENT ON COLUMN precipitation_data.precipitation_mm IS 'Wysokość opadu [mm]';
-```
-
-**Kolumny - szczegóły:**
-
-| Kolumna | Typ | Nullable | Default | Opis | Dozwolone wartości |
-|---------|-----|----------|---------|------|-------------------|
-| `id` | SERIAL | NO | auto | Unikalny identyfikator | 1..∞ |
-| `geom` | GEOMETRY | NO | - | Punkt siatki precipitation | EPSG:2180 |
-| `duration` | VARCHAR(10) | NO | - | Czas trwania | '5min','10min','15min','30min','45min','1h','1.5h','2h','3h','6h','12h','18h','24h','36h','48h','72h' |
-| `probability` | DOUBLE PRECISION | NO | - | Prawdopodobieństwo [%] | 0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9 |
-| `precipitation_mm` | DOUBLE PRECISION | NO | - | Opad [mm] | ≥ 0 |
-| `source` | VARCHAR(50) | NO | - | Źródło danych | `IMGW_PMAXTP` (the only value `scripts/preprocess_precipitation.py` writes) |
-| `updated_at` | TIMESTAMP | YES | NOW() | Data aktualizacji | timestamp |
-
-**Przykładowe rekordy:**
-```sql
-INSERT INTO precipitation_data (geom, duration, probability, precipitation_mm, source) VALUES
-(ST_SetSRID(ST_Point(520000, 610000), 2180), '1h', 10, 38.5, 'IMGW_PMAXTP'),
-(ST_SetSRID(ST_Point(520000, 610000), 2180), '24h', 10, 65.2, 'IMGW_PMAXTP'),
-(ST_SetSRID(ST_Point(525000, 615000), 2180), '1h', 10, 40.1, 'IMGW_PMAXTP');
-```
-
-**Liczba rekordów:**
-- Scenariusze: 16 czasów × 27 prawdopodobieństw = 432 na punkt
-- Total: ~432,000 - 2,160,000 rekordów
+> **Migration `009_no_pmaxtp_depths.py` (Hydrograf 0.12.0)** deletes its PMAXTP rows and drops the table when no other row is left. The table held IMGW-PIB's PMAXTP maximum precipitation of a grid of points (16 durations × 27 probabilities, source `IMGW_PMAXTP`), which bootstrap step 6 fetched through Obserwator and from which the hydrograph took a watershed's design depth (ADR-069). Hydrograf holds no precipitation data since: the design depth P [mm] for a duration is the user's (ADR-099). The downgrade of 009 recreates the empty table as migration 001 did.
 
 ---
 
@@ -823,9 +763,6 @@ SHA-256) that a resumed run and the publication check again. The published table
 
 ### 4.2 Unique Constraints
 
-**precipitation_data: unique_precipitation_scenario (geom, duration, probability)**
-- Zapobiega duplikatom dla tej samej lokalizacji i scenariusza
-
 **stream_network: unique (COALESCE(name, ''), threshold_m2, ST_GeoHash(ST_Transform(geom, 4326), 12))**
 - Zapobiega duplikatom tego samego odcinka cieku w ramach danego progu
 - Migracja 010 ([ADR-019](DECISIONS.md#adr-019-naprawa-deduplikacji-ciekow-multi-threshold)): dodano `threshold_m2` do indeksu unikalnego
@@ -834,16 +771,6 @@ SHA-256) that a resumed run and the publication check again. The published table
 
 **Wszystkie CHECK constraints w bazie:**
 ```sql
--- precipitation_data (migracja 001, aktualizacja: migracja 019/020)
-CONSTRAINT valid_duration CHECK (duration IN (
-    '5min','10min','15min','30min','45min','1h','1.5h','2h',
-    '3h','6h','12h','18h','24h','36h','48h','72h'
-))
-CONSTRAINT valid_probability CHECK (probability IN (
-    0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,3,5,10,20,30,40,50,60,70,80,90,95,98,98.5,99,99.5,99.9
-))
-CONSTRAINT positive_precipitation CHECK (precipitation_mm >= 0)
-
 -- land_cover (migracja 002)
 CONSTRAINT valid_imperviousness CHECK (imperviousness IS NULL OR (imperviousness >= 0 AND imperviousness <= 1))
 CONSTRAINT valid_category CHECK (category IN ('las', 'łąka', 'grunt_orny', 'zabudowa_mieszkaniowa',
@@ -882,7 +809,6 @@ CHECK (length(contact) <= 200)
 
 **Dla wszystkich kolumn geometrycznych:**
 ```sql
-CREATE INDEX idx_precipitation_geom ON precipitation_data USING GIST(geom);
 CREATE INDEX idx_land_cover_geom ON land_cover USING GIST(geom);
 CREATE INDEX idx_stream_network_geom ON stream_network USING GIST(geom);
 CREATE INDEX idx_catchments_geom ON stream_catchments USING GIST(geom);
@@ -931,11 +857,6 @@ CREATE INDEX idx_catchment_geom_t10000000 ON stream_catchments USING GIST(geom) 
 
 **Dla czesto filtrowanych kolumn:**
 ```sql
--- precipitation (migracja 001)
-CREATE INDEX idx_precipitation_scenario ON precipitation_data(duration, probability); -- composite
-CREATE INDEX idx_precipitation_duration ON precipitation_data(duration);
-CREATE INDEX idx_precipitation_probability ON precipitation_data(probability);
-
 -- land_cover (migracja 002)
 CREATE INDEX idx_category ON land_cover(category);
 
@@ -982,14 +903,9 @@ CREATE UNIQUE INDEX idx_processing_runs_one_active ON processing_runs(status) WH
 
 ### 5.3 Strategie Optymalizacji
 
-**Composite Index dla scenariuszy:**
-- `(duration, probability)` razem jako jeden indeks
-- Szybsze queries `WHERE duration = X AND probability = Y`
-
 **Vacuum i Analyze:**
 ```sql
 -- By hand when needed: no job of the repository runs it (PostgreSQL's autovacuum does by default)
-VACUUM ANALYZE precipitation_data;
 VACUUM ANALYZE land_cover;
 VACUUM ANALYZE stream_network;
 VACUUM ANALYZE stream_catchments;
@@ -1057,7 +973,6 @@ class DelineateRequest(BaseModel):
     "main_stream_geojson": {...},
     "longest_flow_path_geojson": {...},
     "divide_flow_path_geojson": {...},
-    "pmaxtp_grid": [...],
     "formula_versions": {"equal_area_slope": 1, "tr55_cn": 1}
   },
   "stream": { "segment_idx": 42, "strahler_order": 3, "length_m": 523.4, "upstream_area_km2": 12.8 },
@@ -1082,8 +997,8 @@ class DelineateRequest(BaseModel):
 {
   "latitude": 52.123456,
   "longitude": 21.123456,
-  "duration": "1h",
-  "probability": 10
+  "precipitation_mm": 45.0,
+  "duration_min": 60
 }
 ```
 
@@ -1092,11 +1007,11 @@ class DelineateRequest(BaseModel):
 class HydrographRequest(BaseModel):
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
-    duration: str | None = Field(None, pattern=r"^(5min|10min|15min|30min|45min|1h|1\.5h|2h|3h|6h|12h|18h|24h|36h|48h|72h)$")
-    probability: float | None = None  # [%], one of VALID_PROBABILITIES (core/precipitation.py)
+    duration_min: float | None = Field(None, gt=0, le=4320)  # MAX_DURATION_MIN (core/precipitation.py)
+    precipitation_mm: float | None = Field(None, gt=0)  # P [mm], at most record_envelope_mm(duration_min)
     timestep_min: float = Field(5.0, ge=1, le=60)
     tc_method: str = "nrcs"  # kirpich, nrcs, giandotti, faa, kerby, kerby_kirpich
-    hyetograph_type: str = "beta"  # beta, block, euler_ii
+    hyetograph_type: Literal["beta", "block"] = "beta"
     hyetograph_alpha: float = 2.0
     hyetograph_beta: float = 5.0
     uh_model: Literal["scs", "snyder", "nash"] = "scs"
@@ -1109,17 +1024,19 @@ class HydrographRequest(BaseModel):
     amc: Literal["I", "II", "III"] = "II"
     custom_precipitation: CustomPrecipitation | None = None
     morphometry_origin: MorphometryOrigin | None = None
-    pmaxtp_grid: list[PmaxtpGridCell] | None = None
-    areal_reduction_factor: float | None = None  # (0, 1]
+    areal_reduction_factor: float | None = None  # (0, 1], multiplies precipitation_mm
 
-    # model validator: duration and probability, or custom_precipitation
+    # validators: precipitation_mm within the envelope of its duration (pointer /precipitation_mm);
+    # precipitation_mm and duration_min, or custom_precipitation
 ```
 
-Pola dodatkowe (aktualny schemat w `backend/models/schemas.py`): `amc` (`"I"`/`"II"`/`"III"`, domyślnie `"II"`), `custom_precipitation` (`{"timestep_min": float > 0 i ≤ 1440, "depths_mm": [float ≥ 0, 1–2000 wartości, suma > 0]}` — zastępuje PMAXTP i hietogram; wtedy `duration` i `probability` mogą być puste) oraz `morphometry` (szybka ścieżka; `cn` jako float). Błędy walidacji: 400 `validation_error` jako `application/problem+json` ([ADR-059](decisions/0059-rest-errors-as-problem-json.md); opis po angielsku, po polsku z `Accept-Language: pl`).
+Pola dodatkowe (aktualny schemat w `backend/models/schemas.py`): `amc` (`"I"`/`"II"`/`"III"`, domyślnie `"II"`), `custom_precipitation` (`{"timestep_min": float > 0 i ≤ 1440, "depths_mm": [float ≥ 0, 1–2000 wartości, suma > 0]}` — replaces the design depth and the hietogram; then `precipitation_mm` and `duration_min` may be empty and are ignored) oraz `morphometry` (szybka ścieżka; `cn` jako float). Błędy walidacji: 400 `validation_error` jako `application/problem+json` ([ADR-059](decisions/0059-rest-errors-as-problem-json.md); opis po angielsku, po polsku z `Accept-Language: pl`).
 
-`custom_precipitation.derived_from` (`"pmaxtp"`, `"imgw"`, `"chmu"` or null, [ADR-083](decisions/0083-provider-attribution-in-every-product.md) and its amendment of 2026-11-25): the series started as a copy of a PMAXTP hyetogram, or holds IMGW-PIB's archives or ČHMÚ's open data (Obserwator's series export), so the response carries those data's lines. `custom_precipitation.attribution` and `terms_notice` (lists, at most 20 lines of at most 1000 characters, `[]` by default) are the lines of the series' file, unchanged: each must be one of the lines of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line` and `details.line`.
+The design depth is the user's (ADR-099): `precipitation_mm` is P [mm] for `duration_min`, above 0 and at most the envelope of the world's greatest observed point rainfalls for the duration, 422 · D^0.475 mm with D in hours (Jennings 1950; 422 mm for 1 h, about 1909 mm for 24 h), else 400 `validation_error` at `/precipitation_mm` with a Polish message that asks to check the units; `areal_reduction_factor` multiplies it.
 
-A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `duration` that is not a whole number of `timestep_min` is refused before anything is computed (400 `validation_error`, `storm_not_whole_steps`, reason `not_multiple`), and so is an Euler II step shorter than 5 min, where the PMAXTP depth–duration curve starts (`euler_ii_step_below_curve`, reason `not_covered`; Hydrolog ADR-0042). The 5 min default divides every PMAXTP duration.
+`custom_precipitation.derived_from` (`"imgw"`, `"chmu"` or null, ADR-083 and its amendment of 2026-11-25): the series holds IMGW-PIB's archives or ČHMÚ's open data (Obserwator's series export), so the response carries those data's lines. `custom_precipitation.attribution` and `terms_notice` (lists, at most 20 lines of at most 1000 characters, `[]` by default) are the lines of the series' file, unchanged: each must be one of the lines of the data `derived_from` names, else 400 `validation_error` with reason `unknown_attribution_line` and `details.line` (a PMAXTP line among them).
+
+A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min` that is not a whole number of `timestep_min` is refused before anything is computed (400 `validation_error`, `storm_not_whole_steps`, reason `not_multiple`). The 5 min default divides every duration the form offers.
 
 ---
 
@@ -1130,18 +1047,15 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
 {
   "watershed": { ... },
   "precipitation": {
-    "source": "pmaxtp",
-    "total_mm": 38.5,
-    "pmaxtp_depth_mm": 38.5,
+    "source": "depth",
+    "design_depth_mm": 45.0,
     "areal_reduction_factor": null,
+    "total_mm": 45.0,
     "duration_min": 60,
-    "probability_percent": 10,
     "timestep_min": 5,
     "times_min": [5, 10, 15, ..., 60],
     "intensities_mm": [1.0, 2.5, 6.0, ..., 0.0],
-    "effective_mm": [0.0, 0.0, 0.4, ..., 0.0],
-    "interpolation": "thiessen",
-    "pmaxtp_points": [...]
+    "effective_mm": [0.0, 0.0, 0.4, ..., 0.0]
   },
   "hydrograph": {
     "times_min": [0, 5, 10, ..., 240],
@@ -1151,7 +1065,7 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
     "total_volume_m3": 156780
   },
   "water_balance": {
-    "total_precip_mm": 38.5,
+    "total_precip_mm": 45.0,
     "total_effective_mm": ...,
     "runoff_coefficient": ...,
     "cn_used": 72.4,
@@ -1174,19 +1088,19 @@ A PMAXTP design storm is made of whole time steps (Hydrolog ADR-0046): a `durati
     {"level": "warning", "code": "outside_applicability", "message": "Hydrogram jednostkowy SCS: powierzchnia zlewni = 100 km² – powyżej zakresu stosowania 0–51,8 km². Wynik może być niewiarygodny."}
   ],
   "hydrolog_version": "0.9.0",
-  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "thiessen_precipitation": 1, "tr55_cn": 1, "uh_convolution": 1}
+  "formula_versions": {"beta_hyetograph": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
 
 `watershed` is the `WatershedResponse` of 6.2, `null` on the fast path (`morphometry` given). Models: `HydrographResponse`, `PrecipitationInfo`, `HydrographInfo`, `WaterBalance`, `HydrographMetadata` (the `nash_*` fields with the Nash model), `HydrographNotice`.
 
-Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"pmaxtp"`/`"custom"`); dla własnej serii `precipitation.probability_percent` i `metadata.hyetograph_type` są `null`. Schemat bazy danych bez zmian.
+Wartości CN są liczbami zmiennoprzecinkowymi z jednym miejscem po przecinku (`morphometry.cn`, `land_cover_stats.weighted_cn`). W aktualnym schemacie: `water_balance.cn_used` (float, CN po przeliczeniu wg AMC), `metadata.amc`, `precipitation.source` (`"depth"`/`"custom"`), `precipitation.design_depth_mm` (the request's P before the ARF) and `total_mm` (P × ARF, or the series' sum); dla własnej serii `precipitation.design_depth_mm` i `metadata.hyetograph_type` są `null`. The database holds no precipitation (ADR-099).
 
-The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)): the lines the PMAXTP terms require (Nogat DEV-20.2, DEV-20.7) for a PMAXTP rainfall and for an own series with `derived_from: "pmaxtp"`, IMGW-PIB's S, P and RD for `"imgw"`, ČHMÚ's C and CP for `"chmu"`, empty lists for the user's own data; the hand-off `handoff` carries the same two fields when they are not empty.
+The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083-provider-attribution-in-every-product.md)): G and SG of the watershed's data (ADR-085), IMGW-PIB's S, P and RD for an own series with `derived_from: "imgw"`, ČHMÚ's C and CP for `"chmu"`; the user's design depth and own data carry no line. The hand-off `handoff` carries the same two fields when they are not empty; its `provenance.rainfall` of a design depth is `{"source": "user"}`, with `areal_reduction_factor` when one was given.
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the weighting of the PMAXTP grid (`thiessen_precipitation` or the IDW's), the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. With `euler_ii` the hand-off's rainfall carries `depth_duration_mm`, the PMAXTP depth–duration curve the storm was built from (each duration weighed as the design depth and multiplied by the areal reduction factor; [ADR-088](decisions/0088-lutz-jg-at-request-time-and-the-euler-ii-curve-scaled-by-the-areal-reduction-factor.md)).
+`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
 
 ---
 
@@ -1215,10 +1129,11 @@ migrations/
     ├── 005_processing_runs.py                      # processing_runs, processing_units (ADR-071)
     ├── 006_drop_land_cover_cn_value.py             # drops land_cover.cn_value, valid_cn and idx_cn_value (ADR-075)
     ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
-    └── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
+    ├── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
+    └── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
 ```
 
-The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006) and [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) are the files above.
+The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006), [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) and ADR-099 (008) are the files above.
 
 **Przykład migracji (021 — bdot_streams + is_real_stream; before the squash, now part of `001_initial_schema.py`):**
 ```python
@@ -1257,7 +1172,6 @@ def downgrade():
 
 | Tabela | Liczba rekordów | Rozmiar rekordu | Total | Z indeksami |
 |--------|----------------|----------------|-------|-------------|
-| `precipitation_data` | 42,000 | ~80 bytes | 3.4 MB | ~7 MB |
 | `land_cover` | 10,000 | ~500 bytes | 5 MB | ~10 MB |
 | `stream_network` | ~20,000 | ~200 bytes | 4 MB | ~10 MB |
 | `stream_catchments` | ~20,000 | ~1 KB | 20 MB | ~50 MB |
@@ -1265,7 +1179,7 @@ def downgrade():
 | `soil_hsg` | ~5,000 | ~500 bytes | 2.5 MB | ~5 MB |
 | `sewer_nodes` | ~500 | ~300 bytes | 0.15 MB | ~0.5 MB |
 | `sewer_network` | ~500 | ~300 bytes | 0.15 MB | ~0.5 MB |
-| **TOTAL** | | | **~155 MB** | **~336 MB** |
+| **TOTAL** | | | **~152 MB** | **~329 MB** |
 
 > **Uwaga:** Eliminacja `flow_network` ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)) zmniejszyla rozmiar bazy o ~80% (z ~2.5 GB do ~330 MB dla 8 arkuszy NMT 1m).
 
@@ -1283,12 +1197,6 @@ Tylko w bazie są `feedback`, `sewer_nodes` i `sewer_network` (dane przesłane p
 
 **SQL queries do weryfikacji:**
 ```sql
--- Sprawdź duplikaty w precipitation
-SELECT geom, duration, probability, COUNT(*)
-FROM precipitation_data
-GROUP BY geom, duration, probability
-HAVING COUNT(*) > 1;
-
 -- Sprawdź spójność stream_network ↔ stream_catchments
 SELECT sn.threshold_m2, COUNT(DISTINCT sn.segment_idx) AS streams, COUNT(DISTINCT sc.segment_idx) AS catchments
 FROM stream_network sn
@@ -1329,7 +1237,7 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ### 12.1 Kluczowe Punkty
 
-- **12 tables:** precipitation_data, land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17))
+- **11 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), feedback (002, `context` 007), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)), precipitation_data by migration 008 (ADR-099)
 - **8 Alembic migrations** (001–008; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
@@ -1338,14 +1246,13 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 
 ### 12.2 Najważniejsze Constraints
 
-✅ **Walidacja wartości:** imperviousness [0..1], precipitation_mm >= 0 (the CN check `valid_cn` went with `land_cover.cn_value`, migration 006)
-✅ **Unique scenarios:** (geom, duration, probability) w precipitation_data
+✅ **Walidacja wartości:** imperviousness [0..1] (the CN check `valid_cn` went with `land_cover.cn_value`, migration 006)
 ✅ **Unique streams:** (COALESCE(name, ''), threshold_m2, geohash) w stream_network
 ✅ **Spójność grafu:** downstream_segment_idx w stream_catchments → segment_idx
 
 ---
 
-**Wersja dokumentu:** 1.11
+**Wersja dokumentu:** 1.12
 **Data ostatniej aktualizacji:** 2026-12-24
 **Status:** Approved
 

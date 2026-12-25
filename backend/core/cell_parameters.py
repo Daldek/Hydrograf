@@ -366,7 +366,7 @@ def flow_path_parameters(
         return result, paths
     length_km = paths.longest.length_km
     result["flow_path_length_km"] = length_km
-    col, row = ~cells.transform * paths.longest.coords_2180[0]
+    col, row = ~cells.transform @ paths.longest.coords_2180[0]
     head = (math.floor(row), math.floor(col))
     slope = (_elevation(cells, head) - _elevation(cells, outlet)) / (length_km * 1000)
     if slope > 0:

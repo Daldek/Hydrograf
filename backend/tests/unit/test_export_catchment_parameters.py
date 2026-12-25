@@ -223,8 +223,8 @@ def test_the_main_channel_crosses_a_gap_in_the_polygon(watersheds, rasters, db):
     stream = (cells.acc >= rasters.threshold_cells) & cells.valid
     row, col = main_channel(cells, tuple(map(int, outlet)), stream)[10]
     (x0, y1), (x1, y0) = (
-        cells.transform * (col, row),
-        cells.transform * (col + 1, row + 1),
+        cells.transform @ (col, row),
+        cells.transform @ (col + 1, row + 1),
     )
     with_gap = boundary.difference(box(x0, y0, x1, y1))
 

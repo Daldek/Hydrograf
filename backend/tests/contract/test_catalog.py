@@ -29,8 +29,12 @@ from api.catalog import BY_NAME, COMMANDS, Command, command_list, command_schema
 from api.envelope import Outcome
 from api.jobs import JobStore
 from api.main import app
+from core.config import get_settings
+from core.data_sources import ProductDates
 from core.database import get_db
 from core.terms import Terms
+from models.schemas import InstanceDescription
+from scripts.write_instance_info import build_instance_info, write_instance_info
 
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas" / "nogat"
 _COPIES = {
@@ -64,8 +68,8 @@ REASON = _validator({"$ref": f"{AGENT}/error-1.schema.json#/$defs/reason"})
 HYDROGRAPH = {
     "latitude": 51.01917,
     "longitude": 15.88497,
-    "duration": "1h",
-    "probability": 10,
+    "duration_min": 60,
+    "precipitation_mm": 45.0,
 }
 
 
@@ -191,12 +195,12 @@ def test_catalog_routes_answer_envelopes_of_their_documents(
 
 def test_commands_schema_of_one_command_is_its_entry(client):
     response = client.get(
-        f"{API_BASE}/commands/schema", params={"command": "precipitation depth"}
+        f"{API_BASE}/commands/schema", params={"command": "hydrograph generate"}
     )
 
     assert response.status_code == 200
     assert response.json()["result"]["commands"] == [
-        catalog.entry(BY_NAME["precipitation depth"])
+        catalog.entry(BY_NAME["hydrograph generate"])
     ]
 
 
@@ -223,6 +227,65 @@ def test_scenarios_answer_a_result_1_envelope(client):
         [],
     )
     assert body["result"]["schema"] == "hydrograf-scenarios/1"
+
+
+def test_scenarios_offer_what_hydrograph_generate_accepts(client):
+    # An agent reads the scenarios, then asks for a hydrograph within them
+    scenarios = client.get(f"{API_BASE}/hydrograph/scenarios").json()["result"]
+    options = {
+        option["name"]: option
+        for option in catalog.options_of(BY_NAME["hydrograph generate"])
+    }
+
+    assert scenarios["max_duration_min"] == options["duration_min"]["max"]
+    assert scenarios["hyetograph_types"] == [
+        value["value"] for value in options["hyetograph_type"]["enum"]
+    ]
+
+
+def test_the_instance_command_gives_the_file_of_the_instance(
+    client, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "frontend_data_dir", str(tmp_path))
+    written = build_instance_info(
+        generated_at="2026-11-10T08:00:00Z",
+        area_name="zlewnia Kaczawy do Legnicy",
+        nmt_resolution_m=5.0,
+        sources={"NMT": ProductDates(frozenset({2020}), frozenset({"2026-10-29"}))},
+    )
+    before = client.get(f"{API_BASE}/instance/describe")
+    path = write_instance_info(tmp_path, written)
+
+    body = client.get(f"{API_BASE}/instance/describe").json()
+
+    assert before.status_code == 404
+    assert before.json()["code"] == "no_data"
+    assert before.json()["details"] == {"reason": "instance_not_described"}
+    assert _errors(RESULT_1, body) == []
+    assert body["result"] == json.loads(path.read_text(encoding="utf-8")) == written
+    InstanceDescription.model_validate(body["result"])
+
+
+def test_an_instance_file_of_another_schema_is_no_description(
+    client, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(get_settings(), "frontend_data_dir", str(tmp_path))
+    (tmp_path / "instance.json").write_text('{"schema": "hydrograf-instance/2"}')
+
+    assert client.get(f"{API_BASE}/instance/describe").status_code == 404
+
+
+def test_the_lines_of_the_layers_are_those_of_the_terms(client):
+    terms = client.get(f"{API_BASE}/terms").json()
+
+    body = client.get(f"{API_BASE}/layers/attribution").json()
+
+    assert _errors(RESULT_1, body) == []
+    assert body["result"] == {
+        "schema": "hydrograf-layer-attribution/1",
+        **{key: terms[key] for key in ("attribution", "terms_notice", "layers")},
+    }
+    assert body["result"]["attribution"]
 
 
 @pytest.mark.parametrize(
@@ -277,7 +340,9 @@ def test_server_is_a_nogat_server_1_document(client):
     assert _errors(SERVER_1, document) == []
     (service,) = document["services"]
     assert service["tool"] == "hydrograf"
-    assert service["api"] == {"1": API_BASE}
+    # Relative to the document, so that they read right behind any prefix
+    assert service["api"] == {"1": "../v1"}
+    assert (service["ogcapi"], service["gui"]) == ("../../ogcapi/", "../../")
     # Without [nogat.operator] the service serves no regulamin
     assert "terms" not in service
 
@@ -298,7 +363,10 @@ def test_server_names_the_regulamin_and_its_version_with_an_operator(client):
         document = client.get(f"{API_BASE}/server").json()
 
     assert _errors(SERVER_1, document) == []
-    assert document["services"][0]["terms"] == {"url": "/terms.html", "version": "1.1"}
+    assert document["services"][0]["terms"] == {
+        "url": "../../terms.html",
+        "version": "1.1",
+    }
 
 
 # ---- A job ---------------------------------------------------------------------------
