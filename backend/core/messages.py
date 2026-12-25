@@ -373,6 +373,25 @@ MESSAGES: Final[dict[str, Message]] = {
         "Click inside a catchment area.",
         "Kliknij w obszarze zlewni.",
     ),
+    "catchment_cell_not_stored": Message(
+        "The processing of the terrain left this cell out of the stored "
+        "sub-catchments.",
+        "Przetwarzanie terenu pominęło tę komórkę przy zapisie zlewni cząstkowych.",
+        "Use the nearest place on a stream that works, {nearest_distance_m:.0f} m "
+        "away: {nearest_latitude:.6f}, {nearest_longitude:.6f}. It drains "
+        "{nearest_area_km2:.3f} km², this cell {area_km2:.3f} km².",
+        "Użyj najbliższego działającego miejsca na cieku, {nearest_distance_m:.0f} m "
+        "dalej: {nearest_latitude:.6f}, {nearest_longitude:.6f}. Spływa do niego woda "
+        "z {nearest_area_km2:.3f} km², a do tej komórki z {area_km2:.3f} km².",
+    ),
+    "catchment_cells_not_stored": Message(
+        "The processing of the terrain left this cell and the stream beside it out of "
+        "the stored sub-catchments.",
+        "Przetwarzanie terenu pominęło tę komórkę i ciek obok niej przy zapisie zlewni "
+        "cząstkowych.",
+        "Choose a place on a stream more than 50 m from here.",
+        "Wybierz miejsce na cieku dalej niż 50 m stąd.",
+    ),
     "catchment_too_large": Message(
         "The catchment ({area_km2:.1f} km²) exceeds the SCS-CN limit of "
         "{limit_km2} km².",
