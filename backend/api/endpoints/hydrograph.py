@@ -84,6 +84,7 @@ from core.watershed_service import (
 )
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
+    ComputedWith,
     CustomPrecipitation,
     HydrographInfo,
     HydrographMetadata,
@@ -1067,6 +1068,9 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             handoff=handoff,
             attribution=list(lines.attribution),
             terms_notice=list(lines.terms_notice),
+            computed_with=ComputedWith(
+                tool="hydrolog", version=hydrolog_version(), formula_versions=versions
+            ),
             hydrolog_version=hydrolog_version(),
             formula_versions=versions,
         )

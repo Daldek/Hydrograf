@@ -1440,6 +1440,26 @@ class HydrographNotice(BaseModel):
     )
 
 
+class ComputedWith(BaseModel):
+    """The tool that computed a result (Nogat DAT-7.3).
+
+    Attributes
+    ----------
+    tool : str
+        The tool's name in the ecosystem
+    version : str
+        Its version
+    formula_versions : dict[str, int]
+        The formula_version of each of its formulas behind the result
+    """
+
+    tool: str = Field(..., description="The tool's name", examples=["hydrolog"])
+    version: str = Field(..., description="Its version")
+    formula_versions: dict[str, int] = Field(
+        ..., description="The formula_version of each formula behind the result"
+    )
+
+
 class HydrographResponse(BaseModel):
     """
     Full response for hydrograph generation endpoint.
@@ -1462,8 +1482,10 @@ class HydrographResponse(BaseModel):
         The lines the terms of the providers of its data require (Nogat DEV §20)
     terms_notice : list[str]
         The links to the terms of the same providers (Nogat DEV-20.7)
+    computed_with : ComputedWith
+        The tool, its version and the versions of its formulas (Nogat DAT-7.3)
     hydrolog_version : str
-        The version of Hydrolog that computed it
+        The old name of ``computed_with.version``
     formula_versions : dict[str, int]
         The formula_version of each of Hydrolog's formulas it depends on
     """
@@ -1507,8 +1529,11 @@ class HydrographResponse(BaseModel):
             "and SG need none"
         ),
     )
+    computed_with: ComputedWith = Field(..., description="What computed the hydrograph")
     hydrolog_version: str = Field(
-        ..., description="The version of Hydrolog that computed the hydrograph"
+        ...,
+        description="The old name of `computed_with.version`",
+        json_schema_extra={"deprecated": True},
     )
     formula_versions: dict[str, int] = Field(
         ...,
