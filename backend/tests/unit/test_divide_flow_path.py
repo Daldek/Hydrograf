@@ -96,6 +96,20 @@ class TestReachesDataEdge:
 
         assert not reaches_data_edge(member, valid, self.OUTLET)
 
+    def test_a_winding_area_without_data_reaches_the_frame(self):
+        """A spiral that enters from the frame and ends inside the watershed."""
+        member = np.zeros((20, 20), dtype=bool)
+        member[6:14, 6:14] = True
+        valid = np.ones((20, 20), dtype=bool)
+        valid[:17, 16] = valid[16, 3:17] = valid[3:17, 3] = False
+        valid[3, 3:11] = valid[3:9, 10] = False
+        member &= valid
+
+        assert reaches_data_edge(member, valid, (13, 7))
+        # Closed at its mouth, on the frame, it is a hole
+        valid[0] = True
+        assert not reaches_data_edge(member, valid, (13, 7))
+
 
 @pytest.fixture
 def rasters(tmp_path):

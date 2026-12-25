@@ -42,7 +42,6 @@ from hydrolog import InvalidParameterError, equal_area_slope
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 from rasterio.windows import transform as window_transform
-from scipy import ndimage
 
 from core.hydrology import D8_DIRECTIONS
 
@@ -131,22 +130,104 @@ def reaches_data_edge(
     bool
         True when a stretch of the edge lies in the watershed away from the outlet.
     """
-    eight = np.ones((3, 3), dtype=bool)
-    # A frame of cells without data joins the areas without data that reach the frame
-    missing = np.pad(~valid, 1, constant_values=True)
-    beside = ndimage.binary_dilation(missing, structure=eight)[1:-1, 1:-1]
-    beside &= member
-    if not beside.any():
+    # Without a cell on the frame that lacks data, the frame alone is the edge, and
+    # no array of the window is needed (it can have 40 million cells)
+    open_frame = not (
+        valid[0].all() and valid[-1].all() and valid[:, 0].all() and valid[:, -1].all()
+    )
+    outside = np.zeros(valid.shape if open_frame else (0, 0), dtype=np.bool_)
+    if open_frame:
+        _spread_outside(valid, outside)
+    edge = _edge_cells(member, outside)
+    return _meets_away_from(edge, member.shape[1], outlet[0], outlet[1])
+
+
+@numba.njit(cache=True)
+def _spread_outside(valid: np.ndarray, outside: np.ndarray) -> None:
+    """Mark in ``outside`` the cells without data that reach the frame (8-connected).
+
+    Sweeps over the window, forwards and backwards in turn, until none adds a cell.
+    """
+    nrows, ncols = valid.shape
+    forward, added = True, True
+    while added:
+        added = False
+        for i in range(nrows * ncols):
+            row, col = divmod(i if forward else nrows * ncols - 1 - i, ncols)
+            if valid[row, col] or outside[row, col]:
+                continue
+            if _beside_outside(outside, row, col, nrows, ncols):
+                outside[row, col] = added = True
+        forward = not forward
+
+
+@numba.njit(cache=True)
+def _beside_outside(
+    outside: np.ndarray, row: int, col: int, nrows: int, ncols: int
+) -> bool:
+    """Say whether a cell lies on the frame, or in or beside a cell of ``outside``."""
+    if row == 0 or col == 0 or row == nrows - 1 or col == ncols - 1:
+        return True
+    if outside.size == 0:
         return False
-    areas, count = ndimage.label(missing, structure=eight)
-    if count > 1:
-        missing = areas == areas[0, 0]
-        beside = ndimage.binary_dilation(missing, structure=eight)[1:-1, 1:-1]
-        beside &= member
-    stretches, _ = ndimage.label(beside, structure=eight)
-    row, col = outlet
-    around = stretches[max(row - 2, 0) : row + 3, max(col - 2, 0) : col + 3]
-    return bool(np.any(beside & ~np.isin(stretches, around[around > 0])))
+    for r in range(row - 1, row + 2):
+        for c in range(col - 1, col + 2):
+            if outside[r, c]:
+                return True
+    return False
+
+
+@numba.njit(cache=True)
+def _edge_cells(member: np.ndarray, outside: np.ndarray) -> np.ndarray:
+    """Return the flat indices of the cells of a watershed on the edge, ascending.
+
+    ``outside`` is that of ``_spread_outside``, or empty when the frame is the edge.
+    """
+    nrows, ncols = member.shape
+    cells = np.empty(0, dtype=np.int64)
+    for fill in (False, True):  # counted, then written
+        count = 0
+        for row in range(nrows):
+            for col in range(ncols):
+                if member[row, col] and _beside_outside(
+                    outside, row, col, nrows, ncols
+                ):
+                    if fill:
+                        cells[count] = row * ncols + col
+                    count += 1
+        if not fill:
+            cells = np.empty(count, dtype=np.int64)
+    return cells
+
+
+@numba.njit(cache=True)
+def _meets_away_from(edge: np.ndarray, ncols: int, row: int, col: int) -> bool:
+    """Say whether a stretch of the edge (8-connected) is not that of the outlet.
+
+    ``edge`` holds the ascending flat indices of its cells; a stretch with a cell
+    within two cells of the outlet (``row``, ``col``) is the outlet's.
+    """
+    reached = np.zeros(edge.size, dtype=np.bool_)
+    queue = np.empty(edge.size, dtype=np.int64)
+    end = 0
+    for k in range(edge.size):
+        if abs(edge[k] // ncols - row) <= 2 and abs(edge[k] % ncols - col) <= 2:
+            reached[k] = True
+            queue[end] = k
+            end += 1
+    at = 0
+    while at < end:
+        r, c = divmod(edge[queue[at]], ncols)
+        at += 1
+        for near_row in range(r - 1, r + 2):
+            for near_col in range(max(c - 1, 0), min(c + 2, ncols)):
+                cell = near_row * ncols + near_col
+                k = np.searchsorted(edge, cell)
+                if k < edge.size and edge[k] == cell and not reached[k]:
+                    reached[k] = True
+                    queue[end] = k
+                    end += 1
+    return end < edge.size
 
 
 def trace_flow_path(
