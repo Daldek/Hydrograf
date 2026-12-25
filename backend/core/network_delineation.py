@@ -1384,7 +1384,7 @@ def _element_watershed(
         "hydraulic_length_km": flow_path_km,
         "longest_flow_path_km": flow_path_km,
         "centroid_flow_path_km": _centroid_flow_path_km(
-            grid, centroid, baseline_m(cells, outlet)
+            cells, centroid, baseline_m(cells, outlet)
         ),
         **flow,
     }
@@ -1446,14 +1446,17 @@ _SHAPE_INDICES = (
 
 
 def _centroid_flow_path_km(
-    grid: NetworkGrid, centroid: Point, baseline: float
+    cells: CellWindow, centroid: Point, baseline: float
 ) -> float | None:
-    """Flow distance from the cell of the centroid down to the outlet [km]."""
-    cells = grid.cells
+    """Flow distance from the cell of the centroid down to the outlet [km].
+
+    None for a centroid outside the member cells (a bent element): the water of that
+    cell does not pass the outlet.
+    """
     col, row = ~cells.transform @ (centroid.x, centroid.y)
     cell = (math.floor(row), math.floor(col))
     nrows, ncols = cells.valid.shape
-    if not (0 <= cell[0] < nrows and 0 <= cell[1] < ncols) or not cells.valid[cell]:
+    if not (0 <= cell[0] < nrows and 0 <= cell[1] < ncols) or not cells.member[cell]:
         return None
     distance = float(cells.flow_dist[cell])
     if distance == cells.flow_dist_nodata or distance - baseline <= 0:
@@ -1477,8 +1480,8 @@ def reach_slope(
         end [m], None without data.
     """
     up, down = (
-        None if value == nmt.nodata else round(float(value), 2)
-        for (value,) in nmt.sample([upper_xy, lower_xy])
+        None if np.ma.is_masked(value) else round(float(value[0]), 2)
+        for value in nmt.sample([upper_xy, lower_xy], masked=True)
     )
     slope = (
         round((up - down) / (length_km * M_PER_KM), 6)
