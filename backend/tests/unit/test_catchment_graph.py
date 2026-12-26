@@ -13,6 +13,7 @@ from core.catchment_graph import (
     CatchmentGraph,
     catchment_graph_loading,
     get_catchment_graph,
+    hypsometric_curve,
     loaded_catchment_graph,
     wait_for_catchment_graph,
 )
@@ -368,6 +369,14 @@ class TestCatchmentGraphHypsometric:
         # Last point: relative_height=1, relative_area should be ~0.0
         assert curve[-1]["relative_height"] == 1.0
         assert curve[-1]["relative_area"] <= 0.1  # Little area above max
+
+    def test_no_area_lies_above_the_highest_cell(self):
+        """The curve ended at the share of the highest bin: 0.5 for these cells."""
+        cells = {"base_m": 100, "interval_m": 1, "counts": [2, 1, 1]}
+
+        curve = hypsometric_curve([cells], n_points=3)
+
+        assert [point["relative_area"] for point in curve] == [1.0, 0.5, 0.25, 0.0]
 
     def test_empty_histograms(self):
         """Should return empty list when no histograms."""

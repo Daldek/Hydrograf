@@ -41,7 +41,7 @@ from utils.geometry import (
 logger = logging.getLogger(__name__)
 
 # Minimum area (m²) for interior holes to be preserved in watershed boundary.
-# Holes smaller than this threshold (~32×32m) are removed as artifacts.
+# Holes smaller than this threshold (10×10 m) are removed as artifacts.
 MIN_HOLE_AREA_M2 = 100
 
 
