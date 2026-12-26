@@ -45,8 +45,8 @@ MORPHOMETRY = {
     "real_channel_length_km": 20.724,
     "cn": 69.6,
     "imperviousness": 0.067,
-    "forest_pct": 47.9,
-    "urban_pct": 2.5,
+    "forest_percent": 47.9,
+    "urban_percent": 2.5,
     "compactness_coefficient": 2.0509,
     "length_to_centroid_km": 13.6173,
     "hydraulic_length_km": 22.2789,
@@ -111,7 +111,7 @@ def _envelope_versions(handoff: dict[str, Any]) -> dict[str, int]:
     options = {k: v for k, v in subcatchment["runoff"].items() if k != "model"}
     rainfall = subcatchment["rainfall"]
     if rainfall["kind"] == "series":
-        options["values"] = rainfall["depths_mm"]
+        options["depths_mm"] = rainfall["depths_mm"]
     else:
         options.update({k: v for k, v in rainfall.items() if k != "kind"})
     runoff_origin = handoff["provenance"].get("runoff", {})

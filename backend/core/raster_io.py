@@ -20,6 +20,8 @@ from pyproj import CRS
 from rasterio.transform import Affine
 from rasterio.windows import Window, from_bounds
 
+from core.height_systems import heights_crs, vertical_crs
+
 logger = logging.getLogger(__name__)
 
 # Rows and columns of the tiles of the GeoTIFFs that GeoTiffWriter writes
@@ -155,6 +157,9 @@ class GeoTiffWriter:
     dtype : str
         Data type of the file ('float32', 'float64', 'int32', 'int16', 'uint8';
         another name gives float32).
+    heights : bool
+        True for a raster of heights: it also names the system of the heights
+        (``EPSG:2180+9651``) when the ``crs`` of ``metadata`` does.
     """
 
     def __init__(
@@ -164,6 +169,7 @@ class GeoTiffWriter:
         shape: tuple[int, ...],
         nodata: float = -9999.0,
         dtype: str = "float32",
+        heights: bool = False,
     ) -> None:
         import rasterio
         from rasterio.transform import from_bounds
@@ -197,7 +203,7 @@ class GeoTiffWriter:
             width=ncols,
             count=1,
             dtype=rio_dtype,
-            crs="EPSG:2180",
+            crs=heights_crs(vertical_crs(metadata.get("crs")) if heights else None),
             transform=transform,
             nodata=nodata,
             compress="lzw",
@@ -242,6 +248,7 @@ def save_raster_geotiff(
     output_path: Path,
     nodata: float = -9999.0,
     dtype: str = "float32",
+    heights: bool = False,
 ) -> None:
     """
     Save numpy array as GeoTIFF with PL-1992 (EPSG:2180) CRS (GeoTiffWriter).
@@ -261,9 +268,11 @@ def save_raster_geotiff(
         NoData value
     dtype : str
         Output data type ('float32', 'float64', 'int32', 'int16', 'uint8')
+    heights : bool
+        True for a raster of heights, as in GeoTiffWriter
     """
     with GeoTiffWriter(
-        output_path, metadata, data.shape, nodata=nodata, dtype=dtype
+        output_path, metadata, data.shape, nodata=nodata, dtype=dtype, heights=heights
     ) as writer:
         writer.write_rows(0, data)
 
@@ -465,6 +474,14 @@ def downsample_raster(input_path: Path, output_path: Path, target_res_m: float) 
     return output_path
 
 
+def _is_number(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
 def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
     """
     Read ARC/INFO ASCII GRID file.
@@ -496,29 +513,27 @@ def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
         raise FileNotFoundError(f"DEM file not found: {filepath}")
 
     metadata: dict[str, float] = {}
-    header_lines = 6
+    header_lines = 0
 
     with open(filepath) as f:
-        # Read header
-        for _i in range(header_lines):
-            line = f.readline().strip()
-            if not line:
-                continue
-            parts = line.split()
-            if len(parts) >= 2:
-                key = parts[0].lower()
-                value = parts[1]
-                if key in ("ncols", "nrows"):
-                    metadata[key] = int(value)
-                elif key in (
-                    "xllcorner",
-                    "yllcorner",
-                    "xllcenter",
-                    "yllcenter",
-                    "cellsize",
-                    "nodata_value",
-                ):
-                    metadata[key] = float(value)
+        # The header ends where the first row of numbers begins: NODATA_value may lack
+        for line in f:
+            key, *values = line.split() or [""]
+            if _is_number(key):
+                break
+            header_lines += 1
+            key = key.lower()
+            if key in ("ncols", "nrows"):
+                metadata[key] = int(values[0])
+            elif key in (
+                "xllcorner",
+                "yllcorner",
+                "xllcenter",
+                "yllcenter",
+                "cellsize",
+                "nodata_value",
+            ):
+                metadata[key] = float(values[0])
 
     # Handle center vs corner coordinates
     # If center is provided, convert to corner
@@ -540,7 +555,7 @@ def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
         metadata["nodata_value"] = -9999.0
 
     # Read data
-    data = np.loadtxt(filepath, skiprows=header_lines)
+    data = np.loadtxt(filepath, skiprows=header_lines, ndmin=2)
 
     if data.shape != (metadata["nrows"], metadata["ncols"]):
         raise ValueError(

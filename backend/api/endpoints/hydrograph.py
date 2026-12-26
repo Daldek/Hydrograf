@@ -85,6 +85,7 @@ from core.watershed_service import (
 )
 from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
+    ComputedWith,
     CustomPrecipitation,
     HydrographInfo,
     HydrographMetadata,
@@ -374,8 +375,8 @@ def _lutz_inputs(morph_dict: dict[str, Any]) -> dict[str, float]:
     """
     return {
         "manning_n": LUTZ_MANNING_N,
-        "urban_pct": morph_dict.get("urban_pct") or 0.0,
-        "forest_pct": morph_dict.get("forest_pct") or 0.0,
+        "urban_percent": morph_dict.get("urban_percent") or 0.0,
+        "forest_percent": morph_dict.get("forest_percent") or 0.0,
     }
 
 
@@ -409,23 +410,24 @@ def _estimate_nash_params(
                 method="from_lutz",
             )
         lutz = _lutz_inputs(morph_dict)
+        # By position: Hydrolog renames the arguments of the two shares, not their order
         nash = NashIUH.from_lutz(
-            L_km=flow_path_length,
-            Lc_km=length_to_centroid,
-            slope=equal_area_slope,
-            manning_n=lutz["manning_n"],
-            urban_pct=lutz["urban_pct"],
-            forest_pct=lutz["forest_pct"],
-            area_km2=morph_dict["area_km2"],
+            flow_path_length,
+            length_to_centroid,
+            equal_area_slope,
+            lutz["manning_n"],
+            lutz["urban_percent"],
+            lutz["forest_percent"],
+            morph_dict["area_km2"],
         )
-        nash_meta["forest_pct"] = lutz["forest_pct"]
-        nash_meta["urban_pct"] = lutz["urban_pct"]
+        nash_meta["forest_percent"] = lutz["forest_percent"]
+        nash_meta["urban_percent"] = lutz["urban_percent"]
         logger.info(
             "Nash (Lutz): N=%.2f, K=%.1f min, W=%.1f%%, U=%.1f%%",
             nash.n,
             nash.k_min,
-            lutz["forest_pct"],
-            lutz["urban_pct"],
+            lutz["forest_percent"],
+            lutz["urban_percent"],
         )
     else:  # from_urban_regression
         area_km2 = morph_dict["area_km2"]
@@ -1006,7 +1008,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 rainfall=handoff_rainfall,
                 provenance=provenance,
                 result=hydrograph_result(
-                    hydro_result.peak_discharge_m3s,
+                    hydro_result.peak_discharge_m3_per_s,
                     hydro_result.time_to_peak_min,
                     hydro_result.total_volume_m3,
                     versions,
@@ -1036,10 +1038,11 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             ),
             hydrograph=HydrographInfo(
                 times_min=hydro_result.hydrograph.times_min.tolist(),
-                discharge_m3s=[
-                    round(x, 4) for x in hydro_result.hydrograph.discharge_m3s.tolist()
+                discharge_m3_per_s=[
+                    round(x, 4)
+                    for x in hydro_result.hydrograph.discharge_m3_per_s.tolist()
                 ],
-                peak_discharge_m3s=round(hydro_result.peak_discharge_m3s, 3),
+                peak_discharge_m3_per_s=round(hydro_result.peak_discharge_m3_per_s, 3),
                 time_to_peak_min=round(hydro_result.time_to_peak_min, 1),
                 total_volume_m3=round(hydro_result.total_volume_m3, 0),
             ),
@@ -1060,8 +1063,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 nash_estimation=nash_meta.get("estimation"),
                 nash_n=nash_meta.get("n"),
                 nash_k_min=nash_meta.get("k_min"),
-                nash_forest_pct=nash_meta.get("forest_pct"),
-                nash_urban_pct=nash_meta.get("urban_pct"),
+                nash_forest_percent=nash_meta.get("forest_percent"),
+                nash_urban_percent=nash_meta.get("urban_percent"),
                 nash_urban_fraction=nash_meta.get("urban_fraction"),
                 nash_effective_precip_mm=nash_meta.get("effective_precip_mm"),
                 nash_duration_h=nash_meta.get("duration_h"),
@@ -1069,12 +1072,15 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             handoff=handoff,
             attribution=list(lines.attribution),
             terms_notice=list(lines.terms_notice),
-            hydrolog_version=hydrolog_version(),
+            computed_with=ComputedWith(
+                tool="hydrolog", version=hydrolog_version(), formula_versions=versions
+            ),
             formula_versions=versions,
         )
 
         logger.info(
-            f"Hydrograph generated: Qmax={hydro_result.peak_discharge_m3s:.2f} m3/s, "
+            "Hydrograph generated: "
+            f"Qmax={hydro_result.peak_discharge_m3_per_s:.2f} m3/s, "
             f"tp={hydro_result.time_to_peak_min:.0f} min, "
             f"V={hydro_result.total_volume_m3:.0f} m3"
         )

@@ -76,7 +76,9 @@ from core.cn_tables import cn_for_amc, runoff_mm, weighted_runoff_mm
 from core.config import get_settings
 from core.constants import CRS_PL1992, M2_PER_KM2, M_PER_KM
 from core.database import get_db_session
+from core.height_systems import horizontal_crs
 from core.land_cover import get_land_cover_for_boundary
+from core.moments import rfc3339
 from core.morphometry import area_perimeter_indices
 from core.version import get_version
 from core.watershed_service import build_hsg_stats
@@ -511,7 +513,9 @@ def is_pl1992(crs: CRS) -> bool:
 
 
 @contextmanager
-def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
+def open_rasters(
+    dem_dir: Path, threshold_m2: int, name: str = "dem_mosaic"
+) -> Iterator[PipelineRasters]:
     """Open the rasters of the pipeline in a directory.
 
     With an active unit run in ``dem_dir`` (``active_run.json``) its VRT mosaics are
@@ -523,6 +527,8 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
         Directory of the rasters (DEM_DIR of the API).
     threshold_m2 : int
         Threshold of the label raster.
+    name : str
+        Name of the DEM file of the run, without its suffix.
 
     Yields
     ------
@@ -540,8 +546,8 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
     suffixes["labels"] = f"10_subcatchments_{threshold_m2}"
     # The VRT mosaics of an active unit run take precedence, as for the API
     paths = {
-        name: active_run_raster(dem_dir, suffix) or dem_dir / f"dem_mosaic_{suffix}.tif"
-        for name, suffix in suffixes.items()
+        key: active_run_raster(dem_dir, suffix) or dem_dir / f"{name}_{suffix}.tif"
+        for key, suffix in suffixes.items()
     }
     missing = [str(path) for path in paths.values() if not path.exists()]
     if missing:
@@ -559,7 +565,9 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
                 raise ValueError(
                     f"{paths[name]} is not on the grid of {paths['filled_dem']}"
                 )
-        if dem.crs is None or not is_pl1992(CRS.from_user_input(dem.crs)):
+        if dem.crs is None or not is_pl1992(
+            CRS.from_user_input(horizontal_crs(dem.crs))
+        ):
             raise ValueError(f"{paths['filled_dem']} is not in PL-1992 (EPSG:2180)")
         yield PipelineRasters(
             filled_dem=dem,
@@ -749,15 +757,15 @@ def _land_cover_columns(
                 result[f"q_weighted_mm_p{p}"] = round(
                     weighted_runoff_mm(stats["complexes"], p), 2
                 )
-        result["lc_without_hsg_pct"] = stats["hsg_assumed_pct"]
+        result["lc_without_hsg_pct"] = stats["hsg_assumed_percent"]
         by_category = {c["category"]: c for c in stats["categories"]}
         for category, stem, _ in LAND_COVER_CLASSES:
             entry = by_category.get(category)
-            result[f"lc_{stem}_pct"] = 0.0 if entry is None else entry["percentage"]
+            result[f"lc_{stem}_pct"] = 0.0 if entry is None else entry["area_percent"]
             result[f"lc_{stem}_cn"] = None if entry is None else entry["cn_value"]
     soils = build_hsg_stats(query_boundary, db)
     if soils is not None:
-        by_group = {c.group: c.percentage for c in soils.categories}
+        by_group = {c.group: c.area_percent for c in soils.categories}
         for group, _ in HSG_CLASSES:
             result[f"hsg_{group.lower()}_pct"] = round(by_group.get(group, 0.0), 1)
     return result
@@ -974,7 +982,7 @@ def export(
             "source": f"{input_path} ({layer or 'only layer'})",
             "dem_dir": str(dem_dir),
             "threshold_m2": str(threshold_m2),
-            "created": datetime.now(UTC).isoformat(timespec="seconds"),
+            "created": rfc3339(datetime.now(UTC)),
         },
         lines,
     )

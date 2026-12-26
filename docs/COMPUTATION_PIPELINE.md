@@ -34,6 +34,8 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 **Function:** `read_raster()` (`core/raster_io.py`)
 - Wejście: ASC / VRT / GeoTIFF
 - Wyjście: `(data: np.ndarray, metadata: dict)` z kluczami: `ncols`, `nrows`, `xllcorner`, `yllcorner`, `cellsize`, `nodata_value`, `crs`, `bounds`, `transform`
+- The mosaic of the sheets (`create_vrt_mosaic()`, `utils/raster_utils.py`): where two sheets have a height for the same cell, the newer flight wins, then the smaller cell, then the later path (`in_precedence()`); the same with `gdalbuildvrt` and with the `rasterio.merge` fallback
+- The CRS of a raster of heights (the mosaic, `01_dem`, `02a_burned`, `02b_smoothed`, `02_filled`) is `EPSG:2180+9651`, both of its systems (`core/height_systems.py`, Nogat DAT-5.2), when the segment of the sheets or the DEM names the system of the heights; every other raster is in `EPSG:2180`. A file with `EPSG:2180` alone is read as before
 
 ### 1.2 Łatanie wewnętrznych luk nodata
 
@@ -349,7 +351,7 @@ Klucze wyjściowe (wybór):
     "elongation_ratio",             # Re
     "form_factor",                  # Ff
     "mean_width_km",                # W
-    "relief_ratio",                 # R
+    "relief_ratio_m_per_km",                 # R
     "hypsometric_integral",         # HI
     "drainage_density_km_per_km2",  # Dd
     "stream_frequency_per_km2",     # Fs
@@ -444,7 +446,7 @@ CN_i = cover_curve_number(group, layer, value of the source)     # Hydrolog, §5
 - **A gap of the soil data** has the group of the nearest cell with data in `soil_hsg`
   already, marked `assumed` (bootstrap step 5, `utils/soil_groups.py`); a sliver of the land
   cover outside the polygons takes the shares of the groups of the rest of the watershed.
-  The share of both is `hsg_assumed_pct` (panel) and `lc_without_hsg_pct` (export); it is
+  The share of both is `hsg_assumed_percent` (panel) and `lc_without_hsg_pct` (export); it is
   null when `soil_hsg` was imported before migration 008, which did not record it.
 - **Without any soil group** in the watershed, or for a source that is no class of BDOT10k,
   there is no CN: `weighted_cn` and the `cn_value` of the category are null ([ADR-097](decisions/0097-one-rule-of-soil-group-and-curve-number.md)). An area
@@ -627,11 +629,11 @@ The form offers 16 durations: 5, 10, 15, 30, 45, 60, 90, 120, 180, 360, 720, 108
 | `cn_used` | — (float; CN po przeliczeniu wg AMC, klasa w `metadata.amc`) |
 | `retention_mm` | mm |
 | `initial_abstraction_mm` | mm |
-| `peak_discharge_m3s` | m³/s |
+| `peak_discharge_m3_per_s` | m³/s |
 | `time_to_peak_min` | min |
 | `total_volume_m3` | m³ |
 
-The response also gives `hydrolog_version` and `formula_versions`: the `formula_version` of each of Hydrolog's formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8; `formula_versions(hydrograph_specs(...))`, `core/formula_versions.py`), on the full path joined by those of the delineated watershed (§3.2a). The hand-off carries both in `result.computed_with`.
+The response also gives `computed_with` (the tool and its version) and `formula_versions`: the `formula_version` of each of Hydrolog's formulas the hydrograph depends on, by the name of its spec, sorted (Nogat CMP-2.8; `formula_versions(hydrograph_specs(...))`, `core/formula_versions.py`), on the full path joined by those of the delineated watershed (§3.2a). The hand-off carries both in `result.computed_with`.
 
 ---
 

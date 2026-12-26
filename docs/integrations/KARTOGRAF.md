@@ -196,8 +196,8 @@ of one flight share one inode. The sidecar holds, among others: `dataset`
   of the rule `least-permeable` has `depth` `0-100cm`, `depth_rule`, `depths` (the five layers),
   `ksat` and the `depth` of every source file.
 
-A version is written once; a second run answers `local` and transfers nothing, `update="force"`
-(`--force`) fetches again and answers `unchanged` when the content is the same or writes a
+A version is written once; a second run answers `local` and transfers nothing, `force=True`
+(`update="force"` in 0.14; `--force`) fetches again and answers `unchanged` when the content is the same or writes a
 new version. Hydrograf uses no other update mode: it does not fetch newer flights
 (`update="upgrade"`).
 
@@ -466,7 +466,9 @@ nothing is written next to them, so the store stays as Kartograf wrote it. The A
 store have no `.prj`: `create_vrt_mosaic(..., target_crs="EPSG:2180")` assigns the CRS to the mosaic
 (`gdalbuildvrt -a_srs EPSG:2180 -allow_projection_difference`, or the CRS of the GeoTIFF of the
 `rasterio.merge` fallback when the GDAL tools are absent). It builds the mosaic from the list it is
-given; the old directory scan `discover_asc_files()` is gone.
+given; the old directory scan `discover_asc_files()` is gone. Where sheets overlap the later one of the
+list wins, both ways; `in_precedence(sheets)` puts the newest flight last (`data_date` of the sidecar),
+then the smaller cell, then the later path.
 
 ---
 

@@ -41,7 +41,7 @@ import textwrap
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,7 @@ from core.attribution import (
 )
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.errors import InvalidRequestError
+from core.moments import rfc3339
 from core.precipitation import record_envelope_mm
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_point
@@ -211,6 +212,22 @@ def data_lines(uses: frozenset[str] = CATCHMENT) -> ProviderLines:
     return instance_lines(uses, get_settings().frontend_data_dir)
 
 
+def read_attribution_file(directory: Path) -> ProviderLines:
+    """Return the provider lines of the ``ATTRIBUTION.txt`` of a directory, if any."""
+    path = directory / "ATTRIBUTION.txt"
+    if not path.exists():
+        return ProviderLines()
+    lines = [
+        x
+        for x in path.read_text(encoding="utf-8").splitlines()
+        if x and not x.startswith(RETIRED_LINES)
+    ]
+    return ProviderLines(
+        attribution=tuple(x for x in lines if not is_terms(x)),
+        terms_notice=tuple(x for x in lines if is_terms(x)),
+    )
+
+
 def write_attribution_file(output_dir: Path, lines: ProviderLines) -> Path | None:
     """Write the provider lines to ``ATTRIBUTION.txt`` at the root of the outputs.
 
@@ -228,17 +245,7 @@ def write_attribution_file(output_dir: Path, lines: ProviderLines) -> Path | Non
         return None
 
     path = output_dir / "ATTRIBUTION.txt"
-    if path.exists():
-        old = [
-            x
-            for x in path.read_text(encoding="utf-8").splitlines()
-            if x and not x.startswith(RETIRED_LINES)
-        ]
-        existing = ProviderLines(
-            attribution=tuple(x for x in old if not is_terms(x)),
-            terms_notice=tuple(x for x in old if is_terms(x)),
-        )
-        lines = merge([existing, lines])
+    lines = merge([read_attribution_file(output_dir), lines])
 
     path.write_text(
         "".join(f"{x}\n" for x in (*lines.attribution, *lines.terms_notice)),
@@ -354,8 +361,14 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     logger.info("KROK 2: Przetwarzanie NMT")
     logger.info("=" * 60)
 
+    from core.height_systems import heights_crs, sheets_vertical_crs
     from scripts.process_dem import process_dem
-    from utils.raster_utils import create_vrt_mosaic, normalize_crs, resample_raster
+    from utils.raster_utils import (
+        create_vrt_mosaic,
+        in_precedence,
+        normalize_crs,
+        resample_raster,
+    )
 
     # Utwórz mozaikę
     mosaic_path = config.data_dir / "nmt" / "mosaic.tif"
@@ -363,9 +376,9 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     mosaic_path.parent.mkdir(parents=True, exist_ok=True)
     # The store can hold sheets of PL-2000 too: one mosaic is of one system
     mosaic_path = create_vrt_mosaic(
-        normalize_crs(input_files, mosaic_path.parent / "reprojected"),
+        normalize_crs(in_precedence(input_files), mosaic_path.parent / "reprojected"),
         mosaic_path,
-        target_crs="EPSG:2180",
+        target_crs=heights_crs(sheets_vertical_crs(input_files)),
     )
     logger.info(f"Utworzono mozaikę: {mosaic_path}")
 
@@ -530,9 +543,8 @@ def generate_hydrograph(
     """Generate the runoff hydrograph of the design storm.
 
     The design storm is the depth ``config.precipitation_mm`` [mm] the user gives for
-    ``config.duration_min`` (ADR-099). A storm no longer than the concentration time
-    falls at once (the unit hydrograph times the effective rainfall); a longer one is
-    a Beta hyetograph convolved with the unit hydrograph.
+    ``config.duration_min`` (ADR-099), a Beta hyetograph convolved with the unit
+    hydrograph, as ``hydrograph generate`` computes it by default.
 
     Raises
     ------
@@ -549,7 +561,6 @@ def generate_hydrograph(
     logger.info("=" * 60)
 
     from hydrolog import (
-        SCSCN,
         BetaHyetograph,
         HydrographGenerator,
         SCSUnitHydrograph,
@@ -573,12 +584,7 @@ def generate_hydrograph(
     logger.info(f"Czas trwania opadu: {duration_min} min")
     logger.info(f"Opad projektowy: {P_design:.1f} mm")
 
-    # Dla długich opadów używamy konwolucji z hietogramem
-    use_convolution = duration_min > tc_min
-    if use_convolution:
-        logger.info("Metoda: Konwolucja z hietogramem Beta (alpha=2, beta=5)")
-    else:
-        logger.info("Metoda: Opad chwilowy (duration <= tc)")
+    logger.info("Metoda: Konwolucja z hietogramem Beta (alpha=2, beta=5)")
 
     # Unit hydrograph (do wyświetlania parametrów)
     uh = SCSUnitHydrograph(area_km2=area_km2, tc_min=tc_min)
@@ -614,22 +620,14 @@ def generate_hydrograph(
     # Oblicz scenariusze
     scenarios = []
     for P_mm in P_values:
-        if use_convolution:
-            # Generuj hietogram i hydrogram z konwolucją
-            precip_series = hyetograph.generate(
-                total_mm=P_mm,
-                duration_min=duration_min,
-                timestep_min=timestep,
-            )
-            result = generator.generate(precip_series)
-            Qmax = result.peak_discharge_m3s
-            Q_mm = result.total_effective_mm  # Całkowity odpływ efektywny [mm]
-        else:
-            # Uproszczona metoda dla krótkich opadów
-            scs = SCSCN(cn=cn)
-            eff_result = scs.effective_precipitation(P_mm)
-            Q_mm = eff_result.total_effective_mm
-            Qmax = q_peak_unit * Q_mm
+        precip_series = hyetograph.generate(
+            total_mm=P_mm,
+            duration_min=duration_min,
+            timestep_min=timestep,
+        )
+        result = generator.generate(precip_series)
+        Qmax = result.peak_discharge_m3_per_s
+        Q_mm = result.total_effective_mm  # Całkowity odpływ efektywny [mm]
 
         scenarios.append(
             {
@@ -641,29 +639,18 @@ def generate_hydrograph(
         logger.info(f"  P={P_mm:.0f}mm -> Q={Q_mm:.1f}mm, Qmax={Qmax:.2f}m³/s")
 
     # Generuj pełny hydrogram dla opadu projektowego
-    if use_convolution:
-        precip_design = hyetograph.generate(
-            total_mm=P_design,
-            duration_min=duration_min,
-            timestep_min=timestep,
-        )
-        hydro_result = generator.generate(precip_design)
-        # Wyniki z zagnieżdżonego obiektu hydrograph
-        hydrograph_times = hydro_result.hydrograph.times_min.tolist()
-        hydrograph_q = hydro_result.hydrograph.discharge_m3s.tolist()
-        Q_design = hydro_result.total_effective_mm
-        Qmax_design = hydro_result.peak_discharge_m3s
-        time_to_peak_hydro = hydro_result.time_to_peak_min
-    else:
-        # Uproszczona metoda
-        uh_result = uh.generate(timestep_min=timestep)
-        scs = SCSCN(cn=cn)
-        runoff_result = scs.effective_precipitation(P_design)
-        Q_design = runoff_result.total_effective_mm
-        hydrograph_times = uh_result.times_min.tolist()
-        hydrograph_q = (uh_result.ordinates_m3s * Q_design).tolist()
-        Qmax_design = max(hydrograph_q)
-        time_to_peak_hydro = t_peak
+    precip_design = hyetograph.generate(
+        total_mm=P_design,
+        duration_min=duration_min,
+        timestep_min=timestep,
+    )
+    hydro_result = generator.generate(precip_design)
+    # Wyniki z zagnieżdżonego obiektu hydrograph
+    hydrograph_times = hydro_result.hydrograph.times_min.tolist()
+    hydrograph_q = hydro_result.hydrograph.discharge_m3_per_s.tolist()
+    Q_design = hydro_result.total_effective_mm
+    Qmax_design = hydro_result.peak_discharge_m3_per_s
+    time_to_peak_hydro = hydro_result.time_to_peak_min
 
     logger.info(
         f"Hydrogram: Qmax={Qmax_design:.2f} m³/s, "
@@ -678,8 +665,8 @@ def generate_hydrograph(
         "timestep_min": timestep,
         "cn": cn,
         "duration_min": duration_min,
-        "method": "convolution" if use_convolution else "instantaneous",
-        "hyetograph": "Beta(2,5)" if use_convolution else None,
+        "method": "convolution",
+        "hyetograph": "Beta(2,5)",
         "scenarios": scenarios,
         "design_storm": {
             "P_mm": round(P_design, 1),
@@ -1032,7 +1019,7 @@ def save_results(
 
     results: dict[str, Any] = {
         "metadata": {
-            "generated_at": datetime.now().isoformat(),
+            "generated_at": rfc3339(datetime.now(UTC)),
             "version": "0.3.0",
             "input_point": {
                 "latitude": config.latitude,
@@ -1300,7 +1287,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy NMT zamiast --buffer-km", "NMT sheet codes, not --buffer-km"),
-        old=("--tiles",),
         metavar="CODE",
     )
     parser.option(
@@ -1324,7 +1310,6 @@ def build_parser() -> Parser:
     parser.option(
         "--duration-min",
         tr("czas trwania opadu", "duration of the storm"),
-        old=("--duration", "-d"),
         kind=int,
         default=60,
         unit="min",
@@ -1332,7 +1317,6 @@ def build_parser() -> Parser:
     parser.option(
         "--timestep-min",
         tr("krok czasowy; dzieli --duration-min", "time step; divides --duration-min"),
-        old=("--timestep",),
         kind=float,
         default=5.0,
         unit="min",
@@ -1381,7 +1365,6 @@ def build_parser() -> Parser:
     parser.option(
         "--resolution-m",
         tr("rozdzielczość NMT; 1.0: oryginalna", "resolution of the DEM; 1.0: its own"),
-        old=("--resolution",),
         kind=float,
         default=1.0,
         unit="m",
@@ -1390,7 +1373,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog wyników", "directory of the results"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=Path("../data/results"),
@@ -1400,7 +1382,6 @@ def build_parser() -> Parser:
         "--save-json",
         tr("zapisz wyniki jako analysis_results.json", "save analysis_results.json"),
         default=True,
-        old={"--no-json": "--no-save-json"},
     )
     parser.switch(
         "--save-qgis",
@@ -1472,7 +1453,7 @@ def _run(args: argparse.Namespace) -> Result:
             "cn": found["morphometry"]["cn"],
             "tc_min": found["hydrograph"]["tc_min"],
             "precipitation_mm": args.precipitation_mm,
-            "peak_discharge_m3s": peak,
+            "peak_discharge_m3_per_s": peak,
             "output_dir": str(args.output_dir),
         },
         tr(

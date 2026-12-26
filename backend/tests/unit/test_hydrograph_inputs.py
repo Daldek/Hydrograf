@@ -400,7 +400,7 @@ class TestAreaLimit:
 
         data = _post(client, self._area(limit))
 
-        assert data["hydrograph"]["peak_discharge_m3s"] > 0
+        assert data["hydrograph"]["peak_discharge_m3_per_s"] > 0
 
 
 class TestCustomPrecipitation:

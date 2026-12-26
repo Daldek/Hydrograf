@@ -9,7 +9,6 @@ import importlib
 import io
 import json
 import logging
-import re
 import shlex
 import sys
 from collections.abc import Iterator
@@ -23,7 +22,7 @@ from referencing import Registry, Resource
 from core._errors import BY_CODE
 from core.errors import HydrografError
 from scripts import _cli, generate_interface
-from scripts.nogat_cli import CHECKS, OldName, Program, problems
+from scripts.nogat_cli import CHECKS, Program, problems
 
 BACKEND = Path(__file__).resolve().parents[2]
 SCHEMAS = {
@@ -42,19 +41,6 @@ PROGRAM = Program(
     call=("--only", "rasters", *PLACES, "--check"),
     single=("--output-dir", "data"),
     write=("--only", "rasters", *PLACES, "--yes"),
-    old_names=(
-        OldName(
-            ("--only", "rasters", *PLACES[:2], "--cache-dir", "cache", "--dry-run"),
-            old="--dry-run",
-            new="--check",
-        ),
-        OldName(
-            ("--only", "rasters", "--output", "data", "--check"),
-            old="--output",
-            new="--output-dir",
-        ),
-        OldName(("--only", "rasters", *PLACES, "--check", "-y"), old="-y", new="--yes"),
-    ),
     environment={"PYTHONPATH": str(BACKEND)},
     settings=False,
     waits={
@@ -71,6 +57,7 @@ PROGRAM = Program(
 REQUIRED = {
     "analyze_watershed": "--latitude 52 --longitude 17 --precipitation-mm 40",
     "bootstrap": "--bbox 16.90,51.40,16.95,51.45",
+    "delineate_dem": "--input-file x.tif --latitude 52 --longitude 17 --output-dir a",
     "download_dem": "--sheet N-34-131-C-c-2-1",
     "download_landcover": "--teryt 1465",
     "prepare_area": "--latitude 52 --longitude 17",
@@ -194,67 +181,10 @@ def test_a_longitude_alone_is_no_point(name, area, capsys):
     assert (details["reason"], details["option"]) == ("missing_option", "latitude")
 
 
-def _former_names() -> list[tuple[str, str, str]]:
-    return [
-        (name, old, new)
-        for name in SCRIPTS
-        for action in _parser(name)._actions
-        for old, new in getattr(action, "old_names", {}).items()
-    ]
-
-
 def _parser(name: str) -> _cli.Parser:
     parser = importlib.import_module(f"scripts.{name}").build_parser()
     assert isinstance(parser, _cli.Parser)
     return parser
-
-
-@pytest.mark.parametrize(("name", "old", "new"), _former_names())
-def test_a_former_name_does_what_the_new_one_does(name, old, new):
-    def read(flag: str) -> tuple[dict[str, Any], dict[str, str]]:
-        parser = _parser(name)
-        action = next(a for a in parser._actions if flag in a.option_strings)
-        value = [str(next(iter(action.choices or ("7",))))] if action.nargs != 0 else []
-        args, _ = parser.parse_known_args([flag, *value])
-        return vars(args), parser.renamed
-
-    before, renamed = read(old)
-    after, current = read(new)
-
-    assert before == after
-    assert renamed == {old: new}
-    assert current == {}
-
-
-@pytest.mark.parametrize(("name", "old", "new"), _former_names())
-def test_the_help_names_a_former_name_beside_the_new_one(name, old, new):
-    text = " ".join(_parser(name).format_help().split())
-
-    assert re.search(rf"dawniej [^)]*(?<![\w-]){re.escape(old)}(?![\w-])", text)
-    assert re.search(rf"(?<![\w-]){re.escape(new)}(?![\w-])", text)
-
-
-def test_a_failed_run_names_the_former_names_even_when_quiet(capsys):
-    code = _main("clean", "--output data --quiet --no-such-option")
-
-    err = capsys.readouterr().err
-    assert code == 2
-    assert "„--output” to dawna postać (deprecated): użyj „--output-dir”" in err
-    assert err.rstrip("\n").splitlines()[-1].startswith('{"schema"')
-
-
-def test_values_apart_by_spaces_are_a_former_form(capsys):
-    code = _main("clean", "--only rasters hydro --output-dir data --check --json")
-
-    envelope = json.loads(capsys.readouterr().out)
-    assert code == 0
-    assert [part["part"] for part in envelope["result"]["parts"]] == [
-        "rasters",
-        "hydro",
-    ]
-    [notice] = envelope["notices"]
-    assert notice["code"] == "deprecated"
-    assert "--only A,B" in notice["message"]
 
 
 @pytest.mark.parametrize(
@@ -271,6 +201,13 @@ def test_a_list_is_commas_or_the_option_again(words, capsys):
     assert envelope["notices"] == []
 
 
+def test_a_second_word_of_a_list_is_refused(capsys):
+    code = _main("clean", "--only rasters hydro --output-dir data --check")
+
+    document = _error(capsys.readouterr().err)
+    assert (code, document["details"]["value"]) == (2, "hydro")
+
+
 @pytest.mark.parametrize("lang", ["pl", "en"])
 @pytest.mark.parametrize("name", SCRIPTS)
 def test_the_help_ends_with_calls_the_script_takes(name, lang, capsys):
@@ -283,10 +220,9 @@ def test_the_help_ends_with_calls_the_script_takes(name, lang, capsys):
     for line in examples:
         words = shlex.split(line)
         assert words[:3] == ["python", "-m", f"scripts.{name}"]
-        # No unknown option, no former name, no wrong value
-        parser = _parser(name)
-        _, extra = parser.parse_known_args(words[3:])
-        assert (extra, parser.renamed) == ([], {})
+        # No unknown option, no wrong value
+        _, extra = _parser(name).parse_known_args(words[3:])
+        assert extra == []
 
 
 @pytest.mark.parametrize("name", SCRIPTS)
@@ -334,6 +270,19 @@ def test_a_clean_without_a_terminal_needs_yes(tmp_path, monkeypatch, capsys):
 
     assert _main("clean", "--only rasters --output-dir data --yes") == 0
     assert not raster.exists()
+
+
+def test_streams_that_do_not_exist_are_not_left_out(tmp_path, capsys):
+    """The run went on without burning them, as if none had been asked for."""
+    dem = tmp_path / "dem.tif"
+    dem.touch()
+
+    code = _main(
+        "process_dem", f"--input-file {dem} --streams-file no.gpkg --no-database"
+    )
+
+    assert code == 3
+    assert _error(capsys.readouterr().err)["details"]["flag"] == "--streams-file"
 
 
 @pytest.mark.parametrize(

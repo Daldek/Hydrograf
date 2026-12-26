@@ -324,6 +324,163 @@
         "title": "CustomPrecipitation",
         "type": "object"
       },
+      "DataInput": {
+        "description": "A file a loaded set was made from; what is not known is null (DAT-7.1).",
+        "properties": {
+          "area_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sheet or the county of the file, as its provider names it",
+            "title": "Area Code"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The key of the dataset",
+            "title": "Dataset"
+          },
+          "loaded_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it was loaded (RFC 3339, UTC)",
+            "title": "Loaded At"
+          },
+          "loaded_set": {
+            "description": "The data made from it: `streams` with the sub-catchments, the BDOT10k lines, the land cover, the soil groups, the depressions or the sewers. All other members null: loaded before the origin was recorded",
+            "enum": [
+              "streams",
+              "bdot_streams",
+              "land_cover",
+              "soil_hsg",
+              "depressions",
+              "sewers"
+            ],
+            "title": "Loaded Set",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The provider's id, `GUGIK`; null for the operator's own file",
+            "title": "Provider"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run that loaded it, one id for all that a run loads",
+            "title": "Run Id"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The SHA-256 of the file",
+            "title": "Sha256"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its version in the Kartograf store, a directory below the root",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "loaded_set",
+          "provider",
+          "dataset",
+          "version",
+          "area_code",
+          "sha256",
+          "loaded_at",
+          "run_id"
+        ],
+        "title": "DataInput",
+        "type": "object"
+      },
+      "DataProducer": {
+        "description": "The program that gives the data.",
+        "properties": {
+          "tool": {
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "Its version",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "version"
+        ],
+        "title": "DataProducer",
+        "type": "object"
+      },
+      "DataProvenance": {
+        "description": "Who gives the data and what they were made from (Nogat DAT-7.1).",
+        "properties": {
+          "inputs": {
+            "description": "The files, set by set",
+            "items": {
+              "$ref": "#/components/schemas/DataInput"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "producer": {
+            "$ref": "#/components/schemas/DataProducer"
+          }
+        },
+        "required": [
+          "producer",
+          "inputs"
+        ],
+        "title": "DataProvenance",
+        "type": "object"
+      },
       "DelineateNetworkRequest": {
         "description": "A closing section and the points above it whose network is delineated.",
         "properties": {
@@ -674,7 +831,7 @@
             "description": "Longest flow path from watershed divide (boundary) to outlet [km]; null when it starts at the head of the longest flow path",
             "title": "Divide Flow Path Km"
           },
-          "divide_slope": {
+          "divide_slope_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -683,8 +840,8 @@
                 "type": "null"
               }
             ],
-            "description": "Divide slope Rp = ΔH/P [‰]",
-            "title": "Divide Slope"
+            "description": "Divide slope Rp = ΔH/P [m/km]",
+            "title": "Divide Slope M Per Km"
           },
           "drainage_density_km_per_km2": {
             "anyOf": [
@@ -772,7 +929,7 @@
             "description": "(Elevation of the head of the longest flow path, the hydraulically most distant point of the watershed - outlet elevation) / flow_path_length_km [m/m]",
             "title": "Flow Path Slope M Per M"
           },
-          "forest_pct": {
+          "forest_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -784,7 +941,7 @@
               }
             ],
             "description": "Share of forest [%] (Lutz's W)",
-            "title": "Forest Pct"
+            "title": "Forest Percent"
           },
           "form_factor": {
             "anyOf": [
@@ -967,7 +1124,7 @@
             "description": "Length of the main channel along BDOT10k streams, counted from the outlet upstream [km]",
             "title": "Real Channel Length Km"
           },
-          "relief_ratio": {
+          "relief_ratio_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -976,8 +1133,8 @@
                 "type": "null"
               }
             ],
-            "description": "Relief ratio R = ΔH/√A [‰]",
-            "title": "Relief Ratio"
+            "description": "Relief ratio R = ΔH/√A [m/km]",
+            "title": "Relief Ratio M Per Km"
           },
           "ruggedness_number": {
             "anyOf": [
@@ -1018,7 +1175,7 @@
             "description": "Stream frequency Fs [1/km2]",
             "title": "Stream Frequency Per Km2"
           },
-          "urban_pct": {
+          "urban_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -1030,7 +1187,19 @@
               }
             ],
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
-            "title": "Urban Pct"
+            "title": "Urban Percent"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -1052,22 +1221,22 @@
             "title": "Area M2",
             "type": "number"
           },
+          "area_percent": {
+            "description": "Share of the area [%]",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Area Percent",
+            "type": "number"
+          },
           "group": {
             "description": "HSG group (A/B/C/D)",
             "title": "Group",
             "type": "string"
-          },
-          "percentage": {
-            "description": "Area percentage [%]",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Percentage",
-            "type": "number"
           }
         },
         "required": [
           "group",
-          "percentage",
+          "area_percent",
           "area_m2"
         ],
         "title": "HsgCategory",
@@ -1212,7 +1381,7 @@
                 "type": "null"
               }
             ],
-            "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it)"
+            "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it). The names of Nogat's data model are read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, `divide_slope_m_per_km`"
           },
           "morphometry_origin": {
             "anyOf": [
@@ -1616,7 +1785,7 @@
           },
           "nmt": {
             "additionalProperties": true,
-            "description": "`resolution_m` of the NMT and the `segment` of its store",
+            "description": "`resolution_m` of the NMT, the `segment` of its store and `vertical_crs`, the system of its heights",
             "title": "Nmt",
             "type": "object"
           },
@@ -1853,6 +2022,13 @@
             "title": "Area M2",
             "type": "number"
           },
+          "area_percent": {
+            "description": "Share of the area [%]",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Area Percent",
+            "type": "number"
+          },
           "category": {
             "description": "Land cover category name",
             "title": "Category",
@@ -1871,18 +2047,11 @@
             ],
             "description": "CN of the category for AMC II: area-weighted over its soil-cover complexes, its pieces on each hydrologic soil group (to 0.1); null without soil groups",
             "title": "Cn Value"
-          },
-          "percentage": {
-            "description": "Area percentage [%]",
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Percentage",
-            "type": "number"
           }
         },
         "required": [
           "category",
-          "percentage",
+          "area_percent",
           "area_m2"
         ],
         "title": "LandCoverCategory",
@@ -1913,14 +2082,14 @@
             "description": "Share of the watershed that the land cover covers [%]: below 100 at the border of Poland, where BDOT10k ends, and beside a county that was not loaded. The CN and the shares are those of this part",
             "title": "Covered Percent"
           },
-          "forest_pct": {
+          "forest_percent": {
             "description": "Share of forest [%] (Lutz's W)",
             "maximum": 100.0,
             "minimum": 0.0,
-            "title": "Forest Pct",
+            "title": "Forest Percent",
             "type": "number"
           },
-          "hsg_assumed_pct": {
+          "hsg_assumed_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -1932,13 +2101,13 @@
               }
             ],
             "description": "Share of the land cover whose soil group is assumed [%]: the soil data have a gap there, filled with the nearest group (or with the operator's group). Null without soil groups or when the database does not record it",
-            "title": "Hsg Assumed Pct"
+            "title": "Hsg Assumed Percent"
           },
-          "urban_pct": {
+          "urban_percent": {
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
             "maximum": 100.0,
             "minimum": 0.0,
-            "title": "Urban Pct",
+            "title": "Urban Percent",
             "type": "number"
           },
           "weighted_cn": {
@@ -1966,8 +2135,8 @@
         "required": [
           "categories",
           "weighted_imperviousness",
-          "forest_pct",
-          "urban_pct"
+          "forest_percent",
+          "urban_percent"
         ],
         "title": "LandCoverStats",
         "type": "object"
@@ -2756,7 +2925,7 @@
         "type": "object"
       },
       "MorphometricParameters": {
-        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_pct, urban_pct : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system",
+        "description": "Morphometric parameters compatible with Hydrolog's WatershedParameters.\n\nThis schema matches the Hydrolog library's WatershedParameters dataclass,\nenabling seamless integration between Hydrograf (GIS) and Hydrolog (hydrology).\n\nAttributes\n----------\narea_km2 : float\n    Watershed area [km2]\nperimeter_km : float\n    Watershed perimeter [km]\nlength_km : float\n    Watershed length (max distance from outlet) [km]\nelevation_min_m : float\n    Minimum elevation at outlet [m a.s.l.]\nelevation_max_m : float\n    Maximum elevation in watershed [m a.s.l.]\nelevation_mean_m : float, optional\n    Area-weighted mean elevation [m a.s.l.]\nmean_slope_m_per_m : float, optional\n    Area-weighted mean slope [m/m]\nchannel_length_km : float, optional\n    Main channel length along the DEM stream network, from the outlet to the\n    channel head at the accumulation threshold [km]\nchannel_slope_m_per_m : float, optional\n    Main channel slope from its source (the channel head) to the outlet [m/m]\nreal_channel_length_km : float, optional\n    Length of the main channel along BDOT10k streams, from the outlet [km]\nflow_path_length_km : float, optional\n    Longest flow path from the hydraulically most distant point of the\n    watershed (usually on the divide, possibly on an internal ridge) to the\n    outlet [km]\nflow_path_slope_m_per_m : float, optional\n    (Elevation of its head − outlet elevation) / its length [m/m]\nflow_path_equal_area_slope_m_per_m : float, optional\n    Equal-area slope of the longitudinal profile of the longest flow path,\n    S = 2A/L² (Lutz's Jg) [m/m]\noverland_length_km, overland_slope_m_per_m : float, optional\n    Length [km] and slope [m/m] of the overland segment of the longest flow\n    path, from its head to the DEM stream network of the delineation threshold\ncn : float, optional\n    SCS Curve Number (0-100); area-weighted values carry one decimal\nforest_percent, urban_percent : float, optional\n    Shares of forest and of urbanised land [%] in the land cover, Lutz's W and U\nsource : str, optional\n    Data source identifier\ncrs : str, optional\n    Coordinate reference system\nvertical_crs : str, optional\n    System of the heights",
         "properties": {
           "area_km2": {
             "description": "Watershed area [km2]",
@@ -2879,7 +3048,7 @@
             "description": "Longest flow path from watershed divide (boundary) to outlet [km]; null when it starts at the head of the longest flow path",
             "title": "Divide Flow Path Km"
           },
-          "divide_slope": {
+          "divide_slope_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -2888,8 +3057,8 @@
                 "type": "null"
               }
             ],
-            "description": "Divide slope Rp = ΔH/P [‰]",
-            "title": "Divide Slope"
+            "description": "Divide slope Rp = ΔH/P [m/km]",
+            "title": "Divide Slope M Per Km"
           },
           "drainage_density_km_per_km2": {
             "anyOf": [
@@ -2977,7 +3146,7 @@
             "description": "(Elevation of the head of the longest flow path, the hydraulically most distant point of the watershed - outlet elevation) / flow_path_length_km [m/m]",
             "title": "Flow Path Slope M Per M"
           },
-          "forest_pct": {
+          "forest_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -2989,7 +3158,7 @@
               }
             ],
             "description": "Share of forest [%] (Lutz's W)",
-            "title": "Forest Pct"
+            "title": "Forest Percent"
           },
           "form_factor": {
             "anyOf": [
@@ -3172,7 +3341,7 @@
             "description": "Length of the main channel along BDOT10k streams, counted from the outlet upstream [km]",
             "title": "Real Channel Length Km"
           },
-          "relief_ratio": {
+          "relief_ratio_m_per_km": {
             "anyOf": [
               {
                 "type": "number"
@@ -3181,8 +3350,8 @@
                 "type": "null"
               }
             ],
-            "description": "Relief ratio R = ΔH/√A [‰]",
-            "title": "Relief Ratio"
+            "description": "Relief ratio R = ΔH/√A [m/km]",
+            "title": "Relief Ratio M Per Km"
           },
           "ruggedness_number": {
             "anyOf": [
@@ -3223,7 +3392,7 @@
             "description": "Stream frequency Fs [1/km2]",
             "title": "Stream Frequency Per Km2"
           },
-          "urban_pct": {
+          "urban_percent": {
             "anyOf": [
               {
                 "maximum": 100.0,
@@ -3235,7 +3404,19 @@
               }
             ],
             "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
-            "title": "Urban Pct"
+            "title": "Urban Percent"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -3911,7 +4092,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
+            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
             "title": "Code",
             "type": "string"
           },
@@ -3939,10 +4120,10 @@
         "type": "object"
       },
       "OutletInfo": {
-        "description": "Information about watershed outlet point.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude in WGS84\nlongitude : float\n    Outlet longitude in WGS84\nelevation_m : float\n    Outlet elevation in meters above sea level",
+        "description": "Information about watershed outlet point.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude in WGS84\nlongitude : float\n    Outlet longitude in WGS84\nelevation_m : float\n    Outlet elevation in meters above sea level\nvertical_crs : str, optional\n    System of the elevation",
         "properties": {
           "elevation_m": {
-            "description": "Outlet elevation [m n.p.m.]",
+            "description": "Outlet elevation [m a.s.l.]",
             "title": "Elevation M",
             "type": "number"
           },
@@ -3955,6 +4136,18 @@
             "description": "Outlet longitude in WGS84",
             "title": "Longitude",
             "type": "number"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -4146,6 +4339,18 @@
             },
             "title": "Terms Notice",
             "type": "array"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           },
           "water_body": {
             "anyOf": [
@@ -4642,6 +4847,101 @@
         "title": "ProblemError",
         "type": "object"
       },
+      "ProvenanceListDocument": {
+        "description": "The files the data of an instance were made from.\n\nThe domain document `hydrograf-provenance/1`.",
+        "properties": {
+          "provenance": {
+            "$ref": "#/components/schemas/DataProvenance"
+          },
+          "schema": {
+            "default": "hydrograf-provenance/1",
+            "description": "`hydrograf-provenance/1`",
+            "examples": [
+              "hydrograf-provenance/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provenance"
+        ],
+        "title": "ProvenanceListDocument",
+        "type": "object"
+      },
+      "ProvenanceListResult": {
+        "properties": {
+          "check": {
+            "default": false,
+            "description": "Always false: no command plans",
+            "title": "Check",
+            "type": "boolean"
+          },
+          "command": {
+            "description": "The catalog name of the command",
+            "title": "Command",
+            "type": "string"
+          },
+          "notices": {
+            "description": "Notices about the result; empty without",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceListDocument"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The domain document"
+          },
+          "schema": {
+            "default": "hydrograf-result/1",
+            "description": "`hydrograf-result/1`",
+            "examples": [
+              "hydrograf-result/1"
+            ],
+            "title": "Schema",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok; cancelled for a job cancelled before it ended (`result` null)",
+            "enum": [
+              "ok",
+              "partial",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tool": {
+            "default": "hydrograf",
+            "description": "`hydrograf`",
+            "title": "Tool",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version of Hydrograf",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "command",
+          "status",
+          "result"
+        ],
+        "title": "ProvenanceListResult",
+        "type": "object"
+      },
       "RasterLayer": {
         "description": "What the pipeline tells of a layer it drew.",
         "properties": {
@@ -4949,6 +5249,18 @@
             ],
             "description": "The first matrix with tiles",
             "title": "Min Zoom"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights; absent when unknown",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -4990,9 +5302,16 @@
             "type": "array"
           },
           "elevations_m": {
-            "description": "Elevations [m a.s.l.]; 0.0 at the samples that dem_gaps marks",
+            "description": "Elevations [m a.s.l.]; null at the samples that dem_gaps marks",
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "Elevations M",
             "type": "array"
@@ -5019,6 +5338,18 @@
             "minimum": 0.0,
             "title": "Total Length M",
             "type": "number"
+          },
+          "vertical_crs": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; null when the instance does not name it",
+            "title": "Vertical Crs"
           }
         },
         "required": [
@@ -5627,7 +5958,7 @@
   "info": {
     "description": "Hydrological analysis system: watershed delineation, catchment parameters, design depths and design hydrographs in Poland. Every command answers the envelope `hydrograf-result/1`; a long one runs as a job (`POST /jobs`, `nogat-job/1`). The catalog is `GET /commands/list` and `GET /commands/schema`, the server's description `GET /server`. Errors are `application/problem+json` with a code of the shared Nogat error registry; texts follow `Accept-Language` (English by default, `pl` for Polish).",
     "title": "Hydrograf API",
-    "version": "0.13.1"
+    "version": "0.16.0.dev0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5910,90 +6241,6 @@
                 "16.9,52.3,17.4,52.6"
               ],
               "title": "Bbox"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "min_volume",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
-              "title": "Min Volume"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "max_volume",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
-              "title": "Max Volume"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "min_area",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
-              "title": "Min Area"
-            }
-          },
-          {
-            "deprecated": true,
-            "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
-            "in": "query",
-            "name": "max_area",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "minimum": 0,
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "deprecated": true,
-              "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
-              "title": "Max Area"
             }
           }
         ],
@@ -8169,6 +8416,83 @@
         "summary": "Report what Hydrograf knows at a point: coordinates, terrain, waters, land cover and sub-catchment.",
         "tags": [
           "point"
+        ]
+      }
+    },
+    "/provenance/list": {
+      "get": {
+        "description": "Each loaded set (the stream network with its sub-catchments, the land cover, the soil groups, the depressions, the sewers) with the files it was made from: the provider, the dataset, the version in the store, the SHA-256, the time and the run. When to use: to say exactly which data are behind a result. When not: for the providers' lines, use `layers attribution`. Limit: a large area has hundreds of sheets.\n\n**Rules**\n\n- Read an input that names its set alone as data of an unknown origin.\n\n**Example**\n\n- `GET /api/v1/provenance/list`",
+        "operationId": "hydrograf_provenance_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvenanceListResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "$ref": "#/components/responses/ClientRefusal"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "rate_limited",
+                  "detail": "Too many requests. Try again in 12 s.",
+                  "details": {
+                    "limit": 300,
+                    "reason": "request_limit",
+                    "retry_after_s": 12,
+                    "window_s": 60
+                  },
+                  "instance": "/api/v1/example",
+                  "status": 429,
+                  "title": "Too many requests",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "internal_error",
+                  "detail": "An internal error occurred.",
+                  "details": {
+                    "reason": "unexpected_exception"
+                  },
+                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
+                  "instance": "/api/v1/example",
+                  "status": 500,
+                  "title": "Internal error",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {},
+          {
+            "ClientKey": []
+          }
+        ],
+        "summary": "List the files the data of this server were made from, with their versions and SHA-256.",
+        "tags": [
+          "provenance"
         ]
       }
     },

@@ -153,6 +153,19 @@ class TestReadAsciiGrid:
         dem, meta = read_ascii_grid(asc_file)
         assert dem[0, 1] == pytest.approx(-9999.0)
 
+    def test_a_header_without_nodata_and_a_grid_of_one_row(self, tmp_path):
+        """NODATA_value may lack: the first row of heights was read as the header."""
+        asc_file = tmp_path / "test.asc"
+        header = "ncols 3\nnrows {}\nxllcorner 0\nyllcorner 0\ncellsize 10\n"
+
+        self._write_asc(asc_file, header.format(2) + "1 2 3\n4 5 6\n")
+        dem, meta = read_ascii_grid(asc_file)
+        assert dem.tolist() == [[1, 2, 3], [4, 5, 6]]
+        assert meta["nodata_value"] == -9999.0
+
+        self._write_asc(asc_file, header.format(1) + "1 2 3\n")
+        assert read_ascii_grid(asc_file)[0].tolist() == [[1, 2, 3]]
+
     def test_file_not_found(self):
         with pytest.raises(FileNotFoundError):
             read_ascii_grid(Path("/nonexistent/file.asc"))

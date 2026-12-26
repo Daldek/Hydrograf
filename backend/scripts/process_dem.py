@@ -53,6 +53,7 @@ from core.cell_parameters import (
     overland_segments,
 )
 from core.constants import PIPELINE_THRESHOLDS_M2
+from core.data_origins import file_origins, network_origins, record_origins
 from core.db_bulk import (
     insert_bdot_streams,
     insert_catchments,
@@ -1039,6 +1040,8 @@ def process_dem(
     units_scratch_dir: Path | None = None,
     units_resume: bool = True,
     fill_enclosed_nodata: bool = False,
+    made_from: Sequence[Path] = (),
+    burned_from: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """
     Process DEM file (ASC, VRT, or GeoTIFF) and extract stream network.
@@ -1119,6 +1122,11 @@ def process_dem(
         cell drains to the outer edge of the data. The filled cells hold DEM values
         from then on (``01_dem`` too). Default False: an enclosed nodata area is an
         outlet, as pyflwdir takes every cell next to nodata for one.
+    made_from : Sequence[Path]
+        The files the DEM was made from, for ``data_origins`` (default: the files of a
+        VRT, else the DEM itself).
+    burned_from : Sequence[Path]
+        The packages ``burn_streams_path`` was merged from (default: that file).
 
     Returns
     -------
@@ -1162,6 +1170,8 @@ def process_dem(
             units_catchments_path=units_catchments_path,
             units_catchments_layer=units_catchments_layer,
             units_catchments_key=units_catchments_key,
+            made_from=made_from,
+            burned_from=burned_from,
             scratch_dir=units_scratch_dir,
             resume=units_resume,
             fill_enclosed_nodata=fill_enclosed_nodata,
@@ -1216,6 +1226,7 @@ def process_dem(
             output_dir / f"{base_name}_01_dem.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
 
     # Downsample if requested (OOM prevention for large rasters)
@@ -1268,6 +1279,7 @@ def process_dem(
                 output_dir / f"{base_name}_02a_burned.tif",
                 nodata=nodata,
                 dtype="float32",
+                heights=True,
             )
 
         # Step 3b: Monotonic stream smoothing; the lake classification takes the
@@ -1292,6 +1304,7 @@ def process_dem(
                     output_dir / f"{base_name}_02b_smoothed.tif",
                     nodata=nodata,
                     dtype="float32",
+                    heights=True,
                 )
 
     # 2b. Classify endorheic lakes and compute drain points (optional)
@@ -1424,6 +1437,7 @@ def process_dem(
             output_dir / f"{base_name}_02_filled.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
         save_raster_geotiff(
             fdir,
@@ -1585,6 +1599,16 @@ def process_dem(
     if not dry_run:
         from core.database import get_db_session
 
+        dem_origins, burned_origins = network_origins(
+            input_path, made_from, burn_streams_path, burned_from
+        )
+        others = [Path(building_gpkg)] if building_gpkg is not None else []
+        if waterbody_mode not in ("auto", "none"):
+            others.append(Path(waterbody_mode))
+        if topology is not None and sewer_config is not None:
+            sewers = sewer_config["sewer"]
+            others.append(Path(sewers.get("source", sewers)["path"]))
+        other_origins = file_origins(file for file in others if file.is_file())
         with get_db_session() as db:
             # The network of the database is no longer the one of a run by PGW
             # units: that run and its pointer go in the transaction of the delete.
@@ -1595,6 +1619,12 @@ def process_dem(
                     text("DELETE FROM stream_network WHERE source = 'DEM_DERIVED'")
                 )
                 db.execute(text("DELETE FROM stream_catchments"))
+            record_origins(
+                db,
+                "streams",
+                [*dem_origins, *burned_origins, *other_origins],
+                whole=clear_existing,
+            )
             if clear_active_run(output_dir):
                 logger.info("Active run pointer removed from %s", output_dir)
             db.commit()
@@ -1608,6 +1638,7 @@ def process_dem(
                 logger.info("Loading BDOT streams into database...")
                 bdot_data = load_bdot_streams_from_gpkg(burn_streams_path)
                 if bdot_data:
+                    record_origins(db, "bdot_streams", burned_origins, whole=True)
                     bdot_count = insert_bdot_streams(db, bdot_data)
                     logger.info(f"Inserted {bdot_count} BDOT stream features")
 
@@ -1670,7 +1701,6 @@ def build_parser() -> Parser:
     parser.option(
         "--input-file",
         tr("raster NMT (.asc, .vrt, .tif)", "the DEM (.asc, .vrt, .tif)"),
-        old=("--input", "-i"),
         kind=Path,
         required=True,
     )
@@ -1680,7 +1710,6 @@ def build_parser() -> Parser:
             "przelicz NMT na tę rozdzielczość przed obliczeniami, by oszczędzić pamięć",
             "downsample the DEM to this resolution first, to save memory",
         ),
-        old=("--hydro-resolution",),
         kind=float,
         unit="m",
     )
@@ -1692,7 +1721,6 @@ def build_parser() -> Parser:
             "accumulation thresholds of the stream networks (default: "
             f"{','.join(map(str, PIPELINE_THRESHOLDS_M2))})",
         ),
-        old=("--thresholds",),
         kind=int,
         unit="m2",
     )
@@ -1712,13 +1740,11 @@ def build_parser() -> Parser:
             "GeoPackage/Shapefile z ciekami do wypalenia w NMT",
             "GeoPackage/Shapefile of the streams to burn into the DEM",
         ),
-        old=("--burn-streams",),
         kind=Path,
     )
     parser.option(
         "--burn-depth-m",
         tr("głębokość wypalania cieków", "depth of the burned streams"),
-        old=("--burn-depth",),
         kind=float,
         default=2.0,
         unit="m",
@@ -1735,13 +1761,11 @@ def build_parser() -> Parser:
         "--streams-vectorize",
         tr("zamień cieki na linie", "turn the streams into lines"),
         default=True,
-        old={"--skip-streams-vectorize": "--no-streams-vectorize"},
     )
     parser.switch(
         "--catchments",
         tr("wyznacz zlewnie cząstkowe", "delineate the sub-catchments"),
         default=True,
-        old={"--skip-catchments": "--no-catchments"},
     )
     add_waterbodies(parser)
     add_units_options(
@@ -1760,7 +1784,6 @@ def build_parser() -> Parser:
             "plik obszaru analizy, do którego jednostki są przycinane",
             "file of the analysis area, to which the units are clipped",
         ),
-        old=("--units-area",),
         kind=Path,
         exists=True,
     )
@@ -1778,7 +1801,6 @@ def build_parser() -> Parser:
         "--database",
         tr("wpisz wyniki do bazy", "store the results in the database"),
         default=True,
-        old={"--dry-run": "--no-database"},
     )
     parser.flag(
         "--force",
@@ -1786,12 +1808,10 @@ def build_parser() -> Parser:
             "najpierw usuń z bazy cieki i zlewnie wyznaczone z NMT",
             "first delete the streams and sub-catchments derived from a DEM",
         ),
-        old=("--clear-existing",),
     )
     parser.switch(
         "--save-intermediates",
         tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
-        old={"-s": "--save-intermediates"},
     )
     parser.option(
         "--output-dir",
@@ -1816,6 +1836,8 @@ def _check_options(args: argparse.Namespace, *, stores: bool) -> None:
         raise missing_option("--force")
     if not args.from_intermediates:
         require_path("--input-file", args.input_file)
+        if args.streams_file is not None:
+            require_path("--streams-file", args.streams_file)
         return
     if not args.thresholds_m2:
         raise missing_option("--thresholds-m2")

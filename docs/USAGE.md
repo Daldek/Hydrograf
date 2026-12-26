@@ -109,8 +109,8 @@ curl -s -X POST http://localhost:8080/api/v1/jobs \
 
 The answer is the job (`nogat-job/1`); `GET /api/v1/jobs/<id>` follows it until it ends and
 `GET /api/v1/jobs/<id>/result` gives the envelope, whose `result` holds `precipitation`
-(total and effective depths), `hydrograph` (`times_min`, `discharge_m3s`,
-`peak_discharge_m3s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
+(total and effective depths), `hydrograph` (`times_min`, `discharge_m3_per_s`,
+`peak_discharge_m3_per_s`, `time_to_peak_min`, `total_volume_m3`), `water_balance` and `metadata`
 (the time of concentration and the methods used).
 
 ### In QGIS
@@ -610,6 +610,7 @@ the request limit.
 | The terrain or the depressions as one image | `GET /layers/image` | DEM (GUGiK) |
 | The water bodies and streams of BDOT10k or the soil groups as GeoJSON | `GET /layers/export` | BDOT10k (GUGiK), SoilGrids |
 | What the data of this instance cover: the area, the counties, the NMT, the dates of the sources | `GET /instance/describe` | `instance.json` |
+| The files the data were made from: provider, dataset, version, SHA-256, time and run | `GET /provenance/list` | the table `data_origins` |
 | Closed depressions of the terrain | `GET /depressions/list` | DEM (GUGiK) |
 | The command catalog, a command's options and examples, the server's description; the jobs of the long commands | `GET /commands/list`, `GET /commands/schema`, `GET /server`, `POST /jobs` | none |
 | Administration: resources, DEM processing, cleanup, boundary and sewer upload | `/api/admin/*`, outside the prefix, with the `X-Admin-Key` header (see [Operator's page](#operators-page)) | none |

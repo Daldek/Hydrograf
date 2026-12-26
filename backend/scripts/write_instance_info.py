@@ -22,6 +22,8 @@ the boundary's file name.
 - ``counties``: the TERYT codes of the BDOT10k packages of the set, null when unknown;
 - ``nmt``: the NMT resolution (``--resolution``, else the set's NMT segment, else the
   cell of the saved DEM mosaic) and the set's segment;
+  ``vertical_crs`` is the system of its heights: of the set's segment, the saved mosaic
+  or the segment in the paths of ``--nmt``, else that of the file written before;
 - ``hsg``: the rule of the soil groups (``soil.hsg_depth_rule``, ADR-079) and the
   store segment of its raster: ``--hsg-depth-rule``, else the rule of the set record;
   null when unknown (a run that skipped step 5, data without a record);
@@ -60,8 +62,14 @@ from core.data_sources import (
     NMT,
     SOILGRIDS,
     ProductDates,
+    instance_vertical_crs,
     parse_sources,
     sources_member,
+)
+from core.height_systems import (
+    segment_vertical_crs,
+    sheets_vertical_crs,
+    vertical_crs,
 )
 from scripts._cli import Parser, Result, run, tr
 from utils.kartograf_store import HSG_DEPTH_RULES
@@ -263,6 +271,7 @@ def build_instance_info(
     boundary_layer: str | None = None,
     set_identity: dict[str, Any] | None = None,
     nmt_resolution_m: float | None = None,
+    nmt_vertical_crs: str | None = None,
     hsg_depth_rule: str | None = None,
     sources: Mapping[str, ProductDates] | None = None,
 ) -> dict[str, Any]:
@@ -283,6 +292,9 @@ def build_instance_info(
         record ``bootstrap_set.json``.
     nmt_resolution_m : float, optional
         The NMT resolution; default the one of the set's NMT segment.
+    nmt_vertical_crs : str, optional
+        The system of the heights of the NMT (``core.height_systems``); default the one
+        the set's NMT segment names.
     hsg_depth_rule : str, optional
         The rule of the soil groups of the data, a key of ``HSG_DEPTH_RULES``; default
         the one the set record keeps (``hsg_depth_rule``), else unknown.
@@ -314,7 +326,11 @@ def build_instance_info(
             "boundary": boundary.name if boundary else None,
         },
         "counties": sorted(counties) if counties is not None else None,
-        "nmt": {"resolution_m": nmt_resolution_m, "segment": segment},
+        "nmt": {
+            "resolution_m": nmt_resolution_m,
+            "segment": segment,
+            "vertical_crs": nmt_vertical_crs or segment_vertical_crs(segment),
+        },
         "hsg": (
             {
                 "depth_rule": hsg_depth_rule,
@@ -364,16 +380,16 @@ def _project_area(record: dict[str, Any]) -> Path:
     return project_area(read_project(Path(record["project"]["path"])))
 
 
-def _dem_resolution_m(nmt_dir: Path) -> float | None:
-    """Return the cell size of the saved DEM mosaic of ``nmt_dir``, None without one."""
+def _saved_dem(nmt_dir: Path) -> tuple[float | None, str | None]:
+    """Return the cell size and the height system of the saved DEM mosaic, if known."""
     import rasterio
 
     for name in ("dem_mosaic.tif", "dem_mosaic.vrt"):
         dem = nmt_dir / name
         if dem.is_file():
             with rasterio.open(dem) as src:
-                return round(float(src.res[0]), 3)
-    return None
+                return round(float(src.res[0]), 3), vertical_crs(src.crs)
+    return None, None
 
 
 def build_parser() -> Parser:
@@ -406,14 +422,12 @@ def build_parser() -> Parser:
             "granica obszaru (domyślnie obszar projektu zestawu)",
             "boundary of the area (default: the area of the set's project)",
         ),
-        old=("--boundary-file",),
         kind=Path,
         exists=True,
     )
     parser.option(
         "--layer",
         tr("warstwa pliku granicy", "layer of the boundary file"),
-        old=("--boundary-layer",),
     )
     parser.option(
         "--resolution",
@@ -513,8 +527,9 @@ def _run(args: argparse.Namespace) -> Result:
     if boundary is None and record is not None:
         boundary = _project_area(record)
     nmt_resolution = resolution_m(args.resolution) if args.resolution else None
+    dem_resolution, dem_system = _saved_dem(args.data_dir / "nmt")
     if nmt_resolution is None and record is None:
-        nmt_resolution = _dem_resolution_m(args.data_dir / "nmt")
+        nmt_resolution = dem_resolution
     run = data_sources(
         {
             NMT: data_files(args.nmt, names=_sheet_codes(args.nmt_sheets)),
@@ -529,6 +544,10 @@ def _run(args: argparse.Namespace) -> Result:
         boundary_layer=args.layer if args.geometry else None,
         set_identity=record,
         nmt_resolution_m=nmt_resolution,
+        # Like the sources, the system the file named before is kept
+        nmt_vertical_crs=dem_system
+        or sheets_vertical_crs(args.nmt)
+        or (None if record else instance_vertical_crs(str(args.frontend_data))),
         hsg_depth_rule=args.hsg_depth_rule,
         sources=merged_sources(read_sources(args.frontend_data), run),
     )

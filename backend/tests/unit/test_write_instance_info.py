@@ -70,7 +70,11 @@ def test_a_run_from_a_set_names_the_project_its_counties_and_its_nmt(boundary):
         "schema": INSTANCE_SCHEMA,
         "area": {"name": "h07", "area_km2": 6.0, "boundary": "zlewnia_testowa.gpkg"},
         "counties": ["0403", "3001", "3002"],
-        "nmt": {"resolution_m": 5.0, "segment": "nmt/pl_1992_5m_evrf2007"},
+        "nmt": {
+            "resolution_m": 5.0,
+            "segment": "nmt/pl_1992_5m_evrf2007",
+            "vertical_crs": "EPSG:9651",
+        },
         "hsg": {
             "depth_rule": "least-permeable",
             "segment": "hsg/global_soilgrids_0-100cm_least-permeable_mean",
@@ -112,7 +116,11 @@ def test_without_a_set_the_name_is_the_boundary_stem_and_nothing_is_credited(
     }
     assert info["counties"] is None
     assert info["set"] is None
-    assert info["nmt"] == {"resolution_m": 5.0, "segment": None}
+    assert info["nmt"] == {
+        "resolution_m": 5.0,
+        "segment": None,
+        "vertical_crs": None,
+    }
     assert info["hsg"] is None  # nothing says which rule made the soil groups
 
 

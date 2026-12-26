@@ -51,7 +51,7 @@ def get_hsg_for_boundary(boundary_wkb_hex: str, db: Session) -> dict[str, Any] |
         SELECT
             hsg_group,
             total_area_m2,
-            total_area_m2 / NULLIF(SUM(total_area_m2) OVER (), 0) * 100 AS percentage
+            total_area_m2 / NULLIF(SUM(total_area_m2) OVER (), 0) * 100 AS area_percent
         FROM grouped
         ORDER BY total_area_m2 DESC
     """)
@@ -67,7 +67,7 @@ def get_hsg_for_boundary(boundary_wkb_hex: str, db: Session) -> dict[str, Any] |
             {
                 "group": row.hsg_group,
                 "area_m2": float(row.total_area_m2),
-                "percentage": float(row.percentage),
+                "area_percent": float(row.area_percent),
             }
         )
 

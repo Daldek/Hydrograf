@@ -1,11 +1,13 @@
 # DATA_MODEL.md - Model Danych
 ## System Analizy Hydrologicznej
 
-**Wersja:** 1.13
+**Wersja:** 1.15
 **Data:** 2026-12-24
 **Status:** Approved
 
 **History:**
+- 1.15 (2026-12-25): the names of Nogat's data model are written: §6.4
+- 1.14 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)): §3.13 `data_origins`, §3.9 and §3.10 `updated_at` with its zone (migration 011)
 - 1.13 (2026-12-24): the table `feedback` dropped by migration 010 ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §2.1, §3.11, §4, §5, §9.2, §12.1
 - 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
 - 1.11 (2026-12-24): §9.2 names the tables only the database holds, without the dump commands
@@ -559,7 +561,7 @@ CREATE TABLE sewer_nodes (
     max_depth_m DOUBLE PRECISION,
     ponded_area_m2 DOUBLE PRECISION,
     outfall_type VARCHAR(20),
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_outlet_not_self CHECK (root_outlet_id != id),
     CONSTRAINT chk_node_type CHECK (node_type IN ('inlet', 'outlet', 'junction', 'storage'))
@@ -608,7 +610,7 @@ COMMENT ON COLUMN sewer_nodes.outfall_type IS 'Typ wylotu (np. river, ditch)';
 | `max_depth_m` | DOUBLE PRECISION | YES | NULL | Maksymalna głębokość studzienki [m] |
 | `ponded_area_m2` | DOUBLE PRECISION | YES | NULL | Powierzchnia zalewowa [m²] |
 | `outfall_type` | VARCHAR(20) | YES | NULL | Typ wylotu (np. river, ditch) |
-| `updated_at` | TIMESTAMP | YES | NOW() | Data aktualizacji |
+| `updated_at` | TIMESTAMPTZ | YES | NOW() | Data aktualizacji |
 
 ---
 
@@ -634,7 +636,7 @@ CREATE TABLE sewer_network (
     length_m DOUBLE PRECISION NOT NULL,
     slope_percent DOUBLE PRECISION,
     source VARCHAR(255) NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT chk_diameter_positive CHECK (diameter_mm IS NULL OR diameter_mm > 0),
     CONSTRAINT chk_length_positive CHECK (length_m > 0),
@@ -682,7 +684,7 @@ COMMENT ON COLUMN sewer_network.source IS 'Źródło danych (np. plik, WFS, DB)'
 | `length_m` | DOUBLE PRECISION | NO | - | Długość odcinka [m] |
 | `slope_percent` | DOUBLE PRECISION | YES | NULL | Spadek odcinka [%] |
 | `source` | VARCHAR(255) | NO | - | Źródło danych |
-| `updated_at` | TIMESTAMP | YES | NOW() | Data aktualizacji |
+| `updated_at` | TIMESTAMPTZ | YES | NOW() | Data aktualizacji |
 
 ---
 
@@ -703,6 +705,25 @@ One row of `processing_units` per owner of a run, keyed by `(run_id, owner_code)
 `completed_at` once its tiles are written), the bounds of the owner's cells on the shared grid (`row_start`, `row_stop`,
 `col_start`, `col_stop`, half-open cell indexes) and `outputs`, the manifest of its files (`stage` and the rasters: path, size,
 SHA-256) that a resumed run and the publication check again. The published tables themselves are unchanged.
+
+### 3.13 Table: `data_origins` (migration 011, ADR-105)
+
+One row for each file a loaded set was made from, written in the transaction of its rows (`core/data_origins.py`); `provenance
+list` gives them.
+
+| Column | Type | What it holds |
+|---|---|---|
+| `loaded_set` | VARCHAR(32) | `streams` (with the sub-catchments), `bdot_streams`, `land_cover`, `soil_hsg`, `depressions` or `sewers` |
+| `provider`, `dataset` | TEXT | the provider's id and the dataset's key (`GUGIK`, `pl.gugik.nmt_5m`); NULL for the operator's own file |
+| `version` | TEXT | the version in the Kartograf store, a directory below its root |
+| `area_code` | TEXT | the sheet or the county of the file |
+| `sha256` | CHAR(64) | the SHA-256 of the file |
+| `loaded_at`, `run_id` | TIMESTAMPTZ, TEXT | when and by which run it was loaded |
+
+A row with `loaded_set` alone (a check constraint allows no other gap) stands for the rows loaded before the migration: their
+origin is unknown.
+
+---
 
 ## 4. Relacje i Constraints
 
@@ -917,7 +938,7 @@ class DelineateRequest(BaseModel):
   "mode": "precomputed",
   "watershed": {
     "boundary_geojson": { "type": "Feature", "geometry": {...}, "properties": {...} },
-    "outlet": { "latitude": 52.123456, "longitude": 21.123456, "elevation_m": 145.5 },
+    "outlet": { "latitude": 52.123456, "longitude": 21.123456, "elevation_m": 145.5, "vertical_crs": "EPSG:9651" },
     "area_km2": 45.3,
     "hydrograph_available": true,
     "morphometry": { "area_km2": 45.3, "perimeter_km": 38.5, "length_km": 14.2, "cn": 72.4, "flow_path_equal_area_slope_m_per_m": 0.00848, ... },
@@ -1013,8 +1034,8 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   },
   "hydrograph": {
     "times_min": [0, 5, 10, 15, 20, 25, ..., 275],
-    "discharge_m3s": [0, 0, 0, 0.03, 1.11, 5.02, ..., 0],
-    "peak_discharge_m3s": 145.5,
+    "discharge_m3_per_s": [0, 0, 0, 0.03, 1.11, 5.02, ..., 0],
+    "peak_discharge_m3_per_s": 145.5,
     "time_to_peak_min": 70,
     "total_volume_m3": 536977
   },
@@ -1041,7 +1062,7 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   "notices": [
     {"level": "warning", "code": "outside_applicability", "message": "Hydrogram jednostkowy SCS: powierzchnia zlewni = 100 km² – powyżej zakresu stosowania 0–51,8 km². Wynik może być niewiarygodny."}
   ],
-  "hydrolog_version": "0.17.0",
+  "computed_with": {"tool": "hydrolog", "version": "0.17.0", "formula_versions": {...}},
   "formula_versions": {"beta_hyetograph": 1, "cover_cn": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
@@ -1054,7 +1075,7 @@ The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
+`computed_with` (Nogat DAT-7.3) and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` is the same. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
 
 ---
 
@@ -1085,7 +1106,8 @@ migrations/
     ├── 007_feedback_context.py                     # feedback.context, comments on the old form's columns (ADR-084)
     ├── 008_soil_hsg_assumed.py                     # soil_hsg.assumed: the gaps of the soil data (ADR-097)
     ├── 009_no_pmaxtp_depths.py                    # deletes PMAXTP's rows, drops precipitation_data when none is left (ADR-099)
-    └── 010_drop_feedback.py                       # drops feedback once it is empty (ADR-104)
+    ├── 010_drop_feedback.py                       # drops feedback once it is empty (ADR-104)
+    └── 011_data_origins.py                         # data_origins; updated_at with its zone (ADR-105)
 ```
 
 The migration numbers of the schema written before the squash (e.g. 003, 005 and 006 of `stream_network`, 014, 017, 021, 025) are the old migrations, now part of `001_initial_schema.py`; the numbers given with [ADR-054](DECISIONS.md#adr-054-baza-odniesienia-dla-hydraulic_length_km--outlet_flow_dist_m) (003), [ADR-070](decisions/0070-flow-path-heads-measured-in-preprocessing.md) (004), [ADR-071](decisions/0071-pgw-units-and-boundary-event-routing.md) (005), [ADR-075](decisions/0075-cn-of-soil-cover-complexes.md) (006), [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) (007) and ADR-099 (008) are the files above.
@@ -1193,7 +1215,7 @@ gdf.to_file('lasy.geojson', driver='GeoJSON')
 ### 12.1 Kluczowe Punkty
 
 - **10 tables:** land_cover, stream_network, stream_catchments, depressions, soil_hsg, bdot_streams, sewer_nodes, sewer_network (migration 001), processing_runs and processing_units (005); flow_network was dropped ([ADR-028](DECISIONS.md#adr-028-eliminacja-tabeli-flow_network-2026-02-17)), precipitation_data by migration 009 (ADR-099), feedback by 010 ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md))
-- **10 Alembic migrations** (001–010; 001 is the squashed initial schema)
+- **11 Alembic migrations** (001–011; 001 is the squashed initial schema)
 - **Uklad wspolrzednych:** EPSG:2180 (PL-1992)
 - **Indeksy przestrzenne (GIST)** dla wszystkich geometrii + partial indexes per threshold
 - **Walidacja** przez CHECK constraints

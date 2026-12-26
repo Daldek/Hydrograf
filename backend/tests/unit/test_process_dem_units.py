@@ -1,6 +1,7 @@
 """The run of ``process_dem --units``: what it records, publishes and leaves."""
 
 import contextlib
+import hashlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import fiona
+import geopandas as gpd
 import numpy as np
 import pytest
 import rasterio
@@ -16,6 +18,7 @@ from shapely.geometry import MultiPolygon, box, shape
 
 from core import unit_hydrology
 from core.active_run import ACTIVE_RUN_FILE, read_active_run
+from core.height_systems import horizontal_crs, vertical_crs
 from scripts import process_dem as single
 from scripts import process_dem_units as units
 from tests.dem_equivalence import (
@@ -80,9 +83,10 @@ def store(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         record.calls.append(("checkpoint_unit", run_id, owner, bbox, files))
 
     def publish_run(
-        db: Any, run_id: int, segments: Any, catchments: Any
+        db: Any, run_id: int, segments: Any, catchments: Any, origins: Any
     ) -> dict[str, int]:
         record.calls.append(("publish_run", run_id))
+        record.origins = origins
         if record.publish_error is not None:
             raise record.publish_error
         return {"stream_segments_inserted": 1, "catchments_inserted": 1}
@@ -182,6 +186,25 @@ def test_a_run_records_the_owners_with_cells_and_publishes_after_every_checkpoin
         "unit_mosaics",
         "publish",
     } <= set(stats["stages"])
+
+
+def test_the_origin_of_a_run_names_the_units_their_area_and_the_catchments(
+    scene, pgw, tmp_path, store
+):
+    """Their borders decide where the water is cut (DAT-7.1)."""
+    area = tmp_path / "area.gpkg"
+    gpd.GeoDataFrame(
+        {"name": ["area"]},
+        geometry=[box(XLL_M - 1e4, YLL_M - 1e4, XLL_M + 1e4, YLL_M + 1e4)],
+        crs="EPSG:2180",
+    ).to_file(area)
+
+    _run(scene, pgw, tmp_path, units_area_path=area)
+
+    assert [origin.sha256 for origin in store.origins] == [
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (scene.dem_path, *sorted([pgw, area]))
+    ]
 
 
 def test_a_published_run_is_the_active_one_and_leaves_no_scratch(
@@ -483,6 +506,8 @@ def test_a_run_of_catchment_groups_records_the_keys_of_each_unit(
     assert sum(map(len, keys.values())) > len(CODES)
 
     stats = _run(scene, pgw, tmp_path, units_catchments_path=path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert digest in [origin.sha256 for origin in store.origins]
 
     begin = store.calls[1][1]
     # The far PGW unit holds no catchment and is no unit
@@ -491,3 +516,20 @@ def test_a_run_of_catchment_groups_records_the_keys_of_each_unit(
     assert begin["config"]["catchments"] == {"layer": None, "key": "ID_HYD_10"}
     assert stats["catchments"] == sum(map(len, keys.values()))
     assert stats["pgw_owners"] == 3
+
+
+def test_the_rasters_of_heights_of_the_units_name_both_systems(scene, pgw, tmp_path):
+    with rasterio.open(scene.dem_path, "r+") as dem:
+        dem.crs = "EPSG:2180+9651"
+
+    stats = _run(scene, pgw, tmp_path, dry_run=True)
+
+    systems = {}
+    for path in Path(stats["unit_rasters_dir"]).glob("*.vrt"):
+        with rasterio.open(path) as mosaic:
+            assert horizontal_crs(mosaic.crs).to_epsg() == 2180
+            suffix = path.stem.removeprefix(f"{scene.dem_path.stem}_")
+            systems[suffix] = vertical_crs(mosaic.crs)
+    heights = {name for name, system in systems.items() if system == "EPSG:9651"}
+    assert heights == {"01_dem", "02_filled"}
+    assert len(systems) > len(heights)

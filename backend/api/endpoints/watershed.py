@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import rasterio
 from shapely import wkb
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
@@ -32,6 +33,7 @@ from core.attribution import DRAINAGE, ProviderLines, instance_lines
 from core.catchment_graph import CatchmentGraph, loaded_catchment_graph
 from core.config import get_settings
 from core.constants import DEFAULT_THRESHOLD_M2, HYDROGRAPH_AREA_LIMIT_KM2
+from core.data_sources import instance_vertical_crs
 from core.divide_flow_path import NO_FLOW_PATHS
 from core.errors import (
     CalculationError,
@@ -48,6 +50,7 @@ from core.handoff import (
     watershed_name,
     watershed_parameters,
 )
+from core.network_delineation import Click, open_network_rasters, snap_point
 from core.watershed_service import (
     boundary_to_polygon,
     build_hsg_stats,
@@ -172,6 +175,9 @@ def _build_watershed_response(
         outlet_idx=outlet_idx_for_stats,
     )
 
+    vertical_crs = instance_vertical_crs(get_settings().frontend_data_dir)
+    morph_dict["vertical_crs"] = vertical_crs
+
     # Override area from precise raster stats if different
     morph_dict["area_km2"] = round(area_km2, 4)
 
@@ -212,8 +218,8 @@ def _build_watershed_response(
     if lc_stats is not None:
         morph_dict["cn"] = lc_stats.weighted_cn
         morph_dict["imperviousness"] = round(lc_stats.weighted_imperviousness, 3)
-        morph_dict["forest_pct"] = lc_stats.forest_pct
-        morph_dict["urban_pct"] = lc_stats.urban_pct
+        morph_dict["forest_percent"] = lc_stats.forest_percent
+        morph_dict["urban_percent"] = lc_stats.urban_percent
 
     return WatershedResponse(
         boundary_geojson=_boundary_feature(boundary_poly, area_km2),
@@ -221,6 +227,7 @@ def _build_watershed_response(
             latitude=outlet_lat,
             longitude=outlet_lon,
             elevation_m=outlet_elevation,
+            vertical_crs=vertical_crs,
         ),
         area_km2=round(area_km2, 2),
         hydrograph_available=hydrograph_available,
@@ -309,6 +316,119 @@ def _loaded_catchment_graph(db: Session) -> CatchmentGraph:
     return cg
 
 
+def _nearest_stored(
+    point_2180: Point, threshold_m2: int, cg: CatchmentGraph, db: Session
+) -> dict[str, float] | None:
+    """Return the nearest place on a stream that works, for a cell not stored.
+
+    The processing deleted the detached parts of a sub-catchment below 50 m2, single
+    cells joined to it at a corner: a point there lies in a unit of the label raster
+    but in no polygon of ``stream_catchments``.
+
+    Parameters
+    ----------
+    point_2180 : Point
+        The point, in no stored sub-catchment, EPSG:2180.
+    threshold_m2 : int
+        Threshold of the sub-catchments looked up [m2].
+    cg : CatchmentGraph
+        The loaded graph.
+    db : Session
+        Database session.
+
+    Returns
+    -------
+    dict[str, float] or None
+        ``area_km2`` that drains to the cell of the point; ``nearest_latitude``,
+        ``nearest_longitude``, ``nearest_distance_m`` and ``nearest_area_km2`` of the
+        nearest cell that a stored sub-catchment holds: on the stream nearest the
+        point, in its unit, else in the next units down the flow. ``area_km2`` alone
+        when no cell within 50 m along the stream is stored. None when the point lies
+        in no unit of this threshold, as where the water leaves the terrain before it
+        reaches a stream, and without the rasters that say so.
+    """
+    click = Click("point", point_2180.x, point_2180.y)
+    settings = get_settings()
+    labels_path = settings.resolve_subcatchment_labels_path(threshold_m2)
+    if labels_path is None:
+        return None
+    with rasterio.open(labels_path) as labels:
+        if next(labels.sample([(click.x, click.y)]))[0] <= 0:
+            return None
+    try:
+        with open_network_rasters(settings) as (rasters, _):
+            transform = rasters.labels.transform
+            cell_km2 = rasters.cellsize_m**2 / 1_000_000
+            cells = int(next(rasters.acc.sample([(click.x, click.y)]))[0])
+            here = {"area_km2": round(cells * cell_km2, 6)}
+            try:
+                control = snap_point(rasters, cg, click, DEFAULT_THRESHOLD_M2)
+            except NotFoundError:
+                return here
+    except StoreUnavailableError:
+        return None
+    unit = control.place.unit
+    found = [
+        (Point(transform @ (place.cell[1] + 0.5, place.cell[0] + 0.5)), place)
+        for place in (control.place, *control.path, *control.upstream)
+    ]
+    found.sort(key=lambda f: (f[1].unit != unit, point_2180.distance(f[0])))
+    for centre, place in found:
+        try:
+            cg.find_catchment_at_point(centre.x, centre.y, threshold_m2, db)
+        except ValueError:
+            continue
+        longitude, latitude = transform_pl1992_to_wgs84(centre.x, centre.y)
+        return {
+            **here,
+            "nearest_latitude": round(latitude, 6),
+            "nearest_longitude": round(longitude, 6),
+            "nearest_distance_m": round(point_2180.distance(centre), 1),
+            "nearest_area_km2": round(place.accumulation_cells * cell_km2, 6),
+        }
+    return here
+
+
+def _catchment_at(
+    point_2180: Point, threshold_m2: int, cg: CatchmentGraph, db: Session
+) -> int:
+    """Return the graph node of the sub-catchment at a point.
+
+    Raises
+    ------
+    NotFoundError
+        ``catchment_cell_not_stored`` with the nearest place on a stream that works
+        when the storing left the cell out; else ``no_catchment_at_point``.
+    """
+    try:
+        return cg.find_catchment_at_point(point_2180.x, point_2180.y, threshold_m2, db)
+    except ValueError as e:
+        nearest = _nearest_stored(point_2180, threshold_m2, cg, db)
+        if nearest is None:
+            raise NotFoundError(
+                "no_catchment_at_point",
+                reason="no_catchment_at_point",
+                threshold_m2=threshold_m2,
+            ) from e
+        if "nearest_latitude" not in nearest:
+            raise NotFoundError(
+                "catchment_cells_not_stored",
+                reason="catchment_cell_not_stored",
+                threshold_m2=threshold_m2,
+                area_km2=nearest["area_km2"],
+            ) from e
+        raise NotFoundError(
+            "catchment_cell_not_stored",
+            reason="catchment_cell_not_stored",
+            threshold_m2=threshold_m2,
+            area_km2=nearest["area_km2"],
+            nearest_latitude=nearest["nearest_latitude"],
+            nearest_longitude=nearest["nearest_longitude"],
+            nearest_distance_m=nearest["nearest_distance_m"],
+            nearest_area_km2=nearest["nearest_area_km2"],
+        ) from e
+
+
 def _select_precomputed(
     threshold_m2: int,
     point_2180: Point,
@@ -331,19 +451,7 @@ def _select_precomputed(
             f"(no catchments below {DEFAULT_THRESHOLD_M2})"
         )
 
-    try:
-        clicked_idx = cg.find_catchment_at_point(
-            point_2180.x,
-            point_2180.y,
-            threshold,
-            db,
-        )
-    except ValueError as e:
-        raise NotFoundError(
-            "no_catchment_at_point",
-            reason="no_catchment_at_point",
-            threshold_m2=threshold,
-        ) from e
+    clicked_idx = _catchment_at(point_2180, threshold, cg, db)
 
     upstream_indices = cg.traverse_upstream(clicked_idx)
     bfs_segment_idxs = cg.get_segment_indices(upstream_indices, threshold)
@@ -497,20 +605,7 @@ def _delineate_precise(
 
     threshold = DEFAULT_THRESHOLD_M2
 
-    # Find catchment at finest threshold
-    try:
-        clicked_idx = cg.find_catchment_at_point(
-            point_2180.x,
-            point_2180.y,
-            threshold,
-            db,
-        )
-    except ValueError as e:
-        raise NotFoundError(
-            "no_catchment_at_point",
-            reason="no_catchment_at_point",
-            threshold_m2=threshold,
-        ) from e
+    clicked_idx = _catchment_at(point_2180, threshold, cg, db)
 
     # Raster delineation, in a window around the precomputed watershed of the point
     upstream_indices = cg.traverse_upstream(clicked_idx)

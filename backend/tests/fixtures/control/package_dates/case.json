@@ -1,0 +1,16 @@
+{
+  "spec": "package_dates",
+  "function": "scripts.write_instance_info.bdot10k_dates",
+  "source": {
+    "url": "https://opendata.geoportal.gov.pl/bdot10k/schemat2021/GPKG/12/1209_GPKG.zip",
+    "retrieved": "2026-12-23",
+    "piece": "the metadata Kartograf wrote beside the package: last_modified is the header of GUGiK, downloaded_at the moment of the download"
+  },
+  "arguments": {
+    "package": "1209.gpkg"
+  },
+  "expected": {
+    "created": [2026],
+    "acquired": ["2026-12-23"]
+  }
+}

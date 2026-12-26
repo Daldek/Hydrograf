@@ -1,0 +1,36 @@
+{
+  "spec": "cover_shares",
+  "function": "core.land_cover.summarize_complexes",
+  "source": {
+    "url": "https://opendata.geoportal.gov.pl/bdot10k/schemat2021/GPKG/12/1209_GPKG.zip",
+    "retrieved": "2026-12-25",
+    "sha256": "2ae16778b5ed04d95d387b1e2821ee9001d18f1aaf448601d843d59779ff9117",
+    "piece": "the areas of the control case bdot10k_cover [m2], all on soil group B, that of the unpaved square on an assumed one; the shares by division"
+  },
+  "arguments": {
+    "rows": [
+      ["zabudowa_przemysłowa", "KUPG:zakład prod.", 0.72, null, null, 281.4497],
+      ["zabudowa_przemysłowa", "KUPG:zakład prod.", 0.72, "B", false, 281.4497],
+      ["zabudowa_przemysłowa", "KUPG:zakład prod.", 0.72, null, null, 4765.8038],
+      ["zabudowa_przemysłowa", "KUPG:zakład prod.", 0.72, "B", false, 4765.8038],
+      ["zabudowa_przemysłowa", "PTNZ:przem.-skład.", 0.72, null, null, 2786.193],
+      ["zabudowa_przemysłowa", "PTNZ:przem.-skład.", 0.72, "B", false, 2786.193],
+      ["inny", "PTPL:nieutwardzony", 0.2, null, null, 2350.2136],
+      ["inny", "PTPL:nieutwardzony", 0.2, "B", true, 2350.2136],
+      ["woda", "PTWP", 1.0, null, null, 492.2908],
+      ["woda", "PTWP", 1.0, "B", false, 492.2908]
+    ]
+  },
+  "expected": {
+    "shares": {
+      "zabudowa_przemysłowa": 73.4,
+      "inny": 22.0,
+      "woda": 4.6
+    },
+    "total_area_m2": 10676.0,
+    "weighted_imperviousness": 0.618,
+    "forest_percent": 0.0,
+    "urban_percent": 73.4,
+    "hsg_assumed_percent": 22.0
+  }
+}

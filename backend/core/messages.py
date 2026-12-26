@@ -72,7 +72,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "route_not_found": Message(
         "No such route: {path}.",
-        "Nie ma takiej trasy: {path}.",
+        "Nie ma takiego adresu: {path}.",
     ),
     "method_not_supported": Message(
         "{method} is not supported on {path}.",
@@ -82,7 +82,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "http_error": Message(
         "The request failed with HTTP status {status}.",
-        "Żądanie zakończyło się statusem HTTP {status}.",
+        "Żądanie nie powiodło się: status HTTP {status}.",
     ),
     "internal_error": Message(
         "An internal error occurred.",
@@ -102,17 +102,18 @@ MESSAGES: Final[dict[str, Message]] = {
         "{variable} zawiera hasło bazy danych.",
         "Leave the password out of the address and put it alone in the file "
         "POSTGRES_PASSWORD_FILE names.",
-        "Usuń hasło z adresu i zapisz je samo w pliku, który wskazuje "
+        "Usuń hasło z adresu i zapisz samo hasło w pliku, który wskazuje "
         "POSTGRES_PASSWORD_FILE.",
     ),
     # --- Admin authentication ---
     "admin_key_not_configured": Message(
         "No admin API key is set on the server.",
-        "Serwer nie ma ustawionego klucza administratora.",
+        "Serwer nie ma ustawionego klucza API administratora.",
         "Put it in the file keys/hydrograf-admin.key of the configuration directory "
         "or in the one HYDROGRAF_ADMIN_API_KEY_FILE names; ADMIN_API_KEY is not read.",
-        "Zapisz go w pliku keys/hydrograf-admin.key katalogu konfiguracji albo w tym, "
-        "który wskazuje HYDROGRAF_ADMIN_API_KEY_FILE; ADMIN_API_KEY nie jest czytany.",
+        "Zapisz go w pliku keys/hydrograf-admin.key w katalogu konfiguracji albo w "
+        "pliku, który wskazuje HYDROGRAF_ADMIN_API_KEY_FILE; zmienna ADMIN_API_KEY "
+        "nie jest czytana.",
     ),
     "admin_key_missing": Message(
         "The admin API key is missing.",
@@ -129,9 +130,9 @@ MESSAGES: Final[dict[str, Message]] = {
     # --- Admin panel ---
     "unknown_cleanup_target": Message(
         "Unknown cleanup target: {target}.",
-        "Nieznany cel czyszczenia: {target}.",
+        "Nie wiadomo, co wyczyścić: {target}.",
         "Use one of: {allowed}.",
-        "Użyj jednego z: {allowed}.",
+        "Użyj jednej z wartości: {allowed}.",
     ),
     "filename_missing": Message(
         "No filename was provided.",
@@ -177,7 +178,8 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "bootstrap_source_required": Message(
         "Exactly one of bbox, sheets or boundary_file must be provided.",
-        "Podaj dokładnie jedno z: bbox, sheets, boundary_file.",
+        "Podaj obszar w dokładnie jeden sposób: bbox (prostokąt), sheets (arkusze) "
+        "albo boundary_file (plik granicy).",
     ),
     "invalid_sheet_code": Message(
         "Invalid sheet code: {sheet}.",
@@ -185,9 +187,9 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "invalid_bbox": Message(
         "Invalid bbox: {cause}.",
-        "Nieprawidłowy bbox: {cause}.",
+        "Nieprawidłowy prostokąt (bbox): {cause}.",
         "Use min_lon,min_lat,max_lon,max_lat in WGS84.",
-        "Użyj formatu min_lon,min_lat,max_lon,max_lat w WGS84.",
+        "Podaj min_lon,min_lat,max_lon,max_lat w stopniach (WGS84).",
     ),
     "bootstrap_start_failed": Message(
         "Cannot start bootstrap: {cause}",
@@ -204,13 +206,13 @@ MESSAGES: Final[dict[str, Message]] = {
     # --- The instance ---
     "layer_missing": Message(
         "This instance has no layer {layer}.",
-        "Ta instancja nie ma warstwy {layer}.",
+        "Ten serwer nie ma warstwy {layer}.",
         "The layers it has are those of layers describe.",
-        "Warstwy, które ma, podaje layers describe.",
+        "Jego warstwy podaje polecenie layers describe.",
     ),
     "instance_not_described": Message(
         "This instance has no description of its data.",
-        "Ta instancja nie ma opisu swoich danych.",
+        "Ten serwer nie ma opisu swoich danych.",
         "Write it with scripts.write_instance_info on the server.",
         "Zapisz go na serwerze skryptem scripts.write_instance_info.",
     ),
@@ -228,30 +230,31 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "run_as_job": Message(
         "{command} runs only as a job: its run can outlast a request.",
-        "{command} działa tylko jako zadanie: obliczenie może trwać dłużej niż "
-        "żądanie.",
+        "Polecenie {command} działa tylko jako zadanie: obliczenie może trwać dłużej "
+        "niż żądanie.",
         'Start it with POST /api/v1/jobs {{"command": "{command}", "options": '
         "{{…}}}} and follow jobs/<id>.",
         'Uruchom je przez POST /api/v1/jobs {{"command": "{command}", "options": '
-        "{{…}}}} i śledź jobs/<id>.",
+        "{{…}}}} i sprawdzaj jego stan pod adresem jobs/<id>.",
     ),
     "not_a_job": Message(
         "{command} is not served as a job.",
-        "{command} nie jest uruchamiane jako zadanie.",
+        "Polecenie {command} nie jest uruchamiane jako zadanie.",
         "Call its route {path}; jobs run {allowed}.",
-        "Wywołaj jego trasę {path}; jako zadania działają: {allowed}.",
+        "Wywołaj je pod adresem {path}; jako zadania działają: {allowed}.",
     ),
     "job_limit": Message(
         "{limit} of your jobs are running already.",
-        "Trwają już {limit} Twoje obliczenia.",
+        "Liczba Twoich trwających zadań osiągnęła limit: {limit}.",
         "Wait until one ends, or cancel one, then start the next.",
-        "Poczekaj, aż jedno się skończy, albo anuluj je i uruchom następne.",
+        "Poczekaj, aż jedno się skończy, albo anuluj jedno z nich, a potem uruchom "
+        "następne.",
     ),
     "job_expired": Message(
         "This server keeps no job {job_id}: a job is kept an hour after it ends and "
         "a restart of the server forgets the ended ones.",
-        "Ten serwer nie przechowuje zadania {job_id}: zadanie jest przechowywane "
-        "godzinę po zakończeniu, a restart serwera usuwa zakończone.",
+        "Ten serwer nie ma już zadania {job_id}: przechowuje je przez godzinę po "
+        "zakończeniu, a jego restart usuwa zakończone zadania.",
         "Start the job again.",
         "Uruchom zadanie ponownie.",
     ),
@@ -259,7 +262,7 @@ MESSAGES: Final[dict[str, Message]] = {
         "The job {job_id} has not ended yet.",
         "Zadanie {job_id} jeszcze się nie zakończyło.",
         "Ask for its result once GET jobs/{job_id} shows that it ended.",
-        "Poproś o wynik, gdy GET jobs/{job_id} pokaże, że się zakończyło.",
+        "Pobierz wynik, gdy GET jobs/{job_id} pokaże, że zadanie się zakończyło.",
     ),
     "job_interrupted": Message(
         "The job {job_id} was interrupted by a restart of the server and has no "
@@ -275,7 +278,7 @@ MESSAGES: Final[dict[str, Message]] = {
     # --- Watershed and hydrograph ---
     "catchment_graph_unavailable": Message(
         "The catchment graph is not loaded.",
-        "Graf zlewni nie został załadowany.",
+        "Serwer nie wczytał jeszcze danych o zlewniach (grafu zlewni).",
         "Try again in a moment.",
         "Spróbuj ponownie za chwilę.",
     ),
@@ -285,12 +288,33 @@ MESSAGES: Final[dict[str, Message]] = {
         "Click inside a catchment area.",
         "Kliknij w obszarze zlewni.",
     ),
+    "catchment_cell_not_stored": Message(
+        "The processing of the terrain left this cell out of the stored "
+        "sub-catchments.",
+        "Przetwarzanie terenu pominęło to miejsce (komórkę rastra) przy zapisie zlewni "
+        "cząstkowych.",
+        "Use the nearest place on a stream that works, {nearest_distance_m:.0f} m "
+        "away: {nearest_latitude:.6f}, {nearest_longitude:.6f}. It drains "
+        "{nearest_area_km2:.3f} km², this cell {area_km2:.3f} km².",
+        "Użyj najbliższego działającego miejsca na cieku, {nearest_distance_m:.0f} m "
+        "dalej: {nearest_latitude:.6f}, {nearest_longitude:.6f}. Spływa do niego woda "
+        "z {nearest_area_km2:.3f} km², a do tej komórki z {area_km2:.3f} km².",
+    ),
+    "catchment_cells_not_stored": Message(
+        "The processing of the terrain left this cell and the stream beside it out of "
+        "the stored sub-catchments.",
+        "Przetwarzanie terenu pominęło to miejsce (komórkę rastra) i ciek obok niego "
+        "przy zapisie zlewni cząstkowych.",
+        "Choose a place on a stream more than 50 m from here.",
+        "Wybierz miejsce na cieku dalej niż 50 m stąd.",
+    ),
     "catchment_too_large": Message(
         "The catchment ({area_km2:.1f} km²) exceeds the SCS-CN limit of "
         "{limit_km2} km².",
-        "Zlewnia ({area_km2:.1f} km²) przekracza limit SCS-CN ({limit_km2} km²).",
+        "Zlewnia ({area_km2:.1f} km²) jest za duża dla metody SCS-CN (najwyżej "
+        "{limit_km2} km²).",
         "Choose a point that drains a smaller catchment.",
-        "Wybierz punkt, który odwadnia mniejszą zlewnię.",
+        "Wybierz punkt o mniejszej zlewni.",
     ),
     "boundary_build_failed": Message(
         "The catchment boundary could not be built.",
@@ -307,10 +331,10 @@ MESSAGES: Final[dict[str, Message]] = {
     "precise_window_too_large": Message(
         "The watershed of this point is too large for the precise mode: its window "
         "of the rasters has {cells} cells, more than the {max_cells} allowed.",
-        "Zlewnia tego punktu jest za duża dla trybu dokładnego: jej okno rastrów ma "
-        "{cells} komórek, więcej niż dopuszczalne {max_cells}.",
+        "Zlewnia tego punktu jest za duża dla trybu dokładnego: obejmujący ją fragment "
+        "rastra ma {cells} komórek, więcej niż dopuszczalne {max_cells}.",
         "Give threshold_m2 to delineate it from the precomputed sub-catchments.",
-        "Podaj threshold_m2, by wyznaczyć ją ze zlewni cząstkowych.",
+        "Podaj próg threshold_m2, by wyznaczyć ją ze zlewni cząstkowych.",
     ),
     "raster_grids_differ": Message(
         "The DEM is not on the grid of the flow directions: its transform or its "
@@ -324,14 +348,14 @@ MESSAGES: Final[dict[str, Message]] = {
     "network_point_off_stream": Message(
         "Point {point_id} lies more than {snap_m:g} m from a stream of the "
         "{threshold_m2} m² network.",
-        "Punkt {point_id} leży dalej niż {snap_m:g} m od cieku sieci "
+        "Punkt {point_id} leży dalej niż {snap_m:g} m od cieku sieci o progu "
         "{threshold_m2} m².",
         "Place the point on a stream drawn on the map.",
         "Postaw punkt na cieku narysowanym na mapie.",
     ),
     "network_point_outside": Message(
         "Point {point_id} does not drain to the closing section {outlet_id}.",
-        "Punkt {point_id} nie odwadnia się do przekroju zamykającego {outlet_id}.",
+        "Woda z punktu {point_id} nie spływa do przekroju zamykającego {outlet_id}.",
         "Move the point onto a stream above the closing section.",
         "Przesuń punkt na ciek powyżej przekroju zamykającego.",
     ),
@@ -346,10 +370,10 @@ MESSAGES: Final[dict[str, Message]] = {
     "network_window_too_large": Message(
         "The catchment of the closing section is too large for a network: its "
         "window of the rasters has {cells} cells, more than the {max_cells} allowed.",
-        "Zlewnia przekroju zamykającego jest za duża dla sieci: jej okno rastrów ma "
-        "{cells} komórek, więcej niż dopuszczalne {max_cells}.",
+        "Zlewnia przekroju zamykającego jest za duża, by wyznaczyć sieć: obejmujący ją "
+        "fragment rastra ma {cells} komórek, więcej niż dopuszczalne {max_cells}.",
         "Choose a closing section that drains a smaller catchment.",
-        "Wybierz przekrój zamykający, który odwadnia mniejszą zlewnię.",
+        "Wybierz przekrój zamykający o mniejszej zlewni.",
     ),
     "network_rasters_missing": Message(
         "Rasters of the terrain are missing: {rasters}.",
@@ -380,38 +404,41 @@ MESSAGES: Final[dict[str, Message]] = {
     "lutz_parameters_missing": Message(
         "The Lutz method needs flow_path_length_km, length_to_centroid_km and "
         "flow_path_equal_area_slope_m_per_m.",
-        "Metoda Lutza wymaga flow_path_length_km, length_to_centroid_km i "
-        "flow_path_equal_area_slope_m_per_m.",
+        "Metoda Lutza wymaga długości najdłuższej drogi spływu (flow_path_length_km), "
+        "długości do środka ciężkości zlewni (length_to_centroid_km) i spadku "
+        "wyrównanego drogi spływu (flow_path_equal_area_slope_m_per_m).",
         "Delineate the watershed on this server, whose filled DEM gives the "
         "equal-area slope of the longest flow path, or give it in the morphometry.",
-        "Wyznacz zlewnię na tym serwerze, którego NMT daje spadek wyrównany "
-        "najdłuższej drogi spływu, albo podaj go w morfometrii.",
+        "Wyznacz zlewnię na tym serwerze, który liczy spadek wyrównany z wypełnionego "
+        "NMT, albo podaj go w morfometrii.",
     ),
     "snyder_parameters_missing": Message(
         "The Snyder model needs flow_path_length_km and length_to_centroid_km in the "
         "catchment parameters.",
-        "Model Snydera wymaga flow_path_length_km i length_to_centroid_km w "
-        "parametrach zlewni.",
+        "Model Snydera wymaga w parametrach zlewni długości najdłuższej drogi spływu "
+        "(flow_path_length_km) i długości do środka ciężkości zlewni "
+        "(length_to_centroid_km).",
     ),
     "unknown_attribution_line": Message(
         "custom_precipitation brings the line „{line}”, which is not a line of the "
         "{provider} data that derived_from names.",
-        "Seria opadu przynosi linię „{line}”, która nie jest linią danych {provider} "
-        "wskazanych w derived_from.",
+        "Seria opadu zawiera wiersz „{line}”, którego nie ma wśród wierszy danych "
+        "{provider} wskazanych w derived_from.",
         "Send the lines of the file the series was read from unchanged, as "
         "Obserwator's series export writes them; export a file of an older Obserwator "
         "again.",
-        "Wyślij linie pliku, z którego pochodzi seria, bez zmian, tak jak zapisuje je "
-        "eksport szeregu Obserwatora; plik starszego Obserwatora wyeksportuj ponownie.",
+        "Wyślij bez zmian wiersze pliku, z którego pochodzi seria, tak jak zapisuje je "
+        "eksport szeregu Obserwatora; plik ze starszego Obserwatora wyeksportuj "
+        "ponownie.",
     ),
     "attribution_line_without_origin": Message(
         "custom_precipitation brings the line „{line}” without derived_from, which "
         "names the data the series came from.",
-        "Seria opadu przynosi linię „{line}” bez derived_from, które wskazuje dane, z "
-        "których pochodzi seria.",
+        "Seria opadu zawiera wiersz „{line}”, ale nie podaje w derived_from, z jakich "
+        "danych pochodzi.",
         "Set derived_from to imgw or chmu, or leave the lines out for data of your "
         "own.",
-        "Ustaw derived_from na imgw albo chmu albo pomiń linie przy danych własnych.",
+        "Ustaw derived_from na imgw lub chmu, a przy własnych danych pomiń te wiersze.",
     ),
     "storm_not_whole_steps": Message(
         "The duration of {duration_min:g} min is not a whole number of time steps of "
@@ -419,7 +446,7 @@ MESSAGES: Final[dict[str, Message]] = {
         "Czas trwania {duration_min:g} min nie jest wielokrotnością kroku czasowego "
         "{timestep_min:g} min: hietogram projektowy składa się z całych kroków.",
         "Choose a time step that divides the duration.",
-        "Wybierz krok, który dzieli czas trwania.",
+        "Wybierz krok, który dzieli czas trwania bez reszty.",
     ),
     "tc_inputs_missing": Message(
         "The time of concentration by the {method} method needs: {missing}.",
@@ -457,9 +484,9 @@ MESSAGES: Final[dict[str, Message]] = {
         "longest flow path L: both run from the outlet, Lc along the main channel to "
         "its point nearest the centroid of the watershed, L to the divide.",
         "Metoda Lutza: długość do środka ciężkości zlewni Lc nie może być większa od "
-        "długości najdłuższej drogi spływu L: obie biegną od przekroju zamykającego, "
-        "Lc wzdłuż cieku głównego do jego punktu najbliższego środka ciężkości "
-        "zlewni, L do działu wodnego.",
+        "długości najdłuższej drogi spływu L. Obie mierzy się od przekroju "
+        "zamykającego: Lc wzdłuż cieku głównego do jego punktu położonego najbliżej "
+        "środka ciężkości zlewni, L do działu wodnego.",
         "Correct length_to_centroid_km or flow_path_length_km (advanced mode).",
         "Popraw Lc albo najdłuższą drogę spływu (tryb zaawansowany).",
     ),
@@ -468,14 +495,14 @@ MESSAGES: Final[dict[str, Message]] = {
         "cannot exceed 100% of the watershed.",
         "Metoda Lutza: udział terenów zurbanizowanych U i udział lasów W razem nie "
         "mogą przekroczyć 100% powierzchni zlewni.",
-        "Correct urban_pct or forest_pct (advanced mode).",
+        "Correct urban_percent or forest_percent (advanced mode).",
         "Popraw udział terenów zurbanizowanych albo lasów (tryb zaawansowany).",
     ),
     "kerby_kirpich_overland_not_shorter": Message(
         "Kerby-Kirpich: the longest flow path must be longer than its overland "
         "segment: the method times the rest of the path as channel flow.",
-        "Kerby–Kirpich: najdłuższa droga spływu musi być dłuższa od spływu "
-        "powierzchniowego: metoda liczy resztę drogi jako przepływ korytem.",
+        "Kerby–Kirpich: najdłuższa droga spływu musi być dłuższa od odcinka spływu "
+        "powierzchniowego, bo metoda liczy resztę drogi jako przepływ korytem.",
         "Choose another method of the time of concentration, or correct "
         "flow_path_length_km or overland_length_km (advanced mode).",
         "Wybierz inną metodę czasu koncentracji albo popraw najdłuższą drogę spływu "
@@ -496,23 +523,24 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "profile_too_few_coordinates": Message(
         "A LineString needs at least 2 coordinates.",
-        "LineString wymaga co najmniej 2 współrzędnych.",
+        "Linia (LineString) wymaga co najmniej 2 punktów.",
     ),
     "dem_unavailable": Message(
         "The DEM raster is not available.",
-        "Raster NMT nie jest dostępny.",
+        "Raster wysokości terenu (NMT) nie jest dostępny.",
         "Contact the administrator.",
         "Skontaktuj się z administratorem.",
     ),
     "cn_missing": Message(
         "The watershed has no curve number (CN): its land cover or its soil groups "
         "are missing.",
-        "Zlewnia nie ma parametru CN: brakuje pokrycia terenu albo grup glebowych.",
+        "Zlewnia nie ma parametru CN: brakuje danych o pokryciu terenu albo o grupach "
+        "glebowych.",
         "Give the CN (morphometry.cn), or ask the operator to load the land cover and "
         "the soil groups (soil.default_hsg for an area without soil data).",
-        "Podaj CN (morphometry.cn, w trybie zaawansowanym) albo poproś operatora o "
-        "wczytanie pokrycia terenu i grup glebowych (soil.default_hsg dla obszaru bez "
-        "danych o glebie).",
+        "Podaj CN (morphometry.cn, w trybie zaawansowanym) albo poproś administratora "
+        "o wczytanie pokrycia terenu i grup glebowych (soil.default_hsg dla obszaru "
+        "bez danych o glebie).",
     ),
     "cn_not_determined": Message(
         "The CN of the watershed cannot be determined: neither the database nor "
@@ -521,8 +549,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "pokrycia terenu z grupami glebowymi.",
         "Give the CN with --cn, or load the data with scripts.bootstrap (steps 4 and "
         "5; soil.default_hsg for an area without soil data).",
-        "Podaj CN opcją --cn albo wczytaj dane przez scripts.bootstrap (kroki 4 i 5; "
-        "soil.default_hsg dla obszaru bez danych o glebie).",
+        "Podaj CN opcją --cn albo wczytaj dane skryptem scripts.bootstrap (kroki 4 i "
+        "5; soil.default_hsg dla obszaru bez danych o glebie).",
     ),
     "no_elevation_data": Message(
         "There is no elevation data for the line.",
@@ -539,7 +567,7 @@ MESSAGES: Final[dict[str, Message]] = {
     # --- Point identification ---
     "no_data_at_point": Message(
         "There is no data at this point: it lies outside the area of Hydrograf's data.",
-        "Brak danych w tym miejscu: punkt leży poza obszarem danych Hydrografu.",
+        "Brak danych w tym miejscu: punkt leży poza obszarem danych Hydrografa.",
         "Click inside the area covered by the data.",
         "Kliknij w obszarze objętym danymi.",
     ),
@@ -550,7 +578,7 @@ MESSAGES: Final[dict[str, Message]] = {
     # --- The command lines of the scripts (AGI-3.3) ---
     "cli_unknown_command": Message(
         "{value} is no command: a script takes only options.",
-        "{value} to nie jest komenda: skrypt przyjmuje tylko opcje.",
+        "{value} to nie jest polecenie: skrypt przyjmuje tylko opcje.",
         "Every value has an option of its own, see --help.",
         "Każda wartość ma swoją opcję, zobacz --help.",
     ),
@@ -568,7 +596,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "cli_one_of_missing": Message(
         "One of these options is required: {options}.",
-        "Brak jednej z opcji: {options}.",
+        "Wymagana jest jedna z opcji: {options}.",
         "Give one of them.",
         "Podaj jedną z nich.",
     ),
@@ -650,7 +678,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "cli_confirmation_required": Message(
         "The run deletes data and there is no terminal to ask at.",
-        "Skrypt usuwa dane, a nie ma terminala, w którym mógłby zapytać.",
+        "Skrypt usuwa dane, a nie ma terminala, w którym mógłby zapytać o zgodę.",
         "Look at the plan with --check, then confirm with --yes.",
         "Obejrzyj plan z --check, potem potwierdź opcją --yes.",
     ),
@@ -678,7 +706,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "cli_kartograf_failed": Message(
         "Kartograf refused or failed: {cause}",
-        "Kartograf odmówił albo zawiódł: {cause}",
+        "Kartograf odrzucił polecenie albo zakończył się błędem: {cause}",
     ),
     "cli_download_failed": Message(
         "The download failed: {cause}.",
@@ -694,9 +722,9 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "cli_internal_error": Message(
         "The script failed: {cause}.",
-        "Skrypt zawiódł: {cause}.",
+        "Skrypt zakończył się błędem: {cause}.",
         "The traceback stands above.",
-        "Ślad błędu stoi wyżej.",
+        "Szczegóły błędu (traceback) są wyżej.",
     ),
     "cli_copy_stale": Message(
         "Generated files differ from what the script would write: {files}.",
@@ -710,15 +738,16 @@ MESSAGES: Final[dict[str, Message]] = {
         "Czas trwania opadu {duration_min} min nie jest wielokrotnością kroku "
         "{timestep_min} min: hietogram składa się z całych kroków.",
         "Choose a step that divides it, such as --timestep-min {suggested}.",
-        "Wybierz krok, który go dzieli, np. --timestep-min {suggested}.",
+        "Wybierz krok, który dzieli czas trwania opadu bez reszty, np. --timestep-min "
+        "{suggested}.",
     ),
     "storm_depth_not_rain": Message(
         "A rainfall of {precipitation_mm} mm in {duration_min} min is not real: it is "
         "above the envelope of the greatest rainfalls measured on earth, {limit_mm} mm "
         "for this duration.",
         "Opad {precipitation_mm} mm w ciągu {duration_min} min jest nierealny: "
-        "przekracza obwiednię największych opadów zmierzonych na świecie, {limit_mm} "
-        "mm dla tego czasu trwania.",
+        "przekracza górną granicę (obwiednię) największych opadów zmierzonych na "
+        "świecie, {limit_mm} mm dla tego czasu trwania.",
         "Check the units: the depth is in millimetres, the duration in minutes.",
         "Sprawdź jednostki: opad podaj w milimetrach, czas trwania w minutach.",
     ),
@@ -765,8 +794,8 @@ MESSAGES: Final[dict[str, Message]] = {
     "project_file_invalid": Message(
         "The project file {path} breaks the rule {rule} of archiwista-project/1 at the "
         "JSON pointer '{pointer}'.",
-        "Plik projektu {path} narusza regułę {rule} formatu archiwista-project/1 we "
-        "wskaźniku JSON '{pointer}'.",
+        "Plik projektu {path} narusza regułę {rule} formatu archiwista-project/1 w "
+        "polu „{pointer}” (wskaźnik JSON).",
         "Open the project's card in Archiwista: it names the problem.",
         "Otwórz kartę projektu w Archiwiście: wskaże problem.",
     ),
@@ -774,7 +803,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "{path} cannot be read: {cause}",
         "Nie można odczytać {path}: {cause}",
         "Grant the bootstrap read access to the project and the store (ADR-067).",
-        "Nadaj bootstrapowi prawo odczytu projektu i magazynu (ADR-067).",
+        "Nadaj skryptowi scripts.bootstrap prawo odczytu projektu i magazynu "
+        "(ADR-067).",
     ),
     "project_area_unset": Message(
         "The project {project} has no area.",
@@ -798,7 +828,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "project_area_unreadable": Message(
         "The area file {path} cannot be read as an area: {cause}",
-        "Nie można odczytać pliku obszaru {path} jako obszaru: {cause}",
+        "Nie można odczytać obszaru z pliku {path}: {cause}",
         "In Archiwista, set the project's area again on its card.",
         "Ustaw obszar projektu ponownie na jego karcie w Archiwiście.",
     ),
@@ -819,12 +849,13 @@ MESSAGES: Final[dict[str, Message]] = {
     "set_digest_mismatch": Message(
         "The pins of the set {name} do not match its pins_sha256 (recorded {expected}, "
         "computed {actual}): the project file was changed outside Archiwista.",
-        "Piny zestawu {name} nie zgadzają się z jego pins_sha256 (zapisany {expected}, "
-        "obliczony {actual}): plik projektu zmieniono poza Archiwistą.",
+        "Lista przypiętych plików zestawu {name} nie zgadza się z jego sumą "
+        "pins_sha256 (zapisana {expected}, obliczona {actual}): plik projektu "
+        "zmieniono poza Archiwistą.",
         "In Archiwista, check the set („Weryfikuj”), then „Otwórz do edycji” and "
         "„Zamknij zestaw” to record its pins again.",
         "Sprawdź zestaw w Archiwiście („Weryfikuj”), potem „Otwórz do edycji” i "
-        "„Zamknij zestaw”, aby zapisać jego piny na nowo.",
+        "„Zamknij zestaw”, aby zapisać tę listę na nowo.",
     ),
     "project_store_unset": Message(
         "The project {project} names no Kartograf store.",
@@ -834,7 +865,7 @@ MESSAGES: Final[dict[str, Message]] = {
     ),
     "project_store_unusable": Message(
         "The project's Kartograf store {root} cannot be used ({state}).",
-        "Nie można użyć magazynu Kartografa projektu {root} ({state}).",
+        "Nie można użyć magazynu Kartografa {root}, który wskazuje projekt ({state}).",
         "Check that the store is mounted at this path, or change the project's store "
         "in Archiwista („Zmień…”).",
         "Sprawdź, czy magazyn jest zamontowany pod tą ścieżką, albo zmień magazyn "
@@ -848,15 +879,15 @@ MESSAGES: Final[dict[str, Message]] = {
         "Point {setting} at the Kartograf store: in a deployment it is kartograf/ in "
         "the data_dir of [nogat] in nogat.toml (NOGAT_CONFIG), mounted at the same "
         "path on every host (Nogat DEV-18.7).",
-        "Wskaż w {setting} magazyn Kartografa: we wdrożeniu to kartograf/ w data_dir z "
-        "[nogat] pliku nogat.toml (NOGAT_CONFIG), zamontowanym pod tą samą ścieżką na "
-        "każdym komputerze (Nogat DEV-18.7).",
+        "Wskaż w {setting} magazyn Kartografa: na serwerze to katalog kartograf/ w "
+        "data_dir z sekcji [nogat] pliku nogat.toml (NOGAT_CONFIG), zamontowany pod tą "
+        "samą ścieżką na każdym komputerze (Nogat DEV-18.7).",
     ),
     "project_store_mismatch": Message(
         "The project's Kartograf store {root} is not the store {shared} that "
         "HYDROGRAF_KARTOGRAF_ROOT names.",
-        "Magazyn Kartografa projektu {root} to nie magazyn {shared} wskazany przez "
-        "HYDROGRAF_KARTOGRAF_ROOT.",
+        "Magazyn Kartografa {root}, który wskazuje projekt, to nie {shared}, który "
+        "wskazuje HYDROGRAF_KARTOGRAF_ROOT.",
         "Mount the project's store at its own path and set HYDROGRAF_KARTOGRAF_ROOT "
         "to it.",
         "Zamontuj magazyn projektu pod jego własną ścieżką i ustaw na nią "
@@ -874,7 +905,7 @@ MESSAGES: Final[dict[str, Message]] = {
         "Pinned files of the set {name} whose size or SHA-256 differs from the pin: "
         "{count}.",
         "Przypięte pliki zestawu {name}, których rozmiar lub SHA-256 różni się od "
-        "pinu: {count}.",
+        "zapisanego w zestawie: {count}.",
         "In Archiwista, check the set („Weryfikuj”, archiwista project verify), then "
         "„Przywróć brakujące”.",
         "Sprawdź zestaw w Archiwiście („Weryfikuj”, archiwista project verify), potem "
@@ -885,7 +916,7 @@ MESSAGES: Final[dict[str, Message]] = {
         "Przypięte pliki zestawu {name}, których nie można odczytać: {count} "
         "({cause}).",
         "Grant the bootstrap read access to the store (ADR-067).",
-        "Nadaj bootstrapowi prawo odczytu magazynu (ADR-067).",
+        "Nadaj skryptowi scripts.bootstrap prawo odczytu magazynu (ADR-067).",
     ),
     "set_sheets_missing": Message(
         "NMT sheets ({resolution}) of the project's area that the set {name} lacks: "
@@ -895,9 +926,9 @@ MESSAGES: Final[dict[str, Message]] = {
         "In Archiwista: „Otwórz do edycji”, add an elevation download over the "
         "project's area (a sheet the source lacks at this resolution: the same sheet "
         "at a finer one, e.g. NMT 1 m), then „Zamknij zestaw”.",
-        "W Archiwiście: „Otwórz do edycji”, dodaj polecenie elevation download na "
-        "obszarze projektu (arkusz, którego źródło nie ma w tej rozdzielczości: ten "
-        "sam arkusz w drobniejszej, np. NMT 1 m), potem „Zamknij zestaw”.",
+        "W Archiwiście wybierz „Otwórz do edycji”, dodaj polecenie elevation download "
+        "dla obszaru projektu (gdy źródło nie ma arkusza w tej rozdzielczości, weź go "
+        "w dokładniejszej, np. NMT 1 m), potem wybierz „Zamknij zestaw”.",
     ),
     "set_counties_missing": Message(
         "Counties of the NMT mosaic whose BDOT10k package the set {name} lacks: "
@@ -906,8 +937,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "{count}.",
         "In Archiwista: „Otwórz do edycji”, add a landcover download over the "
         "project's area, then „Zamknij zestaw”.",
-        "W Archiwiście: „Otwórz do edycji”, dodaj polecenie landcover download na "
-        "obszarze projektu, potem „Zamknij zestaw”.",
+        "W Archiwiście wybierz „Otwórz do edycji”, dodaj polecenie landcover download "
+        "dla obszaru projektu, potem wybierz „Zamknij zestaw”.",
     ),
     "set_hsg_missing": Message(
         "The set {name} has no HSG raster of {segment} (soil.hsg_depth_rule "
@@ -916,8 +947,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "{depth_rule}) pokrywającego mozaikę NMT.",
         "In Archiwista: „Otwórz do edycji”, add the call {command}, then „Zamknij "
         "zestaw”.",
-        "W Archiwiście: „Otwórz do edycji”, dodaj polecenie {command}, potem "
-        "„Zamknij zestaw”.",
+        "W Archiwiście wybierz „Otwórz do edycji”, dodaj polecenie {command}, potem "
+        "wybierz „Zamknij zestaw”.",
     ),
     "nmt_coverage_gap": Message(
         "The NMT sheets leave {area_km2} km² of the area, or of the inside of their "
@@ -928,16 +959,16 @@ MESSAGES: Final[dict[str, Message]] = {
         "download over them, „Zamknij zestaw”), or run with --allow-uncovered "
         "(ADR-076).",
         "Dodaj brakujące arkusze (w Archiwiście: „Otwórz do edycji”, polecenie "
-        "elevation download na nich, „Zamknij zestaw”) albo uruchom z "
+        "elevation download dla nich, „Zamknij zestaw”) albo uruchom z "
         "--allow-uncovered (ADR-076).",
     ),
     "set_unit_ambiguous": Message(
         "Units with more than one version in the set {name} ({count}): {units}.",
-        "Jednostki z więcej niż jedną wersją w zestawie {name} ({count}): {units}.",
+        "Dane, które zestaw {name} ma w więcej niż jednej wersji ({count}): {units}.",
         "In Archiwista: „Otwórz do edycji”, keep one version per sheet, county and "
         "raster, then „Zamknij zestaw”.",
-        "W Archiwiście: „Otwórz do edycji”, zostaw jedną wersję na arkusz, powiat i "
-        "raster, potem „Zamknij zestaw”.",
+        "W Archiwiście wybierz „Otwórz do edycji”, zostaw po jednej wersji każdego "
+        "arkusza, powiatu i rastra, potem wybierz „Zamknij zestaw”.",
     ),
     "prg_unavailable": Message(
         "The county register (PRG) did not answer: {cause}",

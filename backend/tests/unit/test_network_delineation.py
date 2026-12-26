@@ -21,6 +21,7 @@ import core.config
 import core.network_delineation
 from api.endpoints.watershed import (
     _build_watershed_response,
+    _catchment_at,
     delineate_watershed,
 )
 from core.cell_parameters import CellWindow, read_cells
@@ -428,9 +429,9 @@ def test_every_element_of_whole_units_has_the_parameters_of_the_panel(
                 differences.append((item.id, field, want, have))
         if element.watershed.outlet.elevation_m != panel.outlet.elevation_m:
             differences.append((item.id, "outlet elevation", panel.outlet, element))
-        shares = {c.category: c.percentage for c in panel.land_cover_stats.categories}
+        shares = {c.category: c.area_percent for c in panel.land_cover_stats.categories}
         mine = {
-            c.category: c.percentage
+            c.category: c.area_percent
             for c in element.watershed.land_cover_stats.categories
         }
         if mine != shares:
@@ -658,6 +659,97 @@ def test_a_point_at_the_mouth_of_a_tributarys_tributary_is_that_confluence(
     ]
 
 
+class TestACellTheStoringLeftOut:
+    """A point in a unit of the rasters but in no stored sub-catchment."""
+
+    @staticmethod
+    def _refusal(run, graph, monkeypatch, cell, missing):
+        """Look up a cell while the stored sub-catchments lack ``missing``."""
+
+        def stored(x, y, threshold_m2, db):
+            for gap in missing:
+                if (x, y) == pytest.approx(run.cell_centre_xy(*gap)):
+                    raise ValueError("no sub-catchment")
+            return 0
+
+        monkeypatch.setattr(graph, "find_catchment_at_point", stored)
+        with pytest.raises(NotFoundError) as refused:
+            _catchment_at(Point(run.cell_centre_xy(*cell)), UNITS, graph, None)
+        return refused.value
+
+    def test_the_refusal_names_the_nearest_cell_of_the_stream(
+        self, run, graph, settings, monkeypatch
+    ):
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+        gap = [(100, 85), (101, 85)]
+
+        refused = self._refusal(run, graph, monkeypatch, gap[0], gap)
+
+        assert refused.details["reason"] == "catchment_cell_not_stored"
+        place = transform_wgs84_to_pl1992(
+            refused.details["nearest_latitude"], refused.details["nearest_longitude"]
+        )
+        assert (place.x, place.y) == pytest.approx(run.cell_centre_xy(99, 85), abs=0.2)
+        assert refused.details["nearest_distance_m"] == 10.0
+        assert 0 < refused.details["nearest_area_km2"] < refused.details["area_km2"]
+
+    def test_a_cell_in_no_unit_of_the_threshold_is_not_called_left_out(
+        self, run, graph, settings, monkeypatch, tmp_path
+    ):
+        # The water leaves the terrain before it reaches a stream of the threshold: a
+        # unit of the finest threshold holds the cell, none of this one
+        coarse = tmp_path / "labels.tif"
+        with (
+            rasterio.open(
+                settings.resolve_pipeline_raster(f"10_subcatchments_{UNITS}")
+            ) as units,
+            rasterio.open(coarse, "w", **units.profile) as empty,
+        ):
+            empty.write(np.zeros(units.shape, units.dtypes[0]), 1)
+        found = type(settings).resolve_pipeline_raster
+        monkeypatch.setattr(
+            type(settings),
+            "resolve_pipeline_raster",
+            lambda self, name: (
+                str(coarse) if name == "10_subcatchments_1000000" else found(self, name)
+            ),
+        )
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+
+        def stored(x, y, threshold_m2, db):
+            raise ValueError("no sub-catchment")
+
+        monkeypatch.setattr(graph, "find_catchment_at_point", stored)
+        with pytest.raises(NotFoundError) as refused:
+            _catchment_at(Point(run.cell_centre_xy(100, 85)), 1_000_000, graph, None)
+
+        assert refused.value.details["reason"] == "no_catchment_at_point"
+
+    def test_a_stream_left_out_as_a_whole_is_named_without_a_place(
+        self, run, graph, settings, monkeypatch
+    ):
+        monkeypatch.setattr("api.endpoints.watershed.get_settings", lambda: settings)
+        stream = [(row, 85) for row in range(90, 111)]
+
+        refused = self._refusal(run, graph, monkeypatch, (100, 85), stream)
+
+        assert refused.message_id == "catchment_cells_not_stored"
+        assert refused.details["reason"] == "catchment_cell_not_stored"
+        assert "nearest_latitude" not in refused.details
+
+    def test_without_the_rasters_the_refusal_is_plain(
+        self, run, graph, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(
+            "api.endpoints.watershed.get_settings",
+            lambda: Settings(dem_dir=str(tmp_path)),
+        )
+
+        refused = self._refusal(run, graph, monkeypatch, (100, 85), [(100, 85)])
+
+        assert refused.details["reason"] == "no_catchment_at_point"
+
+
 class TestThePreciseWatershedOfACell:
     """`watershed delineate` without a threshold closes at the cell of the point."""
 
@@ -718,7 +810,12 @@ class TestThePreciseWatershedOfACell:
         watershed = delineate(cell).watershed
 
         # The boundaries are smoothed in two ways: what follows from the cells alone
-        of_boundary = ("perimeter", "compactness", "circularity", "divide_slope")
+        of_boundary = (
+            "perimeter",
+            "compactness",
+            "circularity",
+            "divide_slope_m_per_km",
+        )
         of_boundary += ("centroid", "cn", "imperviousness", "_pct")
         expected, got = (
             {

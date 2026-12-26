@@ -25,6 +25,7 @@ from core.attribution import (
 )
 from core.config import get_settings
 from core.constants import DEFAULT_THRESHOLD_M2
+from core.data_sources import instance_vertical_crs
 from core.errors import (
     HydrografError,
     InternalError,
@@ -149,6 +150,7 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
                     ),
                 ),
                 elevation_m=round(elevation, 2),
+                vertical_crs=instance_vertical_crs(settings.frontend_data_dir),
                 slope_percent=None if slope is None else round(slope, 1),
                 stream=None if stream is None else PointStream(**stream),
                 water_body=(

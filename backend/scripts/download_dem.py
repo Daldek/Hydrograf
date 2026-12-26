@@ -326,7 +326,6 @@ def build_parser() -> Parser:
             "pokaż arkusze do pobrania; niczego nie pobieraj",
             "show the sheets to download; download nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(
         tr(
@@ -338,7 +337,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy, np. N-34-131-C-c-2-1", "sheet codes, N-34-131-C-c-2-1"),
-        old=("--sheets",),
         metavar="CODE",
     )
     parser.option(
@@ -383,7 +381,6 @@ def build_parser() -> Parser:
             "pobierz arkusze ponownie, choć są już w magazynie",
             "download the sheets again although the store has them",
         ),
-        old=("--no-skip-existing",),
     )
     parser.one_of("--latitude", "--sheet", "--geometry", required=True)
     return parser

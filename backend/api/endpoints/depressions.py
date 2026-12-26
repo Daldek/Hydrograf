@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from api.envelope import Outcome, former_name_notices
+from api.envelope import Outcome
 from core.errors import InternalError
 from models.schemas import DepressionsQuery, DepressionsResponse
 
@@ -34,8 +34,7 @@ def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``DepressionsResponse``, the notice ``deprecated`` of each option given under
-        its former name, and ``Cache-Control: public, max-age=3600``.
+        ``DepressionsResponse`` and ``Cache-Control: public, max-age=3600``.
     """
     try:
         # SECURITY: All conditions use parameterized values (:param_name).
@@ -112,7 +111,6 @@ def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
 
         return Outcome(
             DepressionsResponse(type="FeatureCollection", features=features),
-            notices=former_name_notices(options.former_names_given()),
             cache_control="public, max-age=3600",
         )
 

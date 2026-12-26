@@ -86,6 +86,7 @@ DB_TABLES = [
     "depressions",
     "land_cover",
     "soil_hsg",
+    "data_origins",
 ]
 
 
@@ -552,7 +553,6 @@ def build_parser() -> Parser:
             "pokaż, co zostałoby usunięte; niczego nie usuwaj",
             "show what would be removed; remove nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(tr("zakres", "scope"))
     parser.switch(
@@ -587,7 +587,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog danych", "directory of the data"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=DEFAULT_DATA_DIR,
@@ -601,7 +600,6 @@ def build_parser() -> Parser:
     parser.flag(
         "--yes",
         tr("nie pytaj o potwierdzenie", "do not ask for a confirmation"),
-        old=("-y",),
     )
     return parser
 

@@ -48,6 +48,8 @@ from scipy.ndimage import label
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
+from core.data_origins import file_origins, raster_files, record_origins
+from core.height_systems import horizontal_crs
 from core.zonal_stats import zonal_bincount, zonal_max
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_max_size
@@ -263,7 +265,7 @@ class DepressionScan:
                 factor=factor,
                 max_depth_m=depth_range[1],
                 transform=transform @ Affine.scale(factor),
-                crs=dem_src.crs,
+                crs=horizontal_crs(dem_src.crs) if dem_src.crs else None,
                 raster_transform=transform,
                 raster_shape=(height, width),
             )
@@ -783,7 +785,6 @@ def build_parser() -> Parser:
     parser.option(
         "--dem-file",
         tr("NMT przed wypełnieniem", "the DEM before the fill"),
-        old=("--dem",),
         kind=Path,
         required=True,
         exists=True,
@@ -791,7 +792,6 @@ def build_parser() -> Parser:
     parser.option(
         "--filled-file",
         tr("NMT z wypełnionymi zagłębieniami", "the DEM with its depressions filled"),
-        old=("--filled",),
         kind=Path,
         required=True,
         exists=True,
@@ -799,7 +799,6 @@ def build_parser() -> Parser:
     parser.option(
         "--min-depth-m",
         tr("najmniejsza głębokość zagłębienia", "smallest depth of a depression"),
-        old=("--min-depth",),
         kind=float,
         default=0.001,
         unit="m",
@@ -807,13 +806,11 @@ def build_parser() -> Parser:
     parser.option(
         "--output",
         tr("obraz PNG zagłębień dla mapy", "PNG of the depressions for the map"),
-        old=("--output-png",),
         kind=Path,
     )
     parser.option(
         "--meta-output",
         tr("plik JSON z metadanymi obrazu", "JSON file of the image's metadata"),
-        old=("--output-meta",),
         kind=Path,
     )
     add_max_size(parser)
@@ -821,7 +818,6 @@ def build_parser() -> Parser:
         "--database",
         tr("wpisz zagłębienia do bazy", "store the depressions in the database"),
         default=True,
-        old={"--dry-run": "--no-database"},
     )
     parser.flag(
         "--force",
@@ -829,7 +825,6 @@ def build_parser() -> Parser:
             "najpierw usuń zagłębienia, które są w bazie",
             "first delete the depressions of the database",
         ),
-        old=("--clear-existing",),
     )
     return parser
 
@@ -863,6 +858,9 @@ def _run(args: argparse.Namespace) -> Result:
             ),
         ):
             insert_depressions(db, scan, replace=args.force)
+            origins = file_origins(raster_files(args.dem_file))
+            record_origins(db, "depressions", origins, whole=args.force)
+            db.commit()
 
     # Generate overlay if requested
     files = []

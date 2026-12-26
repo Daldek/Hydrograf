@@ -64,6 +64,7 @@ from pathlib import Path
 from typing import Any
 
 from core.errors import InternalError, NoDataError
+from core.height_systems import heights_crs, sheets_vertical_crs
 from scripts._cli import Parser, Remark, Result, run, tr
 from scripts._options import add_point, add_scale, add_waterbodies
 
@@ -206,17 +207,19 @@ def prepare_area(
     logger.info("Step 3: Creating DEM mosaic")
     logger.info("=" * 60)
 
-    from utils.raster_utils import create_vrt_mosaic, get_mosaic_info
+    from utils.raster_utils import create_vrt_mosaic, get_mosaic_info, in_precedence
 
     # Try VRT first, fallback to GeoTIFF if GDAL unavailable
     mosaic_path = output_dir / "dem_mosaic.vrt"
 
+    vertical = sheets_vertical_crs(downloaded_files)
     try:
         mosaic_path = create_vrt_mosaic(
-            input_files=downloaded_files,
+            input_files=in_precedence(downloaded_files),
             output_vrt=mosaic_path,
             resolution="highest",
             nodata=-9999.0,
+            target_crs=heights_crs(vertical) if vertical else None,
         )
 
         # Log mosaic info
@@ -238,6 +241,7 @@ def prepare_area(
 
     # Step 3.5: Download BDOT10k hydrographic data for stream burning (optional)
     burn_streams_path = None
+    burned_from: list[Path] = []
     if with_hydro:
         logger.info("=" * 60)
         logger.info("Step 3.5: Downloading BDOT10k hydrographic data")
@@ -260,6 +264,7 @@ def prepare_area(
                 burn_streams_path = merge_hydro_gpkgs(
                     list(bdot_paths.values()), hydro_dir / "hydro_merged.gpkg"
                 )
+                burned_from = list(bdot_paths.values())
                 logger.info(f"Hydro data downloaded: {sorted(bdot_paths)}")
 
             stats["hydro_downloaded"] = burn_streams_path is not None
@@ -288,6 +293,8 @@ def prepare_area(
             burn_depth_m=burn_depth_m,
             waterbody_mode=waterbody_mode,
             waterbody_min_area_m2=waterbody_min_area_m2,
+            made_from=downloaded_files,
+            burned_from=burned_from,
         )
 
         stats["sheets_processed"] = len(downloaded_files)
@@ -376,7 +383,6 @@ def build_parser() -> Parser:
             "pokaż arkusze i kroki; niczego nie pobieraj ani nie zapisuj",
             "show the sheets and the steps; download and write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(tr("obszar", "the area"))
     add_point(parser, required=True)
@@ -388,12 +394,10 @@ def build_parser() -> Parser:
             "pobierz cieki BDOT10k i wypal je w NMT",
             "download the BDOT10k streams and burn them into the DEM",
         ),
-        old={"--with-hydro": "--hydro"},
     )
     parser.option(
         "--burn-depth-m",
         tr("głębokość wypalania cieków", "depth of the burned streams"),
-        old=("--burn-depth",),
         kind=float,
         default=2.0,
         unit="m",
@@ -404,7 +408,6 @@ def build_parser() -> Parser:
             "pobierz też pokrycie terenu i wczytaj je do bazy",
             "download the land cover too and import it into the database",
         ),
-        old={"--with-landcover": "--landcover"},
     )
     parser.option(
         "--batch-size",
@@ -425,7 +428,6 @@ def build_parser() -> Parser:
             "directory of the run, with the Kartograf store in kartograf/ (default: "
             "../data/nmt)",
         ),
-        old=("--output",),
         short="-o",
         kind=Path,
     )
@@ -437,7 +439,6 @@ def build_parser() -> Parser:
     parser.switch(
         "--save-intermediates",
         tr("zapisz rastry pośrednie (GeoTIFF)", "save the intermediate rasters"),
-        old={"-s": "--save-intermediates"},
     )
     return parser
 

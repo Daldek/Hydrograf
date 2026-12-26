@@ -416,7 +416,7 @@ class TestBuildMorphDictFromGraph:
         assert "mean_width_km" in result
 
         # Relief indices
-        assert "relief_ratio" in result
+        assert "relief_ratio_m_per_km" in result
         assert "hypsometric_integral" in result
 
         # Drainage indices

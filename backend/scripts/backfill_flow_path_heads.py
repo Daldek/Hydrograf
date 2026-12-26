@@ -237,7 +237,6 @@ def build_parser() -> Parser:
             "policz i sprawdź; niczego nie zapisuj w bazie",
             "compute and check; do not update the database",
         ),
-        old_check=("--dry-run",),
     )
     parser.option(
         "--input-file",
@@ -246,7 +245,6 @@ def build_parser() -> Parser:
             "the DEM of the run whose rasters were saved (its name counts, not the "
             "file)",
         ),
-        old=("--input",),
         kind=Path,
         required=True,
     )
@@ -266,7 +264,6 @@ def build_parser() -> Parser:
             "progi do uzupełnienia (domyślnie wszystkie w bazie)",
             "thresholds to fill (default: every one of the database)",
         ),
-        old=("--thresholds",),
         kind=int,
         unit="m2",
     )

@@ -1056,16 +1056,16 @@ def build_morph_dict_from_graph(
 
     # Relief indices
     # R = ΔH / sqrt(A) [‰], where ΔH in m, A in km²
-    relief_ratio = None
+    relief_ratio_m_per_km = None
     if elev_min is not None and elev_max is not None and area_km2 > 0:
         relief_m = elev_max - elev_min
-        relief_ratio = round(relief_m / math.sqrt(area_km2), 4)
+        relief_ratio_m_per_km = round(relief_m / math.sqrt(area_km2), 4)
 
     # Rp = ΔH / P [‰], where ΔH in m, P in km (watershed boundary length)
-    divide_slope = None
+    divide_slope_m_per_km = None
     if elev_min is not None and elev_max is not None and perimeter_km > 0:
         relief_m = elev_max - elev_min
-        divide_slope = round(relief_m / perimeter_km, 4)
+        divide_slope_m_per_km = round(relief_m / perimeter_km, 4)
 
     # α — asymmetry coefficient: 2*(AL - AP) / A
     # where AL = left bank area, AP = right bank area (split along main channel)
@@ -1173,8 +1173,8 @@ def build_morph_dict_from_graph(
         "lemniscate_ratio": shape_indices.get("lemniscate_ratio"),
         "mean_width_km": shape_indices.get("mean_width_km"),
         # Relief indices
-        "relief_ratio": relief_ratio,
-        "divide_slope": divide_slope,
+        "relief_ratio_m_per_km": relief_ratio_m_per_km,
+        "divide_slope_m_per_km": divide_slope_m_per_km,
         "asymmetry_coefficient": asymmetry_coefficient,
         "hypsometric_integral": hypsometric_integral,
         # Drainage indices (BDOT-based: real streams only)
@@ -1356,7 +1356,7 @@ def build_land_cover_stats(
             categories=[
                 LandCoverCategory(
                     category=cat["category"],
-                    percentage=cat["percentage"],
+                    area_percent=cat["area_percent"],
                     area_m2=cat["area_m2"],
                     cn_value=cat["cn_value"],
                 )
@@ -1364,9 +1364,9 @@ def build_land_cover_stats(
             ],
             weighted_cn=lc_data["weighted_cn"],
             weighted_imperviousness=lc_data["weighted_imperviousness"],
-            forest_pct=lc_data["forest_pct"],
-            urban_pct=lc_data["urban_pct"],
-            hsg_assumed_pct=lc_data["hsg_assumed_pct"],
+            forest_percent=lc_data["forest_percent"],
+            urban_percent=lc_data["urban_percent"],
+            hsg_assumed_percent=lc_data["hsg_assumed_percent"],
             covered_percent=lc_data["covered_percent"],
         )
     except Exception as e:
@@ -1403,7 +1403,7 @@ def build_hsg_stats(
             categories=[
                 HsgCategory(
                     group=cat["group"],
-                    percentage=cat["percentage"],
+                    area_percent=cat["area_percent"],
                     area_m2=cat["area_m2"],
                 )
                 for cat in hsg_data["categories"]

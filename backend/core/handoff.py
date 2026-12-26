@@ -65,6 +65,7 @@ _WATERSHED_KEYS: Final = {
     "elevation_min_m": "elevation_min_m",
     "elevation_max_m": "elevation_max_m",
     "elevation_mean_m": "elevation_mean_m",
+    "vertical_crs": "vertical_crs",
     "mean_slope_m_per_m": "mean_slope_m_per_m",
     "channel_length_km": "channel_length_km",
     "channel_slope_m_per_m": "channel_slope_m_per_m",
@@ -75,8 +76,8 @@ _WATERSHED_KEYS: Final = {
     "overland_slope_m_per_m": "overland_slope_m_per_m",
     "length_to_centroid_km": "Lc_km",
     "manning_n": "manning_n",
-    "urban_pct": "urban_pct",
-    "forest_pct": "forest_pct",
+    "urban_percent": "urban_percent",
+    "forest_percent": "forest_percent",
     "flow_path_length_km": "flow_path_length_km",
     "flow_path_slope_m_per_m": "flow_path_slope_m_per_m",
     "flow_path_equal_area_slope_m_per_m": "flow_path_equal_area_slope_m_per_m",
@@ -133,7 +134,8 @@ def watershed_parameters(morphometry: Mapping[str, Any], name: str) -> dict[str,
     -------
     dict[str, Any]
         ``name`` and the known values of ``WatershedParameters``, among them the
-        longest flow path and its slope and the overland segment (the inputs of tc);
+        longest flow path and its slope, the overland segment (the inputs of tc) and
+        the system of the heights (``vertical_crs``);
         ``length_to_centroid_km`` becomes ``Lc_km``. The other fields of the
         morphometry (shape and relief indices, the hydraulic length, the
         imperviousness) have no key in Hydrolog's watershed, and ``source`` and
@@ -322,7 +324,7 @@ def curve_number_runoff(
 
 
 def hydrograph_result(
-    peak_discharge_m3s: float,
+    peak_discharge_m3_per_s: float,
     time_to_peak_min: float,
     total_volume_m3: float,
     formula_versions: Mapping[str, int],
@@ -331,7 +333,7 @@ def hydrograph_result(
 
     Parameters
     ----------
-    peak_discharge_m3s : float
+    peak_discharge_m3_per_s : float
         Peak discharge [m3/s].
     time_to_peak_min : float
         Time to the peak [min].
@@ -354,7 +356,7 @@ def hydrograph_result(
             "version": hydrolog_version(),
             "formula_versions": dict(formula_versions),
         },
-        "peak_discharge_m3s": float(peak_discharge_m3s),
+        "peak_discharge_m3_per_s": float(peak_discharge_m3_per_s),
         "time_to_peak_min": float(time_to_peak_min),
         "total_volume_m3": float(total_volume_m3),
     }

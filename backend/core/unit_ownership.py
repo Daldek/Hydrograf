@@ -28,6 +28,7 @@ from shapely.strtree import STRtree
 from shapely.validation import make_valid
 
 from core.boundary import load_boundary
+from core.height_systems import horizontal_crs
 from core.raster_io import require_heights
 
 logger = logging.getLogger(__name__)
@@ -353,7 +354,11 @@ def load_pgw_owners(
         polygons, members = group_catchments(polygons, _read_catchments(catchments))
     area = _read_area(area_path, area_layer) if area_path is not None else None
     with rasterio.open(dem_path) as source:
-        if source.nodata is None or source.crs is None or source.crs.to_epsg() != 2180:
+        if (
+            source.nodata is None
+            or source.crs is None
+            or horizontal_crs(source.crs).to_epsg() != 2180
+        ):
             raise ValueError("DEM requires EPSG:2180 and a nodata value")
         cell_shape = source.shape
         transform = source.transform

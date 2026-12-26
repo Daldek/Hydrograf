@@ -192,7 +192,11 @@ def notices(collected: Iterable[tuple[str, Warning]]) -> list[HydrographNotice]:
 
 
 def _hydrolog_code(warning: Warning) -> str | None:
-    """Return the notice code of a warning of Hydrolog, None for any other warning."""
+    """Return the notice code of a warning of Hydrolog, None for any other warning.
+
+    ``deprecated`` is none: it tells a programmer to use another name, and the log has
+    it; the person who asked for the hydrograph can do nothing about it.
+    """
     code = getattr(warning, "code", None)
     if not callable(code) or not isinstance(getattr(warning, "details", None), Mapping):
         return None
@@ -201,7 +205,9 @@ def _hydrolog_code(warning: Warning) -> str | None:
     # Another library's warning may have a code() of its own: never fail its issuer
     except Exception:
         return None
-    return value if isinstance(value, str) and value in NOTICES else None
+    if not isinstance(value, str) or value == "deprecated":
+        return None
+    return value if value in NOTICES else None
 
 
 def _polish(code: str, details: Mapping[str, Any]) -> str | None:

@@ -70,7 +70,7 @@ def _fake_database(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         rows.single = (segments, catchments)
 
     def publish_run(
-        db: Any, run_id: int, segments: Any, catchments: Any
+        db: Any, run_id: int, segments: Any, catchments: Any, origins: Any
     ) -> dict[str, int]:
         rows.units = (segments, catchments)
         return {"stream_segments_inserted": 0, "catchments_inserted": 0}

@@ -126,6 +126,8 @@ def require_tile(z: int, row: int, col: int) -> None:
 
 def _tile(db: Session, query: TextClause, z: int, x: int, y: int, **more: int) -> bytes:
     """Return the tile of ``query``, empty where the layer has nothing."""
+    # A slow query must not hold a connection of the pool (SEC-008)
+    db.execute(text("SET LOCAL statement_timeout = '5s'"))
     size = 2 * HALF_WORLD_M / 2**z
     west, north = -HALF_WORLD_M + x * size, HALF_WORLD_M - y * size
     row = db.execute(
@@ -153,6 +155,4 @@ def land_cover(z: int, x: int, y: int, db: Session) -> bytes:
 
 def sewer(z: int, x: int, y: int, db: Session) -> bytes:
     """Return a tile of the storm sewers: the geometry and the role of a node alone."""
-    # A slow query must not hold a connection of the pool (SEC-008)
-    db.execute(text("SET LOCAL statement_timeout = '5s'"))
     return _tile(db, _SEWER, z, x, y)

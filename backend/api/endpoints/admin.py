@@ -38,6 +38,7 @@ from core.catchment_graph import (
     loaded_catchment_graph,
     wait_for_catchment_graph,
 )
+from core.data_origins import record_origins
 from core.database import get_db, get_db_engine
 from core.errors import (
     ConflictError,
@@ -1050,6 +1051,7 @@ def sewer_delete(db: Session = Depends(get_db)) -> dict[str, Any]:
     """Delete all sewer data from database and disk."""
     db.execute(text("TRUNCATE TABLE sewer_network CASCADE"))
     db.execute(text("TRUNCATE TABLE sewer_nodes CASCADE"))
+    record_origins(db, "sewers", [], whole=True)
     db.execute(
         text(
             "UPDATE stream_network SET is_sewer_augmented = FALSE "

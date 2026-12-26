@@ -42,6 +42,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.engine import CursorResult, Result
 from sqlalchemy.orm import Session
 
+from core.data_origins import Origin, record_origins
 from core.db_bulk import (
     insert_catchments,
     insert_stream_segments,
@@ -518,6 +519,7 @@ def publish_run(
     run_id: int,
     segments: dict[int, list[dict[str, Any]]],
     catchments: dict[int, list[dict[str, Any]]],
+    origins: Sequence[Origin] = (),
 ) -> dict[str, int]:
     """Replace the DEM-derived network with the run's results and activate the run.
 
@@ -543,6 +545,8 @@ def publish_run(
         Sub-catchment dicts of ``polygonize_subcatchments`` by threshold [m²]; their
         ``segment_idx`` and ``downstream_segment_idx`` use the numbering of
         ``segments``.
+    origins : Sequence[Origin]
+        The files the network was made from, recorded in the same transaction.
 
     Returns
     -------
@@ -602,6 +606,7 @@ def publish_run(
         deleted_catchments = _rowcount(
             db.execute(text("DELETE FROM stream_catchments"))
         )
+        record_origins(db, "streams", origins, whole=True)
         inserted_segments = {
             threshold: insert_stream_segments(
                 db, rows, threshold_m2=threshold, commit=False
