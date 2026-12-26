@@ -41,7 +41,7 @@ import textwrap
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +55,7 @@ from core.attribution import (
 )
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.errors import InvalidRequestError
+from core.moments import rfc3339
 from core.precipitation import record_envelope_mm
 from scripts._cli import Parser, Result, run, tr
 from scripts._options import add_point
@@ -355,7 +356,12 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     logger.info("=" * 60)
 
     from scripts.process_dem import process_dem
-    from utils.raster_utils import create_vrt_mosaic, normalize_crs, resample_raster
+    from utils.raster_utils import (
+        create_vrt_mosaic,
+        in_precedence,
+        normalize_crs,
+        resample_raster,
+    )
 
     # Utwórz mozaikę
     mosaic_path = config.data_dir / "nmt" / "mosaic.tif"
@@ -363,7 +369,7 @@ def process_nmt_data(config: AnalysisConfig, input_files: list[Path]) -> dict[st
     mosaic_path.parent.mkdir(parents=True, exist_ok=True)
     # The store can hold sheets of PL-2000 too: one mosaic is of one system
     mosaic_path = create_vrt_mosaic(
-        normalize_crs(input_files, mosaic_path.parent / "reprojected"),
+        normalize_crs(in_precedence(input_files), mosaic_path.parent / "reprojected"),
         mosaic_path,
         target_crs="EPSG:2180",
     )
@@ -1032,7 +1038,7 @@ def save_results(
 
     results: dict[str, Any] = {
         "metadata": {
-            "generated_at": datetime.now().isoformat(),
+            "generated_at": rfc3339(datetime.now(UTC)),
             "version": "0.3.0",
             "input_point": {
                 "latitude": config.latitude,
@@ -1300,7 +1306,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy NMT zamiast --buffer-km", "NMT sheet codes, not --buffer-km"),
-        old=("--tiles",),
         metavar="CODE",
     )
     parser.option(
@@ -1324,7 +1329,6 @@ def build_parser() -> Parser:
     parser.option(
         "--duration-min",
         tr("czas trwania opadu", "duration of the storm"),
-        old=("--duration", "-d"),
         kind=int,
         default=60,
         unit="min",
@@ -1332,7 +1336,6 @@ def build_parser() -> Parser:
     parser.option(
         "--timestep-min",
         tr("krok czasowy; dzieli --duration-min", "time step; divides --duration-min"),
-        old=("--timestep",),
         kind=float,
         default=5.0,
         unit="min",
@@ -1381,7 +1384,6 @@ def build_parser() -> Parser:
     parser.option(
         "--resolution-m",
         tr("rozdzielczość NMT; 1.0: oryginalna", "resolution of the DEM; 1.0: its own"),
-        old=("--resolution",),
         kind=float,
         default=1.0,
         unit="m",
@@ -1390,7 +1392,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog wyników", "directory of the results"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=Path("../data/results"),
@@ -1400,7 +1401,6 @@ def build_parser() -> Parser:
         "--save-json",
         tr("zapisz wyniki jako analysis_results.json", "save analysis_results.json"),
         default=True,
-        old={"--no-json": "--no-save-json"},
     )
     parser.switch(
         "--save-qgis",

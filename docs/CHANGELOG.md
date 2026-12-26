@@ -5,6 +5,30 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- **Breaking: the names that 0.13.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
+
+### Changed
+
+- Hydrograf needs Kartograf `>=0.17.0.dev0,<0.18` and Hydrolog `>=0.19.0.dev0,<0.20`: the releases it is written for and, until they are out, their development versions.
+- **The names of Nogat's data model are read, the old ones are still written** (DAT-1.1). The morphometry of `hydrograph generate` may have `forest_percent`, `urban_percent`, `relief_ratio_m_per_km` and `divide_slope_m_per_km`, and `morphometry_origin.changed` may name them.
+- **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
+- Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.
+- A raster of heights that names both of its systems (`EPSG:2180+9651`) is read; `process_dem --units-file` and `check_stream_directions` refused it.
+- `scripts.download_landcover --provider corine` needs the key file of a CLMS account from the year 2000 on (Kartograf 0.17): without it the script ends with `forbidden` before any request. It took a preview, a picture without classes. BDOT10k, the default, needs none.
+- **Where two NMT sheets overlap, the newer flight gives the height**, then the sheet with the smaller cells, then the later path. It was the later path with GDAL's `gdalbuildvrt` and the first sheet of the list without it. Without `gdalbuildvrt` a mosaic of mixed resolutions also has the finest cells, as with it. Sheets that do not overlap give the same mosaic; the order of the sheets in `dem_mosaic.vrt` can change, so a stopped run by PGW units starts again.
+
+### Added
+
+- **The origin of the loaded data** ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md), Nogat DAT-7.1): `provenance list` (`GET /api/v1/provenance/list`) names the files each loaded set was made from, with the provider, the dataset, the version, the SHA-256, the time and the run. Data loaded before have an unknown origin until they are loaded again. **Migration 011** adds the table and gives three `updated_at` columns their zone (their values are read as UTC); it loads nothing again and rewrites no row.
+- **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed. A field that Nogat's data model renames stands under both names, the old one `deprecated`.
+- `hydrograph generate` says in `computed_with` what computed the hydrograph (Nogat DAT-7.3): the tool, its version and the versions of its formulas. `hydrolog_version` stays beside it as the old name.
+- Moments are written in UTC with `Z` (DAT-3.1) in the files of the scripts.
+- **[FORMULAS](FORMULAS.md): what Hydrograf decides on the numbers of its providers** (Nogat CMP-1.8): the gaps of the terrain model and of the soils, the land covers and their shares, areas, dates and rain series, and which of two sources wins. Each declaration is checked against a piece of a real file, and the computations left to a library each have a smoke test. No result changes.
+
 ## [0.13.1] - 2026-12-26
 
 **To have the right slopes run the preprocessing again** where a watershed reaches the edge of the terrain data, and with storm sewers whose file is refused now, after giving each node one outlet. The other changes need nothing: they count at each request. A saved result keeps its numbers until it is computed again.

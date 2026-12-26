@@ -292,7 +292,7 @@ class TestTerrainProfileDemSamples:
         gaps = [i == 30 or i >= self.CELLS for i in range(n_samples)]
         assert data["dem_gaps"] == gaps
         assert data["elevations_m"] == [
-            0.0 if gap else 100.0 + i for i, gap in enumerate(gaps)
+            None if gap else 100.0 + i for i, gap in enumerate(gaps)
         ]
 
 
@@ -356,4 +356,4 @@ class TestTerrainProfileCells:
         assert response.status_code == 200
         data = response.json()["result"]
         assert data["dem_gaps"] == [False, False, True, False]
-        assert data["elevations_m"] == [0.0, 12.5, 0.0, 12.5]
+        assert data["elevations_m"] == [0.0, 12.5, None, 12.5]

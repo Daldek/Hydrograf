@@ -5,15 +5,11 @@ its ``main`` hands them to :func:`run` with the function that does the work::
 
     def build_parser() -> Parser:
         parser = Parser("clean", tr("Usuwa ...", "Removes ..."), examples=("--check",))
-        parser.option("--output-dir", tr("...", "..."), old=("--output",), kind=Path)
+        parser.option("--output-dir", tr("...", "..."), kind=Path)
         return parser
 
     def main(argv: Sequence[str] | None = None) -> None:
         run(build_parser, _run, argv)
-
-The name an option has now stands first and its former names in ``old``: that line is
-the only place of a name. A former name works until the version :data:`REMOVED_IN` and
-says so in the help, in ``notices`` and on stderr (AGI-3.20).
 
 :func:`run` gives every script the same behaviour: ``--help``, ``--version``,
 ``--json``, ``--lang``, ``--verbose``, ``--quiet`` and ``--check``; one envelope
@@ -48,7 +44,7 @@ from core.errors import (
     StoreUnavailableError,
 )
 from core.messages import Language
-from core.version import REMOVED_IN, get_version
+from core.version import get_version
 
 LISTED_LIMIT: Final = 20
 """How many pins or units an error lists for a person; the document holds them all."""
@@ -120,8 +116,6 @@ def files_result(files: Iterable[Path | str], *, check: bool, **more: Any) -> Re
 class _Option(argparse.Action):
     """An option with a value: one, given once (AGI-3.12)."""
 
-    old_names: Mapping[str, str]
-
     def __call__(
         self,
         parser: argparse.ArgumentParser,
@@ -134,10 +128,7 @@ class _Option(argparse.Action):
 
 
 class _List(_Option):
-    """An option with a list: commas, the option again, or both (AGI-3.12).
-
-    The values may still stand apart by spaces, the form before the convention.
-    """
+    """An option with a list: commas, the option again, or both (AGI-3.12)."""
 
     split: bool
 
@@ -148,15 +139,9 @@ class _List(_Option):
         values: Any,
         option_string: str | None = None,
     ) -> None:
-        own, flag = cast(Parser, parser), option_string or ""
-        given = own.take(self, flag, once=False)
-        if len(values) > 1:
-            name = self.option_strings[0]
-            own.renamed[f"{flag} A B"] = (
-                f"{name} A,B" if self.split else f"{name} A {name} B"
-            )
+        given = cast(Parser, parser).take(self, option_string or "", once=False)
         before = getattr(namespace, self.dest) if given else []
-        setattr(namespace, self.dest, [*before, *(v for part in values for v in part)])
+        setattr(namespace, self.dest, [*before, *values])
 
 
 class _Switch(_Option):
@@ -174,16 +159,14 @@ class _Switch(_Option):
     ) -> None:
         flag = option_string or ""
         cast(Parser, parser).take(self, flag, once=False)
-        now = self.old_names.get(flag, flag)
-        setattr(namespace, self.dest, not now.startswith("--no-"))
+        setattr(namespace, self.dest, not flag.startswith("--no-"))
 
 
 class _Formatter(argparse.HelpFormatter):
-    """The help of the options: current names alone, no break inside a name."""
+    """The help of the options: no break inside a name."""
 
     def _format_action_invocation(self, action: argparse.Action) -> str:
-        old = getattr(action, "old_names", {})
-        flags = ", ".join(flag for flag in action.option_strings if flag not in old)
+        flags = ", ".join(action.option_strings)
         return flags if action.nargs == 0 else f"{flags} {action.metavar}"
 
     def _split_lines(self, text: str, width: int) -> list[str]:
@@ -205,8 +188,6 @@ class Parser(argparse.ArgumentParser):
         Further explanation, below the first sentence.
     check : str
         What ``--check`` does, when it is more than a plan of what would be written.
-    old_check : Sequence[str]
-        The former names of ``--check``.
     """
 
     def __init__(
@@ -217,7 +198,6 @@ class Parser(argparse.ArgumentParser):
         examples: Sequence[str],
         more: str = "",
         check: str = "",
-        old_check: Sequence[str] = (),
     ) -> None:
         super().__init__(
             prog=f"python -m scripts.{script}",
@@ -229,7 +209,6 @@ class Parser(argparse.ArgumentParser):
         self.script = script
         self.more = more
         self.examples = tuple(examples)
-        self.renamed: dict[str, str] = {}
         self._given: dict[str, str] = {}
         self._one_of: list[tuple[tuple[str, ...], bool]] = [
             (("--verbose", "--quiet"), False)
@@ -239,9 +218,9 @@ class Parser(argparse.ArgumentParser):
         self._optionals.title = tr("opcje", "options")
         self._general = self.add_argument_group(tr("opcje ogólne", "general options"))
         self._section = self._optionals
-        self._add_general_flags(check, old_check)
+        self._add_general_flags(check)
 
-    def _add_general_flags(self, check: str, old_check: Sequence[str]) -> None:
+    def _add_general_flags(self, check: str) -> None:
         general = self._general
         general.add_argument(
             "--help",
@@ -264,7 +243,6 @@ class Parser(argparse.ArgumentParser):
                 "pokaż, co zostałoby zapisane; niczego nie zapisuj",
                 "show what would be written; write nothing",
             ),
-            old=old_check,
         )
         self.flag(
             "--json",
@@ -307,7 +285,6 @@ class Parser(argparse.ArgumentParser):
         name: str,
         text: str,
         *,
-        old: Sequence[str] = (),
         short: str | None = None,
         kind: Callable[[str], Any] = str,
         default: Any = None,
@@ -321,8 +298,8 @@ class Parser(argparse.ArgumentParser):
 
         Parameters
         ----------
-        name, short, old
-            The option's name, its short form and its former names.
+        name, short
+            The option's name and its short form.
         text : str
             Its help, in the language of the run.
         kind : Callable[[str], Any]
@@ -340,7 +317,6 @@ class Parser(argparse.ArgumentParser):
             _Option,
             name,
             text,
-            old=old,
             short=short,
             type=kind,
             default=default,
@@ -356,7 +332,6 @@ class Parser(argparse.ArgumentParser):
         name: str,
         text: str,
         *,
-        old: Sequence[str] = (),
         kind: Callable[[str], Any] = str,
         choices: Sequence[Any] | None = None,
         unit: str | None = None,
@@ -373,8 +348,6 @@ class Parser(argparse.ArgumentParser):
             _List,
             name,
             text,
-            old=old,
-            nargs="+",
             type=kind,
             default=[],
             choices=choices,
@@ -390,27 +363,22 @@ class Parser(argparse.ArgumentParser):
         text: str,
         *,
         default: bool | None = False,
-        old: Mapping[str, str] | None = None,
     ) -> None:
         """Declare ``--x`` and ``--no-x`` (AGI-3.11).
 
-        ``default`` None tells a call without either apart. ``old`` maps a former
-        flag to the one of the pair that does the same.
+        ``default`` None tells a call without either apart.
         """
-        self._declare(
-            _Switch, name, text, f"--no-{name[2:]}", old=old or {}, default=default
-        )
+        self._declare(_Switch, name, text, f"--no-{name[2:]}", default=default)
 
     def flag(
         self,
         name: str,
         text: str,
         *,
-        old: Sequence[str] = (),
         short: str | None = None,
     ) -> None:
         """Declare a flag that is given or not, one of the shared names of AGI-3.4."""
-        self._declare(_Switch, name, text, old=old, short=short, default=False)
+        self._declare(_Switch, name, text, short=short, default=False)
 
     def _declare(
         self,
@@ -418,39 +386,27 @@ class Parser(argparse.ArgumentParser):
         name: str,
         text: str,
         *flags: str,
-        old: Sequence[str] | Mapping[str, str] = (),
         short: str | None = None,
         unit: str | None = None,
         exists: bool = False,
         **settings: Any,
     ) -> argparse.Action:
-        former = dict(old) if isinstance(old, Mapping) else dict.fromkeys(old, name)
         notes = []
         if settings.get("required"):
             notes.append(tr("wymagana", "required"))
         if (default := settings.get("default")) not in (None, False, []):
             shown = tr("tak", "yes") if default is True else default
             notes.append(tr(f"domyślnie: {shown}", f"default: {shown}"))
-        if former:
-            names = ", ".join(former)
-            notes.append(
-                tr(
-                    f"dawniej {names} (deprecated, do wersji {REMOVED_IN})",
-                    f"formerly {names} (deprecated, until version {REMOVED_IN})",
-                )
-            )
         unit_text = f" [{unit}]" if unit else ""
         notes_text = f" ({'; '.join(notes)})" if notes else ""
         declared = self._section.add_argument(
             name,
             *([short] if short else []),
             *flags,
-            *former,
             action=action,
             help=f"{text}{unit_text}{notes_text}".replace("%", "%%"),
             **settings,
         )
-        declared.old_names = former  # type: ignore[attr-defined]
         if unit:
             declared.unit = unit  # type: ignore[attr-defined]
         if exists:
@@ -469,9 +425,6 @@ class Parser(argparse.ArgumentParser):
 
     def take(self, action: argparse.Action, flag: str, *, once: bool) -> bool:
         """Note an option as typed; return whether it was given before."""
-        former = getattr(action, "old_names", {})
-        if flag in former:
-            self.renamed[flag] = former[flag]
         given = action.dest in self._given
         self._given.setdefault(action.dest, flag)
         if once and given:
@@ -857,18 +810,6 @@ def _set_up_logging(args: argparse.Namespace) -> None:
         logging.getLogger(name).setLevel(level.upper())
 
 
-def _former_names(parser: Parser) -> list[Remark]:
-    return [
-        Remark(
-            "deprecated",
-            f"„{old}” to dawna postać (deprecated): użyj „{new}”; "
-            f"wersja {REMOVED_IN} już jej nie przyjmie",
-            f"'{old}' is deprecated: use '{new}'; version {REMOVED_IN} removes it",
-        )
-        for old, new in parser.renamed.items()
-    ]
-
-
 def _warn(remarks: Iterable[Remark]) -> None:
     for remark in remarks:
         label = tr("Uwaga", "Warning")
@@ -911,10 +852,10 @@ def _command(parser: Parser) -> str:
     return f"scripts {parser.script.replace('_', '-')}"
 
 
-def _envelope(
-    parser: Parser, result: Result, remarks: Sequence[Remark], *, check: bool
-) -> dict[str, Any]:
-    notices = [Notice(level="warning", code=r.code, message=r.en) for r in remarks]
+def _envelope(parser: Parser, result: Result, *, check: bool) -> dict[str, Any]:
+    notices = [
+        Notice(level="warning", code=r.code, message=r.en) for r in result.remarks
+    ]
     document = envelope(
         _command(parser),
         f"{TOOL}-{parser.script.replace('_', '-')}/1",
@@ -951,22 +892,15 @@ def run(
     words = sys.argv[1:] if argv is None else list(argv)
     _language = _language_of(words)
     parser = build_parser()
-    warned = False
     try:
         args = parser.read(words)
         _set_up_logging(args)
-        former = _former_names(parser)
-        if former and not args.quiet and not args.json:
-            _warn(former)
-            warned = True
         with (
             open(os.devnull, "w", encoding="utf-8") as nowhere,
             contextlib.redirect_stdout(nowhere if args.quiet else sys.stderr),
         ):
             result = work(args)
     except (Exception, KeyboardInterrupt) as error:
-        if not warned:
-            _warn(_former_names(parser))
         if isinstance(error, KeyboardInterrupt):
             entry = BY_CODE["cancelled"]
             document = {
@@ -980,9 +914,8 @@ def run(
             _fail(parser, document, tr("Przerwano.", "Interrupted."))
         known = as_error(error, refusals)
         _fail(parser, known.document(), _message(known))
-    remarks = [*former, *result.remarks]
     if args.json:
-        print(_json(_envelope(parser, result, remarks, check=args.check)))
+        print(_json(_envelope(parser, result, check=args.check)))
     else:
         if not args.quiet:
             _warn(result.remarks)

@@ -1,0 +1,19 @@
+{
+  "spec": "wetland_soils",
+  "function": "scripts.import_landcover.soils_with_wetlands",
+  "source": {
+    "url": "https://opendata.geoportal.gov.pl/bdot10k/schemat2021/GPKG/12/1209_GPKG.zip",
+    "retrieved": "2026-12-25",
+    "sha256": "2ae16778b5ed04d95d387b1e2821ee9001d18f1aaf448601d843d59779ff9117",
+    "piece": "the wetland LOKALNYID 28BA2631-0118-D617-E053-CA2BA8C0303E of OT_OIMK_A, and a box of soil group B around it, B being the group of SoilGrids in the county; the area by the polygon formula"
+  },
+  "arguments": {
+    "group": "B",
+    "box": [563100, 228552, 563168, 228619],
+    "wetland": "POLYGON ((563136.87 228574.34, 563148.46 228587.86, 563145.67 228596.02, 563138.37 228599.34, 563126.14 228594.51, 563120.24 228583.68, 563120.29 228576.39, 563128.95 228572.96, 563136.87 228574.34))"
+  },
+  "expected": {
+    "B": 4049.3144,
+    "D": 506.6856
+  }
+}

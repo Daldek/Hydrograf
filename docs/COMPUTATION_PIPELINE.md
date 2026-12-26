@@ -34,6 +34,7 @@ Kompletny opis pipeline'u obliczeniowego backendu: od surowego NMT przez preproc
 **Function:** `read_raster()` (`core/raster_io.py`)
 - Wejście: ASC / VRT / GeoTIFF
 - Wyjście: `(data: np.ndarray, metadata: dict)` z kluczami: `ncols`, `nrows`, `xllcorner`, `yllcorner`, `cellsize`, `nodata_value`, `crs`, `bounds`, `transform`
+- The mosaic of the sheets (`create_vrt_mosaic()`, `utils/raster_utils.py`): where two sheets have a height for the same cell, the newer flight wins, then the smaller cell, then the later path (`in_precedence()`); the same with `gdalbuildvrt` and with the `rasterio.merge` fallback
 
 ### 1.2 Łatanie wewnętrznych luk nodata
 

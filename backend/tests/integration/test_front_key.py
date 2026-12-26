@@ -32,6 +32,7 @@ from core.config import Settings, get_settings
 from core.credentials import client_keys
 from core.database import get_db
 from core.errors import InvalidSettingError
+from tests.stand_in import StandIn
 
 OLD, NEW, EDGE = "a" * 64, "b" * 64, "c" * 64
 KEY_FILE = f"latarnik {OLD}\nlatarnik {NEW}\nedge {EDGE}\n"
@@ -104,7 +105,7 @@ def held_jobs(monkeypatch) -> Iterator[None]:
 
     def hold(options: object, db: object) -> Outcome:
         release.wait(60)
-        return Outcome({})
+        return StandIn({})
 
     command = dataclasses.replace(catalog.BY_NAME["hydrograph generate"], run=hold)
     monkeypatch.setitem(catalog.BY_NAME, command.name, command)

@@ -42,7 +42,6 @@ def build_parser() -> Parser:
             "policz; niczego nie zapisuj w bazie",
             "compute; do not update the database",
         ),
-        old_check=("--dry-run",),
     )
     parser.option(
         "--input-file",
@@ -50,7 +49,6 @@ def build_parser() -> Parser:
             "raster odległości spływu stream_distance (domyślnie raster API)",
             "the raster of the flow distance, stream_distance (default: the API's)",
         ),
-        old=("--raster",),
         kind=Path,
         exists=True,
     )

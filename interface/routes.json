@@ -346,6 +346,14 @@
           "methods": [
             "GET"
           ],
+          "name": "hydrograf_provenance_list",
+          "path": "/api/v1/provenance/list"
+        },
+        {
+          "kind": "http",
+          "methods": [
+            "GET"
+          ],
           "name": "server",
           "path": "/api/v1/server"
         },

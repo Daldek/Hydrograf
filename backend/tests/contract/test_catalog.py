@@ -34,6 +34,7 @@ from core.data_sources import ProductDates
 from core.database import get_db
 from models.schemas import InstanceDescription
 from scripts.write_instance_info import build_instance_info, write_instance_info
+from tests.stand_in import StandIn
 
 SCHEMAS = Path(__file__).resolve().parents[3] / "schemas" / "nogat"
 _COPIES = {
@@ -361,7 +362,7 @@ def held_hydrograph(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
 
     def run(options: Any, db: Any) -> Outcome:
         assert release.wait(timeout=30)
-        return Outcome({"hydrograph": {"peak_discharge_m3s": 1.5}})
+        return StandIn({"hydrograph": {"peak_discharge_m3s": 1.5}})
 
     command = dataclasses.replace(BY_NAME["hydrograph generate"], run=run)
     monkeypatch.setitem(catalog.BY_NAME, command.name, command)

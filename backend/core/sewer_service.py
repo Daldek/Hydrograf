@@ -11,11 +11,14 @@ from __future__ import annotations
 
 import logging
 from collections import deque
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy import sparse
 from scipy.sparse.csgraph import connected_components
+
+from core.data_origins import file_origins, record_origins
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -389,6 +392,13 @@ def insert_sewer_data(
     # No commit here — everything in a single transaction.
     db_session.execute(text("TRUNCATE TABLE sewer_network RESTART IDENTITY CASCADE"))
     db_session.execute(text("TRUNCATE TABLE sewer_nodes RESTART IDENTITY CASCADE"))
+    file = Path(source_file)
+    record_origins(
+        db_session,
+        "sewers",
+        file_origins([file]) if file.is_file() else [],
+        whole=True,
+    )
 
     # Build mapping from user string ID -> sequential integer DB id
     # (sewer_nodes.id is SERIAL PRIMARY KEY — must be integer)

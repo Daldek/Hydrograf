@@ -10,6 +10,7 @@ import json
 import os
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
@@ -61,6 +62,45 @@ def _no_kept_extents() -> None:
     from core import table_version
 
     table_version._extents.clear()
+
+
+@cache
+def _result_validator(document: str) -> Any:
+    """Return the validator of a document's published schema, None without one."""
+    from jsonschema import Draft202012Validator
+
+    name = f"{document.replace('/', '-')}.schema.json"
+    path = Path(__file__).resolve().parents[2] / "schemas" / name
+    if not path.is_file():
+        return None
+    return Draft202012Validator(json.loads(path.read_text(encoding="utf-8")))
+
+
+@pytest.fixture(autouse=True)
+def _answers_keep_their_schemas(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Hold the result of every command a test runs against its schema (AGI-4.1)."""
+    from api import jobs
+    from api.endpoints import commands
+    from api.envelope import envelope
+    from tests.stand_in import StandIn
+
+    problems: list[str] = []
+
+    def checked(command: str, schema: str, outcome: Any, **options: Any) -> Any:
+        answer = envelope(command, schema, outcome, **options)
+        validator = _result_validator(schema)
+        if validator is None or outcome is None or isinstance(outcome, StandIn):
+            return answer
+        problems.extend(
+            f"{command}: {error.json_path}: {error.message[:200]}"
+            for error in validator.iter_errors(answer["result"])
+        )
+        return answer
+
+    for module in (commands, jobs):
+        monkeypatch.setattr(module, "envelope", checked)
+    yield
+    assert problems == []
 
 
 @contextmanager

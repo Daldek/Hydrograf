@@ -76,7 +76,9 @@ from core.cn_tables import cn_for_amc, runoff_mm, weighted_runoff_mm
 from core.config import get_settings
 from core.constants import CRS_PL1992, M2_PER_KM2, M_PER_KM
 from core.database import get_db_session
+from core.height_systems import horizontal_crs
 from core.land_cover import get_land_cover_for_boundary
+from core.moments import rfc3339
 from core.morphometry import area_perimeter_indices
 from core.version import get_version
 from core.watershed_service import build_hsg_stats
@@ -559,7 +561,9 @@ def open_rasters(dem_dir: Path, threshold_m2: int) -> Iterator[PipelineRasters]:
                 raise ValueError(
                     f"{paths[name]} is not on the grid of {paths['filled_dem']}"
                 )
-        if dem.crs is None or not is_pl1992(CRS.from_user_input(dem.crs)):
+        if dem.crs is None or not is_pl1992(
+            CRS.from_user_input(horizontal_crs(dem.crs))
+        ):
             raise ValueError(f"{paths['filled_dem']} is not in PL-1992 (EPSG:2180)")
         yield PipelineRasters(
             filled_dem=dem,
@@ -974,7 +978,7 @@ def export(
             "source": f"{input_path} ({layer or 'only layer'})",
             "dem_dir": str(dem_dir),
             "threshold_m2": str(threshold_m2),
-            "created": datetime.now(UTC).isoformat(timespec="seconds"),
+            "created": rfc3339(datetime.now(UTC)),
         },
         lines,
     )
