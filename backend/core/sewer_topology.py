@@ -11,10 +11,12 @@ import logging
 import math
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
+from graphlib import CycleError, TopologicalSorter
 from typing import Any
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 from affine import Affine
 from shapely.geometry import LineString
 
@@ -45,15 +47,27 @@ class TopologyValidationError(Exception):
         )
 
 
+def _identifier(value: Any) -> str | None:
+    """Return the id or the role in a cell of a table, None for an empty one.
+
+    A column of whole numbers with an empty cell is read as floats: 2.0 is the id 2.
+    """
+    if pd.isna(value):
+        return None
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip() or None
+
+
 def _invert_role_mapping(role_mapping: dict[str, Any]) -> dict[Any, str]:
     """Invert {canonical: user_value} -> {user_value: canonical}."""
-    return {v: k for k, v in role_mapping.items()}
+    return {_identifier(v): k for k, v in role_mapping.items()}
 
 
 def _parse_nodes(
     points_gdf: gpd.GeoDataFrame,
     field_mapping: dict[str, Any],
-    role_lookup: dict[str, Any],
+    role_lookup: dict[Any, str],
 ) -> list[dict[str, Any]]:
     """Extract nodes from points GeoDataFrame."""
     id_col = field_mapping["node_id"]
@@ -62,11 +76,11 @@ def _parse_nodes(
     nodes = []
     for _, row in points_gdf.iterrows():
         geom = row.geometry
-        raw_role = str(row[role_col]).strip()
+        raw_role = _identifier(row[role_col])
         canonical_role = role_lookup.get(raw_role, raw_role)
 
         node = {
-            "id": str(row[id_col]),
+            "id": _identifier(row[id_col]),
             "role": canonical_role,
             "x": geom.x,
             "y": geom.y,
@@ -115,11 +129,10 @@ def _generate_edges_from_downstream(
     edges = []
 
     for _, row in points_gdf.iterrows():
-        from_id = str(row[id_col])
-        ds_val = row.get(ds_col)
-        if ds_val is None or (isinstance(ds_val, float) and ds_val != ds_val):
+        from_id = _identifier(row[id_col])
+        to_id = _identifier(row.get(ds_col))
+        if to_id is None:
             continue  # outlet — no downstream
-        to_id = str(ds_val)
 
         from_node = node_by_id[from_id]
         to_node = node_by_id.get(to_id)
@@ -157,8 +170,8 @@ def _parse_edges_from_lines(
     edges = []
     for _, row in lines_gdf.iterrows():
         edge = {
-            "from_id": str(row[from_col]),
-            "to_id": str(row[to_col]),
+            "from_id": _identifier(row[from_col]),
+            "to_id": _identifier(row[to_col]),
             "geometry": row.geometry,
             "source": "user_data",
         }
@@ -318,43 +331,42 @@ def _validate_topology(
     if has_broken_refs:
         return errors  # can't check topology with broken references
 
-    # 6. Cycle detection (iterative — avoids recursion limit on large networks)
-    def _find_cycle(start: str) -> str | None:
-        """Walk downstream from start; return cycle description or None."""
-        visited_local: set[str] = set()
-        current: str | None = start
-        while current is not None:
-            if current in visited_local:
-                # Reconstruct cycle path
-                cycle = [current]
-                nxt = downstream_map.get(current)
-                while nxt is not None and nxt != current:
-                    cycle.append(nxt)
-                    nxt = downstream_map.get(nxt)
-                return " → ".join(cycle)
-            visited_local.add(current)
-            current = downstream_map.get(current)
-        return None
-
-    globally_visited: set[str] = set()
-    for node in nodes:
-        nid = node["id"]
-        if nid not in globally_visited:
-            cycle_str = _find_cycle(nid)
-            # Mark all nodes reachable from nid as visited
-            cur: str | None = nid
-            while cur is not None and cur not in globally_visited:
-                globally_visited.add(cur)
-                cur = downstream_map.get(cur)
-            if cycle_str:
-                errors.append(
-                    {
-                        "type": "cycle_detected",
-                        "node_id": nid,
-                        "message": f"Cycle: {cycle_str}",
-                    }
-                )
-                break
+    # 6. Cycles, and nodes whose water reaches several outlets: every pipe counts, a
+    # node of the lines may have more than one
+    below: dict[str, set[str]] = {node_id: set() for node_id in node_ids}
+    for edge in edges:
+        below[edge["from_id"]].add(edge["to_id"])
+    try:
+        upwards = list(TopologicalSorter(below).static_order())
+    except CycleError as error:
+        cycle = error.args[1][::-1]  # as the water runs
+        errors.append(
+            {
+                "type": "cycle_detected",
+                "node_id": cycle[0],
+                "message": f"Cycle: {' → '.join(cycle)}",
+            }
+        )
+        return errors
+    roles = {node["id"]: node["role"] for node in nodes}
+    reached: dict[str, set[str]] = {}
+    for node_id in upwards:  # the nodes below come first
+        ends = [reached[other] for other in below[node_id]]
+        reached[node_id] = set().union(*ends)
+        if roles[node_id] == "outlet":
+            reached[node_id].add(node_id)
+        if len(reached[node_id]) > max(map(len, ends), default=1):
+            errors.append(
+                {
+                    "type": "several_outlets",
+                    "node_id": node_id,
+                    "message": (
+                        f"Node id={node_id}: its water reaches the outlets "
+                        f"{', '.join(sorted(reached[node_id]))}, and nothing says how "
+                        "it divides — give each node one outlet"
+                    ),
+                }
+            )
 
     if errors:
         return errors

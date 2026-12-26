@@ -18,7 +18,7 @@ from pathlib import Path
 import psycopg2
 import pytest
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from core import db_bulk, unit_run_store
@@ -1366,6 +1366,21 @@ def test_session_override_applies_to_the_session_and_is_restored(engine, session
     assert inside == "77s"
     assert _timeout(session) == original
     session.rollback()
+    assert _timeout(session) == original
+
+
+def test_a_failed_statement_leaves_the_session_usable_and_its_timeout(session):
+    """The simplified union after a failed one ran in an aborted transaction."""
+    original = _timeout(session)
+    session.rollback()
+
+    with (
+        pytest.raises(ProgrammingError),
+        db_bulk.override_statement_timeout(session, timeout_s=77),
+    ):
+        session.execute(text("SELECT 1 FROM no_such_table"))
+
+    assert session.execute(text("SELECT 1")).scalar() == 1
     assert _timeout(session) == original
 
 

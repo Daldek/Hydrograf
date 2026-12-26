@@ -474,6 +474,14 @@ def downsample_raster(input_path: Path, output_path: Path, target_res_m: float) 
     return output_path
 
 
+def _is_number(text: str) -> bool:
+    try:
+        float(text)
+    except ValueError:
+        return False
+    return True
+
+
 def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
     """
     Read ARC/INFO ASCII GRID file.
@@ -505,29 +513,27 @@ def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
         raise FileNotFoundError(f"DEM file not found: {filepath}")
 
     metadata: dict[str, float] = {}
-    header_lines = 6
+    header_lines = 0
 
     with open(filepath) as f:
-        # Read header
-        for _i in range(header_lines):
-            line = f.readline().strip()
-            if not line:
-                continue
-            parts = line.split()
-            if len(parts) >= 2:
-                key = parts[0].lower()
-                value = parts[1]
-                if key in ("ncols", "nrows"):
-                    metadata[key] = int(value)
-                elif key in (
-                    "xllcorner",
-                    "yllcorner",
-                    "xllcenter",
-                    "yllcenter",
-                    "cellsize",
-                    "nodata_value",
-                ):
-                    metadata[key] = float(value)
+        # The header ends where the first row of numbers begins: NODATA_value may lack
+        for line in f:
+            key, *values = line.split() or [""]
+            if _is_number(key):
+                break
+            header_lines += 1
+            key = key.lower()
+            if key in ("ncols", "nrows"):
+                metadata[key] = int(values[0])
+            elif key in (
+                "xllcorner",
+                "yllcorner",
+                "xllcenter",
+                "yllcenter",
+                "cellsize",
+                "nodata_value",
+            ):
+                metadata[key] = float(values[0])
 
     # Handle center vs corner coordinates
     # If center is provided, convert to corner
@@ -549,7 +555,7 @@ def read_ascii_grid(filepath: Path) -> tuple[np.ndarray, dict[str, Any]]:
         metadata["nodata_value"] = -9999.0
 
     # Read data
-    data = np.loadtxt(filepath, skiprows=header_lines)
+    data = np.loadtxt(filepath, skiprows=header_lines, ndmin=2)
 
     if data.shape != (metadata["nrows"], metadata["ncols"]):
         raise ValueError(
