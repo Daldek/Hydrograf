@@ -5,6 +5,19 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+**To have the right slopes run the preprocessing again** where a watershed reaches the edge of the terrain data, and with storm sewers whose file is refused now, after giving each node one outlet. The other changes need nothing: they count at each request. A saved result keeps its numbers until it is computed again.
+
+### Fixed
+
+- **The slope at the edge of the terrain data is that of the terrain.** A cell beside a gap of the DEM or on its frame had the slope 0% and the aspect of flat ground: a plane of 5% had 0% along its edge. The mean slope of a sub-catchment at the edge of the data was too small by the share of such cells (by 2% for 0.9 km² on a DEM of 5 m) and the TWI of those cells too large. The missing neighbours are now estimated from those opposite. **`mean_slope_m_per_m` and the slope, aspect and TWI rasters of such cells change** when the preprocessing runs again; nothing else does. Releases up to 0.13.0 are affected, as by the next three.
+- **`centroid_flow_path_km` is null when the centroid lies outside the watershed**, a bent or long one, also of an element of a network. It was measured along the flow of the neighbouring watershed.
+- **The hypsometric curve ends at no area.** Its point at the highest height (`relative_height` 1) had the share of the top one-metre bin of the heights instead of 0, and the other points the share above the bottom of their bin. The error is the share of one bin: small in the mountains, up to tens of percent in a catchment with a few metres of relief. The hypsometric integral does not change.
+- **Storm sewers whose nodes send water to several outlets are refused** (`several_outlets`, with the node and the outlets). Nothing in the file says how the water divides, and the catchment of such an inlet was added whole at every outlet: twice for two. Cycles are looked for over every pipe of a node, not the last one read. Ids and roles that are whole numbers are read as such when a cell of their column is empty: `2.0` was another node than `2`.
+- `network delineate`: a gap of a DEM whose nodata is NaN, or an end beyond it, gives a reach the minimum slope and no elevation, as other gaps do. The slope was not a number.
+- A stream network that cannot be read is an error and is read again at the next request, not kept as an empty one, without main channels.
+
 ## [0.13.0] - 2026-12-26
 
 **Every deployment must prepare**: read [USAGE „Upgrading”](USAGE.md#upgrading-to-0130) before the first start. In short:
