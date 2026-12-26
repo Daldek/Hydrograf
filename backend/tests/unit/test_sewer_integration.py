@@ -205,7 +205,7 @@ class TestFullSewerPipeline:
         ]
         reconstruct_inlet_fa(synthetic_fa, synthetic_fdir, inlets)
 
-        route_fa_through_sewer(graph)
+        route_fa_through_sewer(graph, synthetic_fdir)
 
         outlets = graph.get_nodes_by_type("outlet")
         assert len(outlets) == 1
@@ -233,7 +233,7 @@ class TestFullSewerPipeline:
             if n["node_type"] == "inlet" and n.get("row", -1) >= 0
         ]
         reconstruct_inlet_fa(fa, synthetic_fdir, inlets)
-        route_fa_through_sewer(graph)
+        route_fa_through_sewer(graph, synthetic_fdir)
 
         outlets = [
             n
@@ -275,7 +275,7 @@ class TestFullSewerPipeline:
         reconstruct_inlet_fa(fa, synthetic_fdir, inlets)
 
         # Step 4b: route
-        route_fa_through_sewer(graph)
+        route_fa_through_sewer(graph, synthetic_fdir)
 
         # Step 4c: propagate
         outlets = [

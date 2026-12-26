@@ -87,6 +87,7 @@ from core.raster_io import (
 from core.sewer_service import (
     build_sewer_graph,
     burn_inlets,
+    drain_into_inlets,
     insert_sewer_data,
     propagate_fa_downstream,
     reconstruct_inlet_fa,
@@ -1392,7 +1393,7 @@ def process_dem(
             transform=transform_sewer,
             latlon=False,
         )
-        fdir_clean = flw_clean.to_d8()
+        fdir_clean = flw_clean.to_array("d8")
 
         # Validate: no outlet should drain back to its own component's inlet
         loop_errors = validate_against_fdir(topology, fdir_clean, transform_sewer)
@@ -1482,10 +1483,12 @@ def process_dem(
             for inlet in sewer_graph.get_nodes_by_type("inlet")
             if (inlet["row"], inlet["col"]) in burned
         ]
-        reconstruct_inlet_fa(acc, fdir, inlets)
+        fdir_sewer = drain_into_inlets(fdir, drain_points_sewer)
+        reconstruct_inlet_fa(acc, fdir_sewer, inlets)
 
         # 4b. Route FA through sewer graph
-        route_fa_through_sewer(sewer_graph)
+        route_fa_through_sewer(sewer_graph, fdir_sewer)
+        del fdir_sewer
 
         # 4c. Propagate FA downstream from outlets
         outlets = sewer_graph.get_nodes_by_type("outlet")
