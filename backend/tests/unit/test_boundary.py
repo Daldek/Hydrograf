@@ -6,7 +6,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import pytest
-from shapely.geometry import MultiPolygon, Point, Polygon
+from shapely.geometry import MultiPolygon, Point, Polygon, box
 
 from core.boundary import (
     boundary_to_bbox_2180,
@@ -178,6 +178,29 @@ class TestLoadBoundary:
 
         result = load_boundary(zip_path)
         assert result.geom_type in ("Polygon", "MultiPolygon")
+
+    def test_a_zip_of_another_system_is_read(self, tmp_path, sample_polygon):
+        """Names in capitals, with two dots, and the files macOS adds."""
+        folder = tmp_path / "shp"
+        folder.mkdir()
+        frame = gpd.GeoDataFrame(geometry=[sample_polygon], crs="EPSG:4326")
+        frame.to_file(folder / "area.shp")
+        zip_path = tmp_path / "area.zip"
+        with zipfile.ZipFile(zip_path, "w") as archive:
+            archive.writestr("__MACOSX/._AREA..2025.SHP", b"no shapefile")
+            for file in folder.iterdir():
+                archive.write(file, f"AREA..2025{file.suffix.upper()}")
+
+        assert load_boundary(zip_path).equals(sample_polygon)
+        assert validate_boundary_file(zip_path)["n_features"] == 1
+
+    def test_metres_without_a_crs_are_refused(self, tmp_path):
+        """They were taken for degrees: the area was not a number."""
+        path = tmp_path / "area.shp"
+        gpd.GeoDataFrame(geometry=[box(500000, 500000, 501000, 501000)]).to_file(path)
+
+        with pytest.raises(ValueError, match="declares no CRS"):
+            load_boundary(path)
 
     def test_zip_path_traversal_rejected(self, tmp_path, sample_polygon):
         """ZIP with path traversal should be rejected."""
