@@ -106,7 +106,7 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # Nogat's release set candidate-35 (REL-5.3, REL-6.4): Kartograf and Hydrolog, with its git
 # dependencies Szkarpawa and Statystyk, and Tuga at their commits in the set while their
 # releases are pending.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "c1a52ea4bb67d098bae345fbb8b4f54f26e7be90" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", rev = "ae4bc707268e7862ac70f5577101b991c9a02367" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", rev = "ad1a8c418b1d333e3c19598bdf4a4a2d0b1e7bbe" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", rev = "f8d81baa920f53b2eea13e48db4d48c263012cc9" }
 
