@@ -13,7 +13,7 @@ import geopandas as gpd
 import numpy as np
 import pytest
 import rasterio
-from hydrolog.morphometry import WatershedParameters
+from hydrolog import WatershedParameters
 from rasterio.transform import from_origin
 from shapely.geometry import Point
 
@@ -58,7 +58,7 @@ def test_the_outline_and_the_file_of_hydrolog_hold_the_valley_above_the_point(
     # 30 m beside the axis: the outlet is looked for in the valley's bottom
     lon, lat = transform_pl1992_to_wgs84(AXIS_X + 30, Y0 + 405)
     place = ("--latitude", str(lat), "--longitude", str(lon))
-    main(["-i", str(dem), *place, "-o", str(tmp_path), "--threshold-m2", "50000",
+    main(["--input-file", str(dem), *place, "-o", str(tmp_path), "--threshold-m2", "50000",
           "--hydro-resolution-m", "10", "--json"])  # fmt: skip
 
     document = json.loads(capsys.readouterr().out)

@@ -252,7 +252,6 @@ def build_parser() -> Parser:
     parser.option(
         "--input-file",
         tr("raster NMT w EPSG:2180", "raster of the DEM in EPSG:2180"),
-        short="-i",
         kind=Path,
         required=True,
     )

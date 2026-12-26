@@ -799,7 +799,6 @@
             {
               "name": "--input-file",
               "required": true,
-              "short": "-i",
               "type": "string"
             },
             {
