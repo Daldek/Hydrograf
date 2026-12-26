@@ -1072,7 +1072,7 @@ Inclusion of the storm-sewer network in the hydrological model. The network topo
 - **Phase 1 — Clean fdir:** DEM preprocessing without the sewer network (fill → fdir → acc), validation of the fdir loops (`validate_against_fdir()`)
 - **Phase 2 — Sewer burning + hydrology:**
   - **Step 3b — Inlet burning:** burning of the sewer inlets into the DEM (`burn_inlets()`): lowering the elevation in the inlet cells
-  - **Step 4a — FA reconstruction:** reconstruction of the flow accumulation in the inlet cells (`reconstruct_inlet_fa()`)
+  - **Step 4a — FA reconstruction:** reconstruction of the flow accumulation in the inlet cells (`reconstruct_inlet_fa()`); a burned inlet is nodata for pyflwdir, so the pits it leaves beside the inlet flow into it here (`drain_into_inlets()`)
   - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`); the water of an outlet that runs into the inlet of another sewer goes through that one too, and sewers whose water comes back to their own inlets are refused
   - **Step 4c — FA propagation:** propagation of the modified FA down the stream network (`propagate_fa_downstream()`)
 

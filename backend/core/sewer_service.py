@@ -266,6 +266,31 @@ def burn_inlets(
     return dem, drain_points
 
 
+def drain_into_inlets(
+    fdir: np.ndarray, inlet_cells: list[tuple[int, int]]
+) -> np.ndarray:
+    """Return a copy of ``fdir`` whose water beside a burned inlet flows into it.
+
+    A burned inlet is nodata for pyflwdir, which ends the water at the cell before it: a
+    pit, without a direction. Such a pit gets the direction of the inlet, the first one
+    of several.
+    """
+    nrows, ncols = fdir.shape
+    directed = fdir.copy()
+    burned = set(inlet_cells)
+    for row, col in inlet_cells:
+        for d8_code in _D8_DR:
+            cell = row - _D8_DR[d8_code], col - _D8_DC[d8_code]
+            if (
+                0 <= cell[0] < nrows
+                and 0 <= cell[1] < ncols
+                and cell not in burned
+                and directed[cell] == 0
+            ):
+                directed[cell] = d8_code
+    return directed
+
+
 def reconstruct_inlet_fa(
     fa: np.ndarray,
     fdir: np.ndarray,

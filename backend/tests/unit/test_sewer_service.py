@@ -10,6 +10,7 @@ from core.sewer_service import (
     SewerGraph,
     build_sewer_graph,
     burn_inlets,
+    drain_into_inlets,
     propagate_fa_downstream,
     reconstruct_inlet_fa,
     route_fa_through_sewer,
@@ -296,6 +297,17 @@ class TestReconstructInletFa:
         inlets = [{"id": 0, "row": 0, "col": 0}]
         reconstruct_inlet_fa(small_fa, small_fdir, inlets)
         assert inlets[0]["fa_value"] >= 0
+
+
+class TestDrainIntoInlets:
+    def test_the_pits_beside_an_inlet_flow_into_it(self):
+        fdir = np.array([[4, 4, 4], [1, 0, 16], [4, 0, 4], [4, 4, 0]], dtype=np.int16)
+
+        directed = drain_into_inlets(fdir, [(2, 1)])
+
+        # The pits above the inlet and at its corner; what flows past it still does
+        assert directed.tolist() == [[4, 4, 4], [1, 4, 16], [4, 0, 4], [4, 4, 32]]
+        assert fdir[1, 1] == 0
 
 
 # ---------------------------------------------------------------------------
