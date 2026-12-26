@@ -43,7 +43,7 @@ In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets
 page, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.12.0 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.13.1 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the operator's page)
 docker compose up -d --build   # PostGIS, API and nginx
@@ -431,15 +431,25 @@ nginx listens on port 8080 inside its container, without root, so a deployment's
 `docker/nginx.conf` says `listen 8080;`. The database is on a network without a way out and
 cannot be published on the host; for a query by hand use `docker compose exec db psql`.
 
-### Upgrading to the release after 0.12.0
+### Upgrading to 0.13.1
 
-Hydrograf serves no page for people any more ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): install the front first.
-An instance older than 0.12.0 first does steps 1 to 7 of [Upgrading to 0.12.0](#upgrading-to-0120), then steps 2 to 5 here.
+From 0.13.0 nothing has to be prepared: check out the release, build the API's image and start the stack. An older instance does the steps
+of [Upgrading to 0.13.0](#upgrading-to-0130) with this release. Run the preprocessing again only where a watershed reaches the edge of the terrain
+data or the storm sewers divide between outlets ([CHANGELOG](CHANGELOG.md)).
+
+### Upgrading to 0.13.0
+
+Hydrograf serves no page for people any more ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): install the front, Latarnik, first.
+Its code is not published: a deployment without it stays at 0.12.x, whose page goes on working.
+
+An instance older than 0.12.0 takes both upgrades at once, in this order: steps 1 to 6 of
+[Upgrading to 0.12.0](#upgrading-to-0120); step 2 here, while the database still runs; step 7 there, which
+takes the stack down; steps 3 to 6 here.
 
 1. Stop the former release's API and nginx (`docker compose stop api nginx`) and copy the database
    (`pg_dump`, see [Backups](#backups)).
-2. Take over the reports and the totals and empty the table `feedback`
-   ([Reports of the former front end](#reports-of-the-former-front-end)): the start in step 5 stops while a
+2. Take over the reports and the totals, before the front's page takes new ones, and empty the table
+   `feedback` ([Reports of the former front end](#reports-of-the-former-front-end)): the start in step 5 stops while a
    report is in it.
 3. Check out the new release and move the map's files, which left `frontend/` with the page:
    `mv frontend/data/* instance/data/; mv frontend/tiles/* instance/tiles/`, then delete what is left of
@@ -464,9 +474,24 @@ Migration 010 drops the table `feedback`, and nothing else reads `hydrograf/stat
 `HYDROGRAF_DATA_PATH`. Before the upgrade:
 
 1. Stop the API (`docker compose stop api`), so that no new report comes.
-2. Write the reports out and import them with `stats.jsonl` into the front, by its own
-   instructions ([Latarnik „From a tool's own GUI”](https://github.com/Daldek/Latarnik/blob/main/docs/USAGE.md#from-a-tools-own-gui)),
-   and look at them in its panel. Skip this step when nobody needs them.
+2. Write the reports out, with the values of `POSTGRES_USER` and `POSTGRES_DB`, into an empty `DIRECTORY`:
+
+   ```sh
+   docker compose exec -T db psql -U hydro_user -d hydro_db -At > DIRECTORY/feedback.json <<'SQL'
+   SELECT json_build_object(
+     'last', (SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM feedback_id_seq),
+     'reports', (SELECT coalesce(json_agg(report ORDER BY report.id), '[]') FROM (
+       SELECT id, message, coalesce(context, '{}') AS context, is_read,
+         to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created_at
+       FROM feedback) AS report))
+   SQL
+   ```
+
+   The query leaves the contacts in the database. Put `stats.jsonl` beside the file, take both into the
+   front with `latarnik import --site hydrograf --input-path DIRECTORY --check`, then without `--check`,
+   and look at them in its panel. **Import before people can reach the front's page:** its first new
+   report takes the number 1, and the import then refuses all the older ones (`report_number_taken`)
+   until that report is deleted in the panel. Skip this step when nobody needs the reports.
 3. Empty the table: `docker compose exec db psql -U hydro_user -d hydro_db -c 'DELETE FROM feedback'`
    (the values of `POSTGRES_USER` and `POSTGRES_DB`).
 
@@ -693,8 +718,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.12.0 comes with
-Hydrolog v0.17.0 and Kartograf v0.15.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.13.1 comes with
+Hydrolog v0.18.1 and Kartograf v0.16.1.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).

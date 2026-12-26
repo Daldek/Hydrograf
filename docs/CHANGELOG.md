@@ -7,11 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**Every deployment must prepare**: read [USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0120) before the first start. In short:
+### Removed
 
-- **Install the front, Latarnik, first**: Hydrograf has no page for people any more.
+- **Breaking: the names that 0.13.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
+
+### Changed
+
+- Hydrograf needs Kartograf `>=0.17.0.dev0,<0.18` and Hydrolog `>=0.19.0.dev0,<0.20`: the releases it is written for and, until they are out, their development versions.
+- **The names of Nogat's data model are read, the old ones are still written** (DAT-1.1). The morphometry of `hydrograph generate` may have `forest_percent`, `urban_percent`, `relief_ratio_m_per_km` and `divide_slope_m_per_km`, and `morphometry_origin.changed` may name them.
+- **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
+- Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.
+- A raster of heights that names both of its systems (`EPSG:2180+9651`) is read; `process_dem --units-file` and `check_stream_directions` refused it.
+- **Where two NMT sheets overlap, the newer flight gives the height**, then the sheet with the smaller cells, then the later path. It was the later path with GDAL's `gdalbuildvrt` and the first sheet of the list without it. Without `gdalbuildvrt` a mosaic of mixed resolutions also has the finest cells, as with it. Sheets that do not overlap give the same mosaic; the order of the sheets in `dem_mosaic.vrt` can change, so a stopped run by PGW units starts again.
+
+### Added
+
+- **The origin of the loaded data** ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md), Nogat DAT-7.1): `provenance list` (`GET /api/v1/provenance/list`) names the files each loaded set was made from, with the provider, the dataset, the version, the SHA-256, the time and the run. Data loaded before have an unknown origin until they are loaded again. **Migration 010** adds the table and gives three `updated_at` columns their zone (their values are read as UTC); it loads nothing again and rewrites no row.
+- **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed. A field that Nogat's data model renames stands under both names, the old one `deprecated`.
+- `hydrograph generate` says in `computed_with` what computed the hydrograph (Nogat DAT-7.3): the tool, its version and the versions of its formulas. `hydrolog_version` stays beside it as the old name.
+- Moments are written in UTC with `Z` (DAT-3.1) in the files of the scripts.
+- **[FORMULAS](FORMULAS.md): what Hydrograf decides on the numbers of its providers** (Nogat CMP-1.8): the gaps of the terrain model and of the soils, the land covers and their shares, areas, dates and rain series, and which of two sources wins. Each declaration is checked against a piece of a real file, and the computations left to a library each have a smoke test. No result changes.
+
+## [0.13.1] - 2026-12-26
+
+**To have the right slopes run the preprocessing again** where a watershed reaches the edge of the terrain data, and with storm sewers whose file is refused now, after giving each node one outlet. The other changes need nothing: they count at each request. A saved result keeps its numbers until it is computed again.
+
+### Fixed
+
+- **The slope at the edge of the terrain data is that of the terrain.** A cell beside a gap of the DEM or on its frame had the slope 0% and the aspect of flat ground: a plane of 5% had 0% along its edge. The mean slope of a sub-catchment at the edge of the data was too small by the share of such cells (by 2% for 0.9 km² on a DEM of 5 m) and the TWI of those cells too large. The missing neighbours are now estimated from those opposite. **`mean_slope_m_per_m` and the slope, aspect and TWI rasters of such cells change** when the preprocessing runs again; nothing else does. Releases up to 0.13.0 are affected, as by the next three.
+- **`centroid_flow_path_km` is null when the centroid lies outside the watershed**, a bent or long one, also of an element of a network. It was measured along the flow of the neighbouring watershed.
+- **The hypsometric curve ends at no area.** Its point at the highest height (`relative_height` 1) had the share of the top one-metre bin of the heights instead of 0, and the other points the share above the bottom of their bin. The error is the share of one bin: small in the mountains, up to tens of percent in a catchment with a few metres of relief. The hypsometric integral does not change.
+- **Storm sewers whose nodes send water to several outlets are refused** (`several_outlets`, with the node and the outlets). Nothing in the file says how the water divides, and the catchment of such an inlet was added whole at every outlet: twice for two. Cycles are looked for over every pipe of a node, not the last one read. Ids and roles that are whole numbers are read as such when a cell of their column is empty: `2.0` was another node than `2`.
+- `network delineate`: a gap of a DEM whose nodata is NaN, or an end beyond it, gives a reach the minimum slope and no elevation, as other gaps do. The slope was not a number.
+- A stream network that cannot be read is an error and is read again at the next request, not kept as an empty one, without main channels.
+
+### Changed
+
+- **Kartograf `v0.16.1` and Hydrolog `v0.18.1`** are pinned; the ranges stay. Kartograf computes the stored raster of soil groups again at the next bootstrap; one written with Kartograf 0.16.0 keeps its classes. `hydrograph generate` with Snyder's unit hydrograph refuses a watershed whose Lc (`length_to_centroid_km`) is longer than its L (`flow_path_length_km`); the numbers of the others do not change.
+
+## [0.13.0] - 2026-12-26
+
+**Every deployment must prepare**: read [USAGE „Upgrading”](USAGE.md#upgrading-to-0130) before the first start. In short:
+
+- **Install the front, Latarnik, first**: Hydrograf has no page for people any more. Its code is not published; a deployment without it stays at 0.12.x.
 - **Copy the database** (`pg_dump`): migration 010 drops the table `feedback`, and only the copy leads back.
-- **Take over the reports of „Zgłoś uwagę”, then empty the table.** While a report is in it, the start stops and changes nothing.
+- **Take over the reports of „Zgłoś uwagę” before people can reach the front's page, then empty the table.** After a first new report the import refuses the older ones. While a report is in it, the start stops and changes nothing.
 - **Move the map's files** from `frontend/data` and `frontend/tiles` to `instance/data` and `instance/tiles`, and take the new `docker/nginx.conf`.
 
 ### Documentation
@@ -42,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `/data/…`, `/tiles/…` | `layers describe`, `layers image`, `layers export`, `instance describe` and `/ogcapi/` |
   | `GET /api/v1/basemaps`; `HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`; `basemaps`, `basemap_mirrors`, `basemap_extra` and `[nogat.operator]` of `nogat.toml` | read by the front; Hydrograf ignores them |
   | `gui` and `terms` of `GET /api/v1/server` | gone |
-  | the files of the map in `frontend/data` and `frontend/tiles` | **`instance/data` and `instance/tiles`: every deployment moves them once** ([USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0120), step 3), or the map has no terrain, lakes, soils and dates of its sources. A deployment that names the directories by `HYDROGRAF_FRONTEND_DATA_PATH` and `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing |
+  | the files of the map in `frontend/data` and `frontend/tiles` | **`instance/data` and `instance/tiles`: every deployment moves them once** ([USAGE „Upgrading”](USAGE.md#upgrading-to-0130), step 3), or the map has no terrain, lakes, soils and dates of its sources. A deployment that names the directories by `HYDROGRAF_FRONTEND_DATA_PATH` and `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing |
   | `/frontend/data`, `/frontend/tiles` in the container | `/instance/data`, `/instance/tiles`, in your own one-off commands too |
 
   A deployment's own copy of `docker/nginx.conf` is replaced by the new one, four locations that pass everything to the API. Over a limit the answer is always the problem `rate_limited`. The slides `docs/Hydrograf-prezentacja.html` are gone.
@@ -62,7 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `HYDROGRAF_FEEDBACK_LIMIT`, `HYDROGRAF_DATA_DIR` | ignored; `HYDROGRAF_DATA_PATH` stays for the rasters |
 
   A gate in front of the operator's page needs no `/api/v1/admin/*` any more. `/ogcapi/` answers a tile outside the levels of its collection with 204.
-- **Breaking: the names that 0.13.0 deprecated.** The scripts refuse the former names of their options and values apart by spaces (exit 2, `unknown_option` or `unknown_command`; the names are in [the scripts' README](../backend/scripts/README.md#the-command-line)). `depressions list` refuses `min_volume`, `max_volume`, `min_area` and `max_area`, and any option it does not know, which it passed over before (400): use `min_volume_m3`, `max_volume_m3`, `min_area_m2` and `max_area_m2`.
 
 ### Changed
 
@@ -90,13 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The hints of a refused set name `archiwista project restore` and `project verify`, and the call `kartograf soil hsg` with `--crs EPSG:2180`: the names of the releases of Archiwista and Kartograf that follow the same convention.
 - The code between two releases carries the development version `0.13.0.dev0` (Nogat REL-1.1); it
   called itself 0.12.0, a release it is not.
-- Hydrograf needs Kartograf `>=0.16.0.dev0,<0.17` and Hydrolog `>=0.18.0.dev0,<0.19`: the releases it is
-  written for and, until they are out, their development versions.
-- **The names of Nogat's data model are read, the old ones are still written** (DAT-1.1). The morphometry of `hydrograph generate` may have `forest_percent`, `urban_percent`, `relief_ratio_m_per_km` and `divide_slope_m_per_km`, and `morphometry_origin.changed` may name them.
-- **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
-- Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.
-- A raster of heights that names both of its systems (`EPSG:2180+9651`) is read; `process_dem --units-file` and `check_stream_directions` refused it.
-- **Where two NMT sheets overlap, the newer flight gives the height**, then the sheet with the smaller cells, then the later path. It was the later path with GDAL's `gdalbuildvrt` and the first sheet of the list without it. Without `gdalbuildvrt` a mosaic of mixed resolutions also has the finest cells, as with it. Sheets that do not overlap give the same mosaic; the order of the sheets in `dem_mosaic.vrt` can change, so a stopped run by PGW units starts again.
+- Hydrograf needs Kartograf `>=0.16.0,<0.17` and Hydrolog `>=0.18.0,<0.19`, the releases it is written for,
+  and pins their tags `v0.16.0` and `v0.18.0`.
 
 ### Security
 
@@ -106,11 +140,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A watershed says when its data end inside it**, by two warnings of `watershed delineate`. `reaches_data_edge` (`watershed.reaches_data_edge`): the watershed meets the edge of the terrain's data elsewhere than at its outlet, so it may be larger than shown. `land_cover_incomplete` (`land_cover_stats.covered_percent`): the land cover covers less than 99% of it, at the border of Poland or beside a county that was not loaded, and the CN is that of this part. Until now both gave a result without a word.
 - **`hydrograph generate` with a point alone gives the warnings of the watershed** it delineates, `outlet_far_from_point` included: its outlet is the end of a stream segment.
-- **The origin of the loaded data** ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md), Nogat DAT-7.1): `provenance list` (`GET /api/v1/provenance/list`) names the files each loaded set was made from, with the provider, the dataset, the version, the SHA-256, the time and the run. Data loaded before have an unknown origin until they are loaded again. **Migration 010** adds the table and gives three `updated_at` columns their zone (their values are read as UTC); it loads nothing again and rewrites no row.
-- **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed. A field that Nogat's data model renames stands under both names, the old one `deprecated`.
-- `hydrograph generate` says in `computed_with` what computed the hydrograph (Nogat DAT-7.3): the tool, its version and the versions of its formulas. `hydrolog_version` stays beside it as the old name.
-- Moments are written in UTC with `Z` (DAT-3.1) in the files of the scripts.
-- **[FORMULAS](FORMULAS.md): what Hydrograf decides on the numbers of its providers** (Nogat CMP-1.8): the gaps of the terrain model and of the soils, the land covers and their shares, areas, dates and rain series, and which of two sources wins. Each declaration is checked against a piece of a real file, and the computations left to a library each have a smoke test. No result changes.
 
 ## [0.12.0] - 2026-12-25
 
@@ -1645,7 +1674,9 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/Daldek/Hydrograf/compare/v0.13.0...v0.13.1
+[0.13.0]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0

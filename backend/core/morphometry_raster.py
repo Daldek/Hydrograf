@@ -21,6 +21,10 @@ def _compute_gradients(
     """
     Compute Sobel gradients dx, dy (shared by slope and aspect).
 
+    A cell with data at the edge of the data (beside nodata or on the frame of the
+    array) takes the neighbours it lacks from the plane through those it has
+    (``_edge_neighbours``), so its gradient is that of the terrain inside the data.
+
     Parameters
     ----------
     dem : np.ndarray
@@ -33,7 +37,8 @@ def _compute_gradients(
     Returns
     -------
     tuple[np.ndarray, np.ndarray]
-        (dx, dy) gradient arrays
+        (dx, dy) gradient arrays, NaN at the cells without data that lack a
+        neighbour
     """
     from scipy import ndimage
 
@@ -53,7 +58,37 @@ def _compute_gradients(
         cval=np.nan,
     ) / (8 * cellsize)
 
+    rows, cols = np.nonzero((np.isnan(dx) | np.isnan(dy)) & ~np.isnan(dem_calc))
+    if rows.size:
+        z = _edge_neighbours(dem_calc, rows, cols)
+        weights = np.array([1.0, 2.0, 1.0])
+        dy[rows, cols] = (z[:, 2] - z[:, 0]) @ weights / (8 * cellsize)
+        dx[rows, cols] = (z[:, :, 2] - z[:, :, 0]) @ weights / (8 * cellsize)
     return dx, dy
+
+
+def _edge_neighbours(dem: np.ndarray, rows: np.ndarray, cols: np.ndarray) -> np.ndarray:
+    """Return the 3 x 3 elevations around cells of ``dem``, those missing estimated.
+
+    A missing neighbour mirrors the opposite one through the cell; with both missing,
+    a side neighbour has the elevation of the cell and a corner that of the plane
+    through the two sides beside it. On a plane every estimate with an opposite
+    neighbour is exact.
+    """
+    around = np.arange(3)
+    padded = np.pad(dem, 1, constant_values=np.nan)
+    z = padded[
+        rows[:, None, None] + around[:, None], cols[:, None, None] + around[None, :]
+    ]
+    centre = z[:, 1, 1]
+    mirrored = 2 * centre[:, None, None] - z[:, ::-1, ::-1]
+    z = np.where(np.isnan(z), mirrored, z)
+    for row, col in ((0, 1), (1, 0), (1, 2), (2, 1)):
+        z[:, row, col] = np.where(np.isnan(z[:, row, col]), centre, z[:, row, col])
+    for row, col in ((0, 0), (0, 2), (2, 0), (2, 2)):
+        plane = z[:, row, 1] + z[:, 1, col] - centre
+        z[:, row, col] = np.where(np.isnan(z[:, row, col]), plane, z[:, row, col])
+    return np.asarray(z)
 
 
 def gradient_strips(

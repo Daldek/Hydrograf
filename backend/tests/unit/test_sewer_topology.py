@@ -2,6 +2,7 @@
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pytest
 from rasterio.transform import from_bounds, from_origin
 from shapely.geometry import LineString as ShapelyLineString
@@ -376,6 +377,87 @@ class TestValidationCycleDetected:
         with pytest.raises(TopologyValidationError) as exc_info:
             parse_sewer_topology(gdf, None, default_field_mapping, default_role_mapping)
         assert any(e["type"] == "cycle_detected" for e in exc_info.value.errors)
+
+
+def _lines(*pipes):
+    """Pipes of Format B: (from, to) between points of no matter where."""
+    return gpd.GeoDataFrame(
+        {"from_node": [a for a, _ in pipes], "to_node": [b for _, b in pipes]},
+        geometry=[ShapelyLineString([(0, 0), (1, 1)])] * len(pipes),
+        crs="EPSG:2180",
+    )
+
+
+def _points(**roles):
+    return gpd.GeoDataFrame(
+        {"id": list(roles), "role": list(roles.values())},
+        geometry=[Point(i, i) for i in range(len(roles))],
+        crs="EPSG:2180",
+    )
+
+
+class TestSeveralPipesFromANode:
+    """The checks see every pipe of a node, not only its last in the file."""
+
+    def test_a_node_whose_water_divides_between_outlets_is_refused(
+        self, default_field_mapping, default_role_mapping
+    ):
+        """Each outlet got the whole catchment of the inlet."""
+        points = _points(I="inlet", J="junction", O1="outlet", O2="outlet")
+        pipes = _lines(("I", "J"), ("J", "O1"), ("J", "O2"))
+
+        with pytest.raises(TopologyValidationError) as refused:
+            parse_sewer_topology(
+                points, pipes, default_field_mapping, default_role_mapping
+            )
+
+        (error,) = refused.value.errors
+        assert (error["type"], error["node_id"]) == ("several_outlets", "J")
+
+    def test_pipes_that_meet_again_above_one_outlet_are_accepted(
+        self, default_field_mapping, default_role_mapping
+    ):
+        points = _points(I="inlet", J="junction", K="junction", O="outlet")
+        pipes = _lines(("I", "J"), ("I", "K"), ("K", "J"), ("J", "O"))
+
+        parsed = parse_sewer_topology(
+            points, pipes, default_field_mapping, default_role_mapping
+        )
+
+        assert len(parsed.edges) == 4
+
+    def test_a_circle_beside_the_way_out_is_refused(
+        self, default_field_mapping, default_role_mapping
+    ):
+        points = _points(I="inlet", J="junction", K="junction", O="outlet")
+        pipes = _lines(("I", "J"), ("J", "K"), ("K", "J"), ("J", "O"))
+
+        with pytest.raises(TopologyValidationError, match="Cycle: "):
+            parse_sewer_topology(
+                points, pipes, default_field_mapping, default_role_mapping
+            )
+
+
+def test_whole_numbers_name_the_nodes_and_the_roles(tmp_path, default_field_mapping):
+    """The empty cell of the outlet makes a column of integers one of floats."""
+    table = gpd.GeoDataFrame(
+        {
+            "id": [1, 2, 3],
+            "role": [10, 20, 20],
+            "downstream_id": pd.array([2, None, None], dtype="Int64"),
+        },
+        geometry=[Point(i, i) for i in range(3)],
+        crs="EPSG:2180",
+    ).iloc[:2]
+    table.to_file(tmp_path / "sewer.gpkg")
+    points = gpd.read_file(tmp_path / "sewer.gpkg")
+
+    parsed = parse_sewer_topology(
+        points, None, default_field_mapping, {"inlet": 10, "outlet": 20}
+    )
+
+    assert [(e["from_id"], e["to_id"]) for e in parsed.edges] == [("1", "2")]
+    assert [node["role"] for node in parsed.nodes] == ["inlet", "outlet"]
 
 
 class TestValidationNoOutlet:

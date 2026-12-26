@@ -330,14 +330,6 @@ class CatchmentGraph:
                         self._is_real_stream[sn_idx] = sr[2]
                         self._segment_length_km[sn_idx] = sr[3]
                         self._upstream_area_km2[sn_idx] = sr[4]
-        except Exception as e:
-            logger.warning(
-                f"Failed to load is_real_stream from stream_network: {e}. "
-                "Defaulting to all false / 0.0."
-            )
-            self._is_real_stream = np.zeros(n, dtype=np.bool_)
-            self._segment_length_km = np.zeros(n, dtype=np.float64)
-            self._upstream_area_km2 = np.zeros(n, dtype=np.float64)
         finally:
             sn_cursor.close()
 
@@ -1022,12 +1014,11 @@ class CatchmentGraph:
         upstream_indices: np.ndarray,
     ) -> dict[str, Any]:
         """
-        Trace the main channel upstream from outlet following highest Strahler order.
+        Trace the main channel upstream from the outlet, up the largest catchment.
 
-        At each confluence, selects the upstream branch with:
-        1. Highest Strahler order
-        2. Longest stream segment (tie-breaker)
-        3. Largest catchment area (second tie-breaker)
+        At each confluence, selects the upstream branch with the largest upstream area
+        (``upstream_area_km2``); on a tie a BDOT10k stream, then the higher Strahler
+        order, then the larger sub-catchment.
 
         Parameters
         ----------
@@ -1153,6 +1144,9 @@ def hypsometric_curve(
 ) -> list[dict[str, Any]]:
     """Merge elevation histograms and produce a normalized hypsometric curve.
 
+    From the lowest edge of the bins (relative height 0, the whole area above it) to the
+    highest (1, no area).
+
     Parameters
     ----------
     histograms : Iterable[dict[str, Any]]
@@ -1192,34 +1186,15 @@ def hypsometric_curve(
     if total_cells == 0:
         return []
 
-    # Normalize to hypsometric curve
-    cumulative = np.cumsum(merged[::-1])[::-1]  # area above each elevation
-    elevations = np.arange(n_bins) * interval_m + global_min
-
-    h_range = float(elevations[-1] - elevations[0])
-    if h_range <= 0:
-        return [
-            {"relative_height": 0.0, "relative_area": 1.0},
-            {"relative_height": 1.0, "relative_area": 0.0},
-        ]
-
-    # Sample at n_points evenly spaced relative heights
-    curve = []
-    for i in range(n_points + 1):
-        rh = i / n_points  # relative height 0..1
-        elev_threshold = elevations[0] + rh * h_range
-        # Find cumulative area above this elevation
-        bin_idx = int((elev_threshold - global_min) / interval_m)
-        bin_idx = max(0, min(bin_idx, n_bins - 1))
-        ra = float(cumulative[bin_idx]) / total_cells
-        curve.append(
-            {
-                "relative_height": round(rh, 4),
-                "relative_area": round(ra, 4),
-            }
-        )
-
-    return curve
+    # The share of the cells above each edge of the bins, 0 above the highest; the cells
+    # of a bin lie evenly between its edges
+    above = np.append(np.cumsum(merged[::-1])[::-1], 0) / total_cells
+    heights = np.linspace(0.0, 1.0, n_points + 1)
+    shares = np.interp(heights * n_bins, np.arange(n_bins + 1), above)
+    return [
+        {"relative_height": round(float(height), 4), "relative_area": round(share, 4)}
+        for height, share in zip(heights, shares.tolist(), strict=True)
+    ]
 
 
 # Global singleton: the graph requests use. The loader thread replaces it with a
