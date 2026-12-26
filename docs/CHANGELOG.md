@@ -5,13 +5,13 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.13.0] - 2026-12-26
 
-**Every deployment must prepare**: read [USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0120) before the first start. In short:
+**Every deployment must prepare**: read [USAGE „Upgrading”](USAGE.md#upgrading-to-0130) before the first start. In short:
 
-- **Install the front, Latarnik, first**: Hydrograf has no page for people any more.
+- **Install the front, Latarnik, first**: Hydrograf has no page for people any more. Its code is not published; a deployment without it stays at 0.12.x.
 - **Copy the database** (`pg_dump`): migration 010 drops the table `feedback`, and only the copy leads back.
-- **Take over the reports of „Zgłoś uwagę”, then empty the table.** While a report is in it, the start stops and changes nothing.
+- **Take over the reports of „Zgłoś uwagę” before people can reach the front's page, then empty the table.** After a first new report the import refuses the older ones. While a report is in it, the start stops and changes nothing.
 - **Move the map's files** from `frontend/data` and `frontend/tiles` to `instance/data` and `instance/tiles`, and take the new `docker/nginx.conf`.
 
 ### Documentation
@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   | `/data/…`, `/tiles/…` | `layers describe`, `layers image`, `layers export`, `instance describe` and `/ogcapi/` |
   | `GET /api/v1/basemaps`; `HYDROGRAF_BASEMAPS`, `NOGAT_BASEMAPS`; `basemaps`, `basemap_mirrors`, `basemap_extra` and `[nogat.operator]` of `nogat.toml` | read by the front; Hydrograf ignores them |
   | `gui` and `terms` of `GET /api/v1/server` | gone |
-  | the files of the map in `frontend/data` and `frontend/tiles` | **`instance/data` and `instance/tiles`: every deployment moves them once** ([USAGE „Upgrading”](USAGE.md#upgrading-to-the-release-after-0120), step 3), or the map has no terrain, lakes, soils and dates of its sources. A deployment that names the directories by `HYDROGRAF_FRONTEND_DATA_PATH` and `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing |
+  | the files of the map in `frontend/data` and `frontend/tiles` | **`instance/data` and `instance/tiles`: every deployment moves them once** ([USAGE „Upgrading”](USAGE.md#upgrading-to-0130), step 3), or the map has no terrain, lakes, soils and dates of its sources. A deployment that names the directories by `HYDROGRAF_FRONTEND_DATA_PATH` and `HYDROGRAF_FRONTEND_TILES_PATH` moves nothing |
   | `/frontend/data`, `/frontend/tiles` in the container | `/instance/data`, `/instance/tiles`, in your own one-off commands too |
 
   A deployment's own copy of `docker/nginx.conf` is replaced by the new one, four locations that pass everything to the API. Over a limit the answer is always the problem `rate_limited`. The slides `docs/Hydrograf-prezentacja.html` are gone.
@@ -89,8 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The hints of a refused set name `archiwista project restore` and `project verify`, and the call `kartograf soil hsg` with `--crs EPSG:2180`: the names of the releases of Archiwista and Kartograf that follow the same convention.
 - The code between two releases carries the development version `0.13.0.dev0` (Nogat REL-1.1); it
   called itself 0.12.0, a release it is not.
-- Hydrograf needs Kartograf `>=0.16.0.dev0,<0.17` and Hydrolog `>=0.18.0.dev0,<0.19`: the releases it is
-  written for and, until they are out, their development versions.
+- Hydrograf needs Kartograf `>=0.16.0,<0.17` and Hydrolog `>=0.18.0,<0.19`, the releases it is written for,
+  and pins their tags `v0.16.0` and `v0.18.0`.
 
 ### Security
 
@@ -1634,7 +1634,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Daldek/Hydrograf/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Daldek/Hydrograf/compare/v0.9.0...v0.10.0

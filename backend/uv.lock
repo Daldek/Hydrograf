@@ -1016,7 +1016,7 @@ wheels = [
 
 [[package]]
 name = "hydrograf"
-version = "0.13.0.dev0"
+version = "0.13.0"
 source = { virtual = "." }
 dependencies = [
     { name = "affine" },
@@ -1082,8 +1082,8 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=2eeb9f2f3debce0848c4f78a380b12cc78e15372" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?rev=094d1119377d8fb1773976ef01f776647cf4b28f" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.18.0" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.16.0" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
@@ -1126,8 +1126,8 @@ dev = [
 
 [[package]]
 name = "hydrolog"
-version = "0.18.0.dev0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?rev=2eeb9f2f3debce0848c4f78a380b12cc78e15372#2eeb9f2f3debce0848c4f78a380b12cc78e15372" }
+version = "0.18.0"
+source = { git = "https://github.com/Daldek/Hydrolog.git?tag=v0.18.0#afc6b14a4039349e5d6519bb024074103ceea07c" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1198,8 +1198,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.16.0.dev0"
-source = { git = "https://github.com/Daldek/Kartograf.git?rev=094d1119377d8fb1773976ef01f776647cf4b28f#094d1119377d8fb1773976ef01f776647cf4b28f" }
+version = "0.16.0"
+source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.16.0#065639d2f437ce3967a6346e38ac8300f57872b7" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3065,8 +3065,8 @@ wheels = [
 
 [[package]]
 name = "statystyk"
-version = "0.5.0.dev0"
-source = { git = "https://github.com/Daldek/Statystyk?rev=ad1e7af83fd34bb855e90607a6bddeca3b67bb20#ad1e7af83fd34bb855e90607a6bddeca3b67bb20" }
+version = "0.5.0"
+source = { git = "https://github.com/Daldek/Statystyk?rev=v0.5.0#f073f7cb941d901101d226176ffa2701043115ac" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
@@ -3075,8 +3075,8 @@ dependencies = [
 
 [[package]]
 name = "szkarpawa"
-version = "0.8.0.dev0"
-source = { git = "https://github.com/Daldek/Szkarpawa?rev=23a2eec70ca2d88092d506695e1d23740f0c0790#23a2eec70ca2d88092d506695e1d23740f0c0790" }
+version = "0.8.0"
+source = { git = "https://github.com/Daldek/Szkarpawa?rev=v0.8.0#a65507d511f56792e59848c5a89aee3cbfcdcec4" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
