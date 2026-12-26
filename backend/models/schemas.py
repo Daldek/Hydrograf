@@ -279,7 +279,8 @@ class MorphometricParameters(BaseModel):
     centroid_flow_path_km: float | None = Field(
         None,
         ge=0,
-        description="Flow path from watershed centroid to outlet [km]",
+        description="Flow path from watershed centroid to outlet [km]; null when "
+        "the centroid lies outside the watershed",
     )
     flow_path_length_km: float | None = Field(
         None,
