@@ -5627,7 +5627,7 @@
   "info": {
     "description": "Hydrological analysis system: watershed delineation, catchment parameters, design depths and design hydrographs in Poland. Every command answers the envelope `hydrograf-result/1`; a long one runs as a job (`POST /jobs`, `nogat-job/1`). The catalog is `GET /commands/list` and `GET /commands/schema`, the server's description `GET /server`. Errors are `application/problem+json` with a code of the shared Nogat error registry; texts follow `Accept-Language` (English by default, `pl` for Polish).",
     "title": "Hydrograf API",
-    "version": "0.13.0.dev0"
+    "version": "0.13.0"
   },
   "openapi": "3.1.0",
   "paths": {
