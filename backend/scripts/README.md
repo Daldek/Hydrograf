@@ -1002,7 +1002,7 @@ cd backend
 | `--buffer-km` | the buffer radius in km | 5 |
 | `--teryt` | the TERYT code of a county (4 digits) | - |
 | `--sheet` | a sheet code | - |
-| `--provider` | `bdot10k` or `corine` | `bdot10k` |
+| `--provider` | `bdot10k`, or `corine`, which needs the key file of a CLMS account | `bdot10k` |
 | `--year` | the CORINE reference year (1990, 2000, 2006, 2012, 2018) | 2018 |
 | `--root` | the Kartograf store | `../cache/kartograf` |
 | `--metadata-cache-file` | the SQLite metadata cache | none |
