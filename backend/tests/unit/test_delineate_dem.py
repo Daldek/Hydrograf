@@ -58,8 +58,9 @@ def test_the_outline_and_the_file_of_hydrolog_hold_the_valley_above_the_point(
     # 30 m beside the axis: the outlet is looked for in the valley's bottom
     lon, lat = transform_pl1992_to_wgs84(AXIS_X + 30, Y0 + 405)
     place = ("--latitude", str(lat), "--longitude", str(lon))
-    main(["--input-file", str(dem), *place, "-o", str(tmp_path), "--threshold-m2", "50000",
-          "--hydro-resolution-m", "10", "--json"])  # fmt: skip
+    main(["--input-file", str(dem), *place, "-o", str(tmp_path),
+          "--threshold-m2", "50000", "--hydro-resolution-m", "10",
+          "--json"])  # fmt: skip
 
     document = json.loads(capsys.readouterr().out)
     outline = gpd.read_file(tmp_path / "hydrograf_watershed.gpkg", layer="outline")
