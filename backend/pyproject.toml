@@ -54,8 +54,7 @@ dependencies = [
     "affine>=3,<4",
     # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
     # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
-    # range starts at the minor release pinned in `[tool.uv.sources]`, at its development
-    # versions while that release is pending (REL-5.6), with the upper bound of REL-5.2:
+    # range starts at the minor release pinned in `[tool.uv.sources]` (REL-5.6), with the upper bound of REL-5.2:
     # Kartograf 0.17 and Hydrolog 0.19.
     "kartograf>=0.18.0.dev0,<0.19",
     "hydrolog>=0.20.0.dev0,<0.21",
