@@ -24,6 +24,9 @@ from core.height_systems import heights_crs, vertical_crs
 
 logger = logging.getLogger(__name__)
 
+# Tag of the rasters computed here: the id of their schema (Nogat DAT-6.4; the form is
+# in scripts/README.md, "Files that are not JSON")
+RASTER_TAGS = {"hydrograf_schema": "hydrograf-raster/1"}
 # Rows and columns of the tiles of the GeoTIFFs that GeoTiffWriter writes
 _TILE_CELLS = 256
 # Where a DEM without a CRS can lie to be taken for PL-1992 (west, south, east, north):
@@ -211,6 +214,7 @@ class GeoTiffWriter:
             blockxsize=_TILE_CELLS,
             blockysize=_TILE_CELLS,
         )
+        self._dataset.update_tags(**RASTER_TAGS)
 
     def write_rows(self, row_start: int, data: np.ndarray) -> None:
         """Write ``data`` (2-D) into the rows from ``row_start`` on.

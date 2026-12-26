@@ -14,6 +14,7 @@ from itertools import combinations
 
 import geopandas as gpd
 import numpy as np
+import pyogrio
 import pytest
 import rasterio
 from pyproj import CRS
@@ -479,6 +480,11 @@ def test_the_export_writes_the_polygons_their_columns_and_units(
 
     written = gpd.read_file(output, layer="parametry")
     units = gpd.read_file(output, layer="parametry_units")
+    info = pyogrio.read_info(output, layer="parametry")
+    assert info["dataset_metadata"] == {
+        "hydrograf_schema": "hydrograf-catchment-parameters/1"
+    }
+    assert "attribution" in info["layer_metadata"]
     assert count == 2
     assert list(written.columns) == [
         "ID_HYD_10",

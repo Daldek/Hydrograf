@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The rasters and the GeoPackages that the scripts compute hold the id of their schema**, `hydrograf_schema` in the metadata of the file (Nogat DAT-6.4; the ids are in [the scripts' README](../backend/scripts/README.md#files-that-are-not-json)). No cell and no value changes, and the files of before stay valid.
 - **The watershed of a point on a DEM file, without a database**: `python -m scripts.delineate_dem` takes a sheet of Kartograf and a point, and writes the outline (GeoPackage) and the parameters for `hydrolog … --watershed-file` (JSON). It warns when the watershed reaches the end of the DEM ([README of the scripts](../backend/scripts/README.md)).
 - **The origin of the loaded data** ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md), Nogat DAT-7.1): `provenance list` (`GET /api/v1/provenance/list`) names the files each loaded set was made from, with the provider, the dataset, the version, the SHA-256, the time and the run. Data loaded before have an unknown origin until they are loaded again. **Migration 011** adds the table and gives three `updated_at` columns their zone (their values are read as UTC); it loads nothing again and rewrites no row.
 - **A JSON Schema of every document** (Nogat AGI-4.1): `schemas/hydrograf-<kind>-1.schema.json`, written from the models by `scripts.generate_schemas`, whose `--check` fails when they are stale. Unknown fields are allowed.

@@ -4,7 +4,9 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pyogrio
 import pytest
+import rasterio
 from rasterio.transform import from_origin
 from shapely.geometry import LineString, box
 
@@ -266,6 +268,36 @@ class TestAnalyze:
         assert lines["regula"].fillna("-").tolist() == ["nmt_cieku"] * 3 + ["-"] * 2
         assert lines["odwraca"].tolist() == [False, True, False, False, False]
         assert not lines["blok_zachowany"].any()
+
+
+def test_the_file_holds_three_layers_and_the_id_of_its_schema(tmp_path):
+    raw = _raw()
+    raw["OBJECTID"] = range(len(raw))
+    hydro, dem_path, area = (
+        tmp_path / name for name in ("hydro.gpkg", "dem.tif", "area.gpkg")
+    )
+    out = tmp_path / "kierunki.gpkg"
+    raw.rename(columns={"warstwa": "w"}).drop(columns="glowny").to_file(
+        hydro, layer="OT_SWRS_L"
+    )
+    gpd.GeoDataFrame(geometry=[AREA], crs=2180).to_file(area)
+    dem, transform = _dem()
+    with rasterio.open(
+        dem_path, "w", driver="GTiff", height=dem.shape[0], width=dem.shape[1],
+        count=1, dtype="float32", crs="EPSG:2180", transform=transform, nodata=-9999.0,
+    ) as target:  # fmt: skip
+        target.write(dem, 1)
+
+    check(hydro, dem_path, str(area), None, "main", out)
+
+    assert [name for name, _ in pyogrio.list_layers(out)] == [
+        "odcinki",
+        "wezly",
+        "cieki",
+    ]
+    assert pyogrio.read_info(out, layer="cieki")["dataset_metadata"] == {
+        "hydrograf_schema": "hydrograf-stream-directions/1"
+    }
 
 
 def test_an_existing_output_is_refused(tmp_path):

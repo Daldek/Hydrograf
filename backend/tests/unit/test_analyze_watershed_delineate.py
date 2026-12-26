@@ -12,6 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pyogrio
 import pytest
 from scipy import sparse
 from shapely.geometry import MultiPolygon, Point, Polygon, box
@@ -22,6 +23,7 @@ from scripts.analyze_watershed import (
     calculate_morphometry,
     delineate_watershed,
     generate_hydrograph,
+    save_qgis_layers,
 )
 from utils.geometry import transform_wgs84_to_pl1992
 
@@ -156,3 +158,32 @@ def test_steps_3_4_and_5_run_on_the_result_of_step_3(tmp_path, served):
     assert morph["cn_source"] == "config"
     assert hydrograph["tc_min"] > 0
     assert hydrograph["design_storm"]["Qmax_m3s"] > 0
+
+
+def test_every_layer_for_qgis_holds_the_id_of_its_schema(tmp_path, served):
+    config = _config(tmp_path, cn=75, tc_method="kirpich", precipitation_mm=40.0)
+    watershed = delineate_watershed(config, served)
+    watershed["main_stream_geojson"] = {
+        "type": "LineString",
+        "coordinates": [[LONGITUDE, LATITUDE], [LONGITUDE, LATITUDE + 0.01]],
+    }
+    morph = calculate_morphometry(config, watershed, served)
+    session = MagicMock()
+    session.__enter__.return_value.execute.return_value.fetchall.return_value = [
+        SimpleNamespace(
+            wkt="LINESTRING (500000 500000, 500100 500000)",
+            strahler_order=1,
+            length_m=100.0,
+            upstream_area_km2=1.0,
+            mean_slope_percent=0.5,
+        )
+    ]
+
+    with patch("core.database.get_db_session", return_value=session):
+        files = save_qgis_layers(config, watershed, morph)
+
+    assert set(files) == {"boundary", "outlet", "main_stream", "stream_network"}
+    for path in files.values():
+        assert pyogrio.read_info(path)["dataset_metadata"] == {
+            "hydrograf_schema": "hydrograf-watershed-layer/1"
+        }
