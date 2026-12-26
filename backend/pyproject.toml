@@ -153,6 +153,7 @@ module = [
     "psycopg2.*",
     "pyflwdir",
     "pyflwdir.*",
+    "pyogrio",
     "rasterio",
     "rasterio.*",
     "scipy",

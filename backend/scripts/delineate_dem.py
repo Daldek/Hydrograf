@@ -226,7 +226,12 @@ def write(found: Delineation, dem: Path, output_dir: Path) -> list[Path]:
             {"area_km2": [found.morphometry["area_km2"]]},
             geometry=[geometry],
             crs=CRS_PL1992,
-        ).to_file(outline, layer=layer, driver="GPKG")
+        ).to_file(
+            outline,
+            layer=layer,
+            driver="GPKG",
+            dataset_metadata={"hydrograf_schema": "hydrograf-watershed-outline/1"},
+        )
     table.write_text(
         json.dumps(parameters, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

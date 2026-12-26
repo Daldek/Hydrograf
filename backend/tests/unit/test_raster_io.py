@@ -197,6 +197,7 @@ class TestSaveRasterGeotiff:
         assert out_path.exists()
 
         with rasterio.open(out_path) as src:
+            assert src.tags()["hydrograf_schema"] == "hydrograf-raster/1"
             data = src.read(1)
             assert data.shape == (2, 2)
             assert src.crs.to_epsg() == 2180

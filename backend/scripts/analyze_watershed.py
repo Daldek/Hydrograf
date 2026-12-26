@@ -75,6 +75,8 @@ RETIRED_LINES = (
 # A duration is a whole number of steps to this fraction of it, as Hydrolog counts
 # the steps of a hyetograph (ADR-0046) and as the API checks it
 WHOLE_STEPS_TOLERANCE = 1e-9
+# The metadata of each GeoPackage of `qgis/`: the id of its schema (Nogat DAT-6.4)
+QGIS_METADATA = {"hydrograf_schema": "hydrograf-watershed-layer/1"}
 
 
 def check_storm(
@@ -723,7 +725,7 @@ def save_qgis_layers(
         crs=crs,
     )
     path = qgis_dir / "watershed_boundary.gpkg"
-    boundary_gdf.to_file(path, driver="GPKG")
+    boundary_gdf.to_file(path, driver="GPKG", dataset_metadata=QGIS_METADATA)
     output_files["boundary"] = path
     logger.info(f"  ✅ {path.name}")
 
@@ -735,7 +737,7 @@ def save_qgis_layers(
         crs=crs,
     )
     path = qgis_dir / "outlet.gpkg"
-    outlet_gdf.to_file(path, driver="GPKG")
+    outlet_gdf.to_file(path, driver="GPKG", dataset_metadata=QGIS_METADATA)
     output_files["outlet"] = path
     logger.info(f"  ✅ {path.name}")
 
@@ -753,7 +755,9 @@ def save_qgis_layers(
         stream_gdf["length_km"] = morph["channel_length_km"]
         stream_gdf["slope_m_per_m"] = morph["channel_slope_m_per_m"]
         path = qgis_dir / "main_stream.gpkg"
-        stream_gdf.to_crs(crs).to_file(path, driver="GPKG")
+        stream_gdf.to_crs(crs).to_file(
+            path, driver="GPKG", dataset_metadata=QGIS_METADATA
+        )
         output_files["main_stream"] = path
         logger.info(f"  ✅ {path.name}")
 
@@ -823,7 +827,7 @@ def extract_stream_network(output_dir: Path, crs: str = "EPSG:2180") -> Path | N
 
     gdf = gpd.GeoDataFrame(segments, crs=crs)
     path = output_dir / "stream_network.gpkg"
-    gdf.to_file(path, driver="GPKG")
+    gdf.to_file(path, driver="GPKG", dataset_metadata=QGIS_METADATA)
 
     return path
 

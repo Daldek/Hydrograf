@@ -878,7 +878,13 @@ def write_output(
         "attribution": json.dumps(list(lines.attribution), ensure_ascii=False),
         "terms_notice": json.dumps(list(lines.terms_notice), ensure_ascii=False),
     }
-    frame.to_file(output, layer=layer, driver="GPKG", metadata=metadata)
+    frame.to_file(
+        output,
+        layer=layer,
+        driver="GPKG",
+        metadata=metadata,
+        dataset_metadata={"hydrograf_schema": "hydrograf-catchment-parameters/1"},
+    )
     units = pd.DataFrame(
         {
             "column_name": [c.name for c in COLUMNS],

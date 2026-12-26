@@ -9,6 +9,7 @@ import contextlib
 
 import geopandas as gpd
 import numpy as np
+import pyogrio
 from shapely.geometry import Point, box
 
 from scripts import diagnose_catchment_exits
@@ -142,6 +143,11 @@ def test_the_csv_is_rfc_4180_with_an_empty_cell_for_a_gap(tmp_path, monkeypatch)
         source, None, "id", [], tmp_path / "out.gpkg", table, tmp_path, 0.1
     )
 
+    info = pyogrio.read_info(tmp_path / "out.gpkg", layer="catchment_exits")
+    assert info["dataset_metadata"] == {
+        "hydrograf_schema": "hydrograf-catchment-exits/1"
+    }
+    assert info["layer_metadata"]["min_exit_km2"] == "0.1"
     assert (
         table.read_bytes()
         == ('id,cell_area_km2,outlet_exit_km2,receiver\r\na,1.5,,"b, ż"\r\n').encode()

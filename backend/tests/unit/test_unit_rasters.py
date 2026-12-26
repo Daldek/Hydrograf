@@ -175,6 +175,7 @@ def test_tiles_hold_every_valid_cell_once_with_the_owner_values_only(tmp_path):
                 assert CODES[owner - 1] in path.name
                 with rasterio.open(path) as tile:
                     assert tile.crs.to_epsg() == 2180
+                    assert tile.tags()["hydrograf_schema"] == "hydrograf-raster/1"
                     assert tile.profile["tiled"]
                     assert tile.nodata == nodata
                     window = _tile_cut(tile, dem)

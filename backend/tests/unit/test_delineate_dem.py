@@ -11,6 +11,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pyogrio
 import pytest
 import rasterio
 from hydrolog import WatershedParameters
@@ -71,6 +72,10 @@ def test_the_outline_and_the_file_of_hydrolog_hold_the_valley_above_the_point(
     expected_km2 = (2 * HALF_WIDTH_M * length_m - HALF_WIDTH_M**2) / 1e6
     assert watershed.area_km2 == pytest.approx(expected_km2, rel=0.01)
     assert outline.crs.to_epsg() == 2180
+    info = pyogrio.read_info(tmp_path / "hydrograf_watershed.gpkg", layer="outlet")
+    assert info["dataset_metadata"] == {
+        "hydrograf_schema": "hydrograf-watershed-outline/1"
+    }
     assert outline.area.sum() / 1e6 == pytest.approx(watershed.area_km2, abs=1e-4)
     assert document["result"]["outlet_moved_m"] <= 50.0
     assert document["notices"] == []

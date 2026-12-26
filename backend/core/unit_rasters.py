@@ -50,6 +50,7 @@ from rasterio.windows import transform as window_transform
 from scipy.ndimage import find_objects
 
 from core.height_systems import horizontal_crs
+from core.raster_io import RASTER_TAGS
 
 logger = logging.getLogger(__name__)
 
@@ -357,6 +358,7 @@ def _write_tiles(
                             bigtiff="IF_SAFER",
                         )
                     )
+                    writer.update_tags(**RASTER_TAGS)
                     writers.append((raster, writer))
                     block_rows, block_cols = writer.block_shapes[0]
                     tile_block = (int(block_rows), int(block_cols))

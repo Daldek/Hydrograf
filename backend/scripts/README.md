@@ -1134,6 +1134,23 @@ them group D (ADR-078).
 
 ---
 
+## Files that are not JSON
+
+A raster or a GeoPackage that the scripts compute holds the id of its schema under `hydrograf_schema`,
+in the metadata of the dataset (Nogat DAT-6.4): `gdalinfo` and `ogrinfo` print it. A mosaic, a copy in
+another system or resolution and `hydro_merged.gpkg` keep the form of the provider's files and have none.
+
+| `hydrograf_schema` | File | Form |
+|---|---|---|
+| `hydrograf-raster/1` | the GeoTIFFs of `process_dem` and the tiles of its units | one band in EPSG:2180, LZW, tiled; the name of the file says which quantity and in which unit ([the table](#process_dempy-process-the-nmt)) |
+| `hydrograf-catchment-parameters/1` | `export_catchment_parameters` | the polygons with their columns, `<layer>_units` and `<layer>_attribution` |
+| `hydrograf-catchment-exits/1` | `diagnose_catchment_exits` | `catchment_exits`, `catchment_exit_areas`, `catchment_exit_summary` |
+| `hydrograf-stream-directions/1` | `check_stream_directions` | `odcinki`, `wezly`, `cieki` |
+| `hydrograf-watershed-outline/1` | `hydrograf_watershed.gpkg` of `delineate_dem` | `outline`, `outlet`, both with `area_km2` |
+| `hydrograf-watershed-layer/1` | `qgis/*.gpkg` of `analyze_watershed --save-qgis` | one layer with the name of the file |
+
+---
+
 ## Checking the data
 
 ### In the database
