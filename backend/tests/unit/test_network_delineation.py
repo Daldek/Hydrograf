@@ -18,7 +18,7 @@ from shapely.geometry import MultiPolygon, Point, shape
 
 import core.config
 import core.network_delineation
-from api.endpoints.watershed import _build_watershed_response
+from api.endpoints.watershed import _build_watershed_response, delineate_watershed
 from core.cell_parameters import read_cells
 from core.config import Settings
 from core.errors import (
@@ -41,6 +41,7 @@ from core.network_delineation import (
 )
 from core.network_tree import Place, build_network_tree
 from core.watershed_service import boundary_to_polygon
+from models.schemas import DelineateQuery
 from tests.fixtures.pipeline_run import (
     NETWORK_CELL_M,
     NETWORK_SHAPE,
@@ -57,7 +58,10 @@ from tests.fixtures.pipeline_run import (
     run_pipeline,
     soil_layout,
 )
-from utils.geometry import transform_wgs84_to_pl1992
+from utils.geometry import (
+    transform_geometry_pl1992_to_wgs84,
+    transform_wgs84_to_pl1992,
+)
 
 UNITS = NETWORK_UNIT_THRESHOLD_M2
 SNAP = NETWORK_SNAP_THRESHOLD_M2
@@ -595,6 +599,112 @@ def test_a_point_at_the_mouth_of_a_tributarys_tributary_is_that_confluence(
         t1a.number,
         z[reach.intermediate].number,
     ]
+
+
+class TestThePreciseWatershedOfACell:
+    """`watershed delineate` without a threshold closes at the cell of the point."""
+
+    @pytest.fixture
+    def delineate(self, run, graph, db, settings, monkeypatch):
+        for module in ("raster_service", "network_delineation"):
+            monkeypatch.setattr(f"core.{module}.get_settings", lambda: settings)
+        monkeypatch.setattr(
+            "api.endpoints.watershed.loaded_catchment_graph", lambda db: graph
+        )
+
+        def delineate(cell):
+            point = transform_geometry_pl1992_to_wgs84(Point(run.cell_centre_xy(*cell)))
+            query = DelineateQuery(
+                latitude=point.y, longitude=point.x, include_hypsometric_curve=True
+            )
+            outcome = delineate_watershed(query, db)
+            # The rivers rise at the edge of the synthetic terrain
+            codes = {notice.code for notice in outcome.notices}
+            assert codes <= {"reaches_data_edge"}
+            return outcome.document
+
+        return delineate
+
+    def test_a_point_inside_a_segment_is_its_outlet(self, run, saved, delineate):
+        cell = (100, 85)  # on the main river, its unit ends further down
+        assert saved["labels"][101, 85] == saved["labels"][cell]
+
+        answer = delineate(cell)
+
+        watershed = answer.watershed
+        assert answer.snap_distance_m < 0.1
+        assert cell_of((watershed.outlet.latitude, watershed.outlet.longitude)) == cell
+        bed_m = round(float(saved["01_dem"][cell]), 2)
+        assert watershed.outlet.elevation_m == bed_m
+        assert watershed.morphometry.elevation_min_m == bed_m
+        # Lines end at the outlet: the flow path in the cell below it (its length is
+        # counted to there), the channel in the outlet's own cell
+        path = watershed.longest_flow_path_geojson["geometry"]["coordinates"]
+        assert cell_of(path[-1][::-1]) == (101, 85)
+        ends = [
+            cell_of(position[::-1])
+            for feature in watershed.main_stream_geojson["features"]
+            for position in feature["geometry"]["coordinates"]
+        ]
+        assert max(row for row, _ in ends) == 100
+
+    def test_it_is_the_headwater_a_network_closes_there(
+        self, run, graph, db, settings, delineate
+    ):
+        cell = (100, 85)
+        a, gauge = click(run, "A", OUTLET), click(run, "G", cell)
+        network = delineate_network(graph, db, a, [gauge], SNAP, settings)
+        (headwater,) = [
+            e.watershed for e in network.subcatchments if e.subcatchment.point == "G"
+        ]
+
+        watershed = delineate(cell).watershed
+
+        # The boundaries are smoothed in two ways: what follows from the cells alone
+        of_boundary = ("perimeter", "compactness", "circularity", "divide_slope")
+        of_boundary += ("centroid", "cn", "imperviousness", "_pct")
+        expected, got = (
+            {
+                key: value
+                for key, value in w.morphometry.model_dump().items()
+                if not any(part in key for part in of_boundary)
+            }
+            for w in (headwater, watershed)
+        )
+        assert got == expected
+        assert watershed.hypsometric_curve == headwater.hypsometric_curve
+
+    def test_at_the_end_of_a_unit_it_is_the_precomputed_one(
+        self, graph, db, saved, delineate
+    ):
+        """The graph closes a unit at its last cell: there both modes agree."""
+        unit = graph.lookup_by_segment_idx(UNITS, int(saved["labels"][T1_MOUTH]))
+        expected = graph.aggregate_stats(graph.traverse_upstream(unit), outlet_idx=unit)
+
+        got = delineate(T1_MOUTH).watershed.morphometry
+
+        assert got.elevation_min_m == expected["elevation_min_m"]
+        assert got.flow_path_length_km == expected["hydraulic_length_km"]
+        assert got.overland_length_km == expected["overland_length_km"]
+        assert got.drainage_density_km_per_km2 == pytest.approx(
+            expected["drainage_density_km_per_km2"], abs=1e-3
+        )
+
+    def test_a_hillside_has_no_channel(self, saved, delineate):
+        """The stream of the unit runs beside the point: none of it is above it."""
+        cell = (100, 90)
+        assert saved["04_flowacc"][cell] * CELL_KM2 < UNITS / 1e6
+
+        watershed = delineate(cell).watershed
+
+        assert watershed.area_km2 < 0.01
+        assert watershed.main_stream_geojson is None
+        morphometry = watershed.morphometry
+        assert morphometry.channel_length_km is None
+        assert morphometry.drainage_density_km_per_km2 == 0
+        assert morphometry.max_strahler_order is None
+        assert morphometry.elevation_min_m == round(float(saved["01_dem"][cell]), 2)
+        assert 0 < morphometry.flow_path_length_km < 0.5
 
 
 class TestTheWindow:

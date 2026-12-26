@@ -11,7 +11,7 @@
 ## 1. Executive Summary
 
 ### 1.1 Product Goal
-Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public service under its regulamin. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-099). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
+Build a web tool for fast delineation of watershed boundaries, physiographic parameters and runoff hydrographs; since [ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md) it runs as a public service under a regulamin, and since [ADR-104](decisions/0104-the-front-end-moves-to-the-front.md) its page for people is served by the front, Latarnik, over Hydrograf's API: the requirements of the interface below are that page's. The system is meant as an alternative to commercial software and uses open data of GUGiK and ISRIC; the design rainfall depth is the user's (ADR-099). Note: hydrograph generation with the SCS-CN method is limited to watersheds ≤ 250 km² (a limit of the method).
 
 ### 1.2 Business Problem
 Professional tools for hydrological analysis are currently:
@@ -218,7 +218,7 @@ Professional tools for hydrological analysis are currently:
 - Access to the system: **public over the internet** under the regulamin of the service, with a request limit per client address ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md)); the MVP assumed an internal network only
 - HTTPS for all connections
 - Validation of all input data
-- No storage of users' personal data: the logs keep no client address and are deleted after 14 days, and „Zgłoś uwagę” sends only the text and the view's context ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
+- No storage of users' personal data: the logs keep no client address and are deleted after 14 days, and Hydrograf stores no reports, which are the front's ([ADR-084](decisions/0084-public-service-terms-limit-and-statistics.md), [ADR-085](decisions/0085-gugik-and-soilgrids-lines-own-files-and-logs.md))
 
 ### NFR-05: Usability
 - An intuitive interface, **no training required** for the basic functions
@@ -450,9 +450,9 @@ Launch:                                                            🚀
 - ☑ Endpoint: POST `/api/select-stream` — stream segment selection + upstream traversal (MERGED into POST `/api/delineate-watershed` with `threshold_m2` in [ADR-050](DECISIONS.md#adr-050-unified-delineate-watershed-endpoint))
 - ☑ Endpoint: POST `/api/terrain-profile` — terrain profile along a polyline (today `POST /api/v1/terrain/profile`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Endpoint: GET `/api/depressions` — terrain depressions with filters (today `GET /api/v1/depressions/list`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
-- ☑ Endpoint: GET `/api/tiles/streams/{z}/{x}/{y}.pbf` — MVT tiles of streams
-- ☑ Endpoint: GET `/api/tiles/catchments/{z}/{x}/{y}.pbf` — MVT tiles of sub-catchments
-- ☑ Endpoint: GET `/api/tiles/landcover/{z}/{x}/{y}.pbf` — MVT tiles of BDOT10k land cover
+- ☑ Endpoint: GET `/api/tiles/streams/{z}/{x}/{y}.pbf` — MVT tiles of streams (today `/ogcapi/`, [ADR-104](decisions/0104-the-front-end-moves-to-the-front.md))
+- ☑ Endpoint: GET `/api/tiles/catchments/{z}/{x}/{y}.pbf` — MVT tiles of sub-catchments (gone, ADR-104)
+- ☑ Endpoint: GET `/api/tiles/landcover/{z}/{x}/{y}.pbf` — MVT tiles of BDOT10k land cover (today `/ogcapi/`)
 - ☑ Endpoint: GET `/api/tiles/thresholds` — available flow accumulation thresholds (today `GET /api/v1/layers/thresholds`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Endpoint: GET `/api/scenarios` — list of the available rainfall scenarios (today `GET /api/v1/hydrograph/scenarios`, [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md))
 - ☑ Endpoint: GET `/health` — health check
@@ -485,7 +485,7 @@ Launch:                                                            🚀
 #### **Phase 3b: Admin panel (ADR-034)**
 **Milestones** (the panel of this phase was REPLACED on 2026-11-14 by one panel on Nogat's GUI kit at `/admin/`, 1.0.0 then and 1.1.0 today, [ADR-086](decisions/0086-admin-panel-on-the-nogat-kit.md): „Zgłoszenia”, „Statystyki”, „Stan”, „Zasoby”, „Przetwarzanie NMT”, „Czyszczenie”, „Granice i kanalizacja”; `/admin` answers 308):
 - ☑ Frontend `/admin` — glassmorphism, 4 sections (Dashboard, Bootstrap, Resources, Cleanup)
-- ☑ 8 `/api/admin/*` API endpoints (dashboard, resources, cleanup estimate/execute, bootstrap start/cancel/status/stream); `GET /api/admin/dashboard` is gone, replaced by `GET /api/v1/admin/status`, with `GET /api/v1/admin/stats` and the reports `GET /api/v1/admin/feedback` beside it
+- ☑ 8 `/api/admin/*` API endpoints (dashboard, resources, cleanup estimate/execute, bootstrap start/cancel/status/stream); `GET /api/admin/dashboard` is gone, and the status, statistics and reports that followed it are the front's ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md))
 - ☑ API key authentication (header X-Admin-Key, the key of a file; without it every admin route answers 401 `admin_key_not_configured`)
 - ☑ Running bootstrap.py from the panel + real-time SSE logs
 - ☑ Resource monitoring: CPU/RAM (psutil), DB pool, CatchmentGraph cache

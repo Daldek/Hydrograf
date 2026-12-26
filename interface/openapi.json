@@ -25,154 +25,6 @@
       }
     },
     "schemas": {
-      "Basemap": {
-        "description": "A base map the map offers (Nogat DEV-15.15, ADR-089).\n\nAn entry of the kit's catalogue `nogat-basemaps.json` the deployment allows, or\none of its own base maps (`basemap_extra`), which has no `minzoom`, `maxzoom`,\n`bounds` or `blocks`.",
-        "properties": {
-          "blocks": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The blocks of the regulamin its data needs (`osm`, `gugik`)",
-            "title": "Blocks"
-          },
-          "bounds": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Area of the tiles, `[west, south, east, north]` in degrees",
-            "title": "Bounds"
-          },
-          "credit": {
-            "$ref": "#/components/schemas/BasemapCredit",
-            "description": "Credit line of its data"
-          },
-          "default": {
-            "description": "Whether the page shows it before the user chooses one",
-            "title": "Default",
-            "type": "boolean"
-          },
-          "grey": {
-            "description": "Whether the base map is grey",
-            "title": "Grey",
-            "type": "boolean"
-          },
-          "id": {
-            "description": "Id of the base map, unique on the page",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "description": "`vector`: OpenMapTiles vector tiles; `raster`: image tiles",
-            "enum": [
-              "vector",
-              "raster"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "description": "Name in the base map menu",
-            "title": "Label",
-            "type": "string"
-          },
-          "maxzoom": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Highest zoom of the tiles",
-            "title": "Maxzoom"
-          },
-          "minzoom": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Lowest zoom of the tiles",
-            "title": "Minzoom"
-          },
-          "origin": {
-            "description": "Origin of `url`, which the deployment's CSP must allow",
-            "title": "Origin",
-            "type": "string"
-          },
-          "url": {
-            "description": "The tiles: a TileJSON address for `vector`, a tile template with `{z}/{x}/{y}` or `{bbox-epsg-3857}` for `raster`; the deployment's copy when `basemap_mirrors` names one",
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "label",
-          "kind",
-          "url",
-          "origin",
-          "grey",
-          "default",
-          "credit"
-        ],
-        "title": "Basemap",
-        "type": "object"
-      },
-      "BasemapCredit": {
-        "description": "The credit line of a base map, as the kit's catalogue writes it.",
-        "properties": {
-          "links": {
-            "description": "The words of `text` that link, each with its address: `[word, address]`; empty for an own base map of the deployment",
-            "items": {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "string"
-                }
-              ],
-              "type": "array"
-            },
-            "title": "Links",
-            "type": "array"
-          },
-          "text": {
-            "description": "The line shown at the foot of the map",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text",
-          "links"
-        ],
-        "title": "BasemapCredit",
-        "type": "object"
-      },
       "CommandsListDocument": {
         "description": "The summary of the catalog, ``hydrograf-command-list/1`` (AGI-2.4).\n\nThe domain document `hydrograf-command-list/1`.",
         "properties": {
@@ -400,6 +252,7 @@
         "type": "object"
       },
       "CustomPrecipitation": {
+        "additionalProperties": false,
         "description": "User-supplied rainfall series replacing the design storm.\n\nAttributes\n----------\ntimestep_min : float\n    Length of every interval of the series [min], > 0\ndepths_mm : list[float]\n    Rainfall depth in each interval [mm], >= 0, 1-2000 values\nderived_from : str, optional\n    The provider's data the series came from, so that the products made with it\n    carry their lines (Nogat DEV §20; ADR-083): ``\"imgw\"`` and ``\"chmu\"`` for a\n    series of IMGW-PIB's archives or of ČHMÚ's open data, as Obserwator's series\n    export holds them\nattribution : list[str]\n    The attribution lines of the file the series was read from, unchanged\nterms_notice : list[str]\n    The terms lines of the file the series was read from, unchanged",
         "properties": {
           "attribution": {
@@ -614,41 +467,6 @@
         "title": "DepressionsListResult",
         "type": "object"
       },
-      "DiskSpace": {
-        "description": "The file system of the data directory; null where it cannot be read.",
-        "properties": {
-          "free_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Free space in bytes",
-            "title": "Free Bytes"
-          },
-          "total_bytes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Size in bytes",
-            "title": "Total Bytes"
-          }
-        },
-        "required": [
-          "free_bytes",
-          "total_bytes"
-        ],
-        "title": "DiskSpace",
-        "type": "object"
-      },
       "Envelope": {
         "description": "The result envelope ``hydrograf-result/1`` of a command (AGI-4.2).",
         "properties": {
@@ -725,106 +543,504 @@
         "title": "Envelope",
         "type": "object"
       },
-      "FeedbackContext": {
+      "FileLayer": {
+        "description": "A layer that ``layers export`` gives.",
+        "properties": {},
+        "title": "FileLayer",
+        "type": "object"
+      },
+      "GivenMorphometry": {
         "additionalProperties": false,
-        "description": "What the interface adds to a report by itself (Nogat DEV-15.12).\n\nThe view and its parameters only: never a contact, an address, the browser or the\npage's URL. The server adds ``app_version`` when it stores the report.",
+        "description": "The morphometry a request gives, with no field it does not have.\n\nAn ignored field (another spelling, another unit) would leave the hydrograph to a\ndefault without a word.",
         "properties": {
-          "parameters": {
-            "additionalProperties": true,
-            "description": "The view's parameters: the map, the selected point, the catchment and the hydrograph settings",
-            "title": "Parameters",
-            "type": "object"
+          "area_km2": {
+            "description": "Watershed area [km2]",
+            "minimum": 0.0,
+            "title": "Area Km2",
+            "type": "number"
           },
-          "station": {
+          "asymmetry_coefficient": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Asymmetry coefficient α = 2*(AL-AP)/A",
+            "title": "Asymmetry Coefficient"
+          },
+          "centroid_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flow path from watershed centroid to outlet [km]",
+            "title": "Centroid Flow Path Km"
+          },
+          "channel_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Main channel length along the DEM stream network, from the outlet to the channel head at the accumulation threshold [km]",
+            "title": "Channel Length Km"
+          },
+          "channel_slope_m_per_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Main channel slope: (elevation of its source, the channel head, - outlet elevation) / channel_length_km [m/m]",
+            "title": "Channel Slope M Per M"
+          },
+          "circularity_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Miller circularity ratio Rc",
+            "title": "Circularity Ratio"
+          },
+          "cn": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SCS Curve Number for AMC II: area-weighted over the soil-cover complexes (land cover x hydrologic soil group)",
+            "title": "Cn"
+          },
+          "compactness_coefficient": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gravelius compactness coefficient Kc",
+            "title": "Compactness Coefficient"
+          },
+          "crs": {
+            "anyOf": [
+              {
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "description": "The station of the view; null without one",
-            "title": "Station"
+            "default": "EPSG:2180",
+            "description": "Coordinate reference system",
+            "title": "Crs"
           },
-          "view": {
-            "description": "The view the report was sent from: the map mode `browse`, `select`, `network`, `profile` or `identify`",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "View",
-            "type": "string"
-          }
-        },
-        "required": [
-          "view"
-        ],
-        "title": "FeedbackContext",
-        "type": "object"
-      },
-      "FeedbackRequest": {
-        "additionalProperties": false,
-        "description": "A report of „Zgłoś uwagę” (Nogat DEV-15.12): the text and the view's context.\n\nAny other member, such as the `contact`, `page_url` or `diagnostics` of the form\nbefore ADR-084, is refused.",
-        "properties": {
-          "context": {
-            "$ref": "#/components/schemas/FeedbackContext",
-            "description": "The view the report comes from"
+          "divide_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from watershed divide (boundary) to outlet [km]; null when it starts at the head of the longest flow path",
+            "title": "Divide Flow Path Km"
           },
-          "message": {
-            "description": "Feedback text",
-            "maxLength": 5000,
-            "minLength": 1,
-            "title": "Message",
-            "type": "string"
-          }
-        },
-        "required": [
-          "message",
-          "context"
-        ],
-        "title": "FeedbackRequest",
-        "type": "object"
-      },
-      "FeedbackResponse": {
-        "description": "Response model for feedback submission.",
-        "properties": {
-          "id": {
-            "description": "Created feedback record id",
-            "title": "Id",
-            "type": "integer"
+          "divide_slope": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Divide slope Rp = ΔH/P [‰]",
+            "title": "Divide Slope"
           },
-          "status": {
-            "default": "ok",
-            "description": "Submission status",
-            "title": "Status",
-            "type": "string"
+          "drainage_density_km_per_km2": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Drainage density Dd [km/km2]",
+            "title": "Drainage Density Km Per Km2"
+          },
+          "elevation_max_m": {
+            "description": "Maximum elevation [m a.s.l.]",
+            "title": "Elevation Max M",
+            "type": "number"
+          },
+          "elevation_mean_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Area-weighted mean elevation [m a.s.l.]",
+            "title": "Elevation Mean M"
+          },
+          "elevation_min_m": {
+            "description": "Minimum elevation [m a.s.l.]",
+            "title": "Elevation Min M",
+            "type": "number"
+          },
+          "elongation_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Schumm elongation ratio Re",
+            "title": "Elongation Ratio"
+          },
+          "flow_path_equal_area_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Equal-area slope of the longitudinal profile of the longest flow path, the same D8 path as flow_path_length_km on the filled DEM: S = 2A/L², A the area of the profile above the outlet elevation (trapezoid rule), Hydrolog's equal_area_slope; Lutz's Jg (KZGW 2017, annex 2, p. 97) [m/m]; null without the filled DEM or for a profile without positive area",
+            "title": "Flow Path Equal Area Slope M Per M"
+          },
+          "flow_path_length_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from the hydraulically most distant point of the watershed (usually on the divide, possibly on a ridge inside the watershed) to the outlet, along the flow directions of the DEM [km]",
+            "title": "Flow Path Length Km"
+          },
+          "flow_path_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "(Elevation of the head of the longest flow path, the hydraulically most distant point of the watershed - outlet elevation) / flow_path_length_km [m/m]",
+            "title": "Flow Path Slope M Per M"
+          },
+          "forest_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of forest [%] (Lutz's W)",
+            "title": "Forest Pct"
+          },
+          "form_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Horton form factor Ff",
+            "title": "Form Factor"
+          },
+          "hydraulic_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from the hydraulically most distant point of the watershed to the outlet [km] (the value of flow_path_length_km)",
+            "title": "Hydraulic Length Km"
+          },
+          "hypsometric_integral": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hypsometric integral HI",
+            "title": "Hypsometric Integral"
+          },
+          "imperviousness": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Weighted imperviousness fraction [0-1]",
+            "title": "Imperviousness"
+          },
+          "lemniscate_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
+            "title": "Lemniscate Ratio"
+          },
+          "length_km": {
+            "description": "Watershed length [km]",
+            "minimum": 0.0,
+            "title": "Length Km",
+            "type": "number"
+          },
+          "length_to_centroid_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Distance from outlet to boundary centroid [km]",
+            "title": "Length To Centroid Km"
+          },
+          "longest_flow_path_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest flow path from most remote cell to outlet [km]",
+            "title": "Longest Flow Path Km"
+          },
+          "max_strahler_order": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum Strahler stream order",
+            "title": "Max Strahler Order"
+          },
+          "mean_slope_m_per_m": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Area-weighted mean slope [m/m]",
+            "title": "Mean Slope M Per M"
+          },
+          "mean_width_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean width A/L [km]",
+            "title": "Mean Width Km"
+          },
+          "overland_length_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Overland segment of the longest flow path, from its head (the hydraulically most distant point) to the first cell of the DEM stream network at the delineation threshold [km]",
+            "title": "Overland Length Km"
+          },
+          "overland_slope_m_per_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Drop along the overland segment / its length [m/m]",
+            "title": "Overland Slope M Per M"
+          },
+          "perimeter_km": {
+            "description": "Watershed perimeter [km]",
+            "minimum": 0.0,
+            "title": "Perimeter Km",
+            "type": "number"
+          },
+          "real_channel_length_km": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Length of the main channel along BDOT10k streams, counted from the outlet upstream [km]",
+            "title": "Real Channel Length Km"
+          },
+          "relief_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Relief ratio R = ΔH/√A [‰]",
+            "title": "Relief Ratio"
+          },
+          "ruggedness_number": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ruggedness number Rn",
+            "title": "Ruggedness Number"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "Hydrograf",
+            "description": "Data source",
+            "title": "Source"
+          },
+          "stream_frequency_per_km2": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stream frequency Fs [1/km2]",
+            "title": "Stream Frequency Per Km2"
+          },
+          "urban_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of urbanised (built-up and transport) land [%] (Lutz's U)",
+            "title": "Urban Pct"
           }
         },
         "required": [
-          "id"
+          "area_km2",
+          "perimeter_km",
+          "length_km",
+          "elevation_min_m",
+          "elevation_max_m"
         ],
-        "title": "FeedbackResponse",
-        "type": "object"
-      },
-      "FeedbackUpdate": {
-        "description": "Request model for changing the read flag of a feedback submission.",
-        "properties": {
-          "is_read": {
-            "description": "Whether the submission is read",
-            "title": "Is Read",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "is_read"
-        ],
-        "title": "FeedbackUpdate",
-        "type": "object"
-      },
-      "FileLayer": {
-        "description": "A layer that ``layers export`` gives.",
-        "properties": {},
-        "title": "FileLayer",
+        "title": "GivenMorphometry",
         "type": "object"
       },
       "HsgCategory": {
@@ -990,7 +1206,7 @@
           "morphometry": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/MorphometricParameters"
+                "$ref": "#/components/schemas/GivenMorphometry"
               },
               {
                 "type": "null"
@@ -1682,6 +1898,20 @@
             },
             "title": "Categories",
             "type": "array"
+          },
+          "covered_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the watershed that the land cover covers [%]: below 100 at the border of Poland, where BDOT10k ends, and beside a county that was not loaded. The CN and the shares are those of this part",
+            "title": "Covered Percent"
           },
           "forest_pct": {
             "description": "Share of forest [%] (Lutz's W)",
@@ -2823,7 +3053,7 @@
                 "type": "null"
               }
             ],
-            "description": "Chorley lemniscate ratio Cl = 0.5*L/A",
+            "description": "Chorley lemniscate ratio Cl = pi*L^2/(4*A)",
             "title": "Lemniscate Ratio"
           },
           "length_km": {
@@ -3019,6 +3249,7 @@
         "type": "object"
       },
       "MorphometryOrigin": {
+        "additionalProperties": false,
         "description": "Where the pre-computed morphometry of a hydrograph request came from.\n\nThe interface sends the morphometry of a delineation; it names the outlet of the\nwatershed and the fields the person changed since (the advanced mode), which the\nhand-off of the response gives as the provenance of the watershed.\n\nAttributes\n----------\nlatitude : float\n    Outlet latitude of the delineated watershed in WGS84\nlongitude : float\n    Outlet longitude of the delineated watershed in WGS84\nchanged : list[str]\n    Fields of the morphometry the person changed after the delineation",
         "properties": {
           "changed": {
@@ -3680,7 +3911,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
+            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated for an option given under its former name",
             "title": "Code",
             "type": "string"
           },
@@ -4492,33 +4723,10 @@
             "title": "Capabilities",
             "type": "array"
           },
-          "gui": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The address of its GUI; absent on a server behind a front",
-            "title": "Gui"
-          },
           "ogcapi": {
             "description": "The landing page of its OGC API",
             "title": "Ogcapi",
             "type": "string"
-          },
-          "terms": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ServerTerms"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Its regulamin, where the deployment names an operator; absent on a server behind a front"
           },
           "terms_notice": {
             "description": "The terms lines of the same providers (DEV-20.7)",
@@ -4549,201 +4757,6 @@
           "terms_notice"
         ],
         "title": "ServerService",
-        "type": "object"
-      },
-      "ServerTerms": {
-        "description": "The regulamin the service serves and its version.",
-        "properties": {
-          "url": {
-            "description": "Its address, relative to this document",
-            "title": "Url",
-            "type": "string"
-          },
-          "version": {
-            "description": "Its version, e.g. 1.1",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "version"
-        ],
-        "title": "ServerTerms",
-        "type": "object"
-      },
-      "StatsDay": {
-        "description": "One UTC day of `stats.jsonl` (Nogat DEV-15.11; USAGE.md \"Public service\").",
-        "properties": {
-          "analyses_run": {
-            "title": "Analyses Run",
-            "type": "integer"
-          },
-          "date": {
-            "format": "date",
-            "title": "Date",
-            "type": "string"
-          },
-          "downloads": {
-            "title": "Downloads",
-            "type": "integer"
-          },
-          "page_views": {
-            "title": "Page Views",
-            "type": "integer"
-          },
-          "stations_opened": {
-            "title": "Stations Opened",
-            "type": "integer"
-          },
-          "visitors": {
-            "title": "Visitors",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "date",
-          "visitors",
-          "page_views",
-          "stations_opened",
-          "analyses_run",
-          "downloads"
-        ],
-        "title": "StatsDay",
-        "type": "object"
-      },
-      "StatsResponse": {
-        "description": "The days of a period and their sums (Nogat DEV-15.13).",
-        "properties": {
-          "days": {
-            "description": "The days of the file in the period, in date order; the current day as counted so far",
-            "items": {
-              "$ref": "#/components/schemas/StatsDay"
-            },
-            "title": "Days",
-            "type": "array"
-          },
-          "totals": {
-            "$ref": "#/components/schemas/StatsTotals"
-          }
-        },
-        "required": [
-          "days",
-          "totals"
-        ],
-        "title": "StatsResponse",
-        "type": "object"
-      },
-      "StatsTotals": {
-        "description": "The sums of the days of the period: every total but the visitors.",
-        "properties": {
-          "analyses_run": {
-            "title": "Analyses Run",
-            "type": "integer"
-          },
-          "downloads": {
-            "title": "Downloads",
-            "type": "integer"
-          },
-          "page_views": {
-            "title": "Page Views",
-            "type": "integer"
-          },
-          "stations_opened": {
-            "title": "Stations Opened",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "page_views",
-          "stations_opened",
-          "analyses_run",
-          "downloads"
-        ],
-        "title": "StatsTotals",
-        "type": "object"
-      },
-      "StatusCheck": {
-        "description": "One check of the status (docs/USAGE.md \"Admin panel\").",
-        "properties": {
-          "detail": {
-            "description": "What it found, in Polish",
-            "title": "Detail",
-            "type": "string"
-          },
-          "name": {
-            "description": "database, catchment_graph or data_dir",
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "description": "What it found",
-            "enum": [
-              "ok",
-              "warning",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "status",
-          "detail"
-        ],
-        "title": "StatusCheck",
-        "type": "object"
-      },
-      "StatusResponse": {
-        "description": "The server and its checks (Nogat DEV-15.13).",
-        "properties": {
-          "app": {
-            "description": "Hydrograf",
-            "title": "App",
-            "type": "string"
-          },
-          "checks": {
-            "items": {
-              "$ref": "#/components/schemas/StatusCheck"
-            },
-            "title": "Checks",
-            "type": "array"
-          },
-          "data_dir": {
-            "description": "The deployment's data_dir (HYDROGRAF_DATA_DIR)",
-            "title": "Data Dir",
-            "type": "string"
-          },
-          "disk": {
-            "$ref": "#/components/schemas/DiskSpace"
-          },
-          "started_at": {
-            "description": "Start of the process, ISO 8601 with offset",
-            "title": "Started At",
-            "type": "string"
-          },
-          "uptime_s": {
-            "description": "Seconds since the start",
-            "title": "Uptime S",
-            "type": "integer"
-          },
-          "version": {
-            "description": "Hydrograf version, from backend/pyproject.toml",
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "app",
-          "version",
-          "started_at",
-          "uptime_s",
-          "data_dir",
-          "disk",
-          "checks"
-        ],
-        "title": "StatusResponse",
         "type": "object"
       },
       "StreamInfo": {
@@ -4851,68 +4864,6 @@
           "threshold_min_zoom"
         ],
         "title": "StreamsLayer",
-        "type": "object"
-      },
-      "TermsInfo": {
-        "description": "The regulamin of the deployment and the lines of the service's data (ADR-084).\n\nNogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the\nwelcome window of the front end shows in full on the first visit, and the strip\nof the map while a layer of the data is shown.",
-        "properties": {
-          "attribution": {
-            "description": "Every attribution line of the service's data (Nogat DEV §20), in the order of DEV-20.4: G of the GUGiK products of the instance's data with their dates, and SG for its soil groups",
-            "items": {
-              "type": "string"
-            },
-            "title": "Attribution",
-            "type": "array"
-          },
-          "layers": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/LayerLines"
-            },
-            "description": "The lines of each kind of data of the map's layers, for the strip of the view while a layer of the kind is shown: `elevation` (the NMT layer, the depressions), `drainage` (the streams and catchments of the flow analysis, the NMT burned with the BDOT10k watercourses), `topography` (BDOT10k land cover, water bodies and stream lines) and `soils` (the soil groups); empty lines for a kind the instance has no data of",
-            "title": "Layers",
-            "type": "object"
-          },
-          "operator_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The operator's e-mail, named under „Zgłoś uwagę” for a reply (DEV-15.12); null without the regulamin",
-            "title": "Operator Email"
-          },
-          "terms_notice": {
-            "description": "The terms-of-use lines of the same data (Nogat DEV-20.7), after `attribution`",
-            "items": {
-              "type": "string"
-            },
-            "title": "Terms Notice",
-            "type": "array"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Address of the filled regulamin, `/terms.html`; null when the deployment names no operator (`[nogat.operator]` of nogat.toml), and then the interface links no „Regulamin” either",
-            "title": "Url"
-          }
-        },
-        "required": [
-          "attribution",
-          "terms_notice",
-          "layers",
-          "url",
-          "operator_email"
-        ],
-        "title": "TermsInfo",
         "type": "object"
       },
       "TerrainLayer": {
@@ -5268,7 +5219,7 @@
             "type": "string"
           },
           "snap_distance_m": {
-            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode, whose boundary starts at the clicked cell, the end of the point's segment at 10 000 m2 moved onto the boundary",
+            "description": "Distance from the point of the request to `watershed.outlet` [m] (E7-GAP-04): in the precomputed mode the end of the stream segment where the merged sub-catchments close (after a cascade, a segment of the coarser threshold); in the precise mode the centre of the cell of the point",
             "minimum": 0.0,
             "title": "Snap Distance M",
             "type": "number"
@@ -5641,6 +5592,18 @@
           "outlet": {
             "$ref": "#/components/schemas/OutletInfo",
             "description": "Outlet point information"
+          },
+          "reaches_data_edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The watershed meets the edge of the terrain's data elsewhere than at its outlet, so land beyond the edge may drain into it and the area, the lengths and the discharge may be too small; null when it was not checked",
+            "title": "Reaches Data Edge"
           }
         },
         "required": [
@@ -5658,851 +5621,16 @@
         "description": "The key of a front or a calling tool, on a server with a file of its clients' keys; another server asks for none",
         "scheme": "bearer",
         "type": "http"
-      },
-      "X-Admin-Key": {
-        "description": "The admin key of the deployment",
-        "in": "header",
-        "name": "X-Admin-Key",
-        "type": "apiKey"
       }
     }
   },
   "info": {
     "description": "Hydrological analysis system: watershed delineation, catchment parameters, design depths and design hydrographs in Poland. Every command answers the envelope `hydrograf-result/1`; a long one runs as a job (`POST /jobs`, `nogat-job/1`). The catalog is `GET /commands/list` and `GET /commands/schema`, the server's description `GET /server`. Errors are `application/problem+json` with a code of the shared Nogat error registry; texts follow `Accept-Language` (English by default, `pl` for Polish).",
     "title": "Hydrograf API",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "openapi": "3.1.0",
   "paths": {
-    "/admin/feedback": {
-      "get": {
-        "description": "List the reports, newest first, with the unread count.\n\nEach item has `id`, `created_at`, `message`, `context` (null for a report of the\nform before ADR-084), `is_read` and `legacy`: null for a new report, else the\n`contact`, `page_url`, `user_agent` and `diagnostics` it was sent with.",
-        "operationId": "list_feedback",
-        "parameters": [
-          {
-            "description": "Max items to return",
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 50,
-              "description": "Max items to return",
-              "maximum": 200,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Items to skip",
-            "in": "query",
-            "name": "offset",
-            "required": false,
-            "schema": {
-              "default": 0,
-              "description": "Items to skip",
-              "minimum": 0,
-              "title": "Offset",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Feedback",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unauthorized",
-                  "detail": "The admin API key is missing.",
-                  "details": {
-                    "reason": "admin_key_missing"
-                  },
-                  "hint": "Send it in the X-Admin-Key header.",
-                  "instance": "/api/v1/example",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Authentication required"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {
-            "X-Admin-Key": []
-          },
-          {
-            "ClientKey": [],
-            "X-Admin-Key": []
-          }
-        ],
-        "summary": "List Feedback",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/admin/feedback/{feedback_id}": {
-      "delete": {
-        "description": "Delete a feedback submission.",
-        "operationId": "delete_feedback",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "feedback_id",
-            "required": true,
-            "schema": {
-              "title": "Feedback Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Delete Feedback",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unauthorized",
-                  "detail": "The admin API key is missing.",
-                  "details": {
-                    "reason": "admin_key_missing"
-                  },
-                  "hint": "Send it in the X-Admin-Key header.",
-                  "instance": "/api/v1/example",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Authentication required"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "not_found",
-                  "detail": "Feedback 41 not found.",
-                  "details": {
-                    "feedback_id": 41,
-                    "reason": "feedback_not_found"
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 404,
-                  "title": "Not found",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#not_found"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not found"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {
-            "X-Admin-Key": []
-          },
-          {
-            "ClientKey": [],
-            "X-Admin-Key": []
-          }
-        ],
-        "summary": "Delete Feedback",
-        "tags": [
-          "Admin"
-        ]
-      },
-      "patch": {
-        "description": "Mark a feedback submission as read or unread.",
-        "operationId": "update_feedback",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "feedback_id",
-            "required": true,
-            "schema": {
-              "title": "Feedback Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Update Feedback",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unauthorized",
-                  "detail": "The admin API key is missing.",
-                  "details": {
-                    "reason": "admin_key_missing"
-                  },
-                  "hint": "Send it in the X-Admin-Key header.",
-                  "instance": "/api/v1/example",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Authentication required"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "not_found",
-                  "detail": "Feedback 41 not found.",
-                  "details": {
-                    "feedback_id": 41,
-                    "reason": "feedback_not_found"
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 404,
-                  "title": "Not found",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#not_found"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Not found"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {
-            "X-Admin-Key": []
-          },
-          {
-            "ClientKey": [],
-            "X-Admin-Key": []
-          }
-        ],
-        "summary": "Update Feedback",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/admin/stats": {
-      "get": {
-        "description": "Return the daily totals between two UTC days, both included, and their sums.\n\nThe lines of `<data_dir>/hydrograf/stats.jsonl` (Nogat DEV-15.11); the current day\nis what earlier processes stored of it plus what this one has counted so far.\nRuns in the event loop, like the middleware that counts, so it reads the totals\nof this process between two of its requests.",
-        "operationId": "daily_stats",
-        "parameters": [
-          {
-            "description": "First UTC day; default 29 days before `to`",
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "First UTC day; default 29 days before `to`",
-              "title": "From"
-            }
-          },
-          {
-            "description": "Last UTC day; default today",
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Last UTC day; default today",
-              "title": "To"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatsResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unauthorized",
-                  "detail": "The admin API key is missing.",
-                  "details": {
-                    "reason": "admin_key_missing"
-                  },
-                  "hint": "Send it in the X-Admin-Key header.",
-                  "instance": "/api/v1/example",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Authentication required"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {
-            "X-Admin-Key": []
-          },
-          {
-            "ClientKey": [],
-            "X-Admin-Key": []
-          }
-        ],
-        "summary": "Daily Stats",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/admin/status": {
-      "get": {
-        "description": "Return the server and its checks: the database, the catchment graph, data_dir.",
-        "operationId": "server_status",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "unauthorized",
-                  "detail": "The admin API key is missing.",
-                  "details": {
-                    "reason": "admin_key_missing"
-                  },
-                  "hint": "Send it in the X-Admin-Key header.",
-                  "instance": "/api/v1/example",
-                  "status": 401,
-                  "title": "Authentication required",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#unauthorized"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Authentication required"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {
-            "X-Admin-Key": []
-          },
-          {
-            "ClientKey": [],
-            "X-Admin-Key": []
-          }
-        ],
-        "summary": "Server Status",
-        "tags": [
-          "Admin"
-        ]
-      }
-    },
-    "/basemaps": {
-      "get": {
-        "description": "Return the base maps the map's page offers, in the order of its menu.\n\nThe entries of Nogat's catalogue `nogat-basemaps.json` that the setting\n`basemaps` allows, in the catalogue's order and as it writes them, but for the\n`url` and `origin` of a copy the deployment serves (`basemap_mirrors`); then the\ndeployment's own base maps (`basemap_extra`), with no `minzoom`, `maxzoom`,\n`bounds` or `blocks`. The page draws them with the kit; `[]` means no base map.",
-        "operationId": "basemap_entries",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Basemap"
-                  },
-                  "title": "Response Basemap Entries",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Basemap Entries",
-        "tags": [
-          "Ecosystem"
-        ]
-      }
-    },
     "/commands/list": {
       "get": {
         "description": "One entry per command: its name, operation id, one-sentence summary, effects, whether it reads only and its route on this server (`rest`: method, path and whether a run needs a key), and `long` for a command served as a job. When to use: first, to discover the commands. When not: for options, rules and examples use `commands schema`.\n\n**Rules**\n\n- Start discovery here, then ask commands schema for one command.\n\n**Example**\n\n- `GET /api/v1/commands/list`",
@@ -6708,58 +5836,58 @@
     },
     "/depressions/list": {
       "get": {
-        "description": "The depressions of the NMT (blue spots) the preprocessing found, filtered by volume and area and optionally by a bounding box (WGS84), as a GeoJSON FeatureCollection of at most 500 polygons, the largest volume first, each with its volume, area and depths. When to use: to find where water ponds. When not: it is no flood model.\n\n**Rules**\n\n- Give bbox as minlon,minlat,maxlon,maxlat in WGS84.\n\n**Example**\n\n- `GET /api/v1/depressions/list?min_volume=100&bbox=16.9,52.3,17.4,52.6`",
+        "description": "The depressions of the NMT (blue spots) the preprocessing found, filtered by volume and area and optionally by a bounding box (WGS84), as a GeoJSON FeatureCollection of at most 500 polygons, the largest volume first, each with its volume, area and depths. When to use: to find where water ponds. When not: it is no flood model.\n\n**Rules**\n\n- Give bbox as minlon,minlat,maxlon,maxlat in WGS84.\n\n**Example**\n\n- `GET /api/v1/depressions/list?min_volume_m3=100&bbox=16.9,52.3,17.4,52.6`",
         "operationId": "hydrograf_depressions_list",
         "parameters": [
           {
             "description": "Minimum volume [m3]",
             "in": "query",
-            "name": "min_volume",
+            "name": "min_volume_m3",
             "required": false,
             "schema": {
               "default": 0,
               "description": "Minimum volume [m3]",
               "minimum": 0,
-              "title": "Min Volume",
+              "title": "Min Volume M3",
               "type": "number"
             }
           },
           {
             "description": "Maximum volume [m3]",
             "in": "query",
-            "name": "max_volume",
+            "name": "max_volume_m3",
             "required": false,
             "schema": {
               "default": 1000000000.0,
               "description": "Maximum volume [m3]",
               "minimum": 0,
-              "title": "Max Volume",
+              "title": "Max Volume M3",
               "type": "number"
             }
           },
           {
             "description": "Minimum area [m2]",
             "in": "query",
-            "name": "min_area",
+            "name": "min_area_m2",
             "required": false,
             "schema": {
               "default": 100,
               "description": "Minimum area [m2]",
               "minimum": 0,
-              "title": "Min Area",
+              "title": "Min Area M2",
               "type": "number"
             }
           },
           {
             "description": "Maximum area [m2]",
             "in": "query",
-            "name": "max_area",
+            "name": "max_area_m2",
             "required": false,
             "schema": {
               "default": 1000000000.0,
               "description": "Maximum area [m2]",
               "minimum": 0,
-              "title": "Max Area",
+              "title": "Max Area M2",
               "type": "number"
             }
           },
@@ -6782,6 +5910,90 @@
                 "16.9,52.3,17.4,52.6"
               ],
               "title": "Bbox"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "min_volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `min_volume_m3`, accepted until Hydrograf 0.15.0",
+              "title": "Min Volume"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "max_volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `max_volume_m3`, accepted until Hydrograf 0.15.0",
+              "title": "Max Volume"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "min_area",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `min_area_m2`, accepted until Hydrograf 0.15.0",
+              "title": "Min Area"
+            }
+          },
+          {
+            "deprecated": true,
+            "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
+            "in": "query",
+            "name": "max_area",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "deprecated": true,
+              "description": "Former name of `max_area_m2`, accepted until Hydrograf 0.15.0",
+              "title": "Max Area"
             }
           }
         ],
@@ -6880,269 +6092,6 @@
         "summary": "List the terrain depressions by volume and area, optionally within a bounding box.",
         "tags": [
           "depressions"
-        ]
-      }
-    },
-    "/downloads": {
-      "post": {
-        "description": "Count one file the interface saved (the daily total `downloads`, DEV-15.11).\n\nThe interface builds its files (hyetograph CSV and JSON, hand-off) in the browser\nand reports each one here; api/traffic.py adds the answer to the day's totals.\nNothing else is stored.",
-        "operationId": "count_download",
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Count Download",
-        "tags": [
-          "Public service"
-        ]
-      }
-    },
-    "/feedback": {
-      "post": {
-        "description": "Store a report of „Zgłoś uwagę”.\n\nParameters\n----------\npayload : FeedbackRequest\n    The text and the view's context; any other member is refused (400).\n\nReturns\n-------\nFeedbackResponse\n    Id of the created report",
-        "operationId": "submit_feedback",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FeedbackResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "validation_error",
-                  "detail": "The request has invalid values: /body/latitude.",
-                  "details": {
-                    "fields": [
-                      "/body/latitude"
-                    ],
-                    "reason": "invalid_request"
-                  },
-                  "hint": "See errors[] for each value.",
-                  "instance": "/api/v1/example",
-                  "status": 400,
-                  "title": "Invalid input",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#validation_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Invalid input"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Submit Feedback",
-        "tags": [
-          "Feedback"
-        ]
-      }
-    },
-    "/gui": {
-      "get": {
-        "description": "Return the table `gui` of the deployment: registry name -> address.\n\nThe value of HYDROGRAF_GUI, else the table `gui` of `[nogat]` in the `nogat.toml`\nof NOGAT_CONFIG (DEV-18.1), e.g. `{\"hydrolog\": \"http://127.0.0.1:8070/\"}`; `{}`\nwithout either, and the menu is then not drawn.",
-        "operationId": "gui_addresses",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Gui Addresses",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Gui Addresses",
-        "tags": [
-          "Ecosystem"
         ]
       }
     },
@@ -9225,7 +8174,7 @@
     },
     "/server": {
       "get": {
-        "description": "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities, its GUI, its regulamin and its providers' lines. The first request of a client or a proxy that does not know this server.",
+        "description": "`nogat-server/1`: Hydrograf's version, its API's base, its capabilities and its providers' lines. The first request of a client or a proxy that does not know this server.",
         "operationId": "server",
         "responses": {
           "200": {
@@ -9297,83 +8246,6 @@
         "summary": "Describe what this server serves.",
         "tags": [
           "server"
-        ]
-      }
-    },
-    "/terms": {
-      "get": {
-        "description": "Return the address of the regulamin, the operator's e-mail and the service's lines.\n\nThe address and the e-mail are null when the deployment names no operator\n(`[nogat.operator]` of the nogat.toml of NOGAT_CONFIG): the front end then shows no\nlink „Regulamin” and no e-mail under „Zgłoś uwagę”. `attribution` and `terms_notice`\nare every line of the service's data (core/attribution.py): G and SG of the GUGiK\nand SoilGrids data of the instance, which the welcome window shows in full (Nogat\nDEV-20.5). `layers` gives the lines of each kind of data of the map's layers, which\nthe strip of the view shows while a layer of the kind is on the map.",
-        "operationId": "terms_info",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TermsInfo"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "$ref": "#/components/responses/ClientRefusal"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "rate_limited",
-                  "detail": "Too many requests. Try again in 12 s.",
-                  "details": {
-                    "limit": 300,
-                    "reason": "request_limit",
-                    "retry_after_s": 12,
-                    "window_s": 60
-                  },
-                  "instance": "/api/v1/example",
-                  "status": 429,
-                  "title": "Too many requests",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#rate_limited"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too many requests"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "example": {
-                  "code": "internal_error",
-                  "detail": "An internal error occurred.",
-                  "details": {
-                    "reason": "unexpected_exception"
-                  },
-                  "hint": "Try again later; if it persists, report it with the date and time of the request.",
-                  "instance": "/api/v1/example",
-                  "status": 500,
-                  "title": "Internal error",
-                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#internal_error"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Internal error"
-          }
-        },
-        "security": [
-          {},
-          {
-            "ClientKey": []
-          }
-        ],
-        "summary": "Terms Info",
-        "tags": [
-          "Public service"
         ]
       }
     },

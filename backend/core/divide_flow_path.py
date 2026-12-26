@@ -90,15 +90,144 @@ class WatershedFlowPaths:
         Equal-area slope of the profile of the longest flow path [m/m]
         (``profile_equal_area_slope``); None without the DEM, or where it cannot
         be measured.
+    reaches_data_edge : bool | None
+        The watershed meets the edge of the DEM's data elsewhere than at its outlet
+        (``reaches_data_edge``), so land beyond it may drain in; None without the DEM.
     """
 
     longest: FlowPath | None
     divide: FlowPath | None
     divide_is_longest: bool = False
     equal_area_slope_m_per_m: float | None = None
+    reaches_data_edge: bool | None = None
 
 
 NO_FLOW_PATHS = WatershedFlowPaths(longest=None, divide=None)
+
+
+def reaches_data_edge(
+    member: np.ndarray, valid: np.ndarray, outlet: tuple[int, int]
+) -> bool:
+    """Say whether a watershed meets the edge of the data elsewhere than at its outlet.
+
+    The edge is that of the area without data which reaches the frame of the arrays,
+    and the frame itself: a hole that the data enclose, such as the drain point of an
+    endorheic lake, is no edge. The stretch of the edge at the outlet does not count:
+    there the water leaves the data.
+
+    Parameters
+    ----------
+    member : np.ndarray
+        Cells of the watershed (bool, 2-D).
+    valid : np.ndarray
+        Cells with data (bool), on the grid of ``member``; the arrays end where the
+        raster does or a cell or more beyond the watershed.
+    outlet : tuple[int, int]
+        Row and column of the outlet of the watershed.
+
+    Returns
+    -------
+    bool
+        True when a stretch of the edge lies in the watershed away from the outlet.
+    """
+    # Without a cell on the frame that lacks data, the frame alone is the edge, and
+    # no array of the window is needed (it can have 40 million cells)
+    open_frame = not (
+        valid[0].all() and valid[-1].all() and valid[:, 0].all() and valid[:, -1].all()
+    )
+    outside = np.zeros(valid.shape if open_frame else (0, 0), dtype=np.bool_)
+    if open_frame:
+        _spread_outside(valid, outside)
+    edge = _edge_cells(member, outside)
+    return _meets_away_from(edge, member.shape[1], outlet[0], outlet[1])
+
+
+@numba.njit(cache=True)
+def _spread_outside(valid: np.ndarray, outside: np.ndarray) -> None:
+    """Mark in ``outside`` the cells without data that reach the frame (8-connected).
+
+    Sweeps over the window, forwards and backwards in turn, until none adds a cell.
+    """
+    nrows, ncols = valid.shape
+    forward, added = True, True
+    while added:
+        added = False
+        for i in range(nrows * ncols):
+            row, col = divmod(i if forward else nrows * ncols - 1 - i, ncols)
+            if valid[row, col] or outside[row, col]:
+                continue
+            if _beside_outside(outside, row, col, nrows, ncols):
+                outside[row, col] = added = True
+        forward = not forward
+
+
+@numba.njit(cache=True)
+def _beside_outside(
+    outside: np.ndarray, row: int, col: int, nrows: int, ncols: int
+) -> bool:
+    """Say whether a cell lies on the frame, or in or beside a cell of ``outside``."""
+    if row == 0 or col == 0 or row == nrows - 1 or col == ncols - 1:
+        return True
+    if outside.size == 0:
+        return False
+    for r in range(row - 1, row + 2):
+        for c in range(col - 1, col + 2):
+            if outside[r, c]:
+                return True
+    return False
+
+
+@numba.njit(cache=True)
+def _edge_cells(member: np.ndarray, outside: np.ndarray) -> np.ndarray:
+    """Return the flat indices of the cells of a watershed on the edge, ascending.
+
+    ``outside`` is that of ``_spread_outside``, or empty when the frame is the edge.
+    """
+    nrows, ncols = member.shape
+    cells = np.empty(0, dtype=np.int64)
+    for fill in (False, True):  # counted, then written
+        count = 0
+        for row in range(nrows):
+            for col in range(ncols):
+                if member[row, col] and _beside_outside(
+                    outside, row, col, nrows, ncols
+                ):
+                    if fill:
+                        cells[count] = row * ncols + col
+                    count += 1
+        if not fill:
+            cells = np.empty(count, dtype=np.int64)
+    return cells
+
+
+@numba.njit(cache=True)
+def _meets_away_from(edge: np.ndarray, ncols: int, row: int, col: int) -> bool:
+    """Say whether a stretch of the edge (8-connected) is not that of the outlet.
+
+    ``edge`` holds the ascending flat indices of its cells; a stretch with a cell
+    within two cells of the outlet (``row``, ``col``) is the outlet's.
+    """
+    reached = np.zeros(edge.size, dtype=np.bool_)
+    queue = np.empty(edge.size, dtype=np.int64)
+    end = 0
+    for k in range(edge.size):
+        if abs(edge[k] // ncols - row) <= 2 and abs(edge[k] % ncols - col) <= 2:
+            reached[k] = True
+            queue[end] = k
+            end += 1
+    at = 0
+    while at < end:
+        r, c = divmod(edge[queue[at]], ncols)
+        at += 1
+        for near_row in range(r - 1, r + 2):
+            for near_col in range(max(c - 1, 0), min(c + 2, ncols)):
+                cell = near_row * ncols + near_col
+                near = np.searchsorted(edge, cell)
+                if near < edge.size and edge[near] == cell and not reached[near]:
+                    reached[near] = True
+                    queue[end] = near
+                    end += 1
+    return end < edge.size
 
 
 def trace_flow_path(
@@ -522,9 +651,20 @@ def watershed_flow_paths(
         if dem is not None and longest is not None
         else None
     )
+    at_edge = None
+    if dem is not None:
+        outlet = next(cell for cell in reversed(longest_cells) if member[cell])
+        valid = (
+            np.ones(dem.shape, dtype=bool) if dem_nodata is None else dem != dem_nodata
+        )
+        at_edge = reaches_data_edge(member, valid, outlet)
+        del valid
     if divide_head is None:
         return WatershedFlowPaths(
-            longest=longest, divide=None, equal_area_slope_m_per_m=slope
+            longest=longest,
+            divide=None,
+            equal_area_slope_m_per_m=slope,
+            reaches_data_edge=at_edge,
         )
     if divide_head == longest_head:
         return WatershedFlowPaths(
@@ -532,6 +672,7 @@ def watershed_flow_paths(
             divide=None,
             divide_is_longest=longest is not None,
             equal_area_slope_m_per_m=slope,
+            reaches_data_edge=at_edge,
         )
     divide_cells = trace_flow_path(divide_head, member, fdir, flow_dist)
     on_longest = set(longest_cells)
@@ -547,5 +688,8 @@ def watershed_flow_paths(
             own_end_m=float(flow_dist[divide_cells[meet]]),
         )
     return WatershedFlowPaths(
-        longest=longest, divide=divide, equal_area_slope_m_per_m=slope
+        longest=longest,
+        divide=divide,
+        equal_area_slope_m_per_m=slope,
+        reaches_data_edge=at_edge,
     )

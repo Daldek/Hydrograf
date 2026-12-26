@@ -36,14 +36,16 @@ import importlib
 import json
 import os
 import re
-import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from core.errors import ConflictError
+from core.version import REMOVED_IN
 from scripts import nogat_interface
+from scripts._cli import Parser, Result, run, tr
 
 BACKEND = Path(__file__).resolve().parent.parent
 DIRECTORY = BACKEND.parent / "interface"
@@ -115,7 +117,9 @@ def _cli() -> dict[str, Any]:
         for name in scripts()
     }
     cli: dict[str, Any] = _portable(
-        nogat_interface.read_cli("hydrograf", argparse_programs=programs)
+        nogat_interface.read_cli(
+            "hydrograf", argparse_programs=programs, removed_in=REMOVED_IN
+        )
     )
     return cli
 
@@ -222,29 +226,41 @@ def stale(directory: Path = DIRECTORY) -> list[str]:
         )
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="fail when stale")
-    return parser
+    return Parser(
+        "generate_interface",
+        tr(
+            "Generuje interface/, zapis publicznych interfejsów Hydrografa.",
+            "Generates interface/, the snapshot of Hydrograf's public interfaces.",
+        ),
+        examples=("", "--check"),
+        check=tr(
+            "niczego nie zapisuj; błąd, gdy zapis jest nieaktualny",
+            "write nothing; fail when the snapshot is stale",
+        ),
+    )
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Write or check ``interface/``; 1 when ``--check`` finds a stale file."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    if not args.check:
-        write(DIRECTORY)
-        return 0
-    differing = stale()
+def _run(args: argparse.Namespace) -> Result:
+    differing = [f"interface/{name}" for name in stale()]
+    if differing and args.check:
+        raise ConflictError("cli_copy_stale", reason="stale", files=differing)
     if differing:
-        print(
-            f"interface/ is stale: {', '.join(differing)}; run `{COMMAND}`",
-            file=sys.stderr,
-        )
-        return 1
-    return 0
+        write(DIRECTORY)
+    listed = ", ".join(differing)
+    return Result(
+        {"files": differing},
+        tr(f"Zapisano: {listed}", f"Written: {listed}")
+        if differing
+        else tr("interface/ jest aktualny", "interface/ is up to date"),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Write ``interface/``, or with ``--check`` fail when it is stale."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

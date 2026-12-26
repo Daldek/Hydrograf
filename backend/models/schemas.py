@@ -7,7 +7,7 @@ which the envelope ``hydrograf-result/1`` carries as ``result``.
 """
 
 import math
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 from pydantic import (
     BaseModel,
@@ -21,6 +21,7 @@ from pydantic import (
 
 from core.constants import DEFAULT_THRESHOLD_M2
 from core.precipitation import MAX_DURATION_MIN, record_depth_error
+from core.version import REMOVED_IN
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -223,7 +224,7 @@ class MorphometricParameters(BaseModel):
     )
     form_factor: float | None = Field(None, description="Horton form factor Ff")
     lemniscate_ratio: float | None = Field(
-        None, description="Chorley lemniscate ratio Cl = 0.5*L/A"
+        None, description="Chorley lemniscate ratio Cl = pi*L^2/(4*A)"
     )
     mean_width_km: float | None = Field(None, ge=0, description="Mean width A/L [km]")
 
@@ -327,6 +328,16 @@ class MorphometricParameters(BaseModel):
     )
 
 
+class GivenMorphometry(MorphometricParameters):
+    """The morphometry a request gives, with no field it does not have.
+
+    An ignored field (another spelling, another unit) would leave the hydrograph to a
+    default without a word.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class HypsometricPoint(BaseModel):
     """Single point on hypsometric curve."""
 
@@ -390,6 +401,16 @@ class LandCoverStats(BaseModel):
             "group). Null without soil groups or when the database does not record it"
         ),
     )
+    covered_percent: float | None = Field(
+        None,
+        ge=0,
+        le=100,
+        description=(
+            "Share of the watershed that the land cover covers [%]: below 100 at the "
+            "border of Poland, where BDOT10k ends, and beside a county that was not "
+            "loaded. The CN and the shares are those of this part"
+        ),
+    )
 
 
 class HsgCategory(BaseModel):
@@ -443,6 +464,12 @@ class WatershedResponse(BaseModel):
         "length_km (whole path) and own_length_km (the part); null when both "
         "paths start at one cell",
     )
+    reaches_data_edge: bool | None = Field(
+        None,
+        description="The watershed meets the edge of the terrain's data elsewhere than "
+        "at its outlet, so land beyond the edge may drain into it and the area, the "
+        "lengths and the discharge may be too small; null when it was not checked",
+    )
     formula_versions: dict[str, int] = Field(
         default_factory=dict,
         description="The formula_version of each of Hydrolog's formulas the "
@@ -470,11 +497,16 @@ class DelineateNotice(BaseModel):
     level: Literal["info", "warning"] = Field(
         ..., description="warning: the result needs the person's attention"
     )
-    code: Literal["outlet_far_from_point"] = Field(
+    code: Literal[
+        "outlet_far_from_point", "reaches_data_edge", "land_cover_incomplete"
+    ] = Field(
         ...,
         description="outlet_far_from_point: the outlet lies more than 500 m from the "
         "point of the request (`snap_distance_m`), at the end of the stream segment "
-        "that the water of the point flows down (E7-GAP-04)",
+        "that the water of the point flows down (E7-GAP-04); reaches_data_edge: the "
+        "watershed meets the edge of the terrain's data (`watershed.reaches_data_edge`)"
+        "; land_cover_incomplete: the land cover covers less than 99% of it "
+        "(`land_cover_stats.covered_percent`)",
     )
     message: str = Field(..., description="Polish text of the notice")
 
@@ -514,8 +546,7 @@ class DelineateResponse(BaseModel):
         description="Distance from the point of the request to `watershed.outlet` "
         "[m] (E7-GAP-04): in the precomputed mode the end of the stream segment where "
         "the merged sub-catchments close (after a cascade, a segment of the coarser "
-        "threshold); in the precise mode, whose boundary starts at the clicked cell, "
-        "the end of the point's segment at 10 000 m2 moved onto the boundary",
+        "threshold); in the precise mode the centre of the cell of the point",
     )
     handoff: dict[str, Any] | None = Field(
         None,
@@ -974,6 +1005,9 @@ class CustomPrecipitation(BaseModel):
         The terms lines of the file the series was read from, unchanged
     """
 
+    # As HydrographRequest: a field such as a unit is refused, never ignored
+    model_config = ConfigDict(extra="forbid")
+
     timestep_min: float = Field(
         ..., description="Interval length of the series [min]", examples=[10]
     )
@@ -1057,6 +1091,8 @@ class MorphometryOrigin(BaseModel):
     changed : list[str]
         Fields of the morphometry the person changed after the delineation
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     latitude: float = Field(
         ..., ge=-90, le=90, description="Outlet latitude of the delineated watershed"
@@ -1235,7 +1271,7 @@ class HydrographRequest(BaseModel):
         "by tc_method 'kerby' and 'kerby_kirpich', never derived; without it the "
         "request gets 400 tc_inputs_missing.",
     )
-    morphometry: MorphometricParameters | None = Field(
+    morphometry: GivenMorphometry | None = Field(
         None,
         description="Pre-computed morphometry (skips watershed delineation); its "
         "area_km2 has the limit of a delineated catchment (area_limit_km2 of "
@@ -1733,76 +1769,6 @@ class IdentifyPointResponse(BaseModel):
     )
 
 
-# ===================== FEEDBACK MODELS =====================
-
-# Most bytes a report's context may take as JSON (Nogat DEV-15.12: 100 KB)
-FEEDBACK_CONTEXT_MAX_BYTES = 100_000
-
-
-class FeedbackContext(BaseModel):
-    """What the interface adds to a report by itself (Nogat DEV-15.12).
-
-    The view and its parameters only: never a contact, an address, the browser or the
-    page's URL. The server adds ``app_version`` when it stores the report.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    view: str = Field(
-        ...,
-        min_length=1,
-        max_length=100,
-        description="The view the report was sent from: the map mode `browse`, "
-        "`select`, `network`, `profile` or `identify`",
-    )
-    station: str | None = Field(
-        None, max_length=200, description="The station of the view; null without one"
-    )
-    parameters: dict[str, Any] = Field(
-        default_factory=dict,
-        description="The view's parameters: the map, the selected point, the "
-        "catchment and the hydrograph settings",
-    )
-
-
-class FeedbackRequest(BaseModel):
-    """A report of „Zgłoś uwagę” (Nogat DEV-15.12): the text and the view's context.
-
-    Any other member, such as the `contact`, `page_url` or `diagnostics` of the form
-    before ADR-084, is refused.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    message: str = Field(
-        ..., min_length=1, max_length=5000, description="Feedback text"
-    )
-    context: FeedbackContext = Field(..., description="The view the report comes from")
-
-    @field_validator("context")
-    @classmethod
-    def context_size_limit(cls, v: FeedbackContext) -> FeedbackContext:
-        """Reject a context larger than 100 KB as JSON."""
-        if len(v.model_dump_json().encode("utf-8")) > FEEDBACK_CONTEXT_MAX_BYTES:
-            raise ValueError("Kontekst zgłoszenia przekracza 100 KB.")
-        return v
-
-
-class FeedbackResponse(BaseModel):
-    """Response model for feedback submission."""
-
-    id: int = Field(..., description="Created feedback record id")
-    status: str = Field("ok", description="Submission status")
-
-
-class FeedbackUpdate(BaseModel):
-    """Request model for changing the read flag of a feedback submission."""
-
-    is_read: bool = Field(
-        ..., strict=True, description="Whether the submission is read"
-    )
-
-
 # ===================== PUBLIC SERVICE MODELS =====================
 
 
@@ -1835,80 +1801,6 @@ class LayerAttribution(BaseModel):
         "analysis, the NMT burned with the BDOT10k watercourses), `topography` "
         "(BDOT10k land cover, water bodies and stream lines) and `soils` (the soil "
         "groups); empty lines for a kind the instance has no data of",
-    )
-
-
-class TermsInfo(LayerAttribution):
-    """The regulamin of the deployment and the lines of the service's data (ADR-084).
-
-    Nogat DEV-15.7 for the regulamin; DEV-20.5 and DEV-20.7 for the lines, which the
-    welcome window of the front end shows in full on the first visit, and the strip
-    of the map while a layer of the data is shown.
-    """
-
-    url: str | None = Field(
-        ...,
-        description="Address of the filled regulamin, `/terms.html`; null when the "
-        "deployment names no operator (`[nogat.operator]` of nogat.toml), and then "
-        "the interface links no „Regulamin” either",
-    )
-    operator_email: str | None = Field(
-        ...,
-        description="The operator's e-mail, named under „Zgłoś uwagę” for a reply "
-        "(DEV-15.12); null without the regulamin",
-    )
-
-
-# ===================== ECOSYSTEM MODELS =====================
-
-
-class BasemapCredit(BaseModel):
-    """The credit line of a base map, as the kit's catalogue writes it."""
-
-    text: str = Field(..., description="The line shown at the foot of the map")
-    links: list[tuple[str, str]] = Field(
-        ...,
-        description="The words of `text` that link, each with its address: "
-        "`[word, address]`; empty for an own base map of the deployment",
-    )
-
-
-class Basemap(BaseModel):
-    """A base map the map offers (Nogat DEV-15.15, ADR-089).
-
-    An entry of the kit's catalogue `nogat-basemaps.json` the deployment allows, or
-    one of its own base maps (`basemap_extra`), which has no `minzoom`, `maxzoom`,
-    `bounds` or `blocks`.
-    """
-
-    id: str = Field(..., description="Id of the base map, unique on the page")
-    label: str = Field(..., description="Name in the base map menu")
-    kind: Literal["vector", "raster"] = Field(
-        ..., description="`vector`: OpenMapTiles vector tiles; `raster`: image tiles"
-    )
-    url: str = Field(
-        ...,
-        description="The tiles: a TileJSON address for `vector`, a tile template "
-        "with `{z}/{x}/{y}` or `{bbox-epsg-3857}` for `raster`; the deployment's "
-        "copy when `basemap_mirrors` names one",
-    )
-    origin: str = Field(
-        ..., description="Origin of `url`, which the deployment's CSP must allow"
-    )
-    minzoom: int | None = Field(None, description="Lowest zoom of the tiles")
-    maxzoom: int | None = Field(None, description="Highest zoom of the tiles")
-    bounds: list[float] | None = Field(
-        None,
-        description="Area of the tiles, `[west, south, east, north]` in degrees",
-    )
-    grey: bool = Field(..., description="Whether the base map is grey")
-    default: bool = Field(
-        ..., description="Whether the page shows it before the user chooses one"
-    )
-    credit: BasemapCredit = Field(..., description="Credit line of its data")
-    blocks: list[str] | None = Field(
-        None,
-        description="The blocks of the regulamin its data needs (`osm`, `gugik`)",
     )
 
 
@@ -2113,18 +2005,66 @@ class InstanceDescription(BaseModel):
     generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
+def _former_name(new: str, *, ge: float) -> Any:
+    """Return the field of an option's former name (AGI-3.20), hidden in the catalog."""
+    return Field(
+        None,
+        ge=ge,
+        deprecated=True,
+        description=f"Former name of `{new}`, accepted until Hydrograf {REMOVED_IN}",
+    )
+
+
 class DepressionsQuery(BaseModel):
     """The options of ``depressions list``, in the query of its GET route."""
 
-    min_volume: float = Field(0, ge=0, description="Minimum volume [m3]")
-    max_volume: float = Field(1e9, ge=0, description="Maximum volume [m3]")
-    min_area: float = Field(100, ge=0, description="Minimum area [m2]")
-    max_area: float = Field(1e9, ge=0, description="Maximum area [m2]")
+    FORMER_NAMES: ClassVar[dict[str, str]] = {
+        "min_volume": "min_volume_m3",
+        "max_volume": "max_volume_m3",
+        "min_area": "min_area_m2",
+        "max_area": "max_area_m2",
+    }
+
+    min_volume_m3: float = Field(0, ge=0, description="Minimum volume [m3]")
+    max_volume_m3: float = Field(1e9, ge=0, description="Maximum volume [m3]")
+    min_area_m2: float = Field(100, ge=0, description="Minimum area [m2]")
+    max_area_m2: float = Field(1e9, ge=0, description="Maximum area [m2]")
     bbox: str | None = Field(
         None,
         description="Bounding box 'minlon,minlat,maxlon,maxlat' (WGS84)",
         examples=["16.9,52.3,17.4,52.6"],
     )
+    min_volume: float | None = _former_name(FORMER_NAMES["min_volume"], ge=0)
+    max_volume: float | None = _former_name(FORMER_NAMES["max_volume"], ge=0)
+    min_area: float | None = _former_name(FORMER_NAMES["min_area"], ge=0)
+    max_area: float | None = _former_name(FORMER_NAMES["max_area"], ge=0)
+
+    @model_validator(mode="after")
+    def take_former_names(self) -> "DepressionsQuery":
+        """Take the value of a former name under its new one; the two must agree.
+
+        FastAPI fills the defaults of a query before the validation, so an option left
+        out is one that has its default, not one missing in ``model_fields_set``.
+        """
+        for old, new in self.former_names_given().items():
+            # Read past the descriptor of a deprecated field, which warns
+            value = self.__dict__[old]
+            default = type(self).model_fields[new].default
+            if getattr(self, new) not in (default, value):
+                raise ValueError(
+                    f"Opcje {old} i {new} mają różne wartości; podaj tylko {new} "
+                    f"({old} to jej dawna nazwa)."
+                )
+            setattr(self, new, value)
+        return self
+
+    def former_names_given(self) -> dict[str, str]:
+        """Return the former names the request gave, each with its new name."""
+        return {
+            old: new
+            for old, new in self.FORMER_NAMES.items()
+            if self.__dict__[old] is not None
+        }
 
 
 class DepressionsResponse(BaseModel):

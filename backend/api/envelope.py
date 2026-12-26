@@ -14,7 +14,7 @@ from typing import Any, Final, Literal
 
 from pydantic import BaseModel, Field, create_model
 
-from core.version import get_version
+from core.version import REMOVED_IN, get_version
 
 TOOL: Final = "hydrograf"
 RESULT_SCHEMA: Final = "hydrograf-result/1"
@@ -30,10 +30,31 @@ class Notice(BaseModel):
     )
     code: str = Field(
         ...,
-        description="What the notice is about: outlet_far_from_point of a watershed, "
-        "the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
+        description="What the notice is about: outlet_far_from_point, "
+        "reaches_data_edge or land_cover_incomplete of a watershed, "
+        "the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES), deprecated "
+        "for an option given under its former name",
     )
     message: str = Field(..., description="Polish text of the notice")
+
+
+def former_name_notices(given: Mapping[str, str]) -> list[Notice]:
+    """Return the notice ``deprecated`` of each option given under its former name.
+
+    Parameters
+    ----------
+    given : Mapping[str, str]
+        The former names the request gave, each with its new name.
+    """
+    return [
+        Notice(
+            level="warning",
+            code="deprecated",
+            message=f"Opcja {old} to dawna nazwa: użyj {new}. "
+            f"Hydrograf {REMOVED_IN} nie przyjmie {old}.",
+        )
+        for old, new in given.items()
+    ]
 
 
 @dataclass(frozen=True)
@@ -56,7 +77,12 @@ class Outcome:
 
 
 def envelope(
-    command: str, schema: str, outcome: Outcome | None, *, status: Status = "ok"
+    command: str,
+    schema: str,
+    outcome: Outcome | None,
+    *,
+    status: Status = "ok",
+    check: bool = False,
 ) -> dict[str, Any]:
     """Return the envelope ``hydrograf-result/1`` of a run.
 
@@ -70,6 +96,8 @@ def envelope(
         What the run gave; None when it produced nothing (a cancelled job).
     status : {"ok", "partial", "failed", "cancelled"}, optional
         The overall outcome.
+    check : bool, optional
+        Whether the run only planned; the commands of the API never do.
 
     Returns
     -------
@@ -93,7 +121,7 @@ def envelope(
         "tool": TOOL,
         "version": get_version(),
         "command": command,
-        "check": False,
+        "check": check,
         "status": status,
         "result": result,
         "notices": notices,

@@ -9,7 +9,8 @@ watershed only through a cell on that edge, so the result is the one of the
 whole rasters. The DEM must be on the grid of the flow directions (the same
 transform and shape). A window of more than MAX_WINDOW_CELLS cells is refused
 before it is read. The result is a Shapely polygon, the area and the elevations
-of the watershed.
+of the watershed, and its cells with the cell of the point, their outlet, from
+which core.network_delineation.measure_basin takes the parameters.
 """
 
 import logging
@@ -71,6 +72,9 @@ def delineate_from_point(
     dict
         ``polygon`` : Shapely Polygon/MultiPolygon (EPSG:2180)
         ``stats``   : dict with area_m2 and elevation_min/max/mean_m
+        ``window``  : Window of the rasters that holds the watershed
+        ``mask``    : its cells in the window (bool)
+        ``outlet``  : row and column of the cell of the point in the window
 
     Raises
     ------
@@ -146,7 +150,13 @@ def delineate_from_point(
     polygon = _vectorize(mask, fdir.transform)
     if polygon is None:
         raise ValueError("Failed to vectorize watershed mask")
-    return {"polygon": polygon, "stats": _stats(mask, cell_area_m2, dem)}
+    return {
+        "polygon": polygon,
+        "stats": _stats(mask, cell_area_m2, dem),
+        "window": window,
+        "mask": mask,
+        "outlet": (r, c),
+    }
 
 
 def _require_one_grid(

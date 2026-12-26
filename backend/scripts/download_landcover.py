@@ -13,20 +13,20 @@ Available data sources:
 
 A file is a version of the store: the GeoPackage of a county is
 ``<root>/landcover/pl_bdot10k_gpkg/teryt/<teryt>.gpkg``. A version that is already local
-is used again without a request (``--no-skip-existing`` fetches it again).
+is used again without a request (``--force`` fetches it again).
 
 Usage
 -----
     cd backend
     python -m scripts.download_landcover --help
-    python -m scripts.download_landcover --lat 52.23 --lon 21.01 --buffer 5
+    python -m scripts.download_landcover --teryt 1465 --check
 
 Examples
 --------
     # Download BDOT10k land cover for area around point
     python -m scripts.download_landcover \
-        --lat 52.23 --lon 21.01 \
-        --buffer 5 \
+        --latitude 52.23 --longitude 21.01 \
+        --buffer-km 5 \
         --root ../cache/kartograf/
 
     # Download BDOT10k for specific TERYT code (powiat)
@@ -36,29 +36,25 @@ Examples
 
     # Download CORINE land cover
     python -m scripts.download_landcover \
-        --lat 52.23 --lon 21.01 \
+        --latitude 52.23 --longitude 21.01 \
         --provider corine \
         --year 2018
 """
 
 import argparse
 import logging
-import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from utils.kartograf_store import describe_error, refuse_shared_store, store_dir
+from scripts._cli import Parser, Result, missing_option, run, tr
+from scripts._options import add_metadata_cache, add_point
+from utils.kartograf_store import refuse_shared_store, store_dir
 
 if TYPE_CHECKING:
     from kartograf import LandCoverReport
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
 logger = logging.getLogger(__name__)
 
 HYDRO_LAYER_PREFIXES = ("SWRS", "SWKN", "SWRM", "PTWP")
@@ -224,190 +220,167 @@ def fetch_landcover(
         request = {"bbox": point_buffer_bbox(lat, lon, buffer_km)}
     else:
         raise ValueError(
-            "Either --teryt, --godlo, or both --lat and --lon are required"
+            "one of --teryt, --sheet, or --latitude with --longitude is required"
         )
     if provider == "corine":
         request["year"] = year
+    if not skip_existing:
+        request["update"] = "force"
 
     return download_landcover(
         product=provider,
         root=root,
-        update=None if skip_existing else "force",
         cache=MetadataCache(metadata_cache_path) if metadata_cache_path else False,
         **request,
     )
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Download land cover data from GUGiK/Copernicus",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=__doc__,
+    parser = Parser(
+        "download_landcover",
+        tr(
+            "Pobiera pokrycie terenu (BDOT10k albo CORINE) do magazynu Kartografa.",
+            "Downloads land cover (BDOT10k or CORINE) into a Kartograf store.",
+        ),
+        examples=(
+            "--teryt 1465 --check",
+            "--latitude 52.23 --longitude 21.01 --buffer-km 5",
+            "--latitude 52.23 --longitude 21.01 --provider corine --year 2018",
+        ),
+        check=tr(
+            "pokaż, co zostałoby pobrane; niczego nie pobieraj",
+            "show what would be downloaded; download nothing",
+        ),
+        old_check=("--dry-run",),
     )
-
-    # Location options
-    location_group = parser.add_argument_group("Location (choose one)")
-    location_group.add_argument(
+    parser.section(
+        tr(
+            "obszar: powiat, arkusz albo punkt",
+            "the area: a county, a sheet or a point",
+        )
+    )
+    parser.option(
         "--teryt",
-        type=str,
-        help="4-digit TERYT code (powiat), e.g., 1465",
+        tr("4-cyfrowy kod powiatu, np. 1465", "4-digit code of a county, 1465"),
+        metavar="CODE",
     )
-    location_group.add_argument(
-        "--godlo",
-        type=str,
-        help="Sheet code, e.g., N-34-131-C-c-2-1",
+    parser.option(
+        "--sheet",
+        tr("godło arkusza, np. N-34-131-C-c-2-1", "sheet code, N-34-131-C-c-2-1"),
+        old=("--godlo",),
+        metavar="CODE",
     )
-    location_group.add_argument(
-        "--lat",
-        type=float,
-        help="Latitude (WGS84) - requires --lon",
-    )
-    location_group.add_argument(
-        "--lon",
-        type=float,
-        help="Longitude (WGS84) - requires --lat",
-    )
-    location_group.add_argument(
-        "--buffer",
-        type=float,
-        default=5.0,
-        help="Buffer radius in kilometers (default: 5)",
-    )
-
-    # Provider options
-    provider_group = parser.add_argument_group("Data source")
-    provider_group.add_argument(
+    add_point(parser, required=False)
+    parser.section(tr("dane", "the data"))
+    parser.option(
         "--provider",
-        "-p",
-        type=str,
+        tr(
+            "bdot10k: baza topograficzna GUGiK; corine: klasyfikacja Copernicus",
+            "bdot10k: GUGiK's topographic database; corine: Copernicus's "
+            "classification",
+        ),
+        old=("-p",),
+        choices=("bdot10k", "corine"),
         default="bdot10k",
-        choices=["bdot10k", "corine"],
-        help="Data provider (default: bdot10k)",
     )
-    provider_group.add_argument(
+    parser.option(
         "--year",
-        type=int,
+        tr("rok odniesienia CORINE", "reference year of CORINE"),
+        kind=int,
+        choices=(1990, 2000, 2006, 2012, 2018),
         default=2018,
-        choices=[1990, 2000, 2006, 2012, 2018],
-        help="Reference year for CORINE data (default: 2018)",
     )
-
-    # Output options
-    output_group = parser.add_argument_group("Output")
-    output_group.add_argument(
+    parser.section(tr("pobieranie", "the download"))
+    parser.option(
         "--root",
-        type=str,
-        default=str(store_dir(Path("../cache"))),
-        help=(
-            "Kartograf store (default: ../cache/kartograf); a new or empty "
-            "directory becomes a store, one that holds other files is refused"
+        tr(
+            "magazyn Kartografa; nowy albo pusty katalog staje się magazynem",
+            "the Kartograf store; a new or empty directory becomes one",
+        ),
+        kind=Path,
+        default=store_dir(Path("../cache")),
+    )
+    add_metadata_cache(
+        parser,
+        tr(
+            "plik SQLite metadanych Kartografa na dysku lokalnym, poza --root",
+            "SQLite file of Kartograf's metadata on a local disk, outside --root",
         ),
     )
-    output_group.add_argument(
-        "--metadata-cache",
-        type=Path,
-        default=None,
-        help=(
-            "SQLite file of the Kartograf metadata cache (default: none; "
-            "local disk, outside --root)"
+    parser.flag(
+        "--force",
+        tr(
+            "pobierz pliki ponownie, choć są już w magazynie",
+            "download the files again although the store has them",
         ),
+        old=("--no-skip-existing",),
     )
-    output_group.add_argument(
-        "--no-skip-existing",
-        action="store_true",
-        help="Fetch the files again even if a version is local",
-    )
-
-    # Dry run
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Only show what would be downloaded",
-    )
-
+    parser.one_of("--teryt", "--sheet", "--latitude", required=True)
     return parser
 
 
-def main():
-    """Run the land cover download script."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    # Validate arguments
-    if not any([args.teryt, args.godlo, args.lat]):
-        parser.error("Either --teryt, --godlo, or --lat/--lon are required")
-
-    if args.lat is not None and args.lon is None:
-        parser.error("--lat requires --lon")
-    if args.lon is not None and args.lat is None:
-        parser.error("--lon requires --lat")
-
-    root = Path(args.root)
-    skip_existing = not args.no_skip_existing
-
-    # Log configuration
-    logger.info("=" * 60)
-    logger.info("Land Cover Download Script (Kartograf)")
-    logger.info("=" * 60)
-    logger.info(f"Provider: {args.provider.upper()}")
-
-    if args.teryt:
-        logger.info(f"TERYT: {args.teryt}")
-    elif args.godlo:
-        logger.info(f"Sheet code: {args.godlo}")
-    elif args.lat:
-        logger.info(f"Point: ({args.lat}, {args.lon})")
-        logger.info(f"Buffer: {args.buffer} km")
-
-    if args.provider == "corine":
-        logger.info(f"Year: {args.year}")
-
-    logger.info(f"Store: {root}")
-    logger.info(f"Skip existing: {skip_existing}")
-    logger.info("=" * 60)
-
-    if args.dry_run:
-        logger.info("DRY RUN - no files will be downloaded")
-        return
-
-    # Download
-    start_time = time.time()
-
-    try:
-        report = fetch_landcover(
-            root=root,
-            provider=args.provider,
-            teryt=args.teryt,
-            godlo=args.godlo,
-            lat=args.lat,
-            lon=args.lon,
-            buffer_km=args.buffer,
-            year=args.year,
-            skip_existing=skip_existing,
-            metadata_cache_path=args.metadata_cache,
+def _run(args: argparse.Namespace) -> Result:
+    if args.latitude is not None and args.longitude is None:
+        raise missing_option("--longitude")
+    area = args.teryt or args.sheet or f"{args.latitude}, {args.longitude}"
+    if args.check:
+        return Result(
+            {"root": str(args.root), "provider": args.provider, "area": area},
+            tr(
+                f"Plan (--check): {args.provider} dla obszaru {area} do {args.root}",
+                f"Plan (--check): {args.provider} of the area {area} into {args.root}",
+            ),
         )
-    except Exception as e:
-        logger.error(f"Download failed: {describe_error(e)}")
-        sys.exit(1)
 
-    elapsed = time.time() - start_time
-
-    # Summary
-    logger.info("=" * 60)
-    if report.ok:
-        logger.info("Download complete!")
-    else:
-        logger.warning("Download incomplete!")
+    start_time = time.time()
+    report = fetch_landcover(
+        root=args.root,
+        provider=args.provider,
+        teryt=args.teryt,
+        godlo=args.sheet,
+        lat=args.latitude,
+        lon=args.longitude,
+        buffer_km=args.buffer_km,
+        year=args.year,
+        skip_existing=not args.force,
+        metadata_cache_path=args.metadata_cache_file,
+    )
+    logger.info(f"Time elapsed: {time.time() - start_time:.1f}s")
+    items: list[dict[str, Any]] = []
     for item in report.files:
-        size_mb = item.file.size_bytes / 1024 / 1024
-        logger.info(f"  {item.unit}: {item.file.path} ({size_mb:.1f} MB)")
+        logger.info(f"  {item.unit}: {item.file.path}")
+        items.append({"id": item.unit, "status": "ok"})
     for failure in report.failed:
         logger.warning(f"  {failure.unit}: {failure.error}")
-    logger.info(f"  Time elapsed: {elapsed:.1f}s")
-    logger.info("=" * 60)
-    if not report.ok:
-        sys.exit(1)
+        items.append(
+            {
+                "id": failure.unit,
+                "status": "failed",
+                "code": failure.code,
+                "message": failure.error,
+            }
+        )
+    return Result(
+        {
+            "root": str(args.root),
+            "provider": args.provider,
+            "files": [str(item.file.path) for item in report.files],
+        },
+        tr(
+            f"Pobrane pliki: {len(report.files)}, nieudane: {len(report.failed)}; "
+            f"magazyn: {args.root}",
+            f"Files downloaded: {len(report.files)}, failed: {len(report.failed)}; "
+            f"store: {args.root}",
+        ),
+        status="ok" if report.ok else "partial" if report.files else "failed",
+        items=items,
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the land cover download script."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

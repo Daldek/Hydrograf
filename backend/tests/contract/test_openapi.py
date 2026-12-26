@@ -141,7 +141,8 @@ def test_command_operation_takes_the_options_of_the_catalog(command):
     if command.method == "GET":
         parameters = operation.get("parameters", [])
         assert {p["in"] for p in parameters} <= {"query"}
-        assert {p["name"]: p.get("required", False) for p in parameters} == options
+        shown = [p for p in parameters if not p.get("deprecated")]
+        assert {p["name"]: p.get("required", False) for p in shown} == options
         assert "requestBody" not in operation
     else:
         body = _component(
@@ -238,8 +239,6 @@ def test_job_start_documents_its_answer_and_the_job_limit():
 @pytest.mark.parametrize(
     ("operation_id", "reasons"),
     [
-        ("update_feedback", {"404": "feedback_not_found"}),
-        ("delete_feedback", {"404": "feedback_not_found"}),
         ("job_status", {"404": "job_expired"}),
         ("job_result", {"404": "job_expired", "409": "job_running"}),
     ],
@@ -259,23 +258,15 @@ def test_operations_document_the_problems_of_their_route(operation_id, reasons):
 
 def test_every_operation_names_the_keys_it_needs():
     schemes = DOCUMENT["components"]["securitySchemes"]
-    assert set(schemes) == {"ClientKey", "X-Admin-Key"}
+    # The operator's routes, which need the admin key, are no part of the document
+    assert set(schemes) == {"ClientKey"}
     assert (schemes["ClientKey"]["type"], schemes["ClientKey"]["scheme"]) == (
         "http",
         "bearer",
     )
-    admin = schemes["X-Admin-Key"]
-    assert (admin["type"], admin["in"], admin["name"]) == (
-        "apiKey",
-        "header",
-        "X-Admin-Key",
-    )
 
     for path, method, operation in OPERATIONS:
         # A server with a file of its clients' keys asks for a client's too
-        own = {"X-Admin-Key": []} if path.startswith("/admin/") else {}
-        assert operation["security"] == [own, {**own, "ClientKey": []}], (path, method)
+        assert operation["security"] == [{}, {"ClientKey": []}], (path, method)
         assert "401" in operation["responses"], (path, method)
-        parameters = [p["name"].lower() for p in operation.get("parameters", [])]
-        assert "x-admin-key" not in parameters, (path, method)
-    assert any(path.startswith("/admin/") for path, _, _ in OPERATIONS)
+    assert not [path for path, _, _ in OPERATIONS if "/admin" in path]

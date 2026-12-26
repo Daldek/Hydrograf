@@ -9,8 +9,9 @@ Samples the stream_distance raster at ST_EndPoint(longest_flow_path_geom)
 import argparse
 import logging
 import math
-import sys
 import time
+from collections.abc import Sequence
+from pathlib import Path
 
 from sqlalchemy import text
 
@@ -18,36 +19,48 @@ from core.config import get_settings
 from core.database import get_db_session
 from core.db_bulk import override_statement_timeout
 from core.watershed_service import sample_stream_distance
+from scripts._cli import Parser, Result, missing_option, run, tr
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 CELL_TOLERANCE_M = 2.5
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description="Backfill outlet_flow_dist_m in stream_catchments"
+    parser = Parser(
+        "backfill_outlet_flow_dist",
+        tr(
+            "Uzupełnia odległość spływu u ujścia zlewni cząstkowych.",
+            "Fills the flow distance at the outlet of the sub-catchments.",
+        ),
+        examples=(
+            "--check",
+            "--input-file ../data/nmt/dem_mosaic_04b_stream_distance.tif",
+        ),
+        check=tr(
+            "policz; niczego nie zapisuj w bazie",
+            "compute; do not update the database",
+        ),
+        old_check=("--dry-run",),
     )
-    parser.add_argument(
-        "--raster", default=None, help="Path to stream_distance GeoTIFF"
-    )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Compute but skip UPDATE"
+    parser.option(
+        "--input-file",
+        tr(
+            "raster odległości spływu stream_distance (domyślnie raster API)",
+            "the raster of the flow distance, stream_distance (default: the API's)",
+        ),
+        old=("--raster",),
+        kind=Path,
+        exists=True,
     )
     return parser
 
 
-def main() -> None:
-    """Run the backfill of outlet_flow_dist_m."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    raster_path = args.raster or get_settings().resolve_stream_distance_path()
+def _run(args: argparse.Namespace) -> Result:
+    raster_path = args.input_file or get_settings().resolve_stream_distance_path()
     if not raster_path:
-        print("Error: stream_distance raster not found", file=sys.stderr)
-        sys.exit(1)
+        raise missing_option("--input-file")
 
     t0 = time.time()
     with get_db_session() as db, override_statement_timeout(db, timeout_s=600):
@@ -63,7 +76,9 @@ def main() -> None:
         with_geom = [r for r in rows if r.x is not None and r.y is not None]
         without_geom = [r for r in rows if r.x is None or r.y is None]
 
-        samples = sample_stream_distance([(r.x, r.y) for r in with_geom], raster_path)
+        samples = sample_stream_distance(
+            [(r.x, r.y) for r in with_geom], str(raster_path)
+        )
 
         updates = []
         nan_fallbacks = 0
@@ -81,9 +96,19 @@ def main() -> None:
             f"{len(without_geom)} without geometry"
         )
 
-        if args.dry_run:
-            logger.info("Dry run - skipping UPDATE")
-            return
+        document = {
+            "rows": len(rows),
+            "sampled": len(with_geom),
+            "nan_fallbacks": nan_fallbacks,
+        }
+        if args.check:
+            return Result(
+                document,
+                tr(
+                    f"Plan (--check): wierszy {len(rows)}",
+                    f"Plan (--check): {len(rows)} rows",
+                ),
+            )
 
         db.execute(
             text("UPDATE stream_catchments SET outlet_flow_dist_m = :v WHERE id = :id"),
@@ -109,8 +134,17 @@ def main() -> None:
             f"outlet > max_flow_dist (+{CELL_TOLERANCE_M}m): {inflated}"
         )
         if nulls or inflated:
-            logger.warning("Anomalie po backfillu - sprawdz dane")
+            logger.warning("Anomalies after the backfill: check the data")
         logger.info(f"Done in {time.time() - t0:.1f}s")
+    return Result(
+        document,
+        tr(f"Uzupełnione wiersze: {len(rows)}", f"Rows filled: {len(rows)}"),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the backfill of outlet_flow_dist_m."""
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

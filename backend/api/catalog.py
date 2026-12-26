@@ -97,10 +97,7 @@ _UNIT_SUFFIXES: Final = (
 _UNITS: Final[Mapping[str, str]] = {
     "latitude": "deg",
     "longitude": "deg",
-    "min_volume": "m3",
-    "max_volume": "m3",
-    "min_area": "m2",
-    "max_area": "m2",
+    "bbox": "deg",
 }
 # Codes every route can answer besides its own: the request limit and a defect
 _EVERY_ROUTE: Final = ("rate_limited", "internal_error")
@@ -787,7 +784,8 @@ COMMANDS: Final[tuple[Command, ...]] = (
         rules=("Give bbox as minlon,minlat,maxlon,maxlat in WGS84.",),
         examples=(
             Example(
-                "GET /api/v1/depressions/list?min_volume=100&bbox=16.9,52.3,17.4,52.6",
+                "GET /api/v1/depressions/list"
+                "?min_volume_m3=100&bbox=16.9,52.3,17.4,52.6",
                 {
                     "status": "ok",
                     "result": {
@@ -1308,12 +1306,17 @@ def _option(
 
 
 def options_of(command: Command) -> list[dict[str, Any]]:
-    """Return the options of ``command``, the fields of its model in their order."""
+    """Return the options of ``command``, the fields of its model in their order.
+
+    A former name, ``deprecated`` in the model, is left out: the OpenAPI document
+    alone shows it (AGI-3.20).
+    """
     schema = command.options.model_json_schema()
     required = set(schema.get("required", ()))
     return [
         _option(name, prop, name in required, command.meanings.get(name))
         for name, prop in schema.get("properties", {}).items()
+        if not prop.get("deprecated")
     ]
 
 

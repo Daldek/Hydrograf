@@ -45,11 +45,11 @@ class TestMainRejectsBadBbox:
                 "bootstrap",
                 "--bbox",
                 "21.2,52.1,20.8,52.4",
-                "--output",
+                "--output-dir",
                 str(tmp_path / "data"),
                 "--cache-dir",
                 str(tmp_path / "cache"),
-                "--dry-run",
+                "--check",
             ],
         )
 
@@ -65,13 +65,13 @@ class TestMainRejectsBadBbox:
             "argv",
             [
                 "bootstrap",
-                "--sheets",
+                "--sheet",
                 "abc",
-                "--output",
+                "--output-dir",
                 str(tmp_path / "data"),
                 "--cache-dir",
                 str(tmp_path / "cache"),
-                "--dry-run",
+                "--check",
             ],
         )
 
@@ -100,13 +100,13 @@ class TestMainChecksTheUnitsFile:
                 "bootstrap",
                 "--bbox",
                 "16.90,51.40,16.95,51.45",
-                "--units",
+                "--units-file",
                 str(units),
-                "--output",
+                "--output-dir",
                 str(tmp_path / "data"),
                 "--cache-dir",
                 str(tmp_path / "cache"),
-                "--dry-run",
+                "--check",
             ],
         )
 

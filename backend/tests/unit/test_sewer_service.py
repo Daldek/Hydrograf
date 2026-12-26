@@ -281,6 +281,17 @@ class TestReconstructInletFa:
         reconstruct_inlet_fa(small_fa, small_fdir, inlets)
         assert inlets[0]["fa_value"] > 0
 
+    def test_the_water_of_a_cell_with_two_inlets_enters_the_sewer_once(
+        self, small_fa, small_fdir
+    ):
+        alone = [{"id": 0, "row": 2, "col": 2}]
+        reconstruct_inlet_fa(small_fa, small_fdir, alone)
+        inlets = [{"id": 0, "row": 2, "col": 2}, {"id": 1, "row": 2, "col": 2}]
+
+        reconstruct_inlet_fa(small_fa, small_fdir, inlets)
+
+        assert sum(inlet["fa_value"] for inlet in inlets) == alone[0]["fa_value"]
+
     def test_boundary_inlet_no_crash(self, small_fa, small_fdir):
         inlets = [{"id": 0, "row": 0, "col": 0}]
         reconstruct_inlet_fa(small_fa, small_fdir, inlets)
@@ -349,6 +360,12 @@ class TestPropagateFa:
         propagate_fa_downstream(fa, small_fdir, outlets)
         assert fa[2, 2] == original_at_outlet + 50
         assert fa[3, 2] >= original_below + 50
+
+    def test_an_outlet_outside_the_dem_adds_nothing(self, small_fa, small_fdir):
+        fa = small_fa.copy()
+        outlets = [{"id": 0, "row": -1, "col": 2, "total_upstream_fa": 50}]
+        propagate_fa_downstream(fa, small_fdir, outlets)
+        np.testing.assert_array_equal(fa, small_fa)
 
     def test_zero_surplus_no_change(self, small_fa, small_fdir):
         fa = small_fa.copy()

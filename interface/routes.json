@@ -17,8 +17,12 @@
             "GET",
             "HEAD"
           ],
-          "name": "page",
-          "path": "/admin/index.html"
+          "name": "folder",
+          "path": "/admin"
+        },
+        {
+          "kind": "mount",
+          "path": "/admin"
         },
         {
           "kind": "http",
@@ -145,110 +149,6 @@
           "methods": [
             "GET"
           ],
-          "name": "get_catchments_mvt",
-          "path": "/api/tiles/catchments/{z}/{x}/{y}.pbf"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_landcover_tile",
-          "path": "/api/tiles/landcover/{z}/{x}/{y}.pbf"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_sewer_mvt",
-          "path": "/api/tiles/sewer/{z}/{x}/{y}.pbf"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "get_streams_mvt",
-          "path": "/api/tiles/streams/{z}/{x}/{y}.pbf"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "DELETE",
-            "GET",
-            "PATCH",
-            "POST",
-            "PUT"
-          ],
-          "name": "unknown_admin_route",
-          "path": "/api/v1/admin"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "list_feedback",
-          "path": "/api/v1/admin/feedback"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "DELETE"
-          ],
-          "name": "delete_feedback",
-          "path": "/api/v1/admin/feedback/{feedback_id}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "PATCH"
-          ],
-          "name": "update_feedback",
-          "path": "/api/v1/admin/feedback/{feedback_id}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "daily_stats",
-          "path": "/api/v1/admin/stats"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "server_status",
-          "path": "/api/v1/admin/status"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "DELETE",
-            "GET",
-            "PATCH",
-            "POST",
-            "PUT"
-          ],
-          "name": "unknown_admin_route",
-          "path": "/api/v1/admin/{rest:path}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "basemap_entries",
-          "path": "/api/v1/basemaps"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
           "name": "hydrograf_commands_list",
           "path": "/api/v1/commands/list"
         },
@@ -303,30 +203,6 @@
           ],
           "name": "docs_script",
           "path": "/api/v1/docs/nogat-api-docs.js"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "count_download",
-          "path": "/api/v1/downloads"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "POST"
-          ],
-          "name": "submit_feedback",
-          "path": "/api/v1/feedback"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET"
-          ],
-          "name": "gui_addresses",
-          "path": "/api/v1/gui"
         },
         {
           "kind": "http",
@@ -476,14 +352,6 @@
         {
           "kind": "http",
           "methods": [
-            "GET"
-          ],
-          "name": "terms_info",
-          "path": "/api/v1/terms"
-        },
-        {
-          "kind": "http",
-          "methods": [
             "POST"
           ],
           "name": "hydrograf_terrain_profile",
@@ -511,26 +379,8 @@
             "GET",
             "HEAD"
           ],
-          "name": "page",
-          "path": "/guide/index.html"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
           "name": "health_check",
           "path": "/health"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "start_page",
-          "path": "/index.html"
         },
         {
           "kind": "http",
@@ -627,24 +477,6 @@
           ],
           "name": "tile_matrix_set",
           "path": "/ogcapi/tileMatrixSets/{tms}"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "former_terms_page",
-          "path": "/regulamin.html"
-        },
-        {
-          "kind": "http",
-          "methods": [
-            "GET",
-            "HEAD"
-          ],
-          "name": "terms_page",
-          "path": "/terms.html"
         }
       ]
     }

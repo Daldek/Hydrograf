@@ -23,7 +23,7 @@ from typing import Any
 import shapely
 from shapely.geometry import MultiPolygon, Polygon
 
-from core.land_cover import ComplexRow, summarize_complexes
+from core.land_cover import ComplexRow, summarize_complexes, with_coverage
 from utils.kartograf_store import (
     DEFAULT_HSG_DEPTH_RULE,
     HSG_DEPTH_RULES,
@@ -88,7 +88,9 @@ def land_cover_from_kartograf(
     if not records:
         return None
     soils = soils_with_wetlands(soil_groups(bounds), wetlands)
-    return summarize_complexes(overlay(boundary, records, soils))
+    return with_coverage(
+        summarize_complexes(overlay(boundary, records, soils)), boundary.area
+    )
 
 
 def soil_groups(bounds: tuple[float, float, float, float]) -> list[SoilPiece]:

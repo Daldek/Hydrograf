@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.12.0"
+version = "0.13.0"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -54,10 +54,10 @@ dependencies = [
     "affine>=3,<4",
     # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
     # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
-    # range starts at the release pinned in `[tool.uv.sources]` (REL-5.6) with the upper
-    # bound of REL-5.2: Kartograf 0.15.0 and Hydrolog 0.17.0.
-    "kartograf>=0.15.0,<0.16",
-    "hydrolog>=0.17.0,<0.18",
+    # range starts at the minor release pinned in `[tool.uv.sources]` (REL-5.6), with the upper bound of REL-5.2:
+    # Kartograf 0.16 and Hydrolog 0.18.
+    "kartograf>=0.16.0,<0.17",
+    "hydrolog>=0.18.0,<0.19",
     # Who may ask the server: the clients' keys, the proxy, the hosts (AGI-6.9, AGI-6.13)
     "tuga>=0.1.0,<0.2",
     "requests>=2.31",
@@ -104,8 +104,8 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 [tool.uv.sources]
 # The release tags (REL-5.3, REL-6.4) of Kartograf, Hydrolog, with its git dependencies
 # Szkarpawa and Statystyk at the tags it pins, and Tuga at the tag Szkarpawa pins.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.15.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.17.0" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.16.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.18.0" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.0" }
 
 [tool.ruff]

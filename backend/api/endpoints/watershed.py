@@ -4,8 +4,9 @@ The commands ``watershed delineate`` and ``watershed preview`` (ADR-091).
 ``watershed delineate`` has two modes:
 - Precomputed (threshold_m2 given): BFS on pre-computed catchment graph,
   ST_Union boundary
-- Precise (no threshold): BFS at the finest threshold (DEFAULT_THRESHOLD_M2,
-  10 000 m²) + on-the-fly raster boundary via pyflwdir
+- Precise (no threshold): the watershed of the cell of the point, delineated and
+  measured on the rasters; the BFS at the finest threshold (DEFAULT_THRESHOLD_M2,
+  10 000 m²) gives only the window they are read in
 
 ``watershed preview``: the sub-catchments precomputed mode will merge, without
 the slow merge, for a progress animation in the GUI.
@@ -110,6 +111,14 @@ def _smooth_polygon_sql(polygon: BaseGeometry, db: Session) -> BaseGeometry:
     return polygon
 
 
+def _boundary_feature(boundary_poly: Polygon, area_km2: float) -> dict[str, Any]:
+    """GeoJSON Feature (WGS84) of the boundary of a watershed with its area."""
+    return polygon_to_geojson_feature(
+        transform_polygon_pl1992_to_wgs84(boundary_poly),
+        properties={"area_km2": round(area_km2, 2)},
+    )
+
+
 def _build_watershed_response(
     cg: CatchmentGraph,
     point_2180: Point,
@@ -123,7 +132,7 @@ def _build_watershed_response(
     include_hypsometric_curve: bool,
     db: Session,
 ) -> WatershedResponse:
-    """Build WatershedResponse from computed data (shared by both modes).
+    """Build WatershedResponse of a precomputed delineation from the graph.
 
     The outlet is the end of the segment of ``outlet_idx_for_stats`` at
     ``merge_threshold``, where the merged sub-catchments close: after a cascade to a
@@ -206,15 +215,8 @@ def _build_watershed_response(
         morph_dict["forest_pct"] = lc_stats.forest_pct
         morph_dict["urban_pct"] = lc_stats.urban_pct
 
-    # Build WGS84 boundary
-    boundary_wgs84 = transform_polygon_pl1992_to_wgs84(boundary_poly)
-    boundary_geojson = polygon_to_geojson_feature(
-        boundary_wgs84,
-        properties={"area_km2": round(area_km2, 2)},
-    )
-
     return WatershedResponse(
-        boundary_geojson=boundary_geojson,
+        boundary_geojson=_boundary_feature(boundary_poly, area_km2),
         outlet=OutletInfo(
             latitude=outlet_lat,
             longitude=outlet_lon,
@@ -233,6 +235,7 @@ def _build_watershed_response(
         divide_flow_path_geojson=flow_path_geojson(
             flow_paths.divide, "divide_flow_path"
         ),
+        reaches_data_edge=flow_paths.reaches_data_edge,
         formula_versions=formula_versions(
             watershed_specs(
                 cn_from_land_cover=morph_dict.get("cn") is not None,
@@ -259,6 +262,9 @@ _PREVIEW_MAX_CATCHMENTS = 5000
 # An outlet farther than this from the point of the request gets the notice
 # outlet_far_from_point (E7-GAP-04)
 OUTLET_NOTICE_DISTANCE_M = 500.0
+# A land cover of less of the watershed than this [%] gets the notice
+# land_cover_incomplete; the outlines of BDOT10k and of the watershed differ by slivers
+LAND_COVER_NOTICE_PERCENT = 99.0
 
 
 @dataclass(frozen=True)
@@ -423,7 +429,6 @@ def _delineate_precomputed(
 
     boundary_poly = boundary_to_polygon(boundary_2180)
 
-    # Build shared response
     watershed_response = _build_watershed_response(
         cg,
         point_2180,
@@ -480,11 +485,14 @@ def _delineate_precise(
     db: Session,
     include_hypsometric_curve: bool,
 ) -> dict[str, Any]:
-    """Precise mode: BFS at the finest threshold + raster boundary.
+    """Precise mode: the watershed of the cell of the point, from the rasters.
 
-    The raster delineation reads a window around the watershed of that BFS,
-    which holds the watershed of the point (core.raster_service).
+    The raster delineation reads a window around the watershed of a BFS at the
+    finest threshold, which holds the watershed of the point (core.raster_service).
+    The outlet is the cell of the point, and all the parameters are measured from
+    the cells above it (core.network_delineation.measure_basin).
     """
+    from core.network_delineation import measure_basin
     from core.raster_service import delineate_from_point
 
     threshold = DEFAULT_THRESHOLD_M2
@@ -504,24 +512,13 @@ def _delineate_precise(
             threshold_m2=threshold,
         ) from e
 
-    # BFS at the finest threshold (for graph-based network stats)
+    # Raster delineation, in a window around the precomputed watershed of the point
     upstream_indices = cg.traverse_upstream(clicked_idx)
-    upstream_indices_for_stats = upstream_indices
-    outlet_idx_for_stats = clicked_idx
-    stats = cg.aggregate_stats(
-        upstream_indices_for_stats, outlet_idx=outlet_idx_for_stats
-    )
-
-    # Raster delineation for precise boundary, in a window around the
-    # precomputed watershed of the point
     x, y = point_2180.x, point_2180.y
     bounds = catchments_bounds(
         cg.get_segment_indices(upstream_indices, threshold), threshold, db
     )
     raster_result = delineate_from_point(x, y, bounds or (x, y, x, y))
-
-    # Override area from raster (more precise)
-    area_km2 = raster_result["stats"]["area_m2"] / 1_000_000
 
     # Boundary from raster + smoothing
     boundary_raw = raster_result["polygon"]
@@ -533,22 +530,21 @@ def _delineate_precise(
 
     boundary_poly = boundary_to_polygon(boundary_2180)
 
-    # Build shared response
-    watershed_response = _build_watershed_response(
+    watershed_response = measure_basin(
         cg,
-        point_2180,
-        boundary_2180,
-        boundary_poly,
-        upstream_indices_for_stats,
-        outlet_idx_for_stats,
-        threshold,
-        area_km2,
-        stats,
-        include_hypsometric_curve,
         db,
+        raster_result["window"],
+        raster_result["mask"],
+        raster_result["outlet"],
+        boundary_2180,
     )
+    watershed_response.boundary_geojson = _boundary_feature(
+        boundary_poly, watershed_response.area_km2
+    )
+    if not include_hypsometric_curve:
+        watershed_response.hypsometric_curve = None
 
-    logger.info(f"Precise delineation: {area_km2:.2f} km2")
+    logger.info(f"Precise delineation: {watershed_response.area_km2:.2f} km2")
 
     # No cascade, no stream info, no upstream_segment_indices
     return {
@@ -629,6 +625,74 @@ def _outlet_notices(snap_distance_m: float) -> list[DelineateNotice]:
     ]
 
 
+def _data_notices(watershed: WatershedResponse) -> list[DelineateNotice]:
+    """Return the notices of a watershed whose data end inside it.
+
+    Parameters
+    ----------
+    watershed : WatershedResponse
+        The delineated watershed.
+
+    Returns
+    -------
+    list[DelineateNotice]
+        ``reaches_data_edge`` when the watershed meets the edge of the terrain's data
+        away from its outlet, and ``land_cover_incomplete`` when the land cover covers
+        less than ``LAND_COVER_NOTICE_PERCENT`` of it.
+    """
+    notices = []
+    if watershed.reaches_data_edge:
+        notices.append(
+            DelineateNotice(
+                level="warning",
+                code="reaches_data_edge",
+                message=(
+                    "Zlewnia dochodzi do krawędzi danych o terenie. Jeśli woda "
+                    "dopływa także spoza niej, zlewnia jest w rzeczywistości większa, "
+                    "a jej powierzchnia, długości i przepływ są zaniżone."
+                ),
+            )
+        )
+    land_cover = watershed.land_cover_stats
+    covered = None if land_cover is None else land_cover.covered_percent
+    if covered is not None and covered < LAND_COVER_NOTICE_PERCENT:
+        share = f"{covered:g}".replace(".", ",")
+        notices.append(
+            DelineateNotice(
+                level="warning",
+                code="land_cover_incomplete",
+                message=(
+                    f"Pokrycie terenu jest znane tylko dla {share}% zlewni. CN i "
+                    "udziały pokrycia opisują tę część, nie całą zlewnię."
+                ),
+            )
+        )
+    return notices
+
+
+def watershed_notices(
+    point_2180: Point, watershed: WatershedResponse
+) -> list[DelineateNotice]:
+    """Return the notices of a watershed delineated for a point.
+
+    Parameters
+    ----------
+    point_2180 : Point
+        The point of the request in EPSG:2180.
+    watershed : WatershedResponse
+        Its watershed.
+
+    Returns
+    -------
+    list[DelineateNotice]
+        Those of an outlet far from the point and of data that end in the watershed.
+    """
+    # Rounded as ``snap_distance_m`` of the response: the notice comes with a reported
+    # distance above OUTLET_NOTICE_DISTANCE_M, never with one at it
+    distance_m = round(_snap_distance_m(point_2180, watershed.outlet), 1)
+    return [*_outlet_notices(distance_m), *_data_notices(watershed)]
+
+
 def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
     """Delineate the watershed of a point: the command ``watershed delineate``.
 
@@ -650,7 +714,7 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``DelineateResponse``, the notice of an outlet far from the point, and
+        ``DelineateResponse``, the notices of the watershed (``watershed_notices``) and
         ``Cache-Control: public, max-age=3600``.
     """
     try:
@@ -682,8 +746,6 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
             )
 
         watershed = result["watershed_response"]
-        # One value for the field and the notice: the notice comes with a reported
-        # distance above OUTLET_NOTICE_DISTANCE_M, never with one at it
         snap_distance_m = round(_snap_distance_m(point_2180, watershed.outlet), 1)
         lines = watershed_lines(watershed, get_settings().frontend_data_dir)
         document = DelineateResponse(
@@ -700,7 +762,7 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
         )
         return Outcome(
             document,
-            notices=_outlet_notices(snap_distance_m),
+            notices=watershed_notices(point_2180, watershed),
             cache_control="public, max-age=3600",
         )
 

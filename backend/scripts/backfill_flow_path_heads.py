@@ -16,14 +16,15 @@ stops before it writes anything. Idempotent.
 Usage
 -----
     cd backend
-    python -m scripts.backfill_flow_path_heads --input ../data/nmt/dem_mosaic.tif
-    python -m scripts.backfill_flow_path_heads --input ... --thresholds 10000 --dry-run
+    python -m scripts.backfill_flow_path_heads --input-file ../data/nmt/dem_mosaic.tif
+    python -m scripts.backfill_flow_path_heads --input-file ... \
+        --thresholds-m2 10000 --check
 """
 
 import argparse
 import logging
-import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ from core.cell_parameters import d8_from_saved_flowdir, overland_segments
 from core.database import get_db_session
 from core.db_bulk import override_statement_timeout
 from core.raster_io import read_raster
+from scripts._cli import Parser, Result, refused, run, tr
 from scripts.process_dem import (
     _get_transform,
     _per_label_argmax,
@@ -41,7 +43,6 @@ from scripts.process_dem import (
     load_hydrology_intermediates,
 )
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
 # Agreement of the saved flow distance (float32) with max_flow_dist_m [m]
@@ -218,44 +219,64 @@ def backfill_threshold(
     return counts
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Backfill flow_path_head_elev_m, overland_length_m, overland_drop_m and "
-            "stream_head_elev_m of stream_catchments from saved rasters"
-        )
-    )
-    parser.add_argument(
-        "--input",
-        required=True,
-        help=(
-            "DEM of the run whose rasters were saved (e.g. ../data/nmt/dem_mosaic.tif)"
+    parser = Parser(
+        "backfill_flow_path_heads",
+        tr(
+            "Uzupełnia parametry ścieżek spływu zlewni cząstkowych z zapisanych "
+            "rastrów.",
+            "Fills the flow path parameters of the sub-catchments from the saved "
+            "rasters.",
         ),
+        examples=(
+            "--input-file ../data/nmt/dem_mosaic.tif --check",
+            "--input-file ../data/nmt/dem_mosaic.tif --thresholds-m2 10000",
+        ),
+        check=tr(
+            "policz i sprawdź; niczego nie zapisuj w bazie",
+            "compute and check; do not update the database",
+        ),
+        old_check=("--dry-run",),
     )
-    parser.add_argument(
+    parser.option(
+        "--input-file",
+        tr(
+            "NMT przebiegu, którego rastry zapisano (liczy się nazwa, nie plik)",
+            "the DEM of the run whose rasters were saved (its name counts, not the "
+            "file)",
+        ),
+        old=("--input",),
+        kind=Path,
+        required=True,
+    )
+    parser.option(
         "--output-dir",
-        default=None,
-        help="Directory of the saved rasters (default: the directory of --input)",
+        tr(
+            "katalog zapisanych rastrów (domyślnie katalog --input-file)",
+            "directory of the saved rasters (default: that of --input-file)",
+        ),
+        short="-o",
+        kind=Path,
+        exists=True,
     )
-    parser.add_argument(
-        "--thresholds",
-        default=None,
-        help="Comma-separated thresholds [m²] (default: all in the database)",
-    )
-    parser.add_argument(
-        "--dry-run", action="store_true", help="Compute and check, no UPDATE"
+    parser.many(
+        "--thresholds-m2",
+        tr(
+            "progi do uzupełnienia (domyślnie wszystkie w bazie)",
+            "thresholds to fill (default: every one of the database)",
+        ),
+        old=("--thresholds",),
+        kind=int,
+        unit="m2",
     )
     return parser
 
 
-def main() -> None:
-    """Run the backfill."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    input_path = Path(args.input)
-    directory = Path(args.output_dir) if args.output_dir else input_path.parent
+def _run(args: argparse.Namespace) -> Result:
+    input_path = args.input_file
+    directory = args.output_dir or input_path.parent
+    done: dict[str, dict[str, int]] = {}
     t0 = time.time()
     with get_db_session() as db, override_statement_timeout(db, timeout_s=1800):
         present = [
@@ -264,31 +285,25 @@ def main() -> None:
                 text("SELECT DISTINCT threshold_m2 FROM stream_catchments ORDER BY 1")
             ).fetchall()
         ]
-        thresholds = (
-            [int(t) for t in args.thresholds.split(",")] if args.thresholds else present
-        )
+        thresholds = args.thresholds_m2 or present
         unknown = sorted(set(thresholds) - set(present))
         label_paths = {
             t: directory / f"{input_path.stem}_10_subcatchments_{t}.tif"
             for t in thresholds
         }
         missing = [str(p) for p in label_paths.values() if not p.exists()]
-        if unknown or missing:
-            logger.error(
-                f"Thresholds without sub-catchments: {unknown}; "
-                f"label rasters not found: {missing}"
+        if unknown:
+            raise refused(
+                f"the database has no sub-catchments of {unknown} m2", "--thresholds-m2"
             )
-            sys.exit(1)
+        if missing:
+            raise FileNotFoundError(f"label rasters not found: {', '.join(missing)}")
 
-        try:
-            rasters, metadata = load_hydrology_intermediates(
-                input_path,
-                directory,
-                names=("filled_dem", "fdir", "acc", "flow_dist_m"),
-            )
-        except (FileNotFoundError, ValueError) as e:
-            logger.error(str(e))
-            sys.exit(1)
+        rasters, metadata = load_hydrology_intermediates(
+            input_path,
+            directory,
+            names=("filled_dem", "fdir", "acc", "flow_dist_m"),
+        )
         d8 = d8_from_saved_flowdir(
             rasters.pop("fdir"),
             rasters["flow_dist_m"],
@@ -296,27 +311,24 @@ def main() -> None:
         )
 
         for threshold_m2 in thresholds:
-            try:
-                counts = backfill_threshold(
-                    db,
-                    threshold_m2,
-                    label_paths[threshold_m2],
-                    rasters,
-                    metadata,
-                    d8,
-                    args.dry_run,
-                )
-            except RuntimeError as e:
-                logger.error(str(e))
-                sys.exit(1)
+            counts = backfill_threshold(
+                db,
+                threshold_m2,
+                label_paths[threshold_m2],
+                rasters,
+                metadata,
+                d8,
+                args.check,
+            )
+            done[str(threshold_m2)] = counts
             logger.info(
                 f"threshold {threshold_m2} m²: {counts['rows']} rows, "
                 f"{counts['heads']} heads, {counts['overland']} overland segments, "
                 f"{counts['stream_heads']} stream heads"
-                + (" (dry run, nothing written)" if args.dry_run else "")
+                + (" (--check, nothing written)" if args.check else "")
             )
 
-        if not args.dry_run:
+        if not args.check:
             nulls = db.execute(
                 text(
                     "SELECT threshold_m2, COUNT(*) FILTER "
@@ -332,6 +344,18 @@ def main() -> None:
                     f"{overland} overland segments, {streams} stream heads"
                 )
     logger.info(f"Done in {time.time() - t0:.1f}s")
+    rows = sum(counts["rows"] for counts in done.values())
+    return Result(
+        {"thresholds_m2": done},
+        tr(f"Plan (--check): wierszy {rows}", f"Plan (--check): {rows} rows")
+        if args.check
+        else tr(f"Uzupełnione wiersze: {rows}", f"Rows filled: {rows}"),
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Run the backfill."""
+    run(build_parser, _run, argv, refusals=(ValueError, RuntimeError))
 
 
 if __name__ == "__main__":

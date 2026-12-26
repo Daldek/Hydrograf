@@ -20,6 +20,7 @@ from scripts.analyze_watershed import (
     calculate_morphometry,
     data_lines,
     generate_hydrograph,
+    load_cached_results,
     save_results,
     write_attribution_file,
 )
@@ -48,6 +49,8 @@ def watershed() -> dict[str, Any]:
         "morphometry": morphometry.model_dump(),
         "boundary": Polygon([(0, 0), (300, 0), (300, 200), (0, 200)]),
         "boundary_wgs84": [[17.0, 52.0], [17.01, 52.0], [17.01, 52.01]],
+        "outlet": {"latitude": 52.0, "longitude": 17.0, "elevation_m": 100.0},
+        "notices": [],
     }
 
 
@@ -105,6 +108,24 @@ def test_a_hydrograph_without_a_design_depth_is_refused(tmp_path, watershed):
 
     with pytest.raises(ValueError, match="--precipitation-mm"):
         generate_hydrograph(config, morph)
+
+
+def test_cached_results_are_the_measured_ones_with_the_users_cn(tmp_path, watershed):
+    """A slope of a lowland keeps its digits, and --cn counts with --use-cached."""
+    watershed["morphometry"]["flow_path_slope_m_per_m"] = 0.000347
+    config = _config(tmp_path, cn=80, tc_method="nrcs")
+    morph = calculate_morphometry(config, watershed, db=None)
+    hydrograph = generate_hydrograph(config, morph)
+    step_3 = {**watershed, "area_km2": 3.0, "catchment_count": 4}
+    save_results(config, step_3, morph, hydrograph)
+
+    _, cached = load_cached_results(_config(tmp_path, cn=65, tc_method="nrcs"))
+
+    assert cached["flow_path_slope_m_per_m"] == 0.000347
+    assert (cached["cn"], cached["cn_source"]) == (65, "config")
+    config.threshold_m2 *= 10
+    with pytest.raises(ValueError, match="threshold"):
+        load_cached_results(config)
 
 
 def test_results_hold_the_design_storm_and_only_the_watershed_lines(

@@ -2,9 +2,9 @@
 
 A bootstrap leaves the image of the terrain and its tiles, the image of the depressions
 and the GeoJSON of the lakes, the BDOT10k streams and the soil groups in
-``<frontend_data_dir>``. nginx serves them to Hydrograf's own page under ``/data/``; the
-commands of the group ``layers`` and the collection of the terrain read them here. Each
-is read as it is now, so a new run of the pipeline needs no restart.
+``<frontend_data_dir>``. The commands of the group ``layers`` and the collection of the
+terrain read them here. Each is read as it is now, so a new run of the pipeline needs no
+restart.
 """
 
 import json

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
+from api.catalog import BY_NAME, options_of
 from api.main import app
 from core.database import get_db
 
@@ -140,37 +141,37 @@ class TestDepressionsEndpoint:
         app.dependency_overrides.clear()
 
     def test_min_volume_filter(self, client, mock_db_with_depressions):
-        """Test min_volume query parameter is accepted."""
+        """Test min_volume_m3 query parameter is accepted."""
         app.dependency_overrides[get_db] = lambda: mock_db_with_depressions
 
-        response = client.get("/api/v1/depressions/list?min_volume=100")
+        response = client.get("/api/v1/depressions/list?min_volume_m3=100")
 
         assert response.status_code == 200
         app.dependency_overrides.clear()
 
     def test_max_volume_filter(self, client, mock_db_with_depressions):
-        """Test max_volume query parameter is accepted."""
+        """Test max_volume_m3 query parameter is accepted."""
         app.dependency_overrides[get_db] = lambda: mock_db_with_depressions
 
-        response = client.get("/api/v1/depressions/list?max_volume=1000")
+        response = client.get("/api/v1/depressions/list?max_volume_m3=1000")
 
         assert response.status_code == 200
         app.dependency_overrides.clear()
 
     def test_min_area_filter(self, client, mock_db_with_depressions):
-        """Test min_area query parameter is accepted."""
+        """Test min_area_m2 query parameter is accepted."""
         app.dependency_overrides[get_db] = lambda: mock_db_with_depressions
 
-        response = client.get("/api/v1/depressions/list?min_area=10")
+        response = client.get("/api/v1/depressions/list?min_area_m2=10")
 
         assert response.status_code == 200
         app.dependency_overrides.clear()
 
     def test_max_area_filter(self, client, mock_db_with_depressions):
-        """Test max_area query parameter is accepted."""
+        """Test max_area_m2 query parameter is accepted."""
         app.dependency_overrides[get_db] = lambda: mock_db_with_depressions
 
-        response = client.get("/api/v1/depressions/list?max_area=500")
+        response = client.get("/api/v1/depressions/list?max_area_m2=500")
 
         assert response.status_code == 200
         app.dependency_overrides.clear()
@@ -181,11 +182,68 @@ class TestDepressionsEndpoint:
 
         response = client.get(
             "/api/v1/depressions/list"
-            "?min_volume=10&max_volume=1000&min_area=5&max_area=500"
+            "?min_volume_m3=10&max_volume_m3=1000&min_area_m2=5&max_area_m2=500"
         )
 
         assert response.status_code == 200
+        assert response.json()["notices"] == []
         app.dependency_overrides.clear()
+
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            ("min_volume", "min_volume_m3"),
+            ("max_volume", "max_volume_m3"),
+            ("min_area", "min_area_m2"),
+            ("max_area", "max_area_m2"),
+        ],
+    )
+    def test_a_former_name_filters_as_the_new_one_and_says_so(
+        self, client, mock_db_with_depressions, old, new
+    ):
+        db = mock_db_with_depressions
+        app.dependency_overrides[get_db] = lambda: db
+
+        # 0 is a value given, not an option left out
+        for value in (0, 12.5):
+            former = client.get(f"/api/v1/depressions/list?{old}={value}")
+            of_former = db.execute.call_args.args[1]
+            current = client.get(f"/api/v1/depressions/list?{new}={value}")
+            of_current = db.execute.call_args.args[1]
+
+            assert former.status_code == 200, former.text
+            assert of_former == of_current
+            assert of_former[new] == value
+            assert former.json()["result"] == current.json()["result"]
+            assert current.json()["notices"] == []
+            [notice] = former.json()["notices"]
+            assert (notice["level"], notice["code"]) == ("warning", "deprecated")
+            assert f"Opcja {old} to dawna nazwa: użyj {new}." in notice["message"]
+        app.dependency_overrides.clear()
+
+    def test_two_names_with_two_values_are_refused(self, client):
+        response = client.get("/api/v1/depressions/list?min_area=5&min_area_m2=6")
+
+        assert response.status_code == 400
+        assert response.json()["code"] == "validation_error"
+        assert "min_area_m2" in response.text
+
+    def test_only_openapi_shows_the_former_names(self):
+        [operation] = [
+            path["get"]
+            for path in app.openapi()["paths"].values()
+            if path.get("get", {}).get("operationId") == "hydrograf_depressions_list"
+        ]
+        former = {
+            p["name"]: p["description"]
+            for p in operation["parameters"]
+            if p.get("deprecated")
+        }
+        listed = {o["name"] for o in options_of(BY_NAME["depressions list"])}
+
+        assert set(former) == {"min_volume", "max_volume", "min_area", "max_area"}
+        assert "`min_area_m2`" in former["min_area"]
+        assert not listed & set(former)
 
     def test_bbox_filter(self, client, mock_db_with_depressions):
         """Test bbox query parameter is accepted."""
@@ -197,14 +255,14 @@ class TestDepressionsEndpoint:
         app.dependency_overrides.clear()
 
     def test_negative_min_volume_returns_400(self, client):
-        """Test that negative min_volume returns 400."""
-        response = client.get("/api/v1/depressions/list?min_volume=-10")
+        """Test that negative min_volume_m3 returns 400."""
+        response = client.get("/api/v1/depressions/list?min_volume_m3=-10")
 
         assert response.status_code == 400
 
     def test_negative_min_area_returns_400(self, client):
-        """Test that negative min_area returns 400."""
-        response = client.get("/api/v1/depressions/list?min_area=-5")
+        """Test that negative min_area_m2 returns 400."""
+        response = client.get("/api/v1/depressions/list?min_area_m2=-5")
 
         assert response.status_code == 400
 

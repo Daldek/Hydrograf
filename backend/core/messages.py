@@ -127,12 +127,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wyślij skonfigurowany klucz w nagłówku X-Admin-Key.",
     ),
     # --- Admin panel ---
-    "stats_period_reversed": Message(
-        "The period ends before it begins: from {first} to {last}.",
-        "Okres kończy się przed początkiem: od {first} do {last}.",
-        "Give `from` no later than `to`.",
-        "Podaj `from` nie późniejsze niż `to`.",
-    ),
     "unknown_cleanup_target": Message(
         "Unknown cleanup target: {target}.",
         "Nieznany cel czyszczenia: {target}.",
@@ -207,29 +201,6 @@ MESSAGES: Final[dict[str, Message]] = {
         "File not found: {path}.",
         "Nie znaleziono pliku: {path}.",
     ),
-    # --- Feedback ---
-    "feedback_not_found": Message(
-        "Feedback {feedback_id} not found.",
-        "Nie znaleziono zgłoszenia {feedback_id}.",
-    ),
-    "feedback_store_failed": Message(
-        "The feedback could not be stored.",
-        "Nie udało się zapisać zgłoszenia.",
-        "Try again later.",
-        "Spróbuj ponownie później.",
-    ),
-    "feedback_list_failed": Message(
-        "The feedback list could not be read.",
-        "Nie udało się odczytać listy zgłoszeń.",
-    ),
-    "feedback_update_failed": Message(
-        "The feedback could not be updated.",
-        "Nie udało się zaktualizować zgłoszenia.",
-    ),
-    "feedback_delete_failed": Message(
-        "The feedback could not be deleted.",
-        "Nie udało się usunąć zgłoszenia.",
-    ),
     # --- The instance ---
     "layer_missing": Message(
         "This instance has no layer {layer}.",
@@ -247,10 +218,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "request_limit": Message(
         "Too many requests. Try again in {retry_after_s} s.",
         "Zbyt wiele żądań. Spróbuj ponownie za {retry_after_s} s.",
-    ),
-    "terms_not_configured": Message(
-        "This deployment serves no terms of use.",
-        "To wdrożenie nie udostępnia regulaminu.",
     ),
     # --- The catalog and the jobs of /api/v1 (ADR-091) ---
     "unknown_command": Message(
@@ -304,61 +271,6 @@ MESSAGES: Final[dict[str, Message]] = {
     "job_failed": Message(
         "The job could not be run.",
         "Nie udało się wykonać zadania.",
-    ),
-    # --- Settings of the deployment ---
-    "basemap_catalogue_unreadable": Message(
-        "The kit's catalogue of base maps cannot be read: {path}.",
-        "Nie można odczytać katalogu podkładów zestawu: {path}.",
-        "Copy nogat-basemaps.json from Nogat's kit into frontend/nogat/ again, byte "
-        "for byte.",
-        "Skopiuj ponownie nogat-basemaps.json z zestawu Nogat do frontend/nogat/, "
-        "bajt w bajt.",
-    ),
-    "basemap_unknown": Message(
-        "{option} of {source} names a base map the kit's catalogue does not have: "
-        "{value}.",
-        "{option} w {source} wskazuje podkład, którego nie ma w katalogu zestawu: "
-        "{value}.",
-        "Use the ids of the catalogue: {known}.",
-        "Użyj identyfikatorów z katalogu: {known}.",
-    ),
-    "basemaps_invalid": Message(
-        "basemaps of {source} is not a list of base map ids: {value}.",
-        "basemaps w {source} nie jest listą identyfikatorów podkładów: {value}.",
-        'Give a list of texts, e.g. basemaps = ["openfreemap", "gugik-ortho"]; '
-        "[] offers none.",
-        'Podaj listę tekstów, np. basemaps = ["openfreemap", "gugik-ortho"]; '
-        "[] nie udostępnia żadnego podkładu.",
-    ),
-    "basemap_mirrors_invalid": Message(
-        "basemap_mirrors of {source} has a wrong value: {value}.",
-        "basemap_mirrors w {source} ma błędną wartość: {value}.",
-        "Give a table of catalogue ids to the http or https addresses of the "
-        "deployment's copies, e.g. basemap_mirrors = {{ openfreemap = "
-        '"https://tiles.example.org/planet" }}.',
-        "Podaj tabelę identyfikatorów z katalogu i adresów http lub https kopii "
-        "wdrożenia, np. basemap_mirrors = {{ openfreemap = "
-        '"https://tiles.example.org/planet" }}.',
-    ),
-    "basemap_extra_invalid": Message(
-        "basemap_extra of {source} has a wrong {field}: {value}.",
-        "basemap_extra w {source} ma błędną wartość {field}: {value}.",
-        "Give a list of tables with id, name, kind (xyz, wms or vector), url (http "
-        "or https), attribution and, optionally, grayscale (true or false); each id "
-        "unique, not none and not an id of the kit's catalogue.",
-        "Podaj listę tabel z id, name, kind (xyz, wms albo vector), url (http lub "
-        "https), attribution i opcjonalnie grayscale (true albo false); każde id "
-        "niepowtarzalne, inne niż none i niż identyfikatory katalogu zestawu.",
-    ),
-    "basemap_extra_missing": Message(
-        "An own base map of basemap_extra in {source} has no {field}: {value}.",
-        "Własny podkład z basemap_extra w {source} nie ma pola {field}: {value}.",
-        "Give a list of tables with id, name, kind (xyz, wms or vector), url (http "
-        "or https), attribution and, optionally, grayscale (true or false); each id "
-        "unique, not none and not an id of the kit's catalogue.",
-        "Podaj listę tabel z id, name, kind (xyz, wms albo vector), url (http lub "
-        "https), attribution i opcjonalnie grayscale (true albo false); każde id "
-        "niepowtarzalne, inne niż none i niż identyfikatory katalogu zestawu.",
     ),
     # --- Watershed and hydrograph ---
     "catchment_graph_unavailable": Message(
@@ -440,8 +352,8 @@ MESSAGES: Final[dict[str, Message]] = {
         "Wybierz przekrój zamykający, który odwadnia mniejszą zlewnię.",
     ),
     "network_rasters_missing": Message(
-        "Rasters of the network delineation are missing: {rasters}.",
-        "Brakuje rastrów do wyznaczenia sieci: {rasters}.",
+        "Rasters of the terrain are missing: {rasters}.",
+        "Brakuje rastrów terenu: {rasters}.",
         "Contact the administrator.",
         "Skontaktuj się z administratorem.",
     ),
@@ -635,13 +547,198 @@ MESSAGES: Final[dict[str, Message]] = {
         "The information about the point could not be read.",
         "Nie udało się odczytać informacji o punkcie.",
     ),
-    # --- Bootstrap: the shared store and the sets of Archiwista projects (ADR-067) ---
-    "bootstrap_arguments_invalid": Message(
-        "Invalid arguments: {cause}.",
-        "Nieprawidłowe argumenty: {cause}.",
-        "See python -m scripts.bootstrap --help.",
-        "Zobacz python -m scripts.bootstrap --help.",
+    # --- The command lines of the scripts (AGI-3.3) ---
+    "cli_unknown_command": Message(
+        "{value} is no command: a script takes only options.",
+        "{value} to nie jest komenda: skrypt przyjmuje tylko opcje.",
+        "Every value has an option of its own, see --help.",
+        "Każda wartość ma swoją opcję, zobacz --help.",
     ),
+    "cli_unknown_option": Message(
+        "Unknown option {flag}.",
+        "Nieznana opcja {flag}.",
+        "See --help; an option is written in full.",
+        "Zobacz --help; opcję pisze się w całości.",
+    ),
+    "cli_missing_option": Message(
+        "The option {flag} is required.",
+        "Brak wymaganej opcji {flag}.",
+        "Give {flag}; --help describes it.",
+        "Podaj {flag}; opisuje ją --help.",
+    ),
+    "cli_one_of_missing": Message(
+        "One of these options is required: {options}.",
+        "Brak jednej z opcji: {options}.",
+        "Give one of them.",
+        "Podaj jedną z nich.",
+    ),
+    "cli_option_needs": Message(
+        "The option {flag} needs {needs}.",
+        "Opcja {flag} wymaga {needs}.",
+        "Give {needs} too, or leave {flag} out.",
+        "Podaj też {needs} albo pomiń {flag}.",
+    ),
+    "cli_missing_value": Message(
+        "The option {flag} needs a value.",
+        "Opcja {flag} wymaga wartości.",
+        "Give a value after {flag}.",
+        "Podaj wartość po {flag}.",
+    ),
+    "cli_repeated_option": Message(
+        "The option {flag} takes one value and is given more than once.",
+        "Opcja {flag} przyjmuje jedną wartość, a podano ją więcej niż raz.",
+        "Give {flag} once.",
+        "Podaj {flag} raz.",
+    ),
+    "cli_exclusive_options": Message(
+        "These options exclude each other: {options}.",
+        "Te opcje wykluczają się: {options}.",
+        "Keep one of them.",
+        "Zostaw jedną z nich.",
+    ),
+    "cli_not_integer": Message(
+        "The option {flag}: {value} is not an integer.",
+        "Opcja {flag}: {value} to nie jest liczba całkowita.",
+    ),
+    "cli_not_number": Message(
+        "The option {flag}: {value} is not a number.",
+        "Opcja {flag}: {value} to nie jest liczba.",
+    ),
+    "cli_not_allowed": Message(
+        "The option {flag}: the value {value} is not allowed.",
+        "Opcja {flag}: niedozwolona wartość {value}.",
+        "Allowed values: {allowed}.",
+        "Dozwolone wartości: {allowed}.",
+    ),
+    "cli_not_positive": Message(
+        "The option {flag}: {value} is not above zero.",
+        "Opcja {flag}: wartość {value} musi być większa od zera.",
+        "Give a number above zero.",
+        "Podaj liczbę większą od zera.",
+    ),
+    "cli_usage": Message(
+        "The command line cannot be read: {cause}.",
+        "Nie można odczytać wiersza polecenia: {cause}.",
+        "See --help.",
+        "Zobacz --help.",
+    ),
+    "cli_unknown_level": Message(
+        "Unknown log level {value} (from {name}).",
+        "Nieznany poziom dziennika {value} (z {name}).",
+        "Use one of {allowed}.",
+        "Dozwolone poziomy: {allowed}.",
+    ),
+    "cli_raster_without_crs": Message(
+        "The raster {path} names no coordinate reference system.",
+        "Raster {path} nie ma zapisanego układu współrzędnych.",
+        "Give it with --source-crs, e.g. EPSG:2180.",
+        "Podaj go opcją --source-crs, np. EPSG:2180.",
+    ),
+    "cli_input_refused": Message(
+        "The input cannot be used: {cause}.",
+        "Nie można użyć danych wejściowych: {cause}.",
+    ),
+    "cli_path_missing": Message(
+        "There is no file or directory {path} ({flag}).",
+        "Nie ma pliku ani katalogu {path} ({flag}).",
+        "Check the path; a relative one starts in the current directory.",
+        "Sprawdź ścieżkę; względna liczy się od bieżącego katalogu.",
+    ),
+    "cli_file_missing": Message(
+        "A file is missing: {cause}.",
+        "Brakuje pliku: {cause}.",
+    ),
+    "cli_confirmation_required": Message(
+        "The run deletes data and there is no terminal to ask at.",
+        "Skrypt usuwa dane, a nie ma terminala, w którym mógłby zapytać.",
+        "Look at the plan with --check, then confirm with --yes.",
+        "Obejrzyj plan z --check, potem potwierdź opcją --yes.",
+    ),
+    "cli_database_unavailable": Message(
+        "The database does not answer: {cause}.",
+        "Baza danych nie odpowiada: {cause}.",
+        "Start it (docker compose up -d db) or check its address in .env.",
+        "Uruchom ją (docker compose up -d db) albo sprawdź jej adres w .env.",
+    ),
+    "cli_program_missing": Message(
+        "The program {program} is not installed.",
+        "Nie ma programu {program}.",
+        "Install it; backend/scripts/README.md lists what the scripts need.",
+        "Zainstaluj go; czego wymagają skrypty, podaje backend/scripts/README.md.",
+    ),
+    "cli_program_failed": Message(
+        "The program {program} failed: {cause}.",
+        "Program {program} zakończył się błędem: {cause}.",
+    ),
+    "cli_module_missing": Message(
+        "A Python package is missing: {cause}.",
+        "Brakuje pakietu Pythona: {cause}.",
+        "Run uv sync --locked in backend/ (the figures: --extra viz).",
+        "Uruchom uv sync --locked w backend/ (wykresy: --extra viz).",
+    ),
+    "cli_kartograf_failed": Message(
+        "Kartograf refused or failed: {cause}",
+        "Kartograf odmówił albo zawiódł: {cause}",
+    ),
+    "cli_download_failed": Message(
+        "The download failed: {cause}.",
+        "Pobieranie nie powiodło się: {cause}.",
+        "Run it again: what is already in the store is not downloaded twice.",
+        "Uruchom ponownie: to, co jest już w magazynie, nie jest pobierane drugi raz.",
+    ),
+    "cli_io_failed": Message(
+        "A file or a directory cannot be read or written: {cause}.",
+        "Nie można odczytać lub zapisać pliku albo katalogu: {cause}.",
+        "Check the permissions and the space on the disk.",
+        "Sprawdź uprawnienia i miejsce na dysku.",
+    ),
+    "cli_internal_error": Message(
+        "The script failed: {cause}.",
+        "Skrypt zawiódł: {cause}.",
+        "The traceback stands above.",
+        "Ślad błędu stoi wyżej.",
+    ),
+    "cli_copy_stale": Message(
+        "Generated files differ from what the script would write: {files}.",
+        "Wygenerowane pliki różnią się od tego, co zapisałby skrypt: {files}.",
+        "Run the script without --check.",
+        "Uruchom skrypt bez --check.",
+    ),
+    "storm_step_not_whole": Message(
+        "The storm of {duration_min} min is no whole number of steps of "
+        "{timestep_min} min.",
+        "Czas trwania opadu {duration_min} min nie jest wielokrotnością kroku "
+        "{timestep_min} min: hietogram składa się z całych kroków.",
+        "Choose a step that divides it, such as --timestep-min {suggested}.",
+        "Wybierz krok, który go dzieli, np. --timestep-min {suggested}.",
+    ),
+    "storm_depth_not_rain": Message(
+        "A rainfall of {precipitation_mm} mm in {duration_min} min is not real: it is "
+        "above the envelope of the greatest rainfalls measured on earth, {limit_mm} mm "
+        "for this duration.",
+        "Opad {precipitation_mm} mm w ciągu {duration_min} min jest nierealny: "
+        "przekracza obwiednię największych opadów zmierzonych na świecie, {limit_mm} "
+        "mm dla tego czasu trwania.",
+        "Check the units: the depth is in millimetres, the duration in minutes.",
+        "Sprawdź jednostki: opad podaj w milimetrach, czas trwania w minutach.",
+    ),
+    "cli_no_streams": Message(
+        "The database has no stream network.",
+        "W bazie nie ma sieci cieków.",
+        "Load it with scripts.bootstrap or scripts.process_dem.",
+        "Wczytaj ją skryptem scripts.bootstrap albo scripts.process_dem.",
+    ),
+    "no_sheets": Message(
+        "The area has no NMT sheets.",
+        "Dla obszaru nie znaleziono arkuszy NMT.",
+        "Check the area: Hydrograf's data cover Poland.",
+        "Sprawdź obszar: dane Hydrografa obejmują Polskę.",
+    ),
+    "nothing_processed": Message(
+        "No NMT sheet was processed: {cause}.",
+        "Nie przetworzono żadnego arkusza NMT: {cause}.",
+    ),
+    # --- Bootstrap: the shared store and the sets of Archiwista projects (ADR-067) ---
     "shared_store_read_only": Message(
         "The Kartograf store {root} is shared with Archiwista and Hydrograf only reads "
         "it: nothing is downloaded into it.",
@@ -769,18 +866,18 @@ MESSAGES: Final[dict[str, Message]] = {
         "Pinned files of the set {name} missing from the store {root}: {count}.",
         "Przypięte pliki zestawu {name}, których brakuje w magazynie {root}: {count}.",
         "In Archiwista, restore them: „Przywróć brakujące” of the set "
-        "(archiwista project-restore).",
+        "(archiwista project restore).",
         "Przywróć je w Archiwiście: „Przywróć brakujące” w zestawie "
-        "(archiwista project-restore).",
+        "(archiwista project restore).",
     ),
     "pins_changed": Message(
         "Pinned files of the set {name} whose size or SHA-256 differs from the pin: "
         "{count}.",
         "Przypięte pliki zestawu {name}, których rozmiar lub SHA-256 różni się od "
         "pinu: {count}.",
-        "In Archiwista, check the set („Weryfikuj”, archiwista project-verify), then "
+        "In Archiwista, check the set („Weryfikuj”, archiwista project verify), then "
         "„Przywróć brakujące”.",
-        "Sprawdź zestaw w Archiwiście („Weryfikuj”, archiwista project-verify), potem "
+        "Sprawdź zestaw w Archiwiście („Weryfikuj”, archiwista project verify), potem "
         "„Przywróć brakujące”.",
     ),
     "pins_unreadable": Message(

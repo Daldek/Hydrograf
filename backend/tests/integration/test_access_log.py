@@ -33,7 +33,7 @@ def test_a_request_writes_one_valid_access_record_and_sends_no_request_id(
     log_records,
 ):
     response = TestClient(app, client=("172.18.0.3", 50000)).get(
-        "/api/v1/gui",
+        "/api/v1/server",
         headers={
             "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0",
             "X-Request-ID": FORWARDED_ID,
@@ -48,7 +48,7 @@ def test_a_request_writes_one_valid_access_record_and_sends_no_request_id(
     assert (record["app"], record["method"], record["path"]) == (
         "hydrograf",
         "GET",
-        "/api/v1/gui",
+        "/api/v1/server",
     )
     assert (record["status"], record["agent"]) == (200, "browser")
     assert record["request_id"] not in (FORWARDED_ID, FORWARDED_ID[:16])

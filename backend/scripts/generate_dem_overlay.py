@@ -12,15 +12,15 @@ are reprojected to EPSG:4326 onto the pixels of the PNG and coloured there; the 
 of valid cells sets the alpha.
 
 Usage:
-    python -m scripts.generate_dem_overlay --input ../data/e2e_test/dem_mosaic.vrt \
-        --output ../frontend/data/dem.png --meta ../frontend/data/dem.json
+    python -m scripts.generate_dem_overlay --input-file ../data/nmt/dem_mosaic.vrt \
+        --output ../instance/data/dem.png --meta-output ../instance/data/dem.json
 """
 
 import argparse
 import json
 import math
-import sys
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,9 @@ from PIL import Image
 from rasterio.io import DatasetReader
 from rasterio.warp import Resampling, reproject
 
+from core.errors import InvalidRequestError
+from scripts._cli import Parser, Result, files_result, run, tr
+from scripts._options import add_hillshade, add_image, add_raster
 from utils.dem_color import (
     HILLSHADE_HALO_ROWS,
     OverlayGrid,
@@ -63,8 +66,12 @@ def generate_overlay(
     with rasterio.open(input_path) as src:
         src_crs = src.crs or source_crs
         if src_crs is None:
-            print("Error: raster has no CRS. Use --source-crs.", file=sys.stderr)
-            sys.exit(1)
+            raise InvalidRequestError(
+                "cli_raster_without_crs",
+                reason="missing_option",
+                option="source_crs",
+                path=input_path,
+            )
 
         grid = overlay_grid(
             src_crs, src.transform, src.width, src.height, max_size, dst_crs
@@ -211,48 +218,42 @@ def _warp(
     return warped
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser() -> Parser:
     """Return the parser of the script's command line."""
-    parser = argparse.ArgumentParser(description="Generate DEM overlay PNG for the map")
-    parser.add_argument("--input", required=True, help="Input DEM raster (GeoTIFF/VRT)")
-    parser.add_argument("--output", required=True, help="Output PNG path")
-    parser.add_argument("--meta", required=True, help="Output metadata JSON path")
-    parser.add_argument(
-        "--max-size",
-        type=int,
-        default=1024,
-        help="Max image dimension in pixels (default: 1024)",
+    parser = Parser(
+        "generate_dem_overlay",
+        tr(
+            "Rysuje NMT jako przezroczysty obraz PNG dla mapy.",
+            "Draws the DEM as a transparent PNG for the map.",
+        ),
+        examples=(
+            "--input-file ../data/nmt/dem_mosaic.vrt "
+            "--output ../instance/data/dem.png "
+            "--meta-output ../instance/data/dem.json",
+        ),
     )
-    parser.add_argument(
-        "--source-crs",
-        default=None,
-        help="Source CRS override (e.g. EPSG:2180) if raster has no CRS metadata",
-    )
-    parser.add_argument(
-        "--no-hillshade",
-        action="store_true",
-        help="Disable hillshade blending (default: hillshade enabled)",
-    )
+    add_raster(parser, tr("raster NMT (GeoTIFF, VRT)", "the DEM (GeoTIFF, VRT)"))
+    add_image(parser)
+    add_hillshade(parser)
     return parser
 
 
-def main() -> None:
+def _run(args: argparse.Namespace) -> Result:
+    if not args.check:
+        generate_overlay(
+            str(args.input_file),
+            str(args.output),
+            str(args.meta_output),
+            args.max_size,
+            args.source_crs,
+            no_hillshade=not args.hillshade,
+        )
+    return files_result([args.output, args.meta_output], check=args.check)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
     """Run the DEM overlay generator."""
-    parser = build_parser()
-    args = parser.parse_args()
-
-    if not Path(args.input).exists():
-        print(f"Error: input file not found: {args.input}", file=sys.stderr)
-        sys.exit(1)
-
-    generate_overlay(
-        args.input,
-        args.output,
-        args.meta,
-        args.max_size,
-        args.source_crs,
-        no_hillshade=args.no_hillshade,
-    )
+    run(build_parser, _run, argv)
 
 
 if __name__ == "__main__":

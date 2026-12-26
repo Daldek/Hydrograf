@@ -34,6 +34,7 @@ from api.endpoints.watershed import (
     _build_watershed_response,
     _loaded_catchment_graph,
     _select_precomputed,
+    watershed_notices,
 )
 from api.envelope import Outcome
 from core import hydrolog_notices
@@ -758,7 +759,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
     -------
     Outcome
         ``HydrographResponse``: the hydrograph with the watershed, precipitation and
-        results; Hydrolog's warnings about the computation as Polish notices
+        results; the notices of a watershed delineated here and Hydrolog's warnings
+        about the computation as Polish notices
 
     Raises
     ------
@@ -812,7 +814,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         watershed_resp = None
         delineated_lines: ProviderLines | None = None
         if request.morphometry is not None:
-            morphometry = request.morphometry
+            morphometry: MorphometricParameters = request.morphometry
             area_km2 = morphometry.area_km2
             logger.info(
                 f"Fast path: using pre-computed morphometry "
@@ -874,7 +876,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         # those this request's context issues
         with hydrolog_notices.collect() as caught:
             # The area the generator used: the full path takes it from the catchment
-            # graph unrounded, while the morphometry carries it to 0.01 km2
+            # graph unrounded, while the morphometry carries it to 0.0001 km2
             watershed_fields = {**morph_dict, "area_km2": area_km2}
             # Nash (Lutz, urban regression) does not use tc
             if request.uh_model != "nash":
@@ -1077,9 +1079,18 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             f"V={hydro_result.total_volume_m3:.0f} m3"
         )
 
+        # The outlet of a watershed delineated here is the end of a stream segment,
+        # which can lie far from the point
         return Outcome(
             response,
-            notices=hydrolog_notices.notices(caught),
+            notices=[
+                *(
+                    watershed_notices(point_2180, watershed_resp)
+                    if watershed_resp is not None
+                    else ()
+                ),
+                *hydrolog_notices.notices(caught),
+            ],
         )
 
     except HydrografError:
