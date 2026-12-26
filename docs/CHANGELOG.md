@@ -5,7 +5,9 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-26
+
+The release after 0.13.1; there is no 0.14. [Upgrading to 0.15.0](USAGE.md#upgrading-to-0150) has the steps.
 
 ### Removed
 
@@ -13,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Hydrograf needs Kartograf `>=0.17.0.dev0,<0.18` and Hydrolog `>=0.19.0.dev0,<0.20`: the releases it is written for and, until they are out, their development versions.
+- Hydrograf needs Kartograf `>=0.17.0,<0.18` and Hydrolog `>=0.19.0,<0.20`, the releases it is written for, and pins their tags `v0.17.0` and `v0.19.0`.
 - **The names of Nogat's data model are read, the old ones are still written** (DAT-1.1). The morphometry of `hydrograph generate` may have `forest_percent`, `urban_percent`, `relief_ratio_m_per_km` and `divide_slope_m_per_km`, and `morphometry_origin.changed` may name them.
 - **`elevations_m` of `terrain profile` is `null` where the terrain has no data**, 0.0 before (DAT-6.3); `dem_gaps` marks the same samples.
 - Every answer with a height names its system, `vertical_crs` (DAT-5.2): `EPSG:9651` for the NMT of GUGiK. `instance.json` has it as `nmt.vertical_crs`; a bootstrap writes it, and for older data `scripts.write_instance_info`.
@@ -1675,7 +1677,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Daldek/Hydrograf/compare/v0.13.1...v0.15.0
 [0.13.1]: https://github.com/Daldek/Hydrograf/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Daldek/Hydrograf/compare/v0.11.0...v0.12.0
