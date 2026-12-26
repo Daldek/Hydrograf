@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Hydrograf needs Kartograf `>=0.17.0.dev0,<0.18` and Hydrolog `>=0.19.0.dev0,<0.20`: the releases it is written for and, until they are out, their development versions.
+- Hydrograf needs Kartograf `>=0.18.0.dev0,<0.19` and Hydrolog `>=0.20.0.dev0,<0.21`: the releases it is written for and, until they are out, their development versions.
 - **`scripts/analyze_watershed.py` computes a storm no longer than the time of concentration as `hydrograph generate` does**: the Beta hyetograph convolved with the unit hydrograph. It took such a storm to fall at once, so its peak was too high and did not depend on the duration. `method` of the results is always `convolution`.
 - **Breaking: the API, the exports and the hand-off write the names of Nogat's data model** (DAT-10.2). The numbers are the same.
   | Before | Now |
