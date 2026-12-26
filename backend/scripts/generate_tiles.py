@@ -475,7 +475,6 @@ def build_parser() -> Parser:
             "thresholds to build; the tiles of the others stay (default: every "
             "threshold of the database)",
         ),
-        old=("--thresholds",),
         kind=int,
         unit="m2",
     )

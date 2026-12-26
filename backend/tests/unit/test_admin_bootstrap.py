@@ -1,5 +1,6 @@
 """Tests for admin bootstrap endpoints."""
 
+import threading
 import time
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -20,12 +21,11 @@ from scripts.bootstrap import build_parser
 STEPS = ("infra", "landcover", "hsg", "depressions", "tiles", "overlays", "serve")
 
 
-def _read(command: list[str]) -> tuple[dict[str, Any], dict[str, str]]:
-    """Return the options of a started bootstrap and the former names it used."""
-    parser = build_parser()
-    options, unknown = parser.parse_known_args(command[3:])
+def _read(command: list[str]) -> dict[str, Any]:
+    """Return the options of a started bootstrap, which the real parser knows."""
+    options, unknown = build_parser().parse_known_args(command[3:])
     assert unknown == []
-    return vars(options), parser.renamed
+    return vars(options)
 
 
 def _noop_auth():
@@ -43,8 +43,15 @@ def app():
 
 
 @pytest.fixture(autouse=True)
-def reset_bootstrap_state():
-    """Reset bootstrap state before each test."""
+def reset_bootstrap_state(monkeypatch):
+    """Reset bootstrap state before each test, and end its threads after it.
+
+    A start reads the output of its process in a thread, which then loads the graph
+    of the database, again after 1 and 5 s when that fails: left behind, it loaded the
+    fake network of a later test.
+    """
+    monkeypatch.setattr("api.endpoints.admin._load_catchment_graph", lambda: None)
+    before = set(threading.enumerate())
     _bootstrap_state["process"] = None
     _bootstrap_state["status"] = "idle"
     _bootstrap_state["log_lines"] = []
@@ -52,6 +59,9 @@ def reset_bootstrap_state():
     _bootstrap_state["params"] = None
     yield
     # Cleanup after test
+    for thread in set(threading.enumerate()) - before:
+        thread.join(timeout=10)
+        assert not thread.is_alive()
     proc = _bootstrap_state.get("process")
     if proc is not None:
         try:
@@ -191,10 +201,7 @@ class TestBootstrapStart:
         assert data["pid"] == 99999
         [command] = mock_popen.call_args.args
         assert command[1:3] == ["-m", "scripts.bootstrap"]
-        assert _read(command)[1] == {}
-
-        # Wait for background thread to finish
-        time.sleep(0.2)
+        assert _read(command)["bbox"] == "20.8,52.1,21.2,52.4"
 
     @patch("api.endpoints.admin.subprocess.Popen")
     def test_start_with_sheets(self, mock_popen, app):
@@ -223,8 +230,7 @@ class TestBootstrapStart:
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "running"
-        options, renamed = _read(mock_popen.call_args.args[0])
-        assert renamed == {}
+        options = _read(mock_popen.call_args.args[0])
         assert options["sheet"] == ["N-34-131-C-c-2-1", "N-34-131-C-c-2-2"]
         left_out = [name for name in STEPS if options[name] is False]
         assert left_out == ["infra", "tiles", "overlays", "serve"]
@@ -233,8 +239,6 @@ class TestBootstrapStart:
         assert options["sewer_enabled"] is True
         assert options["sewer_file"].endswith("/data/sewer.gpkg")
         assert options["sewer_layer"] == "lines"
-
-        time.sleep(0.2)
 
     @patch("api.endpoints.admin.subprocess.Popen")
     def test_start_with_an_uploaded_boundary(
@@ -250,12 +254,9 @@ class TestBootstrapStart:
         )
 
         assert response.status_code == 200
-        options, renamed = _read(mock_popen.call_args.args[0])
-        assert renamed == {}
+        options = _read(mock_popen.call_args.args[0])
         assert options["geometry"] == tmp_path / "area.gpkg"
         assert options["layer"] == "area"
-
-        time.sleep(0.2)
 
     def test_a_removed_option_is_refused(self, app):
         """An option the bootstrap has no more is named, not passed over (ADR-099)."""

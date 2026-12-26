@@ -474,7 +474,7 @@
           "type": "number"
         },
         {
-          "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it)",
+          "description": "Pre-computed morphometry (skips watershed delineation); its area_km2 has the limit of a delineated catchment (area_limit_km2 of `hydrograph scenarios`, 422 above it). The names of Nogat's data model are read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, `divide_slope_m_per_km`",
           "name": "morphometry",
           "required": false,
           "type": "object"
@@ -1359,6 +1359,70 @@
     },
     {
       "check": null,
+      "description": "Each loaded set (the stream network with its sub-catchments, the land cover, the soil groups, the depressions, the sewers) with the files it was made from: the provider, the dataset, the version in the store, the SHA-256, the time and the run. When to use: to say exactly which data are behind a result. When not: for the providers' lines, use `layers attribution`. Limit: a large area has hundreds of sheets.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "rate_limited",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "GET /api/v1/provenance/list",
+          "result": {
+            "result": {
+              "provenance": {
+                "inputs": [
+                  {
+                    "area_code": "0207",
+                    "loaded_set": "land_cover",
+                    "provider": "GUGIK"
+                  }
+                ]
+              },
+              "schema": "hydrograf-provenance/1"
+            },
+            "status": "ok"
+          }
+        }
+      ],
+      "families": [
+        "map"
+      ],
+      "function": "api.endpoints.provenance.list_provenance",
+      "i18n": {
+        "pl": {
+          "description": "Każdy wczytany zbiór (sieć cieków ze zlewniami cząstkowymi, pokrycie terenu, grupy glebowe, zagłębienia, kanalizacja) z plikami, z których powstał: dostawca, zbiór danych, wersja w magazynie, SHA-256, czas i przebieg. Kiedy: żeby powiedzieć dokładnie, jakie dane stoją za wynikiem. Kiedy nie: po linie dostawców użyj `layers attribution`. Ograniczenie: duży obszar ma setki arkuszy.",
+          "rules": [
+            "Wpis z samą nazwą zbioru czytaj jako dane nieznanego pochodzenia."
+          ],
+          "summary": "Wypisz pliki, z których powstały dane tego serwera, z wersjami i SHA-256."
+        }
+      },
+      "name": "provenance list",
+      "operation_id": "hydrograf_provenance_list",
+      "options": [],
+      "rest": {
+        "key": false,
+        "method": "GET",
+        "path": "/api/v1/provenance/list"
+      },
+      "result": {
+        "cardinality": "bounded",
+        "schema": "hydrograf-provenance/1"
+      },
+      "rules": [
+        "Read an input that names its set alone as data of an unknown origin."
+      ],
+      "summary": "List the files the data of this server were made from, with their versions and SHA-256."
+    },
+    {
+      "check": null,
       "description": "Samples the server's NMT at n_samples points spaced evenly along a GeoJSON LineString (WGS84) and returns the distances, elevations, the samples without DEM data and the total length, with the NMT's lines. When to use: a cross-section or a longitudinal profile. When not: for a watershed's parameters use `watershed delineate`.",
       "effects": {
         "destructive": false,
@@ -1652,5 +1716,5 @@
   ],
   "schema": "hydrograf-commands/1",
   "tool": "hydrograf",
-  "version": "0.13.1"
+  "version": "0.15.0"
 }

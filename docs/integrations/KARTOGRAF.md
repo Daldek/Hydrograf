@@ -2,7 +2,7 @@
 
 **Version:** 7.21
 **Date:** 2026-12-24
-**Status:** Active (Kartograf 0.16.1, pinned tag `v0.16.1`; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
+**Status:** Active (Kartograf 0.17.0, pinned tag `v0.17.0`; [ADR-061](../decisions/0061-kartograf-data-output.md), [ADR-066](../decisions/0066-kartograf-store-shared-with-archiwista.md), [ADR-067](../decisions/0067-archiwista-sets-as-the-only-kartograf-input.md), [ADR-095](../decisions/0095-a-project-store-without-root-is-this-hosts-store.md))
 
 ---
 
@@ -10,8 +10,8 @@
 
 Hydrograf uses [Kartograf](https://github.com/Daldek/Kartograf) to download spatial data from
 Polish and European sources and to do the arithmetic of the map sheet codes (*godła*). Kartograf
-is a library dependency used through its public API. Hydrograf 0.13.1 pins its tag `v0.16.1`
-(0.16.1), with the range `>=0.16.0,<0.17`; Hydrograf 0.13.0 pinned `v0.16.0` within the same range; Hydrograf 0.12.0 pinned `v0.15.0`, with `>=0.15.0,<0.16`; Hydrograf 0.11.0 pinned `v0.14.1` (commit `b965b8e`),
+is a library dependency used through its public API. Hydrograf 0.15.0 pins its tag `v0.17.0`
+(0.17.0), with the range `>=0.17.0,<0.18`; Hydrograf 0.13.1 pinned `v0.16.1`, with `>=0.16.0,<0.17`; Hydrograf 0.13.0 pinned `v0.16.0` within the same range; Hydrograf 0.12.0 pinned `v0.15.0`, with `>=0.15.0,<0.16`; Hydrograf 0.11.0 pinned `v0.14.1` (commit `b965b8e`),
 with `>=0.14.1,<0.15`. Hydrograf 0.10.0 pins the tag
 `v0.14.0` (0.14.0, commit `cc95765`, Nogat's release set v0.11.0), with the range `>=0.14.0,<0.15`
 (REL-5.2, REL-5.6); Hydrograf 0.9.0 pinned `v0.13.0`, with `>=0.13.0,<0.14`. Hydrograf 0.8.2 to 0.8.4 pinned its tag
@@ -466,7 +466,9 @@ nothing is written next to them, so the store stays as Kartograf wrote it. The A
 store have no `.prj`: `create_vrt_mosaic(..., target_crs="EPSG:2180")` assigns the CRS to the mosaic
 (`gdalbuildvrt -a_srs EPSG:2180 -allow_projection_difference`, or the CRS of the GeoTIFF of the
 `rasterio.merge` fallback when the GDAL tools are absent). It builds the mosaic from the list it is
-given; the old directory scan `discover_asc_files()` is gone.
+given; the old directory scan `discover_asc_files()` is gone. Where sheets overlap the later one of the
+list wins, both ways; `in_precedence(sheets)` puts the newest flight last (`data_date` of the sidecar),
+then the smaller cell, then the later path.
 
 ---
 

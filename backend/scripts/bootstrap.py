@@ -49,8 +49,10 @@ from shapely.ops import unary_union
 
 from core.active_run import active_run_raster
 from core.cn_tables import HSG_GROUPS
+from core.data_origins import copy_origins, file_origins, record_origins
 from core.data_sources import BDOT10K, NMT, SOILGRIDS
 from core.errors import NoDataError
+from core.height_systems import NMT_VERTICAL_CRS
 from scripts._cli import (
     Parser,
     Remark,
@@ -556,7 +558,12 @@ def step_process_dem(
     sys.path.insert(0, str(BACKEND_DIR))
     from core.constants import PIPELINE_THRESHOLDS_M2
     from scripts.process_dem import process_dem
-    from utils.raster_utils import align_to_cellsize, create_vrt_mosaic, normalize_crs
+    from utils.raster_utils import (
+        align_to_cellsize,
+        create_vrt_mosaic,
+        in_precedence,
+        normalize_crs,
+    )
 
     nmt_dir = output_dir / "nmt"
     nmt_dir.mkdir(parents=True, exist_ok=True)
@@ -564,7 +571,7 @@ def step_process_dem(
     # Exactly the sheets returned by step 2 (standard paths, or the version paths
     # of a set) — never a directory scan: the store keeps every version of a sheet
     # under versions/ (and full_sheet/ links), and other resolutions may sit in it.
-    nmt_files = sorted(set(downloaded_files))
+    nmt_files = in_precedence(set(downloaded_files))
 
     # Reproject PUWG 2000 files to EPSG:2180 before mosaicking
     normalized_files = normalize_crs(nmt_files, nmt_dir / "reprojected")
@@ -584,6 +591,7 @@ def step_process_dem(
     # because NMT sheets extend beyond the bbox and the DEM analysis covers
     # the full mosaic area — BDOT must match.
     burn_path = None
+    burned_from: list[Path] = []
     try:
         import rasterio
         from kartograf import BBox
@@ -616,7 +624,8 @@ def step_process_dem(
                 list(bdot_paths.values()), hydro_out_dir / "hydro_merged.gpkg"
             )
             if burn_path:
-                _record(used, BDOT10K, bdot_paths.values())
+                burned_from = list(bdot_paths.values())
+                _record(used, BDOT10K, burned_from)
     except Exception as e:
         logger.warning(
             f"Hydro download/merge failed, proceeding without burning: "
@@ -657,6 +666,8 @@ def step_process_dem(
         units_scratch_dir=units_scratch_dir,
         units_resume=units_resume,
         fill_enclosed_nodata=fill_enclosed_nodata,
+        made_from=nmt_files,
+        burned_from=burned_from,
     )
     _record(used, NMT, nmt_files)
 
@@ -854,6 +865,13 @@ def step_soil_hsg(
             ),
             {"minx": min_x, "miny": min_y, "maxx": max_x, "maxy": max_y},
         )
+        left = conn.execute(text("SELECT EXISTS (SELECT 1 FROM soil_hsg)")).scalar()
+        record_origins(
+            conn,
+            "soil_hsg",
+            file_origins([hsg_path, *wetland_packages]),
+            whole=not left,
+        )
         conn.execute(
             text("""
                 INSERT INTO soil_hsg (geom, hsg_group, area_m2, assumed)
@@ -1006,6 +1024,9 @@ def step_depressions(output_dir: Path) -> str:
     scan = compute_depressions(str(dem_path), str(filled_path))
     with get_db_session() as db:
         n_inserted = insert_depressions(db, scan, replace=True)
+        # The rasters of step 3 hold what the network was made from
+        copy_origins(db, "streams", "depressions")
+        db.commit()
 
     # Generate overlay PNG
     data_dir = INSTANCE_DIR / "data"
@@ -1578,7 +1599,6 @@ def build_parser() -> Parser:
             "sprawdź dane i pokaż plan; niczego nie pobieraj ani nie zapisuj",
             "check the inputs and show the plan; download and write nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(
         tr("obszar (jedna z czterech opcji)", "the area (one of the four options)")
@@ -1595,7 +1615,6 @@ def build_parser() -> Parser:
     parser.many(
         "--sheet",
         tr("godła arkuszy, np. N-34-131-C-c-2-1", "sheet codes, N-34-131-C-c-2-1"),
-        old=("--sheets",),
         metavar="CODE",
     )
     parser.option(
@@ -1604,7 +1623,6 @@ def build_parser() -> Parser:
             "plik granicy (SHP/ZIP, GPKG, GeoJSON)",
             "boundary file (SHP/ZIP, GPKG, GeoJSON)",
         ),
-        old=("--boundary-file",),
         kind=Path,
     )
     parser.option(
@@ -1635,7 +1653,6 @@ def build_parser() -> Parser:
             "warstwa pliku granicy (domyślnie pierwsza)",
             "layer of the boundary file (default: the first)",
         ),
-        old=("--boundary-layer",),
     )
     parser.option(
         "--area-name",
@@ -1666,7 +1683,6 @@ def build_parser() -> Parser:
     parser.option(
         "--output-dir",
         tr("katalog danych", "directory of the data"),
-        old=("--output",),
         short="-o",
         kind=Path,
         default=DEFAULT_DATA_DIR,
@@ -1684,7 +1700,6 @@ def build_parser() -> Parser:
     parser.option(
         "--config-file",
         tr("plik konfiguracji YAML", "the YAML configuration file"),
-        old=("--config",),
         default=DEFAULT_CONFIG_FILE,
         metavar="FILE",
     )
@@ -1704,9 +1719,7 @@ def build_parser() -> Parser:
         ("overlays", tr("krok 8: obrazy PNG", "step 8: PNG images")),
         ("serve", tr("krok 9: start serwera", "step 9: start of the server")),
     ):
-        parser.switch(
-            f"--{name}", text, default=True, old={f"--skip-{name}": f"--no-{name}"}
-        )
+        parser.switch(f"--{name}", text, default=True)
     add_waterbodies(parser)
     parser.section(tr("kanalizacja deszczowa", "storm sewer"))
     parser.switch(
@@ -1723,7 +1736,6 @@ def build_parser() -> Parser:
             "plik sieci (GPKG, SHP, GeoJSON)",
             "file of the network (GPKG, SHP, GeoJSON)",
         ),
-        old=("--sewer-source",),
     )
     parser.option(
         "--sewer-layer",
@@ -2053,6 +2065,7 @@ def write_instance(
             boundary_layer=None if inputs is not None else args.layer,
             set_identity=inputs.identity() if inputs is not None else None,
             nmt_resolution_m=resolution_m(args.resolution),
+            nmt_vertical_crs=NMT_VERTICAL_CRS,
             hsg_depth_rule=hsg_depth_rule,
             sources=merged_sources(
                 read_sources(frontend_data), data_sources(used or {})

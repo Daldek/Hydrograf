@@ -28,6 +28,7 @@ from core.attribution import DRAINAGE, ProviderLines, instance_lines, merge
 from core.catchment_graph import loaded_catchment_graph
 from core.config import get_settings
 from core.constants import DEFAULT_THRESHOLD_M2, HYDROGRAPH_AREA_LIMIT_KM2, M_PER_KM
+from core.data_sources import instance_vertical_crs
 from core.errors import HydrografError, InternalError, StoreUnavailableError
 from core.handoff import build_network_handoff, flat_reach_lag_min
 from core.network_tree import Junction
@@ -262,6 +263,7 @@ def _response(
             _junction_info(item.junction, item.latitude, item.longitude, names)
             for item in network.junctions
         ],
+        vertical_crs=instance_vertical_crs(get_settings().frontend_data_dir),
         notices=notices,
         handoff=handoff,
         attribution=list(lines.attribution),

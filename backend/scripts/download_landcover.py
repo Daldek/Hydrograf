@@ -252,7 +252,6 @@ def build_parser() -> Parser:
             "pokaż, co zostałoby pobrane; niczego nie pobieraj",
             "show what would be downloaded; download nothing",
         ),
-        old_check=("--dry-run",),
     )
     parser.section(
         tr(
@@ -268,7 +267,6 @@ def build_parser() -> Parser:
     parser.option(
         "--sheet",
         tr("godło arkusza, np. N-34-131-C-c-2-1", "sheet code, N-34-131-C-c-2-1"),
-        old=("--godlo",),
         metavar="CODE",
     )
     add_point(parser, required=False)
@@ -280,7 +278,6 @@ def build_parser() -> Parser:
             "bdot10k: GUGiK's topographic database; corine: Copernicus's "
             "classification",
         ),
-        old=("-p",),
         choices=("bdot10k", "corine"),
         default="bdot10k",
     )
@@ -314,7 +311,6 @@ def build_parser() -> Parser:
             "pobierz pliki ponownie, choć są już w magazynie",
             "download the files again although the store has them",
         ),
-        old=("--no-skip-existing",),
     )
     parser.one_of("--teryt", "--sheet", "--latitude", required=True)
     return parser

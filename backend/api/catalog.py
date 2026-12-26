@@ -34,6 +34,7 @@ from api.endpoints import (
     layers,
     network,
     profile,
+    provenance,
     watershed,
 )
 from api.envelope import TOOL, Outcome
@@ -42,6 +43,7 @@ from core.errors import InvalidRequestError
 from core.version import get_version
 from models.schemas import (
     CommandsSchemaQuery,
+    DataProvenanceList,
     DelineateNetworkPreviewResponse,
     DelineateNetworkRequest,
     DelineateNetworkResponse,
@@ -1097,6 +1099,58 @@ COMMANDS: Final[tuple[Command, ...]] = (
         rules_pl=("W każdym polu może być null, gdy dane operatora go nie podają.",),
     ),
     Command(
+        name="provenance list",
+        run=provenance.list_provenance,
+        options=NoOptions,
+        result="hydrograf-provenance/1",
+        document=DataProvenanceList,
+        method="GET",
+        cardinality="bounded",
+        summary="List the files the data of this server were made from, with their "
+        "versions and SHA-256.",
+        description=(
+            "Each loaded set (the stream network with its sub-catchments, the land "
+            "cover, the soil groups, the depressions, the sewers) with the files it "
+            "was made from: the provider, the dataset, the version in the store, the "
+            "SHA-256, the time and the run. When to use: to say exactly which data are "
+            "behind a result. When not: for the providers' lines, use `layers "
+            "attribution`. Limit: a large area has hundreds of sheets."
+        ),
+        rules=("Read an input that names its set alone as data of an unknown origin.",),
+        examples=(
+            Example(
+                "GET /api/v1/provenance/list",
+                {
+                    "status": "ok",
+                    "result": {
+                        "schema": "hydrograf-provenance/1",
+                        "provenance": {
+                            "inputs": [
+                                {
+                                    "loaded_set": "land_cover",
+                                    "provider": "GUGIK",
+                                    "area_code": "0207",
+                                }
+                            ]
+                        },
+                    },
+                },
+            ),
+        ),
+        errors=(),
+        summary_pl="Wypisz pliki, z których powstały dane tego serwera, z wersjami i "
+        "SHA-256.",
+        description_pl=(
+            "Każdy wczytany zbiór (sieć cieków ze zlewniami cząstkowymi, pokrycie "
+            "terenu, grupy glebowe, zagłębienia, kanalizacja) z plikami, z których "
+            "powstał: dostawca, zbiór danych, wersja w magazynie, SHA-256, czas i "
+            "przebieg. Kiedy: żeby powiedzieć dokładnie, jakie dane stoją za wynikiem. "
+            "Kiedy nie: po linie dostawców użyj `layers attribution`. Ograniczenie: "
+            "duży obszar ma setki arkuszy."
+        ),
+        rules_pl=("Wpis z samą nazwą zbioru czytaj jako dane nieznanego pochodzenia.",),
+    ),
+    Command(
         name="commands list",
         run=list_commands,
         options=NoOptions,
@@ -1306,17 +1360,12 @@ def _option(
 
 
 def options_of(command: Command) -> list[dict[str, Any]]:
-    """Return the options of ``command``, the fields of its model in their order.
-
-    A former name, ``deprecated`` in the model, is left out: the OpenAPI document
-    alone shows it (AGI-3.20).
-    """
+    """Return the options of ``command``, the fields of its model in their order."""
     schema = command.options.model_json_schema()
     required = set(schema.get("required", ()))
     return [
         _option(name, prop, name in required, command.meanings.get(name))
         for name, prop in schema.get("properties", {}).items()
-        if not prop.get("deprecated")
     ]
 
 

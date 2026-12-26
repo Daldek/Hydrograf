@@ -311,7 +311,6 @@ def build_parser() -> Parser:
     parser.option(
         "--workers",
         tr("liczba procesów równoległych", "number of parallel processes"),
-        old=("--processes",),
         kind=int,
         default=4,
     )

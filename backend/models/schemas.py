@@ -7,7 +7,7 @@ which the envelope ``hydrograf-result/1`` carries as ``result``.
 """
 
 import math
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -20,8 +20,8 @@ from pydantic import (
 )
 
 from core.constants import DEFAULT_THRESHOLD_M2
+from core.field_names import with_written_names, written_name
 from core.precipitation import MAX_DURATION_MIN, record_depth_error
-from core.version import REMOVED_IN
 
 # The providers' lines of a response with GUGiK or SoilGrids data (core/attribution.py)
 DATA_ATTRIBUTION = (
@@ -29,6 +29,11 @@ DATA_ATTRIBUTION = (
     "it, verbatim, to show with it and to carry on (Nogat DEV §20, ADR-083): G for "
     "the GUGiK products used (NMT, BDOT10k) with the years their data were created "
     "and the days they were downloaded, and SG for SoilGrids (the soil groups)"
+)
+# The system of the heights beside it (Nogat DAT-5.2, core/height_systems.py)
+VERTICAL_CRS = (
+    "The system of the heights: `EPSG:9651`, PL-EVRF2007-NH, for the NMT of GUGiK; "
+    "null when the instance does not name it"
 )
 DATA_TERMS_NOTICE = (
     "The links to the terms of the same providers (Nogat DEV-20.7), shown right after "
@@ -94,11 +99,14 @@ class OutletInfo(BaseModel):
         Outlet longitude in WGS84
     elevation_m : float
         Outlet elevation in meters above sea level
+    vertical_crs : str, optional
+        System of the elevation
     """
 
     latitude: float = Field(..., description="Outlet latitude in WGS84")
     longitude: float = Field(..., description="Outlet longitude in WGS84")
-    elevation_m: float = Field(..., description="Outlet elevation [m n.p.m.]")
+    elevation_m: float = Field(..., description="Outlet elevation [m a.s.l.]")
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
 
 
 class MorphometricParameters(BaseModel):
@@ -151,6 +159,8 @@ class MorphometricParameters(BaseModel):
         Data source identifier
     crs : str, optional
         Coordinate reference system
+    vertical_crs : str, optional
+        System of the heights
     """
 
     area_km2: float = Field(..., ge=0, description="Watershed area [km2]")
@@ -211,6 +221,7 @@ class MorphometricParameters(BaseModel):
     )
     source: str | None = Field("Hydrograf", description="Data source")
     crs: str | None = Field("EPSG:2180", description="Coordinate reference system")
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
 
     # Shape indices
     compactness_coefficient: float | None = Field(
@@ -327,6 +338,12 @@ class MorphometricParameters(BaseModel):
         gt=0,
         description="Drop along the overland segment / its length [m/m]",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def either_name(cls, data: Any) -> Any:
+        """Take the fields of a request under their old or their present names."""
+        return with_written_names(data)
 
 
 class GivenMorphometry(MorphometricParameters):
@@ -867,6 +884,7 @@ class DelineateNetworkResponse(BaseModel):
     subcatchments: list[NetworkSubcatchmentInfo] = Field(...)
     reaches: list[NetworkReachInfo] = Field(...)
     junctions: list[NetworkJunctionInfo] = Field(...)
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     notices: list[NetworkNotice] = Field(
         ...,
         description="Subcatchments above 250 km2, reaches shorter than 200 m or of "
@@ -1111,6 +1129,7 @@ class MorphometryOrigin(BaseModel):
     @classmethod
     def morphometry_fields(cls, v: list[str]) -> list[str]:
         """Accept the names of fields of the morphometry, each once."""
+        v = [written_name(name) for name in v]
         for name in v:
             if name not in MorphometricParameters.model_fields:
                 raise ValueError(f"Nieznane pole morfometrii: {name}.")
@@ -1276,7 +1295,9 @@ class HydrographRequest(BaseModel):
         None,
         description="Pre-computed morphometry (skips watershed delineation); its "
         "area_km2 has the limit of a delineated catchment (area_limit_km2 of "
-        "`hydrograph scenarios`, 422 above it)",
+        "`hydrograph scenarios`, 422 above it). The names of Nogat's data model are "
+        "read as well: `forest_percent`, `urban_percent`, `relief_ratio_m_per_km`, "
+        "`divide_slope_m_per_km`",
     )
     amc: Literal["I", "II", "III"] = Field(
         "II",
@@ -1455,6 +1476,26 @@ class HydrographNotice(BaseModel):
     )
 
 
+class ComputedWith(BaseModel):
+    """The tool that computed a result (Nogat DAT-7.3).
+
+    Attributes
+    ----------
+    tool : str
+        The tool's name in the ecosystem
+    version : str
+        Its version
+    formula_versions : dict[str, int]
+        The formula_version of each of its formulas behind the result
+    """
+
+    tool: str = Field(..., description="The tool's name", examples=["hydrolog"])
+    version: str = Field(..., description="Its version")
+    formula_versions: dict[str, int] = Field(
+        ..., description="The formula_version of each formula behind the result"
+    )
+
+
 class HydrographResponse(BaseModel):
     """
     Full response for hydrograph generation endpoint.
@@ -1477,8 +1518,10 @@ class HydrographResponse(BaseModel):
         The lines the terms of the providers of its data require (Nogat DEV §20)
     terms_notice : list[str]
         The links to the terms of the same providers (Nogat DEV-20.7)
+    computed_with : ComputedWith
+        The tool, its version and the versions of its formulas (Nogat DAT-7.3)
     hydrolog_version : str
-        The version of Hydrolog that computed it
+        The old name of ``computed_with.version``
     formula_versions : dict[str, int]
         The formula_version of each of Hydrolog's formulas it depends on
     """
@@ -1522,8 +1565,11 @@ class HydrographResponse(BaseModel):
             "and SG need none"
         ),
     )
+    computed_with: ComputedWith = Field(..., description="What computed the hydrograph")
     hydrolog_version: str = Field(
-        ..., description="The version of Hydrolog that computed the hydrograph"
+        ...,
+        description="The old name of `computed_with.version`",
+        json_schema_extra={"deprecated": True},
     )
     formula_versions: dict[str, int] = Field(
         ...,
@@ -1553,10 +1599,11 @@ class TerrainProfileResponse(BaseModel):
     """Response model for terrain profile."""
 
     distances_m: list[float] = Field(..., description="Cumulative distances [m]")
-    elevations_m: list[float] = Field(
+    elevations_m: list[float | None] = Field(
         ...,
-        description="Elevations [m a.s.l.]; 0.0 at the samples that dem_gaps marks",
+        description="Elevations [m a.s.l.]; null at the samples that dem_gaps marks",
     )
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     dem_gaps: list[bool] = Field(
         ...,
         description="True at each sample where the DEM has no data (off its extent): "
@@ -1738,6 +1785,7 @@ class IdentifyPointResponse(BaseModel):
     elevation_m: float = Field(
         ..., description="Terrain elevation of the DEM [m a.s.l.]"
     )
+    vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     slope_percent: float | None = Field(
         None, description="Terrain slope of the DEM [%]"
     )
@@ -1899,6 +1947,9 @@ class TerrainLayer(RasterLayer):
     color_max_m: float = Field(..., description="Height of the last colour [m a.s.l.]")
     elevation_min_m: float = Field(..., description="Lowest height [m a.s.l.]")
     elevation_max_m: float = Field(..., description="Highest height [m a.s.l.]")
+    vertical_crs: str | None = Field(
+        None, description="The system of the heights; absent when unknown"
+    )
     image: bool = Field(..., description="Whether `layers image` has it")
     collection: str | None = Field(
         None, description="Its id in `/ogcapi/collections`; absent without tiles"
@@ -1988,7 +2039,9 @@ class InstanceDescription(BaseModel):
         ..., description="TERYT codes of the BDOT10k packages; null when unknown"
     )
     nmt: dict[str, Any] = Field(
-        ..., description="`resolution_m` of the NMT and the `segment` of its store"
+        ...,
+        description="`resolution_m` of the NMT, the `segment` of its store and "
+        "`vertical_crs`, the system of its heights",
     )
     hsg: dict[str, Any] | None = Field(
         ..., description="`depth_rule` of the soil groups and the `segment`"
@@ -2006,25 +2059,60 @@ class InstanceDescription(BaseModel):
     generated_at: str = Field(..., description="When it was written (RFC 3339)")
 
 
-def _former_name(new: str, *, ge: float) -> Any:
-    """Return the field of an option's former name (AGI-3.20), hidden in the catalog."""
-    return Field(
-        None,
-        ge=ge,
-        deprecated=True,
-        description=f"Former name of `{new}`, accepted until Hydrograf {REMOVED_IN}",
+class DataProducer(BaseModel):
+    """The program that gives the data."""
+
+    tool: str = Field(..., description="`hydrograf`")
+    version: str = Field(..., description="Its version")
+
+
+class DataInput(BaseModel):
+    """A file a loaded set was made from; what is not known is null (DAT-7.1)."""
+
+    loaded_set: Literal[
+        "streams", "bdot_streams", "land_cover", "soil_hsg", "depressions", "sewers"
+    ] = Field(
+        ...,
+        description="The data made from it: `streams` with the sub-catchments, the "
+        "BDOT10k lines, the land cover, the soil groups, the depressions or the "
+        "sewers. All other members null: loaded before the origin was recorded",
     )
+    provider: str | None = Field(
+        ..., description="The provider's id, `GUGIK`; null for the operator's own file"
+    )
+    dataset: str | None = Field(..., description="The key of the dataset")
+    version: str | None = Field(
+        ...,
+        description="Its version in the Kartograf store, a directory below the root",
+    )
+    area_code: str | None = Field(
+        ..., description="The sheet or the county of the file, as its provider names it"
+    )
+    sha256: str | None = Field(..., description="The SHA-256 of the file")
+    loaded_at: str | None = Field(..., description="When it was loaded (RFC 3339, UTC)")
+    run_id: str | None = Field(
+        ..., description="The run that loaded it, one id for all that a run loads"
+    )
+
+
+class DataProvenance(BaseModel):
+    """Who gives the data and what they were made from (Nogat DAT-7.1)."""
+
+    producer: DataProducer
+    inputs: list[DataInput] = Field(..., description="The files, set by set")
+
+
+class DataProvenanceList(BaseModel):
+    """The files the data of an instance were made from."""
+
+    provenance: DataProvenance
 
 
 class DepressionsQuery(BaseModel):
     """The options of ``depressions list``, in the query of its GET route."""
 
-    FORMER_NAMES: ClassVar[dict[str, str]] = {
-        "min_volume": "min_volume_m3",
-        "max_volume": "max_volume_m3",
-        "min_area": "min_area_m2",
-        "max_area": "max_area_m2",
-    }
+    # An unknown filter is refused: passed over, it would give every depression
+    model_config = ConfigDict(extra="forbid")
 
     min_volume_m3: float = Field(0, ge=0, description="Minimum volume [m3]")
     max_volume_m3: float = Field(1e9, ge=0, description="Maximum volume [m3]")
@@ -2035,37 +2123,6 @@ class DepressionsQuery(BaseModel):
         description="Bounding box 'minlon,minlat,maxlon,maxlat' (WGS84)",
         examples=["16.9,52.3,17.4,52.6"],
     )
-    min_volume: float | None = _former_name(FORMER_NAMES["min_volume"], ge=0)
-    max_volume: float | None = _former_name(FORMER_NAMES["max_volume"], ge=0)
-    min_area: float | None = _former_name(FORMER_NAMES["min_area"], ge=0)
-    max_area: float | None = _former_name(FORMER_NAMES["max_area"], ge=0)
-
-    @model_validator(mode="after")
-    def take_former_names(self) -> "DepressionsQuery":
-        """Take the value of a former name under its new one; the two must agree.
-
-        FastAPI fills the defaults of a query before the validation, so an option left
-        out is one that has its default, not one missing in ``model_fields_set``.
-        """
-        for old, new in self.former_names_given().items():
-            # Read past the descriptor of a deprecated field, which warns
-            value = self.__dict__[old]
-            default = type(self).model_fields[new].default
-            if getattr(self, new) not in (default, value):
-                raise ValueError(
-                    f"Opcje {old} i {new} mają różne wartości; podaj tylko {new} "
-                    f"({old} to jej dawna nazwa)."
-                )
-            setattr(self, new, value)
-        return self
-
-    def former_names_given(self) -> dict[str, str]:
-        """Return the former names the request gave, each with its new name."""
-        return {
-            old: new
-            for old, new in self.FORMER_NAMES.items()
-            if self.__dict__[old] is not None
-        }
 
 
 class DepressionsResponse(BaseModel):

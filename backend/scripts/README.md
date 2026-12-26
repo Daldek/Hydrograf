@@ -9,7 +9,7 @@ leave in PostGIS, in `instance/data/` and in `instance/tiles/` (ADR-021, ADR-022
   `.venv/bin/python -m scripts.<name>` (or `uv run python -m scripts.<name>`).
 - A running PostgreSQL/PostGIS database with the Alembic migrations applied (`bootstrap.py` does
   both).
-- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.16.1` (0.16.1) in `backend/pyproject.toml` (range `>=0.16.0,<0.17`, installed by `uv sync --locked`; details in
+- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.17.0` (0.17.0) in `backend/pyproject.toml` (range `>=0.17.0,<0.18`, installed by `uv sync --locked`; details in
   [docs/integrations/KARTOGRAF.md](../../docs/integrations/KARTOGRAF.md)):
   - NMT (DEM): elevation data from GUGiK
   - BDOT10k: one GeoPackage package per county (*powiat*) from GUGiK, every layer; the land cover
@@ -58,7 +58,7 @@ Every script follows one convention (Nogat AGI §3; `scripts/_cli.py`). `--help`
   a failure of the script. 10: some of the counties of a download failed; 11: all of them.
 - `clean.py` asks only at a terminal; without one it needs `--yes`.
 
-**The former names** work until version 0.15.0: the run, `--help` and a failed run name the new one. Values apart by spaces (`--sheets A B`) work as long.
+**The names before 0.13.0** are refused, as are values apart by spaces (`--sheets A B`).
 
 | Scripts | Before | Now |
 |---|---|---|
@@ -1002,7 +1002,7 @@ cd backend
 | `--buffer-km` | the buffer radius in km | 5 |
 | `--teryt` | the TERYT code of a county (4 digits) | - |
 | `--sheet` | a sheet code | - |
-| `--provider` | `bdot10k` or `corine` | `bdot10k` |
+| `--provider` | `bdot10k`, or `corine`, which needs the key file of a CLMS account | `bdot10k` |
 | `--year` | the CORINE reference year (1990, 2000, 2006, 2012, 2018) | 2018 |
 | `--root` | the Kartograf store | `../cache/kartograf` |
 | `--metadata-cache-file` | the SQLite metadata cache | none |
