@@ -43,7 +43,7 @@ In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets
 page, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.13.1 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.15.0 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the operator's page)
 docker compose up -d --build   # PostGIS, API and nginx
@@ -431,6 +431,16 @@ nginx listens on port 8080 inside its container, without root, so a deployment's
 `docker/nginx.conf` says `listen 8080;`. The database is on a network without a way out and
 cannot be published on the host; for a query by hand use `docker compose exec db psql`.
 
+### Upgrading to 0.15.0
+
+From 0.13.0 or 0.13.1: check out the release, build the API's image and start the stack. The service `migrate`
+runs migration 011, which adds the table of the origins of the loaded data; nothing is loaded again. Data
+loaded before keep an unknown origin, and [`scripts.write_instance_info`](../backend/scripts/README.md#write_instance_infopy-the-description-of-the-instance)
+writes the system of their heights into `instance.json`. Before the upgrade give the options of your own calls of the scripts their
+present names: the former ones are refused now ([the scripts' README](../backend/scripts/README.md#the-command-line)).
+Where sheets of the terrain model overlap, the newer flight counts from the next preprocessing on. An older instance does the
+steps of [Upgrading to 0.13.0](#upgrading-to-0130) with this release.
+
 ### Upgrading to 0.13.1
 
 From 0.13.0 nothing has to be prepared: check out the release, build the API's image and start the stack. An older instance does the steps
@@ -718,8 +728,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.13.1 comes with
-Hydrolog v0.18.1 and Kartograf v0.16.1.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.15.0 comes with
+Hydrolog v0.19.0 and Kartograf v0.17.0.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).
