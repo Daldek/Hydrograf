@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Hydrograf needs Kartograf `>=0.19.0,<0.20` and pins its tag `v0.19.0`. A set with `--resolution 5m` then has the sheets of the terrain that GUGiK published only as lists of points, and the sheets of a large outline are found in seconds.
+
 ### Fixed
 
 - **A request that the database had no time for is answered 503 with `Retry-After`**, so a client knows to ask again: `store_unavailable` with the reason `query_timeout` (over 5 s for a tile of the map, over the limit of the server for another request) or `no_free_connection`. It was a 500 `internal_error`, with a traceback in the log for each. No cache keeps the answer. The result of a failed job is as before.

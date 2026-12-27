@@ -516,7 +516,7 @@ This document defines precisely:
 - Alembic (database migrations)
 **Own libraries:**
 - Hydrolog 0.20.0 (tag `v0.20.0`, range `>=0.20.0,<0.21`; hydrological calculations)
-- Kartograf 0.18.0 (tag `v0.18.0`, range `>=0.18.0,<0.19`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
+- Kartograf 0.19.0 (tag `v0.19.0`, range `>=0.19.0,<0.20`; it selects the sheets by the features of `--geometry`; downloading the DEM, land cover, HSG, BDOT10k)
 - Obserwator is no dependency (ADR-099): the form only names it as a place to look a design depth up, and the browser imports its series export as an own rainfall series
 - Hydrograf 0.16.0 pins the tags Hydrolog `v0.20.0` and Kartograf `v0.18.0` (REL-5.3), and its ranges start at them.
 - Hydrograf 0.15.0 pinned the tags Hydrolog `v0.19.0` and Kartograf `v0.17.0` (REL-5.3), and its ranges start at them.

@@ -55,8 +55,8 @@ dependencies = [
     # Ecosystem producers (REL-2.1, REL-5.3, ADR-060, ADR-061): spatial data download of
     # Kartograf (NMT, BDOT10k, CORINE, SoilGrids) and the calculations of Hydrolog. Each
     # range starts at the minor release pinned in `[tool.uv.sources]` (REL-5.6), with the upper bound of REL-5.2:
-    # Kartograf 0.18 and Hydrolog 0.20.
-    "kartograf>=0.18.0,<0.19",
+    # Kartograf 0.19 and Hydrolog 0.20.
+    "kartograf>=0.19.0,<0.20",
     "hydrolog>=0.20.0,<0.21",
     # Who may ask the server: the clients' keys, the proxy, the hosts (AGI-6.9, AGI-6.13)
     "tuga>=0.1.0,<0.2",
@@ -104,7 +104,7 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 [tool.uv.sources]
 # The release tags (REL-5.3, REL-6.4) of Kartograf, Hydrolog, with its git dependencies
 # Szkarpawa and Statystyk at the tags it pins, and Tuga.
-kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.18.0" }
+kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.19.0" }
 hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.20.0" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.1" }
 
