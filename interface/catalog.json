@@ -46,7 +46,7 @@
           "rules": [
             "Zacznij tutaj, potem zapytaj commands schema o jedno polecenie."
           ],
-          "summary": "Wypisz polecenia Hydrografu z ich trasami i skutkami."
+          "summary": "Wypisz polecenia Hydrografa z ich trasami i skutkami."
         }
       },
       "name": "commands list",
@@ -271,7 +271,7 @@
             "notices": [],
             "result": {
               "hydrograph": {
-                "peak_discharge_m3s": 7.866,
+                "peak_discharge_m3_per_s": 7.866,
                 "time_to_peak_min": 310.0
               },
               "precipitation": {
@@ -1716,5 +1716,5 @@
   ],
   "schema": "hydrograf-commands/1",
   "tool": "hydrograf",
-  "version": "0.15.0"
+  "version": "0.16.0"
 }

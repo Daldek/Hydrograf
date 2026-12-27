@@ -248,7 +248,7 @@ class TestIdentifyPoint:
         assert problem["code"] == "no_data"
         assert problem["details"]["reason"] == "outside_data_area"
         assert problem["detail"] == (
-            "Brak danych w tym miejscu: punkt leży poza obszarem danych Hydrografu."
+            "Brak danych w tym miejscu: punkt leży poza obszarem danych Hydrografa."
         )
         assert problem["hint"] == "Kliknij w obszarze objętym danymi."
         database["land_cover_at"].assert_not_called()

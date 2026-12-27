@@ -3,9 +3,7 @@
 ``schemas/hydrograf-<kind>-1.schema.json`` describes the domain document of each command
 of the catalog, the ``result`` of its envelope, from the Pydantic model the OpenAPI
 document shows (``api.catalog``). The two documents of the catalog itself have Nogat's
-schemas. Unknown fields are allowed. A field that Nogat's data model renames stands
-under both names, the old one ``deprecated`` (``core.field_names``); a document has one
-of them.
+schemas. Unknown fields are allowed.
 
 Usage (in ``backend/``)::
 
@@ -20,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 from core.errors import ConflictError
-from core.field_names import RENAMED
 from scripts._cli import Parser, Result, run, tr
 
 DIRECTORY = Path(__file__).resolve().parents[2] / "schemas"
@@ -30,42 +27,6 @@ _BASE = "https://github.com/Daldek/Hydrograf/blob/main/schemas"
 def file_name(document: str) -> str:
     """Return the file of the schema of ``hydrograf-<kind>/<n>``."""
     return f"{document.replace('/', '-')}.schema.json"
-
-
-def _with_both_names(node: Any) -> None:
-    """Add to every object the present names beside the old ones, in place."""
-    if isinstance(node, list):
-        for item in node:
-            _with_both_names(item)
-        return
-    if not isinstance(node, dict):
-        return
-    for value in node.values():
-        _with_both_names(value)
-    properties = node.get("properties")
-    if not isinstance(properties, dict):
-        return
-    required = node.get("required", [])
-    either = []
-    named: dict[str, Any] = {}
-    for name, schema in properties.items():
-        present = RENAMED.get(name)
-        if present is not None:
-            named[present] = schema
-            schema = {
-                "deprecated": True,
-                **schema,
-                "description": f"The old name of `{present}`",
-            }
-            if name in required:
-                required.remove(name)
-                either.append(
-                    {"anyOf": [{"required": [present]}, {"required": [name]}]}
-                )
-        named[name] = schema
-    node["properties"] = named
-    if either:
-        node["allOf"] = either
 
 
 def schemas() -> dict[str, dict[str, Any]]:
@@ -80,7 +41,6 @@ def schemas() -> dict[str, dict[str, Any]]:
         name = file_name(command.result)
         model = document_model(command.result, command.document, command.result)
         body = model.model_json_schema()
-        _with_both_names(body)
         body["properties"]["schema"] = {"const": command.result}
         body["required"] = ["schema", *body.get("required", [])]
         found[name] = {

@@ -14,7 +14,7 @@
     "height_m": 2347.0
   },
   "expected": {
-    "relief_ratio": 42.0568,
-    "divide_slope": 10.5129
+    "relief_ratio_m_per_km": 42.0568,
+    "divide_slope_m_per_km": 10.5129
   }
 }

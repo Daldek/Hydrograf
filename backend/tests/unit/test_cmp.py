@@ -85,7 +85,9 @@ def _slopes(
         segment_idx=1,
         threshold_m2=10_000,
     )
-    return {name: found[name] for name in ("relief_ratio", "divide_slope")}
+    return {
+        name: found[name] for name in ("relief_ratio_m_per_km", "divide_slope_m_per_km")
+    }
 
 
 def _cover(function: Callable[..., Any], folder: Path, *, layers: Any):
@@ -115,15 +117,15 @@ def _shares(function: Callable[..., Any], folder: Path, *, rows: Any):
 
     found = function([ComplexRow(*row) for row in rows])
     return {
-        "shares": {row["category"]: row["percentage"] for row in found["categories"]},
+        "shares": {row["category"]: row["area_percent"] for row in found["categories"]},
         **{
             name: found[name]
             for name in (
                 "total_area_m2",
                 "weighted_imperviousness",
-                "forest_pct",
-                "urban_pct",
-                "hsg_assumed_pct",
+                "forest_percent",
+                "urban_percent",
+                "hsg_assumed_percent",
             )
         },
     }

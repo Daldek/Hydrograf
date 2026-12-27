@@ -37,6 +37,7 @@ from rasterio.warp import calculate_default_transform
 from rasterio.windows import Window
 
 from core.errors import InvalidRequestError
+from core.height_systems import horizontal_crs
 from scripts._cli import Parser, Result, files_result, run, run_program, tr
 from scripts._options import add_hillshade, add_metadata_output, add_raster
 from utils.dem_color import (
@@ -85,7 +86,7 @@ def generate_tiles(
     with tempfile.TemporaryDirectory(prefix="dem_tiles_", dir=work_dir) as tmp:
         colored = Path(tmp) / "dem_rgba.tif"
         with rasterio.open(input_path) as src:
-            src_crs = src.crs or source_crs
+            src_crs = horizontal_crs(src.crs) if src.crs else source_crs
             if src_crs is None:
                 raise InvalidRequestError(
                     "cli_raster_without_crs",

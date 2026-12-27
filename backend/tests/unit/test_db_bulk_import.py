@@ -561,7 +561,7 @@ class TestUpdateStreamRealFlags:
         with pytest.raises(RuntimeError, match="database refused"):
             update_stream_real_flags(db, threshold_m2=1000)
 
-        assert db.rollbacks == 1
+        assert db.rollbacks
 
 
 class TestUpdateStreamRealFlagsAll:

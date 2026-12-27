@@ -115,8 +115,8 @@ def test_the_hydrograph_is_that_of_the_same_rain_as_a_series(client):
         },
     )
 
-    assert storm["hydrograph"]["peak_discharge_m3s"] == pytest.approx(
-        series["hydrograph"]["peak_discharge_m3s"], rel=1e-4
+    assert storm["hydrograph"]["peak_discharge_m3_per_s"] == pytest.approx(
+        series["hydrograph"]["peak_discharge_m3_per_s"], rel=1e-4
     )
     assert (
         storm["hydrograph"]["time_to_peak_min"]

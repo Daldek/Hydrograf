@@ -1324,7 +1324,12 @@ def check(
         raw, area, water, dem, transform, nodata, catchments, burning
     )
     del dem
-    lines.to_file(out, layer="odcinki", driver="GPKG")
+    lines.to_file(
+        out,
+        layer="odcinki",
+        driver="GPKG",
+        dataset_metadata={"hydrograf_schema": "hydrograf-stream-directions/1"},
+    )
     nodes.to_file(out, layer="wezly", driver="GPKG")
     courses.to_file(out, layer="cieki", driver="GPKG")
     return summarize(lines)

@@ -14,9 +14,9 @@ class TestHsgStats:
     def test_valid_hsg_stats(self):
         stats = HsgStats(
             categories=[
-                HsgCategory(group="B", percentage=60.0, area_m2=1_000_000),
-                HsgCategory(group="C", percentage=30.0, area_m2=500_000),
-                HsgCategory(group="A", percentage=10.0, area_m2=166_666),
+                HsgCategory(group="B", area_percent=60.0, area_m2=1_000_000),
+                HsgCategory(group="C", area_percent=30.0, area_m2=500_000),
+                HsgCategory(group="A", area_percent=10.0, area_m2=166_666),
             ],
             dominant_group="B",
         )
@@ -88,9 +88,9 @@ class FakeSession:
         return SimpleNamespace(fetchall=lambda: self.rows)
 
 
-def row(group, area_m2, percentage):
+def row(group, area_m2, area_percent):
     return SimpleNamespace(
-        hsg_group=group, total_area_m2=area_m2, percentage=percentage
+        hsg_group=group, total_area_m2=area_m2, area_percent=area_percent
     )
 
 
@@ -107,8 +107,8 @@ class TestGetHsgForBoundary:
 
         assert stats == {
             "categories": [
-                {"group": "B", "area_m2": 7500.5, "percentage": 75.005},
-                {"group": "A", "area_m2": 2500.0, "percentage": 24.995},
+                {"group": "B", "area_m2": 7500.5, "area_percent": 75.005},
+                {"group": "A", "area_m2": 2500.0, "area_percent": 24.995},
             ],
             "dominant_group": "B",
         }

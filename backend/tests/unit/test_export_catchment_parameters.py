@@ -14,6 +14,7 @@ from itertools import combinations
 
 import geopandas as gpd
 import numpy as np
+import pyogrio
 import pytest
 import rasterio
 from pyproj import CRS
@@ -175,7 +176,7 @@ def test_a_delineated_watershed_gets_the_values_of_the_panel(
             differences.append(
                 (outlet_idx, "outlet_elevation_m", panel.outlet.elevation_m, row)
             )
-        shares = {c.category: c.percentage for c in panel.land_cover_stats.categories}
+        shares = {c.category: c.area_percent for c in panel.land_cover_stats.categories}
         exported = {
             category: row[f"lc_{category}_pct"]
             for category, *_ in LAND_COVER
@@ -479,6 +480,11 @@ def test_the_export_writes_the_polygons_their_columns_and_units(
 
     written = gpd.read_file(output, layer="parametry")
     units = gpd.read_file(output, layer="parametry_units")
+    info = pyogrio.read_info(output, layer="parametry")
+    assert info["dataset_metadata"] == {
+        "hydrograf_schema": "hydrograf-catchment-parameters/1"
+    }
+    assert "attribution" in info["layer_metadata"]
     assert count == 2
     assert list(written.columns) == [
         "ID_HYD_10",

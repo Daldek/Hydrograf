@@ -64,6 +64,7 @@ from pathlib import Path
 from typing import Any
 
 from core.errors import InternalError, NoDataError
+from core.height_systems import heights_crs, sheets_vertical_crs
 from scripts._cli import Parser, Remark, Result, run, tr
 from scripts._options import add_point, add_scale, add_waterbodies
 
@@ -211,12 +212,14 @@ def prepare_area(
     # Try VRT first, fallback to GeoTIFF if GDAL unavailable
     mosaic_path = output_dir / "dem_mosaic.vrt"
 
+    vertical = sheets_vertical_crs(downloaded_files)
     try:
         mosaic_path = create_vrt_mosaic(
             input_files=in_precedence(downloaded_files),
             output_vrt=mosaic_path,
             resolution="highest",
             nodata=-9999.0,
+            target_crs=heights_crs(vertical) if vertical else None,
         )
 
         # Log mosaic info
