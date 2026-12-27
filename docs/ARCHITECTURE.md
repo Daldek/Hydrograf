@@ -338,7 +338,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.0",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.1",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -354,7 +354,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.0",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -372,7 +372,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.0",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -401,7 +401,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.16.0", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
+ "services": [{"tool": "hydrograf", "version": "0.16.1", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
                "capabilities": ["watershed", "network", "hydrograph", "terrain", "point",
                                 "depressions", "layers", "instance", "catalog", "jobs"],
                "attribution": [...], "terms_notice": [...]}]}         // as layers attribution gives them
@@ -461,14 +461,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.16.0"
+  "version": "0.16.1"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "reason": "database_unavailable"
 }
 ```
