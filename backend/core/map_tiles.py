@@ -17,6 +17,17 @@ from core.errors import NotFoundError
 HALF_WORLD_M: Final = 20037508.3427892
 # The last matrix of WebMercatorQuad
 LAST_ZOOM: Final = 24
+# A slow query must not hold a connection of the pool (SEC-008)
+TIME_LIMIT_MS: Final = 5000
+
+# The first spatial statement of a connection loads PostGIS, GEOS and PROJ with its
+# database: 0.05 s, but 7 to 32 s measured where a loaded disk has to read them again
+_LOAD_POSTGIS: Final = text("""
+    SELECT ST_AsMVTGeom(
+        ST_Transform(ST_SetSRID(ST_MakePoint(500000, 300000), 2180), 3857),
+        ST_MakeEnvelope(0, 0, 1, 1, 3857)
+    )
+""")
 
 _STREAMS: Final = text("""
     WITH mvt_data AS (
@@ -125,11 +136,20 @@ def require_tile(z: int, row: int, col: int) -> None:
 
 
 def _tile(db: Session, query: TextClause, z: int, x: int, y: int, **more: int) -> bytes:
-    """Return the tile of ``query``, empty where the layer has nothing."""
-    # A slow query must not hold a connection of the pool (SEC-008)
-    db.execute(text("SET LOCAL statement_timeout = '5s'"))
+    """Return the tile of ``query``, empty where the layer has nothing.
+
+    Raises
+    ------
+    sqlalchemy.exc.OperationalError
+        The query met ``TIME_LIMIT_MS``; ``api.errors`` answers it.
+    """
     size = 2 * HALF_WORLD_M / 2**z
     west, north = -HALF_WORLD_M + x * size, HALF_WORLD_M - y * size
+    _load_postgis(db)
+    db.execute(
+        text("SELECT set_config('statement_timeout', :limit_ms, true)"),
+        {"limit_ms": str(TIME_LIMIT_MS)},
+    )
     row = db.execute(
         query,
         {
@@ -141,6 +161,14 @@ def _tile(db: Session, query: TextClause, z: int, x: int, y: int, **more: int) -
         },
     ).fetchone()
     return bytes(row[0]) if row and row[0] else b""
+
+
+def _load_postgis(db: Session) -> None:
+    """Load PostGIS into a new connection, outside the time limit of a tile."""
+    kept = db.connection().info  # as long as the connection
+    if not kept.get("has_postgis"):
+        db.execute(_LOAD_POSTGIS)
+        kept["has_postgis"] = True
 
 
 def streams(threshold_m2: int, z: int, x: int, y: int, db: Session) -> bytes:

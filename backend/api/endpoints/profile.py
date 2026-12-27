@@ -146,5 +146,4 @@ def terrain_profile(request: TerrainProfileRequest, db: Session) -> Outcome:
     except HydrografError:
         raise
     except Exception as e:
-        logger.error(f"Error extracting terrain profile: {e}", exc_info=True)
         raise InternalError("profile_failed", reason="profile_failed") from e

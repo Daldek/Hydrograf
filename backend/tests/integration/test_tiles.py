@@ -132,36 +132,6 @@ class TestThresholdsEndpoint:
         assert data["catchments"] == []
         app.dependency_overrides.clear()
 
-    def test_catchments_table_missing_graceful(self, client):
-        """Test graceful handling when stream_catchments table doesn't exist."""
-        mock_session = MagicMock()
-        call_count = 0
-
-        def execute_side_effect(query, params=None):
-            nonlocal call_count
-            result = MagicMock()
-            call_count += 1
-            if call_count == 1:
-                # stream_network returns data
-                row = MagicMock()
-                row.__getitem__ = lambda self, idx: 10000 if idx == 0 else None
-                result.fetchall.return_value = [row]
-            else:
-                # stream_catchments raises
-                raise Exception("relation does not exist")
-            return result
-
-        mock_session.execute.side_effect = execute_side_effect
-        app.dependency_overrides[get_db] = lambda: mock_session
-
-        response = client.get("/api/v1/layers/thresholds")
-        data = response.json()["result"]
-
-        assert response.status_code == 200
-        assert data["streams"] == [10000]
-        assert data["catchments"] == []
-        app.dependency_overrides.clear()
-
 
 class TestPreGeneratedTiles:
     """The OGC API gives the tile the map takes of ``instance/tiles`` (ADR-100)."""

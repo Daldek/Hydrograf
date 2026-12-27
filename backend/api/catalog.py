@@ -797,7 +797,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=("validation_error",),
+        errors=("validation_error", "store_unavailable"),
         summary_pl="Wypisz zagłębienia terenu według objętości i powierzchni, "
         "opcjonalnie w prostokącie.",
         description_pl=(
@@ -831,7 +831,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=(),
+        errors=("store_unavailable",),
         summary_pl="Podaj, które opcjonalne warstwy mapy mają dane na tym serwerze.",
         description_pl=(
             "`sewer` jest true, gdy serwer ma sieć kanalizacji. Kiedy: do ukrycia "
@@ -868,7 +868,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=(),
+        errors=("store_unavailable",),
         summary_pl="Wypisz progi akumulacji spływu sieci cieków i zlewni "
         "elementarnych.",
         description_pl=(
@@ -953,7 +953,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=(),
+        errors=("store_unavailable",),
         summary_pl="Opisz warstwy mapy, które ma ten serwer, i skąd je czytać.",
         description_pl=(
             "Warstwa z `collection` to zestaw kafelków pod /ogcapi/collections; "
@@ -1137,7 +1137,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=(),
+        errors=("store_unavailable",),
         summary_pl="Wypisz pliki, z których powstały dane tego serwera, z wersjami i "
         "SHA-256.",
         description_pl=(

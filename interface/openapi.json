@@ -6328,6 +6328,28 @@
               }
             },
             "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "The catchment graph is not loaded.",
+                  "details": {
+                    "reason": "catchment_graph_unavailable"
+                  },
+                  "hint": "Try again in a moment.",
+                  "instance": "/api/v1/example",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Store unavailable"
           }
         },
         "security": [
@@ -7420,6 +7442,28 @@
               }
             },
             "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "The catchment graph is not loaded.",
+                  "details": {
+                    "reason": "catchment_graph_unavailable"
+                  },
+                  "hint": "Try again in a moment.",
+                  "instance": "/api/v1/example",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Store unavailable"
           }
         },
         "security": [
@@ -7497,6 +7541,28 @@
               }
             },
             "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "The catchment graph is not loaded.",
+                  "details": {
+                    "reason": "catchment_graph_unavailable"
+                  },
+                  "hint": "Try again in a moment.",
+                  "instance": "/api/v1/example",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Store unavailable"
           }
         },
         "security": [
@@ -7855,6 +7921,28 @@
               }
             },
             "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "The catchment graph is not loaded.",
+                  "details": {
+                    "reason": "catchment_graph_unavailable"
+                  },
+                  "hint": "Try again in a moment.",
+                  "instance": "/api/v1/example",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Store unavailable"
           }
         },
         "security": [
@@ -8482,6 +8570,28 @@
               }
             },
             "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "code": "store_unavailable",
+                  "detail": "The catchment graph is not loaded.",
+                  "details": {
+                    "reason": "catchment_graph_unavailable"
+                  },
+                  "hint": "Try again in a moment.",
+                  "instance": "/api/v1/example",
+                  "status": 503,
+                  "title": "Store unavailable",
+                  "type": "https://github.com/Daldek/Nogat/blob/main/standards/ERROR_REGISTRY.md#store_unavailable"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Store unavailable"
           }
         },
         "security": [

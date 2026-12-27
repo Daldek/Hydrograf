@@ -29,12 +29,19 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
+from psycopg2.errors import QueryCanceled
+from sqlalchemy.exc import OperationalError
 
 from api import catalog
 from api.envelope import Notice, Outcome
 from api.jobs import ACTIVE, Job, JobStore
 from api.main import app
-from core.errors import InvalidRequestError, NoDataError, UnsupportedError
+from core.errors import (
+    InternalError,
+    InvalidRequestError,
+    NoDataError,
+    UnsupportedError,
+)
 from core.version import get_version
 from models.schemas import HydrographRequest
 from tests.stand_in import StandIn
@@ -354,6 +361,28 @@ class TestFailure:
         [record] = [r for r in caplog.records if r.name == "api.jobs"]
         assert record.levelno == logging.ERROR
         assert record.exc_info is not None
+
+    def test_a_job_the_database_had_no_time_for_keeps_the_error_of_its_command(
+        self, client, monkeypatch
+    ):
+        """Asking for the result again brings the same one, so no ``Retry-After``."""
+
+        def slow(options, db):
+            try:
+                raise OperationalError("SELECT 1", {}, QueryCanceled()) from (
+                    QueryCanceled()
+                )
+            except OperationalError as error:
+                raise InternalError("identify_failed", reason="slow") from error
+
+        _serve(monkeypatch, slow)
+
+        document, response = _run_to_end(client)
+
+        assert document["state"] == "failed"
+        assert response.status_code == 500
+        assert response.json()["details"] == {"reason": "slow"}
+        assert "retry-after" not in response.headers
 
 
 class TestCancel:

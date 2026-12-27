@@ -17,6 +17,7 @@ preview are the real ones. Plan tests 19 to 21 of
 import json
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -33,13 +34,15 @@ from shapely.geometry import LineString, shape
 from shapely.geometry.base import BaseGeometry
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 import core.catchment_graph as cg_module
 from api.main import app
 from core import database
 from core.config import get_settings
 from core.db_bulk import update_stream_real_flags_all
-from core.watershed_service import build_land_cover_stats
+from core.watershed_service import build_hsg_stats, build_land_cover_stats
 from scripts.process_dem import process_dem
 from tests.conftest_db import requires_db
 from tests.fixtures.pipeline_run import (
@@ -271,6 +274,19 @@ def _network(
     The full run is a job of ``network delineate``, whose sessions (``get_db_session``,
     no ``get_db`` override here) open on the database ``engine`` bound.
     """
+    with _served(run_dir) as client:
+        if preview:
+            response = client.post(PREVIEW_URL, json=request)
+        else:
+            response = run_job(client, COMMAND, request)
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()["result"]
+    return body
+
+
+@contextmanager
+def _served(run_dir: Path) -> Iterator[TestClient]:
+    """The API on the database and its run, the catchment graph loaded."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("DEM_DIR", str(run_dir))
         # The graph of another database must not answer for this one; a request
@@ -280,17 +296,10 @@ def _network(
             cg_module.loaded_catchment_graph(db)
         assert cg_module.wait_for_catchment_graph(timeout_s=60) is not None
         get_settings.cache_clear()
-        client = TestClient(app)
         try:
-            if preview:
-                response = client.post(PREVIEW_URL, json=request)
-            else:
-                response = run_job(client, COMMAND, request)
+            yield TestClient(app)
         finally:
             get_settings.cache_clear()
-    assert response.status_code == 200, response.text
-    body: dict[str, Any] = response.json()["result"]
-    return body
 
 
 MOUTHS = {
@@ -406,6 +415,74 @@ class TestTheMeasuresOverPostgis:
 
         assert summed == _approx({c.category: c.area_m2 for c in whole.categories})
         assert set(summed) == {"las", "grunt_orny", "woda"}
+
+
+class TestTheDatabaseHasNoTimeForTheLandCoverOrTheSoils:
+    """No answer without them: it would be that of an area without the data."""
+
+    @pytest.fixture(params=["land_cover", "soil_hsg"])
+    def client(
+        self,
+        request: pytest.FixtureRequest,
+        run_dir: Path,
+        engine: Engine,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Iterator[TestClient]:
+        """The API while a table is locked, a query waiting 2 s at most."""
+        hurried = create_engine(
+            engine.url, connect_args={"options": "-c statement_timeout=2000"}
+        )
+        with _served(run_dir) as client, engine.connect() as other:
+            monkeypatch.setattr(database, "_engine", hurried)
+            database.SessionLocal.configure(bind=hurried)
+            other.execute(text(f"LOCK TABLE {request.param} IN ACCESS EXCLUSIVE MODE"))
+            try:
+                yield client
+            finally:
+                other.rollback()
+                database.SessionLocal.configure(bind=engine)
+                hurried.dispose()
+
+    def test_no_watershed(self, client):
+        place = point("A", OUTLET)
+        response = client.get(
+            "/api/v1/watershed/delineate",
+            params={
+                "latitude": place["latitude"],
+                "longitude": place["longitude"],
+                "threshold_m2": NETWORK_SNAP_THRESHOLD_M2,
+            },
+        )
+
+        assert response.status_code == 503, response.text
+        assert response.json()["details"]["reason"] == "query_timeout"
+        assert response.headers["cache-control"] == "no-store"
+
+    @pytest.mark.parametrize("command", ["hydrograph generate", COMMAND])
+    def test_no_job(self, client, command):
+        """Nor the refusal of a hydrograph for want of a CN."""
+        place = point("A", OUTLET)
+        storm = {
+            "latitude": place["latitude"],
+            "longitude": place["longitude"],
+            "duration_min": 60,
+            "precipitation_mm": 40,
+        }
+        response = run_job(client, command, MOUTHS if command == COMMAND else storm)
+
+        assert response.status_code == 500, response.text
+        assert response.json()["details"]["reason"] == (
+            "network_delineation_failed" if command == COMMAND else "hydrograph_failed"
+        )
+
+
+def test_soils_that_the_database_has_no_time_for_are_an_error(engine, run_dir):
+    """Of their own query, which follows that of the land cover."""
+    with engine.connect() as other, Session(engine) as db:
+        other.execute(text("LOCK TABLE soil_hsg IN ACCESS EXCLUSIVE MODE"))
+        db.execute(text("SET LOCAL statement_timeout = '1s'"))
+        with pytest.raises(OperationalError):
+            build_hsg_stats(SOILS[0][-1], db)
 
 
 def _reach_from(mouths: dict[str, Any], point_id: str) -> dict[str, Any]:
