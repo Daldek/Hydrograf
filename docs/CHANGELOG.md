@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The preprocessing with storm sewers finishes and keeps their water** (`sewer.enabled`; the fault is in every release from 0.5.0 to 0.13.1). A run that took a sewer file ended with an error before it wrote anything to the database. Behind that error the water of every inlet would have been lost: it ended at the cell before the inlet.
+- **The preprocessing with storm sewers finishes and keeps their water** (`sewer.enabled`; the fault is in every release from 0.5.0 to 0.15.0). A run that took a sewer file ended with an error before it wrote anything to the database. Behind that error the water of every inlet would have been lost: it ended at the cell before the inlet.
   **Who prepares again:** a deployment that wants its storm sewers in the network runs the preprocessing with `sewer.enabled`; the network it has was made without them. Without sewers nothing changes.
 - The water of a storm sewer whose outlet runs over the ground into the inlet of another sewer goes through that one too (`sewer.enabled`). It ended there, so the streams below the second outlet had too small an upstream area (`upstream_area_km2`), or none where they fell under a threshold. Sewers whose water comes back to their own inlets by way of other sewers are refused.
 - An uploaded boundary of a ZIP with `AREA.SHP`, or with the `._AREA.shp` that macOS adds, is read, and so is a name with two dots in it. Metres without a coordinate system are refused, not taken for degrees.
