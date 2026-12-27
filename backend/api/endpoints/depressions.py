@@ -4,7 +4,6 @@ The command ``depressions list`` (ADR-091).
 Terrain depressions (blue spots), filtered by volume and area.
 """
 
-import logging
 from typing import Any
 
 from sqlalchemy import text
@@ -13,8 +12,6 @@ from sqlalchemy.orm import Session
 from api.envelope import Outcome
 from core.errors import InternalError
 from models.schemas import DepressionsQuery, DepressionsResponse
-
-logger = logging.getLogger(__name__)
 
 
 def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
@@ -115,7 +112,6 @@ def list_depressions(options: DepressionsQuery, db: Session) -> Outcome:
         )
 
     except Exception as e:
-        logger.error(f"Error fetching depressions: {e}", exc_info=True)
         raise InternalError(
             "depressions_failed", reason="depressions_query_failed"
         ) from e

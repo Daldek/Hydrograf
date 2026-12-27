@@ -152,6 +152,7 @@
       },
       "errors": [
         "validation_error",
+        "store_unavailable",
         "rate_limited",
         "internal_error"
       ],
@@ -786,6 +787,7 @@
         "writes": "none"
       },
       "errors": [
+        "store_unavailable",
         "rate_limited",
         "internal_error"
       ],
@@ -1008,6 +1010,7 @@
         "writes": "none"
       },
       "errors": [
+        "store_unavailable",
         "rate_limited",
         "internal_error"
       ],
@@ -1368,6 +1371,7 @@
         "writes": "none"
       },
       "errors": [
+        "store_unavailable",
         "rate_limited",
         "internal_error"
       ],

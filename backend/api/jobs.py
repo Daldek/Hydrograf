@@ -287,17 +287,17 @@ class JobStore:
                     body,
                     None,
                 )
-            except HydrografError as error:
-                ended = ("failed", None, error)
             except Exception as error:
-                logger.error(
-                    "The job %s failed: %s", command.name, error, exc_info=True
+                failure = (
+                    error
+                    if isinstance(error, HydrografError)
+                    else InternalError("job_failed", reason="job_failed")
                 )
-                ended = (
-                    "failed",
-                    None,
-                    InternalError("job_failed", reason="job_failed"),
-                )
+                if failure.http_status >= 500:
+                    logger.error(
+                        "The job %s failed: %s", command.name, error, exc_info=True
+                    )
+                ended = ("failed", None, failure)
             with self._lock:
                 if job.cancel_requested:
                     self._end(job, "cancelled", body=self._cancelled(job))

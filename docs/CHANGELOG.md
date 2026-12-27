@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A tile of the map that is not ready in 5 s is answered 503 with `Retry-After`** (`store_unavailable`, reason `tile_timeout`), so a client knows to ask again. It was a 500 `internal_error`, with a traceback in the log for each tile. No cache keeps the answer.
+- **A request that the database had no time for is answered 503 with `Retry-After`**, so a client knows to ask again: `store_unavailable` with the reason `query_timeout` (over 5 s for a tile of the map, over the limit of the server for another request) or `no_free_connection`. It was a 500 `internal_error`, with a traceback in the log for each. No cache keeps the answer. The result of a failed job is as before.
 - **The first look at the map after a rest has all its tiles.** Every burst of tiles opened new connections to the database, and the first query of each read PostGIS from the disk: with a loaded disk that alone took more than the 5 s of a tile. The 15 connections of the server are now kept for a day, and the start of a new one does not count towards the limit.
 
 ## [0.16.0] - 2026-12-27

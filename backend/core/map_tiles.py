@@ -7,14 +7,11 @@ is simplified at one cell during the pipeline; ``ST_AsMVTGeom`` rounds it to the
 
 from typing import Final
 
-from psycopg2.errors import QueryCanceled
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import TextClause
 
-from core.errors import NotFoundError, StoreUnavailableError
+from core.errors import NotFoundError
 
 # Half the width of the world in EPSG:3857 [m]
 HALF_WORLD_M: Final = 20037508.3427892
@@ -22,8 +19,6 @@ HALF_WORLD_M: Final = 20037508.3427892
 LAST_ZOOM: Final = 24
 # A slow query must not hold a connection of the pool (SEC-008)
 TIME_LIMIT_MS: Final = 5000
-# When to ask again for a tile that was not made in time
-RETRY_AFTER_S: Final = 5
 
 # The first spatial statement of a connection loads PostGIS, GEOS and PROJ with its
 # database: 0.05 s, but 7 to 32 s measured where a loaded disk has to read them again
@@ -145,35 +140,26 @@ def _tile(db: Session, query: TextClause, z: int, x: int, y: int, **more: int) -
 
     Raises
     ------
-    StoreUnavailableError
-        ``tile_timeout``: the query met ``TIME_LIMIT_MS``, or no connection was free.
+    sqlalchemy.exc.OperationalError
+        The query met ``TIME_LIMIT_MS``; ``api.errors`` answers it.
     """
     size = 2 * HALF_WORLD_M / 2**z
     west, north = -HALF_WORLD_M + x * size, HALF_WORLD_M - y * size
-    try:
-        _load_postgis(db)
-        db.execute(
-            text("SELECT set_config('statement_timeout', :limit_ms, true)"),
-            {"limit_ms": str(TIME_LIMIT_MS)},
-        )
-        row = db.execute(
-            query,
-            {
-                "xmin": west,
-                "ymin": north - size,
-                "xmax": west + size,
-                "ymax": north,
-                **more,
-            },
-        ).fetchone()
-    except (OperationalError, PoolTimeoutError) as error:
-        if isinstance(error, OperationalError) and not isinstance(
-            error.orig, QueryCanceled
-        ):
-            raise
-        raise StoreUnavailableError(
-            "tile_timeout", reason="tile_timeout", retry_after_s=RETRY_AFTER_S
-        ) from error
+    _load_postgis(db)
+    db.execute(
+        text("SELECT set_config('statement_timeout', :limit_ms, true)"),
+        {"limit_ms": str(TIME_LIMIT_MS)},
+    )
+    row = db.execute(
+        query,
+        {
+            "xmin": west,
+            "ymin": north - size,
+            "xmax": west + size,
+            "ymax": north,
+            **more,
+        },
+    ).fetchone()
     return bytes(row[0]) if row and row[0] else b""
 
 

@@ -869,7 +869,6 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
             "invalid_parameters", reason="invalid_parameters", cause=str(e)
         ) from e
     except Exception as e:
-        logger.error(f"Error delineating watershed: {e}", exc_info=True)
         raise InternalError("delineation_failed", reason="delineation_failed") from e
 
 
@@ -937,7 +936,6 @@ def preview_watershed(request: DelineatePreviewRequest, db: Session) -> Outcome:
             "invalid_parameters", reason="invalid_parameters", cause=str(e)
         ) from e
     except Exception as e:
-        logger.error(f"Error previewing watershed: {e}", exc_info=True)
         raise InternalError(
             "delineation_preview_failed", reason="delineation_preview_failed"
         ) from e
