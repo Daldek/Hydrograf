@@ -831,7 +831,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                 },
             ),
         ),
-        errors=(),
+        errors=("store_unavailable",),
         summary_pl="Podaj, które opcjonalne warstwy mapy mają dane na tym serwerze.",
         description_pl=(
             "`sewer` jest true, gdy serwer ma sieć kanalizacji. Kiedy: do ukrycia "

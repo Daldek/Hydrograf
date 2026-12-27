@@ -20,6 +20,7 @@ from shapely import wkb
 from shapely.geometry import MultiPolygon, Point, Polygon, mapping, shape
 from shapely.ops import substring
 from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from core.attribution import DRAINAGE, SOILS, TOPOGRAPHY, ProviderLines, instance_lines
@@ -1369,6 +1370,8 @@ def build_land_cover_stats(
             hsg_assumed_percent=lc_data["hsg_assumed_percent"],
             covered_percent=lc_data["covered_percent"],
         )
+    except OperationalError:  # no time is not no data (get_land_cover_for_boundary)
+        raise
     except Exception as e:
         logger.debug(f"Land cover stats not available: {e}")
         return None
@@ -1410,6 +1413,8 @@ def build_hsg_stats(
             ],
             dominant_group=hsg_data["dominant_group"],
         )
+    except OperationalError:  # no time is not no data (get_land_cover_for_boundary)
+        raise
     except Exception as e:
         logger.debug(f"HSG stats not available: {e}")
         return None

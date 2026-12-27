@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A request that the database had no time for is answered 503 with `Retry-After`**, so a client knows to ask again: `store_unavailable` with the reason `query_timeout` (over 5 s for a tile of the map, over the limit of the server for another request) or `no_free_connection`. It was a 500 `internal_error`, with a traceback in the log for each. No cache keeps the answer. The result of a failed job is as before.
+- **A watershed that lost its land cover or its soils to the time limit is no longer given as one without data.** `watershed delineate` answered without `land_cover_stats`, `hsg_stats` and the CN, and `hydrograph generate` refused for a missing CN. The watershed is a 503 `query_timeout` now, and the jobs of the hydrograph and of `network delineate` fail. So do `layers availability`, which said that there are no storm sewers, and `layers thresholds`, which gave no thresholds of the sub-catchments.
 - **The first look at the map after a rest has all its tiles.** Every burst of tiles opened new connections to the database, and the first query of each read PostGIS from the disk: with a loaded disk that alone took more than the 5 s of a tile. The 15 connections of the server are now kept for a day, and the start of a new one does not count towards the limit.
 
 ## [0.16.0] - 2026-12-27

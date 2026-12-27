@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from api.main import app
 from core import map_tiles
+from core.config import get_settings
 from core.database import get_db
 from tests.conftest_db import requires_db
 from tests.scratch_db import scratch_database
@@ -23,11 +24,13 @@ TILE = "/ogcapi/collections/hydrograf-streams-100000/tiles/WebMercatorQuad/13/27
 # does not
 DEPRESSIONS = "/api/v1/depressions/list"
 THRESHOLDS = "/api/v1/layers/thresholds"
+AVAILABILITY = "/api/v1/layers/availability"
 # What each reads
 TABLES = {
     TILE: "stream_network",
     DEPRESSIONS: "depressions",
-    THRESHOLDS: "stream_network",
+    THRESHOLDS: "stream_catchments",
+    AVAILABILITY: "sewer_network",
 }
 
 
@@ -55,6 +58,7 @@ def one_connection(database: Engine, monkeypatch) -> Iterator[Engine]:
             yield db
 
     monkeypatch.setitem(app.dependency_overrides, get_db, session)
+    monkeypatch.setattr(get_settings(), "hydrograf_sewer_public", True)
     yield engine
     engine.dispose()
 
