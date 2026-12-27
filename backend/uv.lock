@@ -1016,7 +1016,7 @@ wheels = [
 
 [[package]]
 name = "hydrograf"
-version = "0.16.0.dev0"
+version = "0.16.0"
 source = { virtual = "." }
 dependencies = [
     { name = "affine" },
@@ -1082,8 +1082,8 @@ requires-dist = [
     { name = "geoalchemy2", specifier = ">=0.14.3" },
     { name = "geojson", specifier = ">=3.1.0" },
     { name = "geopandas", specifier = ">=0.14.2" },
-    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?rev=e0078694e6521f7f2c633438b5e026bfd0f609fa" },
-    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?rev=d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9" },
+    { name = "hydrolog", git = "https://github.com/Daldek/Hydrolog.git?tag=v0.20.0" },
+    { name = "kartograf", git = "https://github.com/Daldek/Kartograf.git?tag=v0.18.0" },
     { name = "matplotlib", marker = "extra == 'viz'", specifier = ">=3.8" },
     { name = "numba", specifier = ">=0.58" },
     { name = "numpy", specifier = ">=1.26.3" },
@@ -1104,7 +1104,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.12.0" },
     { name = "shapely", specifier = ">=2.0.2" },
     { name = "sqlalchemy", specifier = ">=2.0.25,<2.1" },
-    { name = "tuga", git = "https://github.com/Daldek/Tuga.git?rev=4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" },
+    { name = "tuga", git = "https://github.com/Daldek/Tuga.git?tag=v0.1.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.27.0" },
 ]
 provides-extras = ["viz"]
@@ -1121,13 +1121,13 @@ dev = [
     { name = "pytest-benchmark", specifier = ">=4.0" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "ruff", specifier = ">=0.8" },
-    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?rev=4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" },
+    { name = "tuga", extras = ["testing"], git = "https://github.com/Daldek/Tuga.git?tag=v0.1.1" },
 ]
 
 [[package]]
 name = "hydrolog"
-version = "0.20.0.dev0"
-source = { git = "https://github.com/Daldek/Hydrolog.git?rev=e0078694e6521f7f2c633438b5e026bfd0f609fa#e0078694e6521f7f2c633438b5e026bfd0f609fa" }
+version = "0.20.0"
+source = { git = "https://github.com/Daldek/Hydrolog.git?tag=v0.20.0#c2c463d035ff08e09a0d54d0966ac12594ffef2d" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -1198,8 +1198,8 @@ wheels = [
 
 [[package]]
 name = "kartograf"
-version = "0.18.0.dev0"
-source = { git = "https://github.com/Daldek/Kartograf.git?rev=d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9#d5914eb0dca3ab7b90f9e1318774f7e8af2d5cf9" }
+version = "0.18.0"
+source = { git = "https://github.com/Daldek/Kartograf.git?tag=v0.18.0#22178d0a83f2966b72df0cdc1a2baac130e62853" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3065,8 +3065,8 @@ wheels = [
 
 [[package]]
 name = "statystyk"
-version = "0.6.0.dev0"
-source = { git = "https://github.com/Daldek/Statystyk?rev=7620d189d710dcd753f64276c7d59441485a8390#7620d189d710dcd753f64276c7d59441485a8390" }
+version = "0.6.0"
+source = { git = "https://github.com/Daldek/Statystyk?rev=v0.6.0#3b4f5b220fe7feee4fd8da0c44d7e4dcf844051f" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
@@ -3075,8 +3075,8 @@ dependencies = [
 
 [[package]]
 name = "szkarpawa"
-version = "0.9.0.dev0"
-source = { git = "https://github.com/Daldek/Szkarpawa?rev=5e2164657c1ac20a89b63f6492fb549c8d39eee2#5e2164657c1ac20a89b63f6492fb549c8d39eee2" }
+version = "0.9.0"
+source = { git = "https://github.com/Daldek/Szkarpawa?rev=v0.9.0#4e5a1aefe572145afd8430852faceef558b0201f" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
@@ -3086,7 +3086,7 @@ dependencies = [
 [[package]]
 name = "tuga"
 version = "0.1.1"
-source = { git = "https://github.com/Daldek/Tuga.git?rev=4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35#4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" }
+source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.1#4d2c2495a1162ca9a6f872e3e32ad033b0ac9b35" }
 
 [package.optional-dependencies]
 testing = [

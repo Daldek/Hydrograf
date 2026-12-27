@@ -5,7 +5,9 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.16.0] - 2026-12-27
+
+[Upgrading to 0.16.0](USAGE.md#upgrading-to-0160) has the steps.
 
 ### Fixed
 
@@ -22,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Hydrograf needs Kartograf `>=0.18.0.dev0,<0.19` and Hydrolog `>=0.20.0.dev0,<0.21`: the releases it is written for and, until they are out, their development versions.
+- Hydrograf needs Kartograf `>=0.18.0,<0.19` and Hydrolog `>=0.20.0,<0.21`, the releases it is written for, and pins their tags `v0.18.0` and `v0.20.0`.
 - **`scripts/analyze_watershed.py` computes a storm no longer than the time of concentration as `hydrograph generate` does**: the Beta hyetograph convolved with the unit hydrograph. It took such a storm to fall at once, so its peak was too high and did not depend on the duration. `method` of the results is always `convolution`.
 - **Breaking: the API, the exports and the hand-off write the names of Nogat's data model** (DAT-10.2). The numbers are the same.
   | Before | Now |
@@ -1719,7 +1721,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Daldek/Hydrograf/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Daldek/Hydrograf/compare/v0.13.1...v0.15.0
 [0.13.1]: https://github.com/Daldek/Hydrograf/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/Daldek/Hydrograf/compare/v0.12.0...v0.13.0
