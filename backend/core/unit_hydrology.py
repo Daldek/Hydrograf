@@ -223,7 +223,9 @@ def fill_whole_grid(
     grid = FilledGrid(
         output_dir / "filled.tif", output_dir / "fdir.tif", output_dir / "d8.tif"
     )
-    save_raster_geotiff(filled, metadata, grid.filled, nodata=nodata, dtype="float32")
+    save_raster_geotiff(
+        filled, metadata, grid.filled, nodata=nodata, dtype="float32", heights=True
+    )
     del filled
     save_raster_geotiff(fdir, metadata, grid.fdir, nodata=0, dtype="int16")
     del fdir

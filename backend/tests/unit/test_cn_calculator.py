@@ -80,7 +80,7 @@ class TestLandCoverFromKartograf:
 
         assert result["weighted_cn"] == 75.5
         assert result["total_area_m2"] == pytest.approx(1e6)
-        assert result["hsg_assumed_pct"] == 0.0
+        assert result["hsg_assumed_percent"] == 0.0
 
     def test_without_soil_data_there_is_no_cn_and_the_reason_is_given(
         self, county, tmp_path

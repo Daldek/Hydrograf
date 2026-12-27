@@ -115,7 +115,7 @@ def _make_morph_dict(area_km2: float = 10.0) -> dict[str, Any]:
         "elongation_ratio": 1.2,
         "form_factor": 0.44,
         "mean_width_km": 0.067,
-        "relief_ratio": 0.47,
+        "relief_ratio_m_per_km": 0.47,
         "hypsometric_integral": 0.5,
         "drainage_density_km_per_km2": 0.65,
         "stream_frequency_per_km2": 0.3,
@@ -560,8 +560,8 @@ class TestOutletFarFromThePoint:
         land_cover = LandCoverStats(
             categories=[],
             weighted_imperviousness=0.0,
-            forest_pct=100.0,
-            urban_pct=0.0,
+            forest_percent=100.0,
+            urban_percent=0.0,
             covered_percent=covered,
         )
 

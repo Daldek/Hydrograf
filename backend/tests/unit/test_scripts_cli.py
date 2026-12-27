@@ -57,6 +57,7 @@ PROGRAM = Program(
 REQUIRED = {
     "analyze_watershed": "--latitude 52 --longitude 17 --precipitation-mm 40",
     "bootstrap": "--bbox 16.90,51.40,16.95,51.45",
+    "delineate_dem": "--input-file x.tif --latitude 52 --longitude 17 --output-dir a",
     "download_dem": "--sheet N-34-131-C-c-2-1",
     "download_landcover": "--teryt 1465",
     "prepare_area": "--latitude 52 --longitude 17",
@@ -269,6 +270,19 @@ def test_a_clean_without_a_terminal_needs_yes(tmp_path, monkeypatch, capsys):
 
     assert _main("clean", "--only rasters --output-dir data --yes") == 0
     assert not raster.exists()
+
+
+def test_streams_that_do_not_exist_are_not_left_out(tmp_path, capsys):
+    """The run went on without burning them, as if none had been asked for."""
+    dem = tmp_path / "dem.tif"
+    dem.touch()
+
+    code = _main(
+        "process_dem", f"--input-file {dem} --streams-file no.gpkg --no-database"
+    )
+
+    assert code == 3
+    assert _error(capsys.readouterr().err)["details"]["flag"] == "--streams-file"
 
 
 @pytest.mark.parametrize(

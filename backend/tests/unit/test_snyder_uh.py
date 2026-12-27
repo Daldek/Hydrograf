@@ -340,8 +340,10 @@ class TestHydrographGeneratorSnyder:
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
         assert len(result.hydrograph.times_min) > 0
-        assert len(result.hydrograph.discharge_m3s) > 0
-        assert len(result.hydrograph.times_min) == len(result.hydrograph.discharge_m3s)
+        assert len(result.hydrograph.discharge_m3_per_s) > 0
+        assert len(result.hydrograph.times_min) == len(
+            result.hydrograph.discharge_m3_per_s
+        )
 
     def test_snyder_generator_positive_peak(self):
         """Snyder generator produces a positive peak discharge."""
@@ -358,7 +360,7 @@ class TestHydrographGeneratorSnyder:
         precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
-        assert result.peak_discharge_m3s > 0
+        assert result.peak_discharge_m3_per_s > 0
         assert result.time_to_peak_min > 0
         assert result.total_volume_m3 > 0
 
@@ -377,7 +379,7 @@ class TestHydrographGeneratorSnyder:
         precip = hyet.generate(total_mm=45.0, duration_min=60.0, timestep_min=5.0)
         result = gen.generate(precipitation=precip, timestep_min=5.0)
 
-        assert result.peak_discharge_m3s > 0
+        assert result.peak_discharge_m3_per_s > 0
 
     def test_snyder_requires_L_km(self):
         """Snyder generator raises error when L_km is missing."""
@@ -425,8 +427,8 @@ class TestHydrographGeneratorSnyder:
         result_snyder = gen_snyder.generate(precipitation=precip, timestep_min=5.0)
 
         # Different models should produce different peak discharges
-        assert result_scs.peak_discharge_m3s != pytest.approx(
-            result_snyder.peak_discharge_m3s, rel=0.01
+        assert result_scs.peak_discharge_m3_per_s != pytest.approx(
+            result_snyder.peak_discharge_m3_per_s, rel=0.01
         )
 
     def test_snyder_water_balance_consistency(self):

@@ -7,15 +7,18 @@ hook that collects these warnings after the log starts, as the server does;
 """
 
 import threading
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
+from hydrolog import NOTICES
 
 import api.endpoints.hydrograph
 from api.main import app
+from core import hydrolog_notices
 from core.database import get_db
 from tests.job_runner import run_job
 
@@ -114,6 +117,17 @@ def test_a_catchment_above_the_scs_area_range_gets_the_notice_in_polish(
     ]
     scs = "scs: area_km2=100.0 is outside its applicability range [0.0, 51.8]"
     assert sum(scs in message for message in logged) == 2
+
+
+def test_a_deprecated_name_is_for_the_log_not_for_the_person(client, log_records):
+    """Hydrolog tells the programmer to use another name (its code `deprecated`)."""
+    names = {"name": "urban_pct", "replacement": "urban_percent", "removed_in": "9"}
+    with hydrolog_notices.collect() as caught:
+        warnings.warn(NOTICES["deprecated"].warning(**names), stacklevel=1)
+
+    assert hydrolog_notices.notices(caught) == []
+    logged = [r["message"] for r in log_records() if r["event"] == "py.warnings"]
+    assert any("'urban_pct' is deprecated" in message for message in logged)
 
 
 def test_two_jobs_at_once_keep_their_own_notices(client, monkeypatch):

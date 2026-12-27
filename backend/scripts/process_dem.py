@@ -87,6 +87,7 @@ from core.raster_io import (
 from core.sewer_service import (
     build_sewer_graph,
     burn_inlets,
+    drain_into_inlets,
     insert_sewer_data,
     propagate_fa_downstream,
     reconstruct_inlet_fa,
@@ -1226,6 +1227,7 @@ def process_dem(
             output_dir / f"{base_name}_01_dem.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
 
     # Downsample if requested (OOM prevention for large rasters)
@@ -1278,6 +1280,7 @@ def process_dem(
                 output_dir / f"{base_name}_02a_burned.tif",
                 nodata=nodata,
                 dtype="float32",
+                heights=True,
             )
 
         # Step 3b: Monotonic stream smoothing; the lake classification takes the
@@ -1302,6 +1305,7 @@ def process_dem(
                     output_dir / f"{base_name}_02b_smoothed.tif",
                     nodata=nodata,
                     dtype="float32",
+                    heights=True,
                 )
 
     # 2b. Classify endorheic lakes and compute drain points (optional)
@@ -1389,7 +1393,7 @@ def process_dem(
             transform=transform_sewer,
             latlon=False,
         )
-        fdir_clean = flw_clean.to_d8()
+        fdir_clean = flw_clean.to_array("d8")
 
         # Validate: no outlet should drain back to its own component's inlet
         loop_errors = validate_against_fdir(topology, fdir_clean, transform_sewer)
@@ -1434,6 +1438,7 @@ def process_dem(
             output_dir / f"{base_name}_02_filled.tif",
             nodata=nodata,
             dtype="float32",
+            heights=True,
         )
         save_raster_geotiff(
             fdir,
@@ -1478,10 +1483,12 @@ def process_dem(
             for inlet in sewer_graph.get_nodes_by_type("inlet")
             if (inlet["row"], inlet["col"]) in burned
         ]
-        reconstruct_inlet_fa(acc, fdir, inlets)
+        fdir_sewer = drain_into_inlets(fdir, drain_points_sewer)
+        reconstruct_inlet_fa(acc, fdir_sewer, inlets)
 
         # 4b. Route FA through sewer graph
-        route_fa_through_sewer(sewer_graph)
+        route_fa_through_sewer(sewer_graph, fdir_sewer)
+        del fdir_sewer
 
         # 4c. Propagate FA downstream from outlets
         outlets = sewer_graph.get_nodes_by_type("outlet")
@@ -1832,6 +1839,8 @@ def _check_options(args: argparse.Namespace, *, stores: bool) -> None:
         raise missing_option("--force")
     if not args.from_intermediates:
         require_path("--input-file", args.input_file)
+        if args.streams_file is not None:
+            require_path("--streams-file", args.streams_file)
         return
     if not args.thresholds_m2:
         raise missing_option("--thresholds-m2")

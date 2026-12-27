@@ -134,7 +134,7 @@ def pipeline_state():
 
     # --- 9. Sewer FA pipeline ---
     reconstruct_inlet_fa(acc, fdir, inlets)
-    route_fa_through_sewer(graph)
+    route_fa_through_sewer(graph, fdir)
 
     acc_before_propagation = acc.copy()
     outlets = [n for n in graph.nodes if n["node_type"] == "outlet"]

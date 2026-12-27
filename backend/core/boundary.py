@@ -3,7 +3,7 @@
 import logging
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import geopandas as gpd
@@ -24,7 +24,8 @@ def load_boundary(file_path: Path, layer: str | None = None) -> BaseGeometry:
 
     Accepts: SHP, GPKG, GeoJSON. SHP as .zip containing .shp+.shx+.dbf+.prj.
     Multi-feature files are unioned into a single polygon.
-    CRS is auto-detected; if missing, WGS84 is assumed with a warning.
+    CRS is auto-detected; if missing, WGS84 is assumed with a warning, unless the
+    coordinates are no degrees.
 
     Parameters
     ----------
@@ -43,8 +44,8 @@ def load_boundary(file_path: Path, layer: str | None = None) -> BaseGeometry:
     FileNotFoundError
         If file doesn't exist.
     ValueError
-        If file is too large, contains non-polygon geometries, or has no
-        valid features.
+        If file is too large, contains non-polygon geometries, has no
+        valid features, or has neither a CRS nor coordinates in degrees.
     """
     file_path = Path(file_path)
     if not file_path.exists():
@@ -90,11 +91,24 @@ def _validate_zip_entries(zf: zipfile.ZipFile) -> None:
         if entry.is_dir():
             continue
         # Check for path traversal
-        if ".." in entry.filename or entry.filename.startswith("/"):
+        name = PurePosixPath(entry.filename)
+        if name.is_absolute() or ".." in name.parts:
             raise ValueError(f"Suspicious path in ZIP: {entry.filename}")
         # Check for symlinks (external_attr upper 16 bits)
         if (entry.external_attr >> 16) & 0o120000 == 0o120000:
             raise ValueError(f"Symlink in ZIP not allowed: {entry.filename}")
+
+
+def _shapefiles(directory: Path) -> list[Path]:
+    """Return the shapefiles of an unpacked archive, ``.SHP`` too, by name.
+
+    Without the ``._*.shp`` that macOS adds for the attributes of each file.
+    """
+    return sorted(
+        path
+        for path in directory.rglob("*")
+        if path.suffix.lower() == ".shp" and not path.name.startswith("._")
+    )
 
 
 def _load_from_zip(zip_path: Path, layer: str | None = None) -> BaseGeometry:
@@ -104,8 +118,7 @@ def _load_from_zip(zip_path: Path, layer: str | None = None) -> BaseGeometry:
 
         with tempfile.TemporaryDirectory() as tmpdir:
             zf.extractall(tmpdir)
-            # Find .shp file
-            shp_files = list(Path(tmpdir).rglob("*.shp"))
+            shp_files = _shapefiles(Path(tmpdir))
             if not shp_files:
                 raise ValueError("No .shp file found in ZIP archive")
             if len(shp_files) > 1:
@@ -128,6 +141,12 @@ def _load_and_process(file_path: Path, layer: str | None = None) -> BaseGeometry
 
     # CRS handling
     if gdf.crs is None:
+        west, south, east, north = gdf.total_bounds
+        if not (-180 <= west <= east <= 180 and -90 <= south <= north <= 90):
+            raise ValueError(
+                f"{file_path.name} declares no CRS and its coordinates are no degrees "
+                f"(from {west:g}, {south:g}): add the .prj file or the CRS of the layer"
+            )
         logger.warning(
             "No CRS detected in %s, assuming WGS84 (EPSG:4326)", file_path.name
         )
@@ -156,7 +175,7 @@ def _load_and_process(file_path: Path, layer: str | None = None) -> BaseGeometry
 
     # Validate and fix
     if not geom.is_valid:
-        logger.warning("Invalid geometry detected, applying buffer(0) fix")
+        logger.warning("Invalid geometry detected, repairing it")
         geom = make_valid(geom)
 
     if geom.is_empty:
@@ -246,7 +265,7 @@ def validate_boundary_file(file_path: Path) -> dict[str, Any]:
             with zipfile.ZipFile(file_path, "r") as zf:
                 _validate_zip_entries(zf)
                 zf.extractall(temp_dir)
-            shp_files = list(Path(temp_dir).rglob("*.shp"))
+            shp_files = _shapefiles(Path(temp_dir))
             if not shp_files:
                 raise ValueError("No .shp file found in ZIP")
             actual_path = shp_files[0]

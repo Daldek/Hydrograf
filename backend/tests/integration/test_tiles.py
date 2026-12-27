@@ -58,6 +58,24 @@ def mock_db_with_thresholds():
     return mock_session
 
 
+@pytest.mark.parametrize(
+    "collection", ["hydrograf-streams-100000", "hydrograf-land-cover"]
+)
+def test_the_query_of_a_tile_has_a_time_limit(client, mock_db_with_tile, collection):
+    app.dependency_overrides[get_db] = lambda: mock_db_with_tile
+    path = f"/ogcapi/collections/{collection}/tiles/WebMercatorQuad"
+    try:
+        # Above the levels of the collection a tile would hold a whole table
+        assert client.get(f"{path}/6/21/35").status_code == 204
+        mock_db_with_tile.execute.assert_not_called()
+        assert client.get(f"{path}/7/42/70").status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+    limit, _ = mock_db_with_tile.execute.call_args_list
+    assert "statement_timeout" in str(limit.args[0])
+
+
 class TestThresholdsEndpoint:
     """Tests for GET /api/v1/layers/thresholds."""
 

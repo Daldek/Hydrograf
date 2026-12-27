@@ -32,6 +32,7 @@ from rasterio.io import DatasetReader
 from rasterio.warp import Resampling, reproject
 
 from core.errors import InvalidRequestError
+from core.height_systems import horizontal_crs
 from scripts._cli import Parser, Result, files_result, run, tr
 from scripts._options import add_hillshade, add_image, add_raster
 from utils.dem_color import (
@@ -64,7 +65,7 @@ def generate_overlay(
     dst_crs = "EPSG:4326"
 
     with rasterio.open(input_path) as src:
-        src_crs = src.crs or source_crs
+        src_crs = horizontal_crs(src.crs) if src.crs else source_crs
         if src_crs is None:
             raise InvalidRequestError(
                 "cli_raster_without_crs",

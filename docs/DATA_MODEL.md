@@ -1,11 +1,12 @@
 # DATA_MODEL.md - Model Danych
 ## System Analizy Hydrologicznej
 
-**Wersja:** 1.14
+**Wersja:** 1.15
 **Data:** 2026-12-24
 **Status:** Approved
 
 **History:**
+- 1.15 (2026-12-25): the names of Nogat's data model are written: §6.4
 - 1.14 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)): §3.13 `data_origins`, §3.9 and §3.10 `updated_at` with its zone (migration 011)
 - 1.13 (2026-12-24): the table `feedback` dropped by migration 010 ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §2.1, §3.11, §4, §5, §9.2, §12.1
 - 1.12 (2026-12-24): the user's design depth replaces PMAXTP ([ADR-099](decisions/0099-the-users-design-depth-replaces-pmaxtp.md)): §2.1 and §3.2 without `precipitation_data` (migration 009), §6.2 no `pmaxtp_grid`, §6.3 `precipitation_mm`, `duration_min` and their bound, §6.4 `precipitation.source` `depth`, §8 migration 009
@@ -1033,8 +1034,8 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   },
   "hydrograph": {
     "times_min": [0, 5, 10, 15, 20, 25, ..., 275],
-    "discharge_m3s": [0, 0, 0, 0.03, 1.11, 5.02, ..., 0],
-    "peak_discharge_m3s": 145.5,
+    "discharge_m3_per_s": [0, 0, 0, 0.03, 1.11, 5.02, ..., 0],
+    "peak_discharge_m3_per_s": 145.5,
     "time_to_peak_min": 70,
     "total_volume_m3": 536977
   },
@@ -1061,7 +1062,7 @@ A design storm is made of whole time steps (Hydrolog ADR-0046): a `duration_min`
   "notices": [
     {"level": "warning", "code": "outside_applicability", "message": "Hydrogram jednostkowy SCS: powierzchnia zlewni = 100 km² – powyżej zakresu stosowania 0–51,8 km². Wynik może być niewiarygodny."}
   ],
-  "hydrolog_version": "0.17.0",
+  "computed_with": {"tool": "hydrolog", "version": "0.17.0", "formula_versions": {...}},
   "formula_versions": {"beta_hyetograph": 1, "cover_cn": 1, "equal_area_slope": 1, "nrcs": 1, "scs": 1, "scs_cn_retention": 1, "scs_cn_runoff": 1, "tr55_cn": 1, "uh_convolution": 1}
 }
 ```
@@ -1074,7 +1075,7 @@ The response also has `attribution` and `terms_notice` ([ADR-083](decisions/0083
 
 `notices` (E5b-06; `[]` without warnings) are the warnings Hydrolog gave while it computed this hydrograph, identical ones once: `level` and `code` of Hydrolog's registry `hydrolog.NOTICES` (`outside_applicability`, called `outside_typical_range` up to Hydrolog 0.8.x, for the applicability range of a formula; `outside_unverified_range` for a typical range that awaits a published source, such as those of Nash's N and K) and `message` in Polish, worded by `core/hydrolog_notices.py` from the warning's details (the method or model, the input, its value and the range); a code without a Polish text keeps Hydrolog's English message. A Snyder hydrograph leaves out the warnings of the tc it does not use.
 
-`hydrolog_version` and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` carries both. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
+`computed_with` (Nogat DAT-7.3) and `formula_versions` (Nogat CMP-2.8, `core/formula_versions.py`) name the Hydrolog that computed the hydrograph and the `formula_version` of each of its formulas the result depends on, by the name of its spec: the hyetograph, the SCS-CN retention and runoff, the AMC conversion (AMC I and III), the time of concentration and the unit hydrograph or Nash's IUH with its estimation, the convolution, and on the full path those of the delineated watershed (6.2). The hand-off's `result.computed_with` is the same. The hand-off's rainfall of a design depth is `{"kind": "design", "hyetograph_type", "total_mm", "duration_min", "alpha"?, "beta"?}`; Euler II and its `depth_duration_mm` are gone with PMAXTP (ADR-099).
 
 ---
 

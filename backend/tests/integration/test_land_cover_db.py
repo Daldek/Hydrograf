@@ -68,7 +68,7 @@ class TestComplexesOfAWatershed:
         )
 
         assert result["weighted_cn"] == 56.3
-        assert result["hsg_assumed_pct"] == 25.0
+        assert result["hsg_assumed_percent"] == 25.0
         assert result["total_area_m2"] == pytest.approx(20_000.0)
         # Equal areas: the categories in alphabetical order
         assert [(c["category"], c["cn_value"]) for c in result["categories"]] == [
@@ -89,7 +89,7 @@ class TestComplexesOfAWatershed:
         # (2000*30 + 4000*55) / 6000
         assert result["weighted_cn"] == pytest.approx(46.7)
         assert result["total_area_m2"] == pytest.approx(6_000.0)
-        assert result["hsg_assumed_pct"] == 0.0
+        assert result["hsg_assumed_percent"] == 0.0
 
     def test_the_share_of_the_assumed_soil_groups(self, db_session):
         """A quarter of the forest lies where the soil data have a gap."""
@@ -101,7 +101,7 @@ class TestComplexesOfAWatershed:
             box(X0, Y0, X0 + 100, Y0 + 100), db_session
         )
 
-        assert (result["weighted_cn"], result["hsg_assumed_pct"]) == (30.0, 25.0)
+        assert (result["weighted_cn"], result["hsg_assumed_percent"]) == (30.0, 25.0)
 
     def test_a_watershed_without_soil_groups_has_no_cn(self, db_session):
         _land_cover(
@@ -116,8 +116,8 @@ class TestComplexesOfAWatershed:
         )
 
         assert result["weighted_cn"] is None
-        assert result["hsg_assumed_pct"] is None
-        assert result["categories"][0]["percentage"] == 100.0
+        assert result["hsg_assumed_percent"] is None
+        assert result["categories"][0]["area_percent"] == 100.0
 
     def test_no_land_cover_is_none(self, db_session):
         _soil(db_session, "A", box(X0, Y0, X0 + 60, Y0 + 100))

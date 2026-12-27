@@ -10,6 +10,7 @@ from core.sewer_service import (
     SewerGraph,
     build_sewer_graph,
     burn_inlets,
+    drain_into_inlets,
     propagate_fa_downstream,
     reconstruct_inlet_fa,
     route_fa_through_sewer,
@@ -298,6 +299,17 @@ class TestReconstructInletFa:
         assert inlets[0]["fa_value"] >= 0
 
 
+class TestDrainIntoInlets:
+    def test_the_pits_beside_an_inlet_flow_into_it(self):
+        fdir = np.array([[4, 4, 4], [1, 0, 16], [4, 0, 4], [4, 4, 0]], dtype=np.int16)
+
+        directed = drain_into_inlets(fdir, [(2, 1)])
+
+        # The pits above the inlet and at its corner; what flows past it still does
+        assert directed.tolist() == [[4, 4, 4], [1, 4, 16], [4, 0, 4], [4, 4, 32]]
+        assert fdir[1, 1] == 0
+
+
 # ---------------------------------------------------------------------------
 # Tests: route_fa_through_sewer
 # ---------------------------------------------------------------------------
@@ -342,8 +354,60 @@ class TestRouteFA:
         graph.adj = sparse.csr_matrix(
             (np.ones(3, dtype=np.int8), (row, col)), shape=(4, 4)
         )
-        route_fa_through_sewer(graph)
+        route_fa_through_sewer(graph, np.zeros((1, 1), dtype=np.int16))
         assert graph.nodes[3]["total_upstream_fa"] == 300
+
+
+class TestSewersInARow:
+    """A row of cells that flows east, with sewers whose water meets on the ground."""
+
+    @staticmethod
+    def _run(fdir, nodes):
+        """Route the sewers ``(inlet column, outlet column)`` of one row of cells."""
+        ends = [
+            {"id": f"{role}{i}", "role": role, "x": 0, "y": 0, "row": 0, "col": col}
+            for i, sewer in enumerate(nodes)
+            for role, col in zip(("inlet", "outlet"), sewer, strict=True)
+        ]
+        graph = build_sewer_graph(
+            ParsedTopology(
+                nodes=ends,
+                edges=[
+                    {"from_id": f"inlet{i}", "to_id": f"outlet{i}", "geometry": None}
+                    for i in range(len(nodes))
+                ],
+            )
+        )
+        for node, end in zip(graph.nodes, ends, strict=True):
+            node["row"], node["col"] = end["row"], end["col"]
+        # Upstream cells of the ground alone, each drain a new beginning
+        fa = np.zeros(fdir.shape, dtype=np.int32)
+        for col in range(fdir.shape[1]):
+            if fdir[0, col]:
+                fa[0, col] = 1 + (fa[0, col - 1] if col else 0)
+        reconstruct_inlet_fa(fa, fdir, graph.get_nodes_by_type("inlet"))
+        route_fa_through_sewer(graph, fdir)
+        propagate_fa_downstream(fa, fdir, graph.get_nodes_by_type("outlet"))
+        return fa[0], {node["id"]: node for node in graph.nodes}
+
+    # The sewer below may come first in the file
+    @pytest.mark.parametrize("sewers", [[(3, 5), (8, 10)], [(8, 10), (3, 5)]])
+    def test_the_water_of_one_goes_through_the_next(self, sewers):
+        fdir = np.ones((1, 12), dtype=np.int16)
+        fdir[0, [3, 8]] = 0
+
+        fa, nodes = self._run(fdir, sewers)
+
+        # 12 cells of ground without the two inlets themselves
+        assert fa[-1] == 10
+        assert nodes[f"inlet{sewers.index((8, 10))}"]["fa_value"] == 7
+
+    def test_a_circle_of_two_sewers_is_refused(self):
+        fdir = np.ones((1, 8), dtype=np.int16)
+        fdir[0, [3, 7]] = 0
+
+        with pytest.raises(ValueError, match="feedback loop"):
+            self._run(fdir, [(3, 5), (7, 1)])
 
 
 # ---------------------------------------------------------------------------

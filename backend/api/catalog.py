@@ -593,7 +593,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
                             "duration_min": 60.0,
                         },
                         "hydrograph": {
-                            "peak_discharge_m3s": 7.866,
+                            "peak_discharge_m3_per_s": 7.866,
                             "time_to_peak_min": 310.0,
                         },
                     },
@@ -1190,7 +1190,7 @@ COMMANDS: Final[tuple[Command, ...]] = (
             ),
         ),
         errors=(),
-        summary_pl="Wypisz polecenia Hydrografu z ich trasami i skutkami.",
+        summary_pl="Wypisz polecenia Hydrografa z ich trasami i skutkami.",
         description_pl=(
             "Jeden wpis na polecenie: nazwa, identyfikator operacji, streszczenie, "
             "skutki, czy tylko odczytuje i trasa na tym serwerze (`rest`), oraz `long` "

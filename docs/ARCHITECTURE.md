@@ -1,7 +1,7 @@
 # ARCHITECTURE.md - System Architecture
 ## Hydrological Analysis System
 
-**Version:** 2.55
+**Version:** 2.56
 **Date:** 2026-12-24
 **Status:** Approved
 
@@ -262,6 +262,7 @@ backend/
 │   ├── analyze_watershed.py       # Watershed analysis (CLI)
 │   ├── check_stream_directions.py # Diagnostic of the flow direction of the burned BDOT10k lines by the rules of ADR-077 (GeoPackage); does not change the pipeline
 │   ├── diagnose_catchment_exits.py # Where the NMT D8 flow leaves given polygons: exits with destination, area, share (GeoPackage)
+│   ├── delineate_dem.py           # The watershed of a point on a DEM file, without a database: its outline and Hydrolog's parameters
 │   ├── export_catchment_parameters.py # The panel's basic parameters, shape indices and land cover for given polygons (GeoPackage)
 │   ├── download_sewer.py          # Loads the sewer network from a file (SHP/GPKG/GeoJSON; the source types wfs, database and url are refused), CRS validation, EPSG:2180. Returns the tuple (points_gdf, lines_gdf), either None when absent
 │   ├── write_instance_info.py     # instance/data/instance.json (hydrograf-instance/1): the description of the instance, `sources` of its data (ADR-085)
@@ -517,7 +518,12 @@ terrain's data elsewhere than at its outlet (watershed.reaches_data_edge); [] ot
 `hydrograph generate` gives the same notices when it delineates the watershed itself
 
 Errors (application/problem+json):
-- 404 not_found: no sub-catchment at this point
+- 404 not_found: no sub-catchment at this point; reason catchment_cell_not_stored where
+  the processing left the cell out of the stored sub-catchments, with
+  nearest_latitude, nearest_longitude and nearest_distance_m of the nearest place on
+  the stream that works, and the area that drains to it (nearest_area_km2) and to the
+  cell of the point (area_km2); area_km2 alone when no place within 50 m along the
+  stream works
 - 400 validation_error: coordinates, a non-positive threshold_m2; in the precise mode a point off the rasters
 - 422 calculation_error: the boundary could not be built
 - 422 unsupported (reason window_too_large): precise mode, the window of the rasters holds more than 40 million cells
@@ -552,7 +558,12 @@ Response: 200 OK; the envelope of `watershed preview`, its result:
 }
 
 Errors (application/problem+json):
-- 404 not_found: no sub-catchment at this point
+- 404 not_found: no sub-catchment at this point; reason catchment_cell_not_stored where
+  the processing left the cell out of the stored sub-catchments, with
+  nearest_latitude, nearest_longitude and nearest_distance_m of the nearest place on
+  the stream that works, and the area that drains to it (nearest_area_km2) and to the
+  cell of the point (area_km2); area_km2 alone when no place within 50 m along the
+  stream works
 - 400 validation_error: coordinates, a missing or non-positive threshold_m2
 - 503 store_unavailable: the catchment graph is not loaded
 ```
@@ -706,12 +717,12 @@ hydrograf-hydrograph/1 (full structure in DATA_MODEL.md, section 6.4):
   `outside_unverified_range` for a typical range without a published source; Hydrolog's English
   message for a code it does not word); [] without warnings; a Snyder hydrograph leaves out
   those of the tc it does not use (E5b-06)
-  hydrolog_version, formula_versions: Hydrolog's version and {spec name: formula_version} of
+  computed_with: the tool, its version and formula_versions, {spec name: formula_version} of
   each of its formulas the hydrograph depends on (core/formula_versions.py, Nogat CMP-2.8): the
   hyetograph, the SCS-CN retention and runoff, the AMC
   conversion, the tc and the unit hydrograph or Nash's estimation, the convolution, and, for a
   delineated watershed, its tr55_cn and equal_area_slope; the hand-off's result.computed_with
-  carries both
+  is the same; formula_versions stands beside it too
 Problems (application/problem+json with command): the 400 of the options' model at the start of
           the job (errors[].pointer /body/options/…), every other one as the failed job's result
 Response: 400 validation_error (application/problem+json), e.g. for the rainfall series or a
@@ -830,7 +841,7 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
 ```
 
 #### 2.2.7 Vector Tiles
-`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
+`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). A query of a tile ends after 5 s. The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
 GET /api/v1/layers/thresholds
 
@@ -1011,7 +1022,7 @@ def record_envelope_mm(duration_min: float) -> float:
 def get_land_cover_for_boundary(boundary: Polygon | MultiPolygon, db: Session) -> dict | None:
     """The land cover of the watershed and the area-weighted CN of its soil-cover
     complexes (ADR-075, ADR-097): categories, total_area_m2, weighted_cn (None without soil
-    groups), weighted_imperviousness, forest_pct, urban_pct, hsg_assumed_pct, complexes,
+    groups), weighted_imperviousness, forest_percent, urban_percent, hsg_assumed_percent, complexes,
     covered_percent (the share of the watershed that has a land cover);
     None without land cover."""
 
@@ -1061,11 +1072,11 @@ Inclusion of the storm-sewer network in the hydrological model. The network topo
 - **Phase 1 — Clean fdir:** DEM preprocessing without the sewer network (fill → fdir → acc), validation of the fdir loops (`validate_against_fdir()`)
 - **Phase 2 — Sewer burning + hydrology:**
   - **Step 3b — Inlet burning:** burning of the sewer inlets into the DEM (`burn_inlets()`): lowering the elevation in the inlet cells
-  - **Step 4a — FA reconstruction:** reconstruction of the flow accumulation in the inlet cells (`reconstruct_inlet_fa()`)
-  - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`)
+  - **Step 4a — FA reconstruction:** reconstruction of the flow accumulation in the inlet cells (`reconstruct_inlet_fa()`); a burned inlet is nodata for pyflwdir, so the pits it leaves beside the inlet flow into it here (`drain_into_inlets()`)
+  - **Step 4b — Sewer routing:** routing of the flow accumulation through the sewer network (`route_fa_through_sewer()`); the water of an outlet that runs into the inlet of another sewer goes through that one too, and sewers whose water comes back to their own inlets are refused
   - **Step 4c — FA propagation:** propagation of the modified FA down the stream network (`propagate_fa_downstream()`)
 
-Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator, 11 validation rules), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
+Sewer data are stored in the tables `sewer_nodes` (nodes: inlets, outlets, junctions, storage) and `sewer_network` (pipe segments). A file is uploaded through the admin panel (`/api/admin/sewer/upload`, SHP, GPKG, GeoJSON or ZIP up to 50 MB, the limit of nginx, format auto-detection) and loaded by the pipeline with CRS validation and reprojection to EPSG:2180. Modules: `core/sewer_topology.py` (parser + topology validator), `core/sewer_service.py` (graph building and FA routing logic), `scripts/download_sewer.py` (loads a file, returns the tuple `(points_gdf, lines_gdf)`).
 
 ---
 
@@ -1762,6 +1773,7 @@ The actions are pinned by commit SHA and updated by Dependabot (`.github/dependa
 **Status:** Approved for implementation
 
 **Change history:**
+- 2.56 (2026-12-25): the names of Nogat's data model are written (DAT-10.2, DAT-7.3): §2.2
 - 2.55 (2026-12-24): the origin of the loaded data ([ADR-105](decisions/0105-the-origin-of-the-loaded-data.md)) and the system of heights (Nogat DAT-5.2): §1.2, §2.1, §2.2.0a, §2.2.5
 - 2.54 (2026-12-24): the page's routes removed ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §1.1, §2.1 `core/map_tiles.py` instead of `api/endpoints/tiles.py`, §2.2.1a, §2.2.1b, §2.2.7, §2.2.8, §3, §7
 - 2.53 (2026-12-24): the front end removed ([ADR-104](decisions/0104-the-front-end-moves-to-the-front.md)): §1.1, §1.2, §2.1, §2.2.0b, §2.2.1a, §2.2.1b (without §2.2.1c), §2.2.8, §4, §5.1, §5.2, §10.2, §11

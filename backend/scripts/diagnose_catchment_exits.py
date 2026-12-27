@@ -485,11 +485,18 @@ def diagnose(
     table = pd.DataFrame(summaries)
     with tempfile.TemporaryDirectory() as tmp:
         local = Path(tmp) / output.name
-        exits.to_file(local, layer=EXITS_LAYER, driver="GPKG", metadata=metadata)
+        exits.to_file(
+            local,
+            layer=EXITS_LAYER,
+            driver="GPKG",
+            metadata=metadata,
+            dataset_metadata={"hydrograf_schema": "hydrograf-catchment-exits/1"},
+        )
         exit_areas.to_file(local, layer=AREAS_LAYER, driver="GPKG")
         gpd.GeoDataFrame(table).to_file(local, layer=SUMMARY_LAYER, driver="GPKG")
         shutil.copyfile(local, output)
-    table.to_csv(csv_path, index=False)
+    # RFC 4180 on every system (Nogat DAT-6.2)
+    table.to_csv(csv_path, index=False, lineterminator="\r\n")
     return len(summaries)
 
 

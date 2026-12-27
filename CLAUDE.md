@@ -50,7 +50,7 @@ Hydrograf holds and their versions: `schemas/nogat/README.md`) is in
 - A script of `backend/scripts/` declares its options on `scripts/_cli.Parser`, its help with `tr(pl, en)`, and
   runs through `scripts/_cli.run` (Nogat AGI §3).
   `tests/unit/test_scripts_cli.py` checks every script.
-- Names carry units: `area_km2`, `elevation_m`, `discharge_m3s`, `time_concentration_min`,
+- Names carry units: `area_km2`, `elevation_m`, `discharge_m3_per_s`, `time_concentration_min`,
   `slope_percent`, `precipitation_mm`, `length_km` (DEV-8.2).
 - No page for people (ADR-104): map, guide, regulamin and reports are the front's (Latarnik), which
   reads the public API; a need of the page is a command or a collection here. The operator's page

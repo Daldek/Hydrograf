@@ -8,7 +8,7 @@ import io
 import json
 import logging
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +28,9 @@ def override_statement_timeout(
     and its restore are committed. With ``local=True`` it is ``SET LOCAL``
     instead: the timeout holds inside the open transaction only and nothing is
     committed here, so the block can be part of one all-or-nothing transaction.
-    (After a failed statement the restore is skipped; the caller's rollback
-    drops the setting anyway.)
+    An exception in the block rolls its transaction back first, so that the timeout is
+    restored and the session can go on; with ``local=True`` nothing is done then: the
+    caller's rollback drops the setting.
 
     Parameters
     ----------
@@ -60,6 +61,11 @@ def override_statement_timeout(
 
     try:
         yield
+    except BaseException:
+        if not local:
+            with suppress(Exception):  # the connection may already be closed
+                raw_conn.rollback()
+        raise
     finally:
         # Restore original timeout (connection may already be closed)
         try:
