@@ -27,10 +27,12 @@ def get_engine() -> Engine:
     return create_engine(
         settings.database_url,
         poolclass=QueuePool,
-        pool_size=10,
-        max_overflow=5,
+        # All are kept: a new one reads PostGIS from the disk (map_tiles._load_postgis),
+        # so one opened above the pool's size for each burst made the burst wait
+        pool_size=15,
+        max_overflow=0,
         pool_timeout=30,
-        pool_recycle=3600,
+        pool_recycle=86400,
         echo=settings.log_level == "DEBUG",
         connect_args={
             "options": f"-c statement_timeout={settings.db_statement_timeout_ms}",

@@ -5,6 +5,13 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A tile of the map that is not ready in 5 s is answered 503 with `Retry-After`** (`store_unavailable`, reason `tile_timeout`), so a client knows to ask again. It was a 500 `internal_error`, with a traceback in the log for each tile. No cache keeps the answer.
+- **The first look at the map after a rest has all its tiles.** Every burst of tiles opened new connections to the database, and the first query of each read PostGIS from the disk: with a loaded disk that alone took more than the 5 s of a tile. The 15 connections of the server are now kept for a day, and the start of a new one does not count towards the limit.
+
 ## [0.16.0] - 2026-12-27
 
 [Upgrading to 0.16.0](USAGE.md#upgrading-to-0160) has the steps.

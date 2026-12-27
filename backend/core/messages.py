@@ -525,6 +525,12 @@ MESSAGES: Final[dict[str, Message]] = {
         "A LineString needs at least 2 coordinates.",
         "Linia (LineString) wymaga co najmniej 2 punktów.",
     ),
+    "tile_timeout": Message(
+        "The server did not make this tile of the map in time.",
+        "Serwer nie zdążył przygotować tego fragmentu mapy.",
+        "Try again in a moment.",
+        "Spróbuj ponownie za chwilę.",
+    ),
     "dem_unavailable": Message(
         "The DEM raster is not available.",
         "Raster wysokości terenu (NMT) nie jest dostępny.",

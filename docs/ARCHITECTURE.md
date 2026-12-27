@@ -841,7 +841,7 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
 ```
 
 #### 2.2.7 Vector Tiles
-`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). A query of a tile ends after 5 s. The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
+`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). A query of a tile ends after 5 s, without the time in which a new connection loads PostGIS; the answer is then 503 `store_unavailable` (`tile_timeout`) with `Retry-After`, not to be cached. The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
 GET /api/v1/layers/thresholds
 
@@ -1351,10 +1351,10 @@ from sqlalchemy.pool import QueuePool
 engine = create_engine(
     DATABASE_URL,
     poolclass=QueuePool,
-    pool_size=10,          # 10 connections
-    max_overflow=5,        # +5 burst
+    pool_size=15,          # 15 connections, all kept
+    max_overflow=0,
     pool_timeout=30,       # 30s wait for connection
-    pool_recycle=3600      # recycle after 1h
+    pool_recycle=86400     # recycle after a day
 )
 ```
 
@@ -1646,7 +1646,7 @@ A database is restored with the API and nginx stopped and the database container
 ### 10.1 Backend Optimizations
 
 **Database:**
-- Connection pooling (10 connections + 5 overflow)
+- Connection pooling (15 connections, kept: the first spatial statement of a new one loads PostGIS and PROJ, seconds on a loaded disk)
 - Partial GiST indexes of the geometries per threshold (`idx_stream_geom_t<threshold>`, `idx_catchment_geom_t<threshold>`; migrations 001 and 004)
 - Materialized views (future)
 

@@ -291,17 +291,25 @@ def hydrograf_problem(
     request : Request
         The request that answers it (the language, the path).
     error : HydrografError
-        The error.
+        The error; its ``retry_after_s`` is also the ``Retry-After`` of the answer.
     command : str or None, optional
         The command that raised it, when not that of the route of ``request``.
     """
-    if error.http_status >= 500:
+    headers = {}
+    if "retry_after_s" in error.details:  # it passes by itself: a line, no traceback
+        logger.warning("%s: %s", error.code, error.message)
+        headers = {
+            "Retry-After": str(error.details["retry_after_s"]),
+            "Cache-Control": "no-store",
+        }
+    elif error.http_status >= 500:
         logger.error("%s: %s", error.code, error.message, exc_info=error)
     return problem_response(
         request,
         error.code,
         message_id=error.message_id,
         details=error.details,
+        headers=headers,
         command=command,
     )
 
