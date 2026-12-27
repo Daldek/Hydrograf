@@ -575,14 +575,3 @@ class TestLayerAvailability:
             "schema": "hydrograf-layers/1",
             "sewer": exists,
         }
-
-    def test_query_failure_reports_no_sewer(self):
-        db = MagicMock()
-        db.execute.side_effect = RuntimeError("relation does not exist")
-        response = self._client_with_db(db).get("/api/v1/layers/availability")
-        assert response.status_code == 200
-        assert response.json()["result"] == {
-            "schema": "hydrograf-layers/1",
-            "sewer": False,
-        }
-        db.rollback.assert_called_once()

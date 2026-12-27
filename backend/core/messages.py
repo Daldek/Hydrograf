@@ -525,6 +525,18 @@ MESSAGES: Final[dict[str, Message]] = {
         "A LineString needs at least 2 coordinates.",
         "Linia (LineString) wymaga co najmniej 2 punktów.",
     ),
+    "query_timeout": Message(
+        "The database did not answer in the time allowed.",
+        "Baza danych nie odpowiedziała w wyznaczonym czasie.",
+        "Try again in a moment.",
+        "Spróbuj ponownie za chwilę.",
+    ),
+    "no_free_connection": Message(
+        "The server is busy: every connection to its database is in use.",
+        "Serwer jest zajęty: wszystkie połączenia z bazą danych są w użyciu.",
+        "Try again in a moment.",
+        "Spróbuj ponownie za chwilę.",
+    ),
     "dem_unavailable": Message(
         "The DEM raster is not available.",
         "Raster wysokości terenu (NMT) nie jest dostępny.",

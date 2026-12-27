@@ -338,7 +338,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.0",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.1",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -346,7 +346,7 @@ A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AG
 
 `result` is the command's domain document, the body its route answered before [ADR-091](decisions/0091-api-v1-command-catalog-envelopes-and-jobs.md) with its `schema` as the first member; the sections below show the members of `result`. `notices` are the `{level, code, message}` notices of the run: an outlet far from the point of a delineation (§2.2.2) and Hydrolog's warnings of a hydrograph (§2.2.3); `[]` without. The network keeps its own `notices` inside `result`, since they name its points and reaches (§2.2.2b). `status` is `ok`, or `cancelled` with `result` null for a cancelled job; `check` is always false. The routes outside the catalog (the server, the jobs, the GUI's routes, the admin API) answer their own documents, with no envelope. A delineation, a terrain profile and the depressions answer with `Cache-Control: public, max-age=3600`.
 
-An error is `application/problem+json` (RFC 9457, [ADR-059](decisions/0059-rest-errors-as-problem-json.md)) with a code of the registry and `details.reason`; on a command's route and in a job's result it carries `command`, the catalog's name. The texts follow `Accept-Language` (English without it, Polish for `pl`). The OpenAPI document is `/api/v1/openapi.json` (`install_openapi` of `api/errors.py`, Nogat AGI-6.2): its paths relative to the base, `servers` `[{"url": "../v1"}]`, so that it reads right behind a prefix; each command's `operationId` `hydrograf_<group>_<verb>` and its error responses from the catalog's codes, `rate_limited` and `internal_error` included; any other operation named by its route function (e.g. `start_job`). `/health`, the pages and the tiles are not in it.
+An error is `application/problem+json` (RFC 9457, [ADR-059](decisions/0059-rest-errors-as-problem-json.md)) with a code of the registry and `details.reason`; on a command's route and in a job's result it carries `command`, the catalog's name. The texts follow `Accept-Language` (English without it, Polish for `pl`). The OpenAPI document is `/api/v1/openapi.json` (`install_openapi` of `api/errors.py`, Nogat AGI-6.2): its paths relative to the base, `servers` `[{"url": "../v1"}]`, so that it reads right behind a prefix; each command's `operationId` `hydrograf_<group>_<verb>` and its error responses from the catalog's codes, `rate_limited` and `internal_error` included; any other operation named by its route function (e.g. `start_job`). `/health`, the pages and the tiles are not in it. A request that met the time limit of the database (`query_timeout`) or found no connection free in 30 s (`no_free_connection`) is `store_unavailable`, 503, with `Retry-After` and `details.retry_after_s`, from the one handler of `api/errors.py`, logged as a line; a failed job keeps the error of its command.
 
 #### 2.2.0a The Command Catalog (`commands list`, `commands schema`)
 ```
@@ -354,7 +354,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.0",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -372,7 +372,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.0",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.1",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -401,7 +401,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.16.0", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
+ "services": [{"tool": "hydrograf", "version": "0.16.1", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
                "capabilities": ["watershed", "network", "hydrograph", "terrain", "point",
                                 "depressions", "layers", "instance", "catalog", "jobs"],
                "attribution": [...], "terms_notice": [...]}]}         // as layers attribution gives them
@@ -461,14 +461,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.16.0"
+  "version": "0.16.1"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "reason": "database_unavailable"
 }
 ```
@@ -841,7 +841,7 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `depressi
 ```
 
 #### 2.2.7 Vector Tiles
-`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). A query of a tile ends after 5 s. The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
+`core/map_tiles.py` makes the MVT tiles of the streams, the land cover and the sewers in PostGIS; the collections of `/ogcapi/` answer them (`api/endpoints/ogcapi.py`, [ADR-100](decisions/0100-the-maps-layers-as-ogc-api-tiles.md)), with their own limit (ten times the general one, §2.2.1b) and a quiet access log (§7.1). A query of a tile ends after 5 s, without the time in which a new connection loads PostGIS; the answer is then the 503 `query_timeout` (§2.2.0). The thresholds of the streams, which an agent reads to choose `threshold_m2`, are the command `layers thresholds`:
 ```
 GET /api/v1/layers/thresholds
 
@@ -1351,10 +1351,10 @@ from sqlalchemy.pool import QueuePool
 engine = create_engine(
     DATABASE_URL,
     poolclass=QueuePool,
-    pool_size=10,          # 10 connections
-    max_overflow=5,        # +5 burst
+    pool_size=15,          # 15 connections, all kept
+    max_overflow=0,
     pool_timeout=30,       # 30s wait for connection
-    pool_recycle=3600      # recycle after 1h
+    pool_recycle=86400     # recycle after a day
 )
 ```
 
@@ -1646,7 +1646,7 @@ A database is restored with the API and nginx stopped and the database container
 ### 10.1 Backend Optimizations
 
 **Database:**
-- Connection pooling (10 connections + 5 overflow)
+- Connection pooling (15 connections, kept: the first spatial statement of a new one loads PostGIS and PROJ, seconds on a loaded disk)
 - Partial GiST indexes of the geometries per threshold (`idx_stream_geom_t<threshold>`, `idx_catchment_geom_t<threshold>`; migrations 001 and 004)
 - Materialized views (future)
 

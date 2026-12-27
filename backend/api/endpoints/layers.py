@@ -10,7 +10,6 @@ image or the features of a layer.
 
 import base64
 import json
-import logging
 from collections.abc import Iterable
 from dataclasses import asdict
 from pathlib import Path
@@ -45,26 +44,19 @@ from models.schemas import (
     NoOptions,
 )
 
-logger = logging.getLogger(__name__)
-
 
 def _sewer_shown(db: Session) -> bool:
     """Whether others may see the sewers (HYDROGRAF_SEWER_PUBLIC) and there are any."""
     if not get_settings().hydrograf_sewer_public:
         return False
-    try:
-        return bool(
-            db.execute(
-                text(
-                    "SELECT EXISTS (SELECT 1 FROM sewer_network)"
-                    " OR EXISTS (SELECT 1 FROM sewer_nodes)"
-                )
-            ).scalar()
-        )
-    except Exception as e:
-        logger.warning("Sewer availability check failed: %s", e)
-        db.rollback()
-        return False
+    return bool(
+        db.execute(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM sewer_network)"
+                " OR EXISTS (SELECT 1 FROM sewer_nodes)"
+            )
+        ).scalar()
+    )
 
 
 def layer_availability(options: NoOptions, db: Session) -> Outcome:
@@ -78,8 +70,7 @@ def layer_availability(options: NoOptions, db: Session) -> Outcome:
     -------
     Outcome
         ``LayerAvailability``: ``sewer`` is True when the operator offers the sewer
-        network to others and it or its nodes hold at least one row (False when the
-        tables cannot be read).
+        network to others and it or its nodes hold at least one row.
     """
     return Outcome(LayerAvailability(sewer=_sewer_shown(db)))
 
@@ -94,24 +85,19 @@ def layer_thresholds(options: NoOptions, db: Session) -> Outcome:
     Returns
     -------
     Outcome
-        ``LayerThresholds``; ``catchments`` is empty while stream_catchments does not
-        exist yet.
+        ``LayerThresholds``.
     """
     streams_rows = db.execute(
         text("SELECT DISTINCT threshold_m2 FROM stream_network ORDER BY threshold_m2")
     ).fetchall()
     streams = [row[0] for row in streams_rows]
 
-    try:
-        catchments_rows = db.execute(
-            text(
-                "SELECT DISTINCT threshold_m2"
-                " FROM stream_catchments ORDER BY threshold_m2"
-            )
-        ).fetchall()
-        catchments = [row[0] for row in catchments_rows]
-    except Exception:
-        catchments = []
+    catchments_rows = db.execute(
+        text(
+            "SELECT DISTINCT threshold_m2 FROM stream_catchments ORDER BY threshold_m2"
+        )
+    ).fetchall()
+    catchments = [row[0] for row in catchments_rows]
 
     return Outcome(LayerThresholds(streams=streams, catchments=catchments))
 

@@ -9,7 +9,7 @@ leave in PostGIS, in `instance/data/` and in `instance/tiles/` (ADR-021, ADR-022
   `.venv/bin/python -m scripts.<name>` (or `uv run python -m scripts.<name>`).
 - A running PostgreSQL/PostGIS database with the Alembic migrations applied (`bootstrap.py` does
   both).
-- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.18.0` (0.18.0) in `backend/pyproject.toml` (range `>=0.18.0,<0.19`, installed by `uv sync --locked`; details in
+- [Kartograf](https://github.com/Daldek/Kartograf), pinned by its tag `v0.19.0` (0.19.0) in `backend/pyproject.toml` (range `>=0.19.0,<0.20`, installed by `uv sync --locked`; details in
   [docs/integrations/KARTOGRAF.md](../../docs/integrations/KARTOGRAF.md)):
   - NMT (DEM): elevation data from GUGiK
   - BDOT10k: one GeoPackage package per county (*powiat*) from GUGiK, every layer; the land cover

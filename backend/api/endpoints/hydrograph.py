@@ -1110,7 +1110,6 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
             "invalid_parameters", reason="invalid_parameters", cause=str(e)
         ) from e
     except Exception as e:
-        logger.error(f"Error generating hydrograph: {e}", exc_info=True)
         raise InternalError("hydrograph_failed", reason="hydrograph_failed") from e
 
 

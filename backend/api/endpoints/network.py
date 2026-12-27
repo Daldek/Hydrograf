@@ -15,7 +15,6 @@ lengths of the full run, the outlines of the sub-catchment polygons. It reads no
 window of the closing section's catchment and takes no lock.
 """
 
-import logging
 import threading
 from typing import Any
 
@@ -51,8 +50,6 @@ from models.schemas import (
     NetworkSubcatchmentInfo,
 )
 from utils.geometry import transform_geometry_pl1992_to_wgs84, transform_wgs84_to_pl1992
-
-logger = logging.getLogger(__name__)
 
 # How long a job waits for the network another job delineates (D13; a job, unlike the
 # request it replaced, has no proxy's time to keep) [s]
@@ -112,7 +109,6 @@ def delineate_network(request: DelineateNetworkRequest, db: Session) -> Outcome:
     except HydrografError:
         raise
     except Exception as e:
-        logger.error("Error delineating a network: %s", e, exc_info=True)
         raise InternalError(
             "network_delineation_failed", reason="network_delineation_failed"
         ) from e
@@ -148,7 +144,6 @@ def preview_network(request: DelineateNetworkRequest, db: Session) -> Outcome:
     except HydrografError:
         raise
     except Exception as e:
-        logger.error("Error previewing a network: %s", e, exc_info=True)
         raise InternalError(
             "network_preview_failed", reason="network_preview_failed"
         ) from e

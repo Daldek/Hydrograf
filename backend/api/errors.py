@@ -32,13 +32,16 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from psycopg2.errors import QueryCanceled
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api import API_BASE
 from api.envelope import TOOL
 from core._errors import BY_CODE
-from core.errors import HydrografError
+from core.errors import HydrografError, StoreUnavailableError
 from core.messages import MESSAGES, Language, render
 
 logger = logging.getLogger(__name__)
@@ -50,6 +53,8 @@ REGISTRY_PAGE: Final = (
 )
 # The start of the operationId of a command's route (api.catalog)
 COMMAND_PREFIX: Final = f"{TOOL}_"
+# When to ask again after the database had no time or no connection for a request
+BUSY_RETRY_AFTER_S: Final = 5
 # The `servers` URL of the OpenAPI document, relative to the document at
 # <base>/openapi.json: the base itself, /api/v1 here and /hydrograf/v1 behind Latarnik
 SERVERS: Final = [
@@ -277,8 +282,52 @@ def problem_response(
     )
 
 
-async def _hydrograf_error(request: Request, error: HydrografError) -> JSONResponse:
-    return hydrograf_problem(request, error)
+def _busy(error: BaseException | None) -> StoreUnavailableError | None:
+    """Return the error of a request the database had no time for, None for another.
+
+    A command wraps what it did not expect in an ``InternalError``, and SQLAlchemy the
+    driver's error, so the causes are read too.
+    """
+    while error is not None:
+        if isinstance(error, PoolTimeoutError):
+            return StoreUnavailableError(
+                "no_free_connection",
+                reason="no_free_connection",
+                retry_after_s=BUSY_RETRY_AFTER_S,
+            )
+        if isinstance(error, QueryCanceled):
+            return StoreUnavailableError(
+                "query_timeout",
+                reason="query_timeout",
+                retry_after_s=BUSY_RETRY_AFTER_S,
+            )
+        error = error.__cause__
+    return None
+
+
+async def _raised_error(request: Request, error: Exception) -> JSONResponse:
+    """Answer an error of the project or of the database.
+
+    A query over its time limit and a wait in vain for a connection pass by themselves:
+    the client learns when to ask again, and the log gets a line without a traceback.
+    A failed job's result does not come here and keeps the error of its command.
+    """
+    busy = _busy(error)
+    if busy is not None:
+        logger.warning("%s on %s", busy.message_id, request.url.path)
+        return problem_response(
+            request,
+            busy.code,
+            message_id=busy.message_id,
+            details=busy.details,
+            headers={
+                "Retry-After": str(BUSY_RETRY_AFTER_S),
+                "Cache-Control": "no-store",
+            },
+        )
+    if isinstance(error, HydrografError):
+        return hydrograf_problem(request, error)
+    raise error
 
 
 def hydrograf_problem(
@@ -470,7 +519,8 @@ async def _internal_error(request: Request, error: Exception) -> JSONResponse:
 
 def install_error_handlers(app: FastAPI) -> None:
     """Answer every failure of a request with a problem (see the module)."""
-    app.exception_handler(HydrografError)(_hydrograf_error)
+    for raised in (HydrografError, OperationalError, PoolTimeoutError, QueryCanceled):
+        app.exception_handler(raised)(_raised_error)
     app.exception_handler(RequestValidationError)(_validation_error)
     app.exception_handler(StarletteHTTPException)(_http_error)
     app.exception_handler(Exception)(_internal_error)

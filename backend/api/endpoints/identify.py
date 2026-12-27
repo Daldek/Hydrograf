@@ -176,5 +176,4 @@ def identify_point(request: IdentifyPointRequest, db: Session) -> Outcome:
     except HydrografError:
         raise
     except Exception as e:
-        logger.error("Error identifying point: %s", e, exc_info=True)
         raise InternalError("identify_failed", reason="identify_failed") from e
