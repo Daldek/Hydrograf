@@ -39,7 +39,7 @@ from sqlalchemy.orm import Session
 
 import core.catchment_graph as cg_module
 from api.main import app
-from core import database
+from core import database, land_cover, watershed_service
 from core.config import get_settings
 from core.db_bulk import update_stream_real_flags_all
 from core.watershed_service import build_hsg_stats, build_land_cover_stats
@@ -474,6 +474,121 @@ class TestTheDatabaseHasNoTimeForTheLandCoverOrTheSoils:
         assert response.json()["details"]["reason"] == (
             "network_delineation_failed" if command == COMMAND else "hydrograph_failed"
         )
+
+
+def _of_a(client: TestClient, threshold_m2: int) -> Any:
+    """The answer of ``watershed delineate`` at the closing section."""
+    place = point("A", OUTLET)
+    return client.get(
+        "/api/v1/watershed/delineate",
+        params={
+            "latitude": place["latitude"],
+            "longitude": place["longitude"],
+            "threshold_m2": threshold_m2,
+        },
+    )
+
+
+class TestWhatIsMissingIsSaid:
+    """Data that cannot be intersected, and a boundary that was not ready in time."""
+
+    STORM = {"duration_min": 60, "precipitation_mm": 40}
+
+    @pytest.fixture
+    def damaged(
+        self, request: pytest.FixtureRequest, engine: Engine, run_dir: Path
+    ) -> Iterator[None]:
+        """A row of a table over the watershed whose two squares overlap."""
+        x, y = cell_centre_xy(150, 85)
+        geometry = shapely.MultiPolygon(
+            [
+                shapely.box(x, y, x + 300, y + 300),
+                shapely.box(x + 150, y + 150, x + 450, y + 450),
+            ]
+        )
+        columns, values = {
+            "land_cover": ("category, bdot_class", "'las', 'PTLZ'"),
+            "soil_hsg": ("hsg_group, area_m2", "'B', 157500"),
+        }[request.param]
+        with engine.begin() as connection:
+            row = connection.execute(
+                text(
+                    f"INSERT INTO {request.param} (geom, {columns}) VALUES "
+                    f"(ST_GeomFromWKB(:geom, 2180), {values}) RETURNING id"
+                ),
+                {"geom": geometry.wkb},
+            ).scalar_one()
+        yield
+        with engine.begin() as connection:
+            connection.execute(
+                text(f"DELETE FROM {request.param} WHERE id = :id"), {"id": row}
+            )
+
+    @pytest.mark.parametrize("damaged", ["land_cover", "soil_hsg"], indirect=True)
+    def test_a_damaged_row_is_repaired(self, damaged, run_dir):
+        with _served(run_dir) as client:
+            body = _of_a(client, NETWORK_SNAP_THRESHOLD_M2).json()
+
+        assert body["notices"] == []
+        assert body["result"]["watershed"]["morphometry"]["cn"] > 0
+        assert body["result"]["watershed"]["hsg_stats"] is not None
+
+    @pytest.mark.parametrize("damaged", ["land_cover"], indirect=True)
+    def test_a_land_cover_that_cannot_be_repaired(self, damaged, run_dir, monkeypatch):
+        monkeypatch.setattr(land_cover, "_REPAIRING_SQL", land_cover._COMPLEXES_SQL)
+        place = point("A", OUTLET)
+        storm = self.STORM | {k: place[k] for k in ("latitude", "longitude")}
+
+        with _served(run_dir) as client:
+            answer = _of_a(client, NETWORK_SNAP_THRESHOLD_M2)
+            hydrograph = run_job(client, "hydrograph generate", storm)
+            network = run_job(client, COMMAND, MOUTHS)
+
+        body = answer.json()
+        assert [n["code"] for n in body["notices"]] == ["land_cover_failed"]
+        assert answer.headers["cache-control"] == "no-store"
+        watershed = body["result"]["watershed"]
+        assert watershed["land_cover_stats"] is None
+        assert watershed["morphometry"]["cn"] is None
+        assert watershed["hsg_stats"] is not None
+        # No hydrograph of another CN, and not the refusal of an area without data
+        assert hydrograph.status_code == 422, hydrograph.text
+        assert hydrograph.json()["details"]["reason"] == "land_cover_failed"
+        result = network.json()["result"]
+        without = {
+            item["id"]
+            for item in result["subcatchments"]
+            if item["watershed"]["land_cover_stats"] is None
+        }
+        (notice,) = (n for n in result["notices"] if n["code"] == "land_cover_failed")
+        assert set(notice["ids"]) == without
+        assert 0 < len(without) < len(result["subcatchments"])
+
+    def test_a_boundary_that_is_not_ready_in_time_is_a_coarse_one(
+        self, run_dir, monkeypatch
+    ):
+        with _served(run_dir) as client:
+            exact = _of_a(client, NETWORK_UNIT_THRESHOLD_M2)
+            assert len(exact.json()["result"]["upstream_segment_indices"]) > 100
+            monkeypatch.setattr(watershed_service, "MERGE_TIME_LIMIT_S", 1)
+            monkeypatch.setattr(
+                watershed_service,
+                "_SMOOTH_SQL",
+                "ST_Multi(ST_Buffer({union_expr}, length(pg_sleep(3)::text)))",
+            )
+            coarse = _of_a(client, NETWORK_UNIT_THRESHOLD_M2)
+
+        assert exact.json()["notices"] == []
+        assert exact.headers["cache-control"] == "public, max-age=3600"
+        assert [n["code"] for n in coarse.json()["notices"]] == ["boundary_coarse"]
+        assert coarse.headers["cache-control"] == "no-store"
+        # The area is counted in cells, whatever the boundary
+        watersheds = [a.json()["result"]["watershed"] for a in (exact, coarse)]
+        area_km2 = watersheds[0]["area_km2"]
+        assert watersheds[1]["area_km2"] == area_km2
+        for watershed in watersheds:
+            boundary = to_2180(watershed["boundary_geojson"]["geometry"])
+            assert boundary.area / 1e6 == pytest.approx(area_km2, rel=0.2)
 
 
 def test_soils_that_the_database_has_no_time_for_are_an_error(engine, run_dir):

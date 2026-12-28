@@ -3543,10 +3543,12 @@
         "description": "Elements of a network that need the person's attention.",
         "properties": {
           "code": {
-            "description": "over_scs_cn_limit: subcatchments above 250 km2; reach_short_or_flat: one reach shorter than 200 m or whose NMT does not fall, which Muskingum-Cunge may not route",
+            "description": "over_scs_cn_limit: subcatchments above 250 km2; land_cover_failed, soils_failed: subcatchments without a CN, or without the shares of the soil groups, because the data could not be intersected; reach_short_or_flat: one reach shorter than 200 m or whose NMT does not fall, which Muskingum-Cunge may not route",
             "enum": [
               "over_scs_cn_limit",
-              "reach_short_or_flat"
+              "reach_short_or_flat",
+              "land_cover_failed",
+              "soils_failed"
             ],
             "title": "Code",
             "type": "string"
@@ -4092,7 +4094,7 @@
         "description": "A notice about a result (AGI-4.2).",
         "properties": {
           "code": {
-            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge or land_cover_incomplete of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
+            "description": "What the notice is about: outlet_far_from_point, reaches_data_edge, land_cover_incomplete, land_cover_failed, soils_failed or boundary_coarse of a watershed, the code of Hydrolog's notice of a hydrograph (hydrolog.NOTICES)",
             "title": "Code",
             "type": "string"
           },

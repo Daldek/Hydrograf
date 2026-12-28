@@ -16,11 +16,11 @@ from typing import Any, Final, NamedTuple
 from hydrolog import calculate_weighted_cn
 from shapely.geometry import MultiPolygon, Polygon
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from core.cn_tables import BDOT10K_CLASS, HSG_GROUPS, complex_cn
-from core.errors import NoDataError
+from core.errors import CalculationError, NoDataError
+from core.intersection import VALID_GEOM, intersect, valid_outline
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ class ComplexRow(NamedTuple):
 # first, so each land cover polygon is cut by pieces of at most 256 vertices instead
 # of the whole boundary (the 500 km² of the Wełna: 7.7 s instead of 10.1 s), and the
 # pieces come from the index of land_cover.
-_COMPLEXES_SQL = text("""
+_COMPLEXES = """
     WITH watershed AS (
         SELECT ST_SetSRID(ST_GeomFromWKB(decode(:boundary_wkb, 'hex')), 2180) AS geom
     ),
@@ -88,7 +88,7 @@ _COMPLEXES_SQL = text("""
             ST_Subdivide(
                 ST_CollectionExtract(ST_Intersection(sh.geom, w.geom), 3), 256
             ) AS geom
-        FROM soil_hsg sh
+        FROM {soils} sh
         CROSS JOIN watershed w
         WHERE ST_Intersects(sh.geom, w.geom)
     )
@@ -100,7 +100,7 @@ _COMPLEXES_SQL = text("""
         NULL::boolean AS hsg_assumed,
         SUM(ST_Area(ST_Intersection(lc.geom, w.geom))) AS area_m2
     FROM watershed_parts w
-    JOIN land_cover lc ON ST_Intersects(lc.geom, w.geom)
+    JOIN {land_cover} lc ON ST_Intersects(lc.geom, w.geom)
     GROUP BY lc.category, lc.bdot_class, lc.imperviousness
     UNION ALL
     SELECT
@@ -111,9 +111,23 @@ _COMPLEXES_SQL = text("""
         s.assumed AS hsg_assumed,
         SUM(ST_Area(ST_Intersection(lc.geom, s.geom))) AS area_m2
     FROM soils s
-    JOIN land_cover lc ON ST_Intersects(lc.geom, s.geom)
+    JOIN {land_cover} lc ON ST_Intersects(lc.geom, s.geom)
     GROUP BY lc.category, lc.bdot_class, lc.imperviousness, s.hsg_group, s.assumed
-""")
+"""
+_COMPLEXES_SQL = text(_COMPLEXES.format(land_cover="land_cover", soils="soil_hsg"))
+# The same with every polygon of the data made valid first
+_REPAIRING_SQL = text(
+    _COMPLEXES.format(
+        land_cover=f"""(
+            SELECT t.category, t.bdot_class, t.imperviousness, {VALID_GEOM}
+            FROM land_cover t JOIN watershed ON t.geom && watershed.geom
+        )""",
+        soils=f"""(
+            SELECT t.hsg_group, t.assumed, {VALID_GEOM}
+            FROM soil_hsg t JOIN watershed ON t.geom && watershed.geom
+        )""",
+    )
+)
 
 
 def get_land_cover_for_boundary(
@@ -136,26 +150,25 @@ def get_land_cover_for_boundary(
         ``summarize_complexes`` of the land cover in the boundary: ``categories``,
         ``total_area_m2``, ``weighted_cn``, ``weighted_imperviousness``,
         ``forest_percent``, ``urban_percent``, ``hsg_assumed_percent`` and
-        ``complexes``, with ``covered_percent`` (``with_coverage``); None for an
-        invalid boundary, a geometry that PostGIS cannot intersect or a watershed
-        without land cover.
+        ``complexes``, with ``covered_percent`` (``with_coverage``); None for a
+        watershed without land cover.
 
     Raises
     ------
+    CalculationError
+        ``land_cover_failed``: a geometry that PostGIS cannot intersect, even repaired.
     sqlalchemy.exc.OperationalError
         The database had no time or is gone: a watershed without its land cover would
         look like one of an area without data.
     """
-    if not boundary.is_valid:
-        return None
-
-    try:
-        rows = db.execute(_COMPLEXES_SQL, {"boundary_wkb": boundary.wkb_hex}).fetchall()
-    except OperationalError:
-        raise
-    except Exception as e:
-        logger.error("Database error getting land cover: %s", e)
-        return None
+    boundary = valid_outline(boundary)
+    rows = intersect(
+        db,
+        _COMPLEXES_SQL,
+        _REPAIRING_SQL,
+        {"boundary_wkb": boundary.wkb_hex},
+        CalculationError("land_cover_failed", reason="land_cover_failed"),
+    )
     return with_coverage(summarize_complexes(rows), boundary.area)
 
 
@@ -417,7 +430,11 @@ def determine_cn(
 
     # 2. Z tabel land_cover i soil_hsg w DB
     source = "database_land_cover"
-    land_cover = get_land_cover_for_boundary(boundary, db)
+    try:
+        land_cover = get_land_cover_for_boundary(boundary, db)
+    except CalculationError as error:
+        logger.warning("CN from the database: %s", error)
+        land_cover = None
 
     # 3. Z Kartografa
     if (

@@ -87,6 +87,7 @@ from models.schemas import (
     CUSTOM_PRECIPITATION_MAX_STEPS,
     ComputedWith,
     CustomPrecipitation,
+    Gap,
     HydrographInfo,
     HydrographMetadata,
     HydrographRequest,
@@ -224,8 +225,9 @@ def _compute_watershed(
     selection = _select_precomputed(DEFAULT_THRESHOLD_M2, point_2180, cg, db)
     _require_area_within_limit(selection.area_km2)
 
+    gaps: set[Gap] = set()
     boundary_2180 = merge_catchment_boundaries(
-        selection.merge_idxs, selection.merge_threshold, db
+        selection.merge_idxs, selection.merge_threshold, db, gaps
     )
     if boundary_2180 is None:
         raise CalculationError("boundary_build_failed", reason="boundary_build_failed")
@@ -241,6 +243,7 @@ def _compute_watershed(
         selection.stats,
         False,
         db,
+        gaps,
     )
     # _build_watershed_response measures the morphometry of every watershed
     assert watershed.morphometry is not None
@@ -832,6 +835,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
         morph_dict = morphometry.model_dump(exclude_none=True)
         cn = morphometry.cn
         if cn is None:
+            if watershed_resp and "land_cover_failed" in watershed_resp.gaps:
+                raise CalculationError("land_cover_failed", reason="land_cover_failed")
             raise NoDataError("cn_missing", reason="cn_missing")
 
         # ===== Precipitation: own series or the user's design storm =====

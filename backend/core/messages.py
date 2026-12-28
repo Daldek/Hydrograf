@@ -554,6 +554,23 @@ MESSAGES: Final[dict[str, Message]] = {
         "o wczytanie pokrycia terenu i grup glebowych (soil.default_hsg dla obszaru "
         "bez danych o glebie).",
     ),
+    "land_cover_failed": Message(
+        "The land cover of the watershed could not be computed, although there are "
+        "data: their geometry is damaged. So there is no curve number (CN).",
+        "Nie udało się obliczyć pokrycia terenu zlewni, choć dane są: ich geometria "
+        "jest uszkodzona. Nie ma więc parametru CN.",
+        "Give the CN (morphometry.cn), or report the place to the operator.",
+        "Podaj CN (morphometry.cn, w trybie zaawansowanym) albo zgłoś to miejsce "
+        "administratorowi.",
+    ),
+    "soils_failed": Message(
+        "The soil groups of the watershed could not be computed, although there are "
+        "data: their geometry is damaged.",
+        "Nie udało się obliczyć grup glebowych zlewni, choć dane są: ich geometria "
+        "jest uszkodzona.",
+        "Report the place to the operator.",
+        "Zgłoś to miejsce administratorowi.",
+    ),
     "cn_not_determined": Message(
         "The CN of the watershed cannot be determined: neither the database nor "
         "Kartograf's data have its land cover with soil groups.",

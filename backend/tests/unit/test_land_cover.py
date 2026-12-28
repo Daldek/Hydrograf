@@ -6,7 +6,7 @@ Unit tests of core.land_cover: the CN of the soil-cover complexes of a watershed
 from unittest.mock import MagicMock, patch
 
 import pytest
-from shapely.geometry import Polygon, box
+from shapely.geometry import box
 
 from core.errors import NoDataError
 from core.land_cover import (
@@ -252,19 +252,6 @@ class TestGetLandCoverForBoundary:
     def test_returns_none_when_no_data(self, sample_boundary):
         db = MagicMock()
         db.execute.return_value.fetchall.return_value = []
-
-        assert get_land_cover_for_boundary(sample_boundary, db) is None
-
-    def test_returns_none_for_invalid_boundary(self):
-        db = MagicMock()
-        invalid_boundary = Polygon([(0, 0), (1, 1), (1, 0), (0, 1)])
-
-        assert get_land_cover_for_boundary(invalid_boundary, db) is None
-        db.execute.assert_not_called()
-
-    def test_returns_none_on_database_error(self, sample_boundary):
-        db = MagicMock()
-        db.execute.side_effect = Exception("Connection failed")
 
         assert get_land_cover_for_boundary(sample_boundary, db) is None
 
