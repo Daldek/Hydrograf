@@ -501,6 +501,24 @@ class TestExpiry:
         assert dropped.json()["code"] == "not_found"
         assert dropped.json()["details"] == {"reason": "job_expired", "job_id": first}
 
+    def test_no_cache_keeps_an_answer_about_a_job(self, client, install, runs):
+        store = install()
+        started = client.post(JOBS, json=START)
+        job_id = started.json()["id"]
+        runs.wait_started(1)
+        early = client.get(f"{JOBS}/{job_id}/result")
+        runs.finish()
+        _end_of(store.get(job_id))
+        answers = [
+            started,
+            early,
+            client.get(f"{JOBS}/{job_id}"),
+            client.get(f"{JOBS}/{job_id}/result"),
+            client.post(f"{JOBS}/{job_id}/cancel"),
+        ]
+
+        assert {answer.headers["cache-control"] for answer in answers} == {"no-store"}
+
     def test_an_unknown_job_is_404_job_expired(self, client):
         job_id = "0123456789abcdef0123456789abcdef"
 
