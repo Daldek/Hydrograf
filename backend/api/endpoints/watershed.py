@@ -17,8 +17,9 @@ Each run takes the command's options and a database session and gives an
 
 import logging
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 import rasterio
@@ -65,6 +66,7 @@ from core.watershed_service import (
     get_main_stream_geojson,
     get_segment_outlet,
     get_stream_info_by_segment_idx,
+    measured,
     merge_catchment_boundaries,
     watershed_lines,
 )
@@ -75,6 +77,7 @@ from models.schemas import (
     DelineateQuery,
     DelineateRequest,
     DelineateResponse,
+    Gap,
     HypsometricPoint,
     MorphometricParameters,
     OutletInfo,
@@ -134,14 +137,17 @@ def _build_watershed_response(
     stats: dict[str, Any],
     include_hypsometric_curve: bool,
     db: Session,
+    gaps: Iterable[Gap] = (),
 ) -> WatershedResponse:
     """Build WatershedResponse of a precomputed delineation from the graph.
 
     The outlet is the end of the segment of ``outlet_idx_for_stats`` at
     ``merge_threshold``, where the merged sub-catchments close: after a cascade to a
     coarser threshold (``cascade_escalate``) the end of the coarser segment, at or
-    below the end of the clicked one.
+    below the end of the clicked one. ``gaps`` are those of the boundary; the ones of
+    the statistics join them.
     """
+    found: set[Gap] = set(gaps)
     # Outlet
     outlet_segment_idx = cg.get_segment_idx(outlet_idx_for_stats)
     outlet_info = get_segment_outlet(outlet_segment_idx, merge_threshold, db)
@@ -206,13 +212,20 @@ def _build_watershed_response(
     # Hydrograph
     hydrograph_available = area_km2 <= HYDROGRAPH_AREA_LIMIT_KM2
 
-    # Land cover (simplify boundary for large watersheds)
+    # Land cover and soils (simplify boundary for large watersheds)
     lc_simplify = 20.0 if area_km2 > 5 else None
-    lc_stats = build_land_cover_stats(boundary_poly, db, simplify_tolerance=lc_simplify)
-
-    # HSG
-    lc_boundary = boundary_poly.simplify(20.0) if area_km2 > 5 else boundary_poly
-    hsg_stats_data = build_hsg_stats(lc_boundary, db)
+    lc_stats = measured(
+        lambda: build_land_cover_stats(
+            boundary_poly, db, simplify_tolerance=lc_simplify
+        ),
+        "land_cover_failed",
+        found,
+    )
+    hsg_stats_data = measured(
+        lambda: build_hsg_stats(boundary_poly, db, simplify_tolerance=lc_simplify),
+        "soils_failed",
+        found,
+    )
 
     # Inject CN and Lutz's shares of forest and urbanised land
     if lc_stats is not None:
@@ -250,7 +263,7 @@ def _build_watershed_response(
                 is not None,
             )
         ),
-    )
+    ).with_gaps(found)
 
 
 # Above this many sub-catchments the boundary is merged from a coarser
@@ -272,6 +285,26 @@ OUTLET_NOTICE_DISTANCE_M = 500.0
 # A land cover of less of the watershed than this [%] gets the notice
 # land_cover_incomplete; the outlines of BDOT10k and of the watershed differ by slivers
 LAND_COVER_NOTICE_PERCENT = 99.0
+
+
+# The notices of what a watershed lacks or has only roughly
+GAP_MESSAGES: Final[dict[Gap, str]] = {
+    "land_cover_failed": (
+        "Nie udało się obliczyć pokrycia terenu tej zlewni, choć dane są: ich "
+        "geometria jest uszkodzona. Brakuje CN i udziałów pokrycia. Hydrogram "
+        "obliczysz po podaniu własnego CN."
+    ),
+    "soils_failed": (
+        "Nie udało się obliczyć udziałów grup glebowych tej zlewni, choć dane są: ich "
+        "geometria jest uszkodzona."
+    ),
+    "boundary_coarse": (
+        "Granica zlewni jest przybliżona, z dokładnością do ok. 50 m, bo dokładna nie "
+        "powstała na czas. Powierzchnia jest dokładna, a obwód, wskaźniki kształtu "
+        "oraz udziały pokrycia i gleb, także CN, są przybliżone. Spróbuj ponownie za "
+        "chwilę."
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -527,10 +560,9 @@ def _delineate_precomputed(
     segment = get_stream_info_by_segment_idx(segment_idx, threshold, db)
 
     # Boundary
+    gaps: set[Gap] = set()
     boundary_2180 = merge_catchment_boundaries(
-        selection.merge_idxs,
-        selection.merge_threshold,
-        db,
+        selection.merge_idxs, selection.merge_threshold, db, gaps
     )
     if boundary_2180 is None:
         raise CalculationError("boundary_build_failed", reason="boundary_build_failed")
@@ -549,6 +581,7 @@ def _delineate_precomputed(
         selection.stats,
         include_hypsometric_curve,
         db,
+        gaps,
     )
 
     # Stream info
@@ -733,9 +766,13 @@ def _data_notices(watershed: WatershedResponse) -> list[DelineateNotice]:
     list[DelineateNotice]
         ``reaches_data_edge`` when the watershed meets the edge of the terrain's data
         away from its outlet, and ``land_cover_incomplete`` when the land cover covers
-        less than ``LAND_COVER_NOTICE_PERCENT`` of it.
+        less than ``LAND_COVER_NOTICE_PERCENT`` of it; one for each of its gaps.
     """
-    notices = []
+    notices = [
+        DelineateNotice(level="warning", code=gap, message=message)
+        for gap, message in GAP_MESSAGES.items()
+        if gap in watershed.gaps
+    ]
     if watershed.reaches_data_edge:
         notices.append(
             DelineateNotice(
@@ -810,7 +847,7 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
     -------
     Outcome
         ``DelineateResponse``, the notices of the watershed (``watershed_notices``) and
-        ``Cache-Control: public, max-age=3600``.
+        ``Cache-Control: public, max-age=3600``, ``no-store`` with a gap.
     """
     try:
         # ---- Shared: transform + graph ----
@@ -858,7 +895,8 @@ def delineate_watershed(request: DelineateQuery, db: Session) -> Outcome:
         return Outcome(
             document,
             notices=watershed_notices(point_2180, watershed),
-            cache_control="public, max-age=3600",
+            # Asked again, an answer with a gap may be whole
+            cache_control="no-store" if watershed.gaps else "public, max-age=3600",
         )
 
     except HydrografError:

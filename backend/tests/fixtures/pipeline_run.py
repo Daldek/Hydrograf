@@ -13,7 +13,7 @@ on the south edge (NETWORK_RIVERS).
 """
 
 from collections.abc import Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -342,6 +342,10 @@ class FakeDatabase:
         self.threshold_m2 = threshold_m2
         self.land_cover = tuple(land_cover)
         self.soils = tuple(soils)
+
+    def begin_nested(self) -> AbstractContextManager[None]:
+        """A savepoint, which the fake has no need of."""
+        return nullcontext()
 
     @staticmethod
     def _result(rows=(), row=None, scalar=None):

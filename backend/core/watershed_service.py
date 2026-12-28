@@ -13,6 +13,7 @@ boundary merging and morphometric parameter lookup.
 import json
 import logging
 import math
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -20,7 +21,7 @@ from shapely import wkb
 from shapely.geometry import MultiPolygon, Point, Polygon, mapping, shape
 from shapely.ops import substring
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from core.attribution import DRAINAGE, SOILS, TOPOGRAPHY, ProviderLines, instance_lines
@@ -31,8 +32,10 @@ from core.divide_flow_path import (
     WatershedFlowPaths,
     compute_flow_paths,
 )
+from core.errors import CalculationError
+from core.intersection import valid_outline
 from core.morphometry import calculate_shape_indices
-from models.schemas import HsgStats, LandCoverStats, WatershedResponse
+from models.schemas import Gap, HsgStats, LandCoverStats, WatershedResponse
 from utils.geometry import (
     transform_geometry_pl1992_to_wgs84,
     transform_geometry_wgs84_to_pl1992,
@@ -135,6 +138,7 @@ def merge_catchment_boundaries(
     segment_idxs: list[int],
     threshold_m2: int,
     db: Session,
+    gaps: set[Gap] | None = None,
 ) -> MultiPolygon | None:
     """
     Merge sub-catchment polygons via ST_Union in PostGIS.
@@ -150,6 +154,9 @@ def merge_catchment_boundaries(
         Flow accumulation threshold
     db : Session
         Database session
+    gaps : set[Gap] or None
+        Gets ``boundary_coarse`` when the boundary is that of the fallback, whose
+        polygons are on a grid of 50 m
 
     Returns
     -------
@@ -170,10 +177,14 @@ def merge_catchment_boundaries(
         result = _merge_batched(segment_idxs, threshold_m2, db)
         if result is not None:
             return result
-    except Exception as e:
-        logger.warning(f"Batched merge failed ({e}), trying simplified fallback")
+    except DBAPIError as e:
+        if e.connection_invalidated:
+            raise
+        logger.warning(f"Batched merge failed ({e.orig}), trying simplified fallback")
 
     # Fallback: aggressive simplification then direct union
+    if gaps is not None:
+        gaps.add("boundary_coarse")
     return _merge_simplified_fallback(segment_idxs, threshold_m2, db)
 
 
@@ -204,6 +215,10 @@ _SMOOTH_SQL = """ST_Multi(ST_Buffer(
         5.0),
     3),
 0))"""
+
+# How long the exact merge may take [s]: with the rest of the answer it stays below the
+# 60 s after which a front gives up, so that the coarse boundary reaches the person
+MERGE_TIME_LIMIT_S = 30
 
 # Batch size for grid-batched union: each batch unions ~50 polygons
 # (fast), then the final union merges ~n/50 pre-merged results.
@@ -284,7 +299,7 @@ def _merge_batched(
         FROM batched
     """)
 
-    with override_statement_timeout(db, timeout_s=300):
+    with override_statement_timeout(db, timeout_s=MERGE_TIME_LIMIT_S):
         result = db.execute(
             query,
             {
@@ -1317,6 +1332,18 @@ def cascade_escalate(
     return (t_segs, t, t_up, t_node, stats, stats["area_km2"])
 
 
+def measured[T](
+    statistics: Callable[[], T | None], gap: Gap, gaps: set[Gap]
+) -> T | None:
+    """Return statistics of a watershed, or None and ``gap`` noted when they fail."""
+    try:
+        return statistics()
+    except CalculationError as error:
+        logger.warning("A watershed without its statistics: %s", error)
+        gaps.add(gap)
+        return None
+
+
 def build_land_cover_stats(
     boundary: Polygon | MultiPolygon,
     db: Session,
@@ -1341,45 +1368,42 @@ def build_land_cover_stats(
     -------
     LandCoverStats | None
         Land cover statistics or None if no data
+
+    Raises
+    ------
+    CalculationError
+        ``land_cover_failed``: there are data that cannot be intersected.
     """
     from core.land_cover import get_land_cover_for_boundary
     from models.schemas import LandCoverCategory, LandCoverStats
 
-    query_boundary = boundary
-    if simplify_tolerance is not None:
-        query_boundary = boundary.simplify(simplify_tolerance)
-
-    try:
-        lc_data = get_land_cover_for_boundary(query_boundary, db)
-        if not lc_data:
-            return None
-        return LandCoverStats(
-            categories=[
-                LandCoverCategory(
-                    category=cat["category"],
-                    area_percent=cat["area_percent"],
-                    area_m2=cat["area_m2"],
-                    cn_value=cat["cn_value"],
-                )
-                for cat in lc_data["categories"]
-            ],
-            weighted_cn=lc_data["weighted_cn"],
-            weighted_imperviousness=lc_data["weighted_imperviousness"],
-            forest_percent=lc_data["forest_percent"],
-            urban_percent=lc_data["urban_percent"],
-            hsg_assumed_percent=lc_data["hsg_assumed_percent"],
-            covered_percent=lc_data["covered_percent"],
-        )
-    except OperationalError:  # no time is not no data (get_land_cover_for_boundary)
-        raise
-    except Exception as e:
-        logger.debug(f"Land cover stats not available: {e}")
+    query_boundary = valid_outline(boundary, simplify_tolerance)
+    lc_data = get_land_cover_for_boundary(query_boundary, db)
+    if not lc_data:
         return None
+    return LandCoverStats(
+        categories=[
+            LandCoverCategory(
+                category=cat["category"],
+                area_percent=cat["area_percent"],
+                area_m2=cat["area_m2"],
+                cn_value=cat["cn_value"],
+            )
+            for cat in lc_data["categories"]
+        ],
+        weighted_cn=lc_data["weighted_cn"],
+        weighted_imperviousness=lc_data["weighted_imperviousness"],
+        forest_percent=lc_data["forest_percent"],
+        urban_percent=lc_data["urban_percent"],
+        hsg_assumed_percent=lc_data["hsg_assumed_percent"],
+        covered_percent=lc_data["covered_percent"],
+    )
 
 
 def build_hsg_stats(
     boundary: Polygon | MultiPolygon,
     db: Session,
+    simplify_tolerance: float | None = None,
 ) -> HsgStats | None:
     """Build HsgStats from boundary polygon.
 
@@ -1389,32 +1413,35 @@ def build_hsg_stats(
         Watershed boundary in EPSG:2180. Uses wkb_hex for DB query.
     db : Session
         Database session
+    simplify_tolerance : float | None
+        If set, simplify boundary before query (meters)
 
     Returns
     -------
     HsgStats | None
         HSG statistics or None if no data
+
+    Raises
+    ------
+    CalculationError
+        ``soils_failed``: there are data that cannot be intersected.
     """
     from core.soil_hsg import get_hsg_for_boundary
     from models.schemas import HsgCategory, HsgStats
 
-    try:
-        hsg_data = get_hsg_for_boundary(boundary.wkb_hex, db)
-        if not hsg_data:
-            return None
-        return HsgStats(
-            categories=[
-                HsgCategory(
-                    group=cat["group"],
-                    area_percent=cat["area_percent"],
-                    area_m2=cat["area_m2"],
-                )
-                for cat in hsg_data["categories"]
-            ],
-            dominant_group=hsg_data["dominant_group"],
-        )
-    except OperationalError:  # no time is not no data (get_land_cover_for_boundary)
-        raise
-    except Exception as e:
-        logger.debug(f"HSG stats not available: {e}")
+    hsg_data = get_hsg_for_boundary(
+        valid_outline(boundary, simplify_tolerance).wkb_hex, db
+    )
+    if not hsg_data:
         return None
+    return HsgStats(
+        categories=[
+            HsgCategory(
+                group=cat["group"],
+                area_percent=cat["area_percent"],
+                area_m2=cat["area_m2"],
+            )
+            for cat in hsg_data["categories"]
+        ],
+        dominant_group=hsg_data["dominant_group"],
+    )

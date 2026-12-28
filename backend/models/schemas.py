@@ -7,12 +7,14 @@ which the envelope ``hydrograf-result/1`` carries as ``result``.
 """
 
 import math
+from collections.abc import Iterable
 from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    PrivateAttr,
     StringConstraints,
     ValidationInfo,
     field_validator,
@@ -450,6 +452,10 @@ class HsgStats(BaseModel):
     dominant_group: str = Field(..., description="Dominant HSG group")
 
 
+# What an answer about a watershed lacks or has only roughly, for its notices
+Gap = Literal["land_cover_failed", "soils_failed", "boundary_coarse"]
+
+
 class WatershedResponse(BaseModel):
     """Watershed delineation result."""
 
@@ -500,6 +506,18 @@ class WatershedResponse(BaseModel):
         "equal_area_slope for flow_path_equal_area_slope_m_per_m; empty without "
         "them",
     )
+    # No member of the document: the notices say it
+    _gaps: frozenset[Gap] = PrivateAttr(frozenset())
+
+    @property
+    def gaps(self) -> frozenset[Gap]:
+        """What the watershed lacks or has only roughly."""
+        return self._gaps
+
+    def with_gaps(self, gaps: Iterable[Gap]) -> "WatershedResponse":
+        """Note what the watershed lacks; returns itself."""
+        self._gaps = frozenset(gaps)
+        return self
 
 
 class StreamInfo(BaseModel):
@@ -520,7 +538,12 @@ class DelineateNotice(BaseModel):
         ..., description="warning: the result needs the person's attention"
     )
     code: Literal[
-        "outlet_far_from_point", "reaches_data_edge", "land_cover_incomplete"
+        "outlet_far_from_point",
+        "reaches_data_edge",
+        "land_cover_incomplete",
+        "land_cover_failed",
+        "soils_failed",
+        "boundary_coarse",
     ] = Field(
         ...,
         description="outlet_far_from_point: the outlet lies more than 500 m from the "
@@ -528,7 +551,10 @@ class DelineateNotice(BaseModel):
         "that the water of the point flows down (E7-GAP-04); reaches_data_edge: the "
         "watershed meets the edge of the terrain's data (`watershed.reaches_data_edge`)"
         "; land_cover_incomplete: the land cover covers less than 99% of it "
-        "(`land_cover_stats.covered_percent`)",
+        "(`land_cover_stats.covered_percent`); land_cover_failed, soils_failed: there "
+        "are data that could not be intersected with it, so `land_cover_stats` with "
+        "the CN, or `hsg_stats`, is null; boundary_coarse: the exact boundary was not "
+        "ready in time, that of the answer is on a grid of 50 m",
     )
     message: str = Field(..., description="Polish text of the notice")
 
@@ -855,9 +881,13 @@ class NetworkReachNotice(BaseModel):
 class NetworkNotice(BaseModel):
     """Elements of a network that need the person's attention."""
 
-    code: Literal["over_scs_cn_limit", "reach_short_or_flat"] = Field(
+    code: Literal[
+        "over_scs_cn_limit", "reach_short_or_flat", "land_cover_failed", "soils_failed"
+    ] = Field(
         ...,
         description="over_scs_cn_limit: subcatchments above 250 km2; "
+        "land_cover_failed, soils_failed: subcatchments without a CN, or without the "
+        "shares of the soil groups, because the data could not be intersected; "
         "reach_short_or_flat: one reach shorter than 200 m or whose NMT does not "
         "fall, which Muskingum-Cunge may not route",
     )
@@ -891,8 +921,8 @@ class DelineateNetworkResponse(BaseModel):
     vertical_crs: str | None = Field(None, description=VERTICAL_CRS)
     notices: list[NetworkNotice] = Field(
         ...,
-        description="Subcatchments above 250 km2, reaches shorter than 200 m or of "
-        "the minimum slope",
+        description="Subcatchments above 250 km2 or without their land cover or "
+        "soils, reaches shorter than 200 m or of the minimum slope",
     )
     handoff: dict[str, Any] = Field(
         ...,
