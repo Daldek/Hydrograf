@@ -5,6 +5,12 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **The results of ended jobs no longer fill the server's memory.** They were kept for an hour whatever their size; now they take 64 MiB together, and above that the oldest goes first. `GET /api/v1/jobs/<id>/result` then answers `not_found`, `job_expired`, with a text of its own, while the job itself stays its hour. The last result always stays.
+
 ## [0.16.2] - 2026-12-28
 
 [Upgrading to 0.16.2](USAGE.md#upgrading-to-0162) has the steps.

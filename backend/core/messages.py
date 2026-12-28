@@ -250,6 +250,14 @@ MESSAGES: Final[dict[str, Message]] = {
         "Poczekaj, aż jedno się skończy, albo anuluj jedno z nich, a potem uruchom "
         "następne.",
     ),
+    "job_result_dropped": Message(
+        "This server no longer keeps the result of the job {job_id}: newer results "
+        "needed its place.",
+        "Ten serwer nie ma już wyniku zadania {job_id}: jego miejsce zajęły nowsze "
+        "wyniki.",
+        "Start the job again and read its result once it ends.",
+        "Uruchom zadanie ponownie i odczytaj wynik zaraz po jego zakończeniu.",
+    ),
     "job_expired": Message(
         "This server keeps no job {job_id}: a job is kept an hour after it ends and "
         "a restart of the server forgets the ended ones.",

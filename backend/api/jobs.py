@@ -8,8 +8,10 @@ synchronous route would (``api.endpoints.jobs``).
 
 The store keeps every job in this process's memory, its options and result included
 (a result of a person's choices is held in memory only, ECO-059), and forgets a job
-``KEEP_S`` after it ended. At most ``WORKERS`` jobs run at once, each in a daemon
-thread of its own with a database session of its own; the others wait ``queued``.
+``KEEP_S`` after it ended. The results take ``RESULTS_BYTES`` together: above that the
+oldest is dropped, whatever its age, and the job itself stays. At most ``WORKERS``
+jobs run at once, each in a daemon thread of its own with a database session of its
+own; the others wait ``queued``.
 A cancelled queued job never starts; a running one ends ``cancelled`` when its
 computation returns, its result discarded. The ids and times of the active jobs
 (never their options, results or clients) are written to a file of the state
@@ -47,6 +49,8 @@ logger = logging.getLogger(__name__)
 JOB_SCHEMA: Final = "nogat-job/1"
 # How long an ended job is kept [s]
 KEEP_S: Final = 3600.0
+# How much the results of the ended jobs take together [B]; the last one stays
+RESULTS_BYTES: Final = 64 << 20
 # How many jobs run at once in this process
 WORKERS: Final = 4
 
@@ -79,7 +83,7 @@ class Job:
     options : BaseModel or None
         The checked options until the job ends.
     body : bytes or None
-        The envelope of a succeeded or cancelled job.
+        The envelope of a succeeded or cancelled job; None once dropped for newer ones.
     error : HydrografError or None
         The error of a failed job.
     slot : JobSlot or None
@@ -328,7 +332,20 @@ class JobStore:
         if job.slot is not None:
             job.slot.release()
             job.slot = None
+        self._drop_results(job)
         self._save()
+
+    def _drop_results(self, last: Job) -> None:
+        """Drop the oldest results above ``RESULTS_BYTES`` (under the lock)."""
+        kept = [job for job in self._jobs.values() if job.body is not None]
+        kept.sort(key=lambda job: job.ended or 0.0)
+        size = sum(len(job.body or b"") for job in kept)
+        for job in kept:
+            if size <= RESULTS_BYTES:
+                return
+            if job is not last:
+                size -= len(job.body or b"")
+                job.body = None
 
     def _forget_expired(self) -> None:
         """Forget the jobs that ended more than ``keep_s`` ago (under the lock)."""
