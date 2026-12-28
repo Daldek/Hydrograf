@@ -8,6 +8,9 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from core.errors import CalculationError
+from core.intersection import VALID_GEOM, intersect
+
 logger = logging.getLogger(__name__)
 
 
@@ -25,8 +28,13 @@ def get_hsg_for_boundary(boundary_wkb_hex: str, db: Session) -> dict[str, Any] |
     -------
     dict or None
         Categories and dominant_group, or None if no data.
+
+    Raises
+    ------
+    CalculationError
+        ``soils_failed``: a geometry that PostGIS cannot intersect, even repaired.
     """
-    sql = text("""
+    sql = """
         WITH watershed AS (
             SELECT ST_SetSRID(
                 ST_GeomFromWKB(decode(:boundary_wkb, 'hex')),
@@ -37,7 +45,7 @@ def get_hsg_for_boundary(boundary_wkb_hex: str, db: Session) -> dict[str, Any] |
             SELECT
                 sh.hsg_group,
                 ST_Area(ST_Intersection(sh.geom, w.geom)) AS intersection_area_m2
-            FROM soil_hsg sh
+            FROM {soils} sh
             CROSS JOIN watershed w
             WHERE ST_Intersects(sh.geom, w.geom)
         ),
@@ -54,9 +62,19 @@ def get_hsg_for_boundary(boundary_wkb_hex: str, db: Session) -> dict[str, Any] |
             total_area_m2 / NULLIF(SUM(total_area_m2) OVER (), 0) * 100 AS area_percent
         FROM grouped
         ORDER BY total_area_m2 DESC
-    """)
+    """
+    repaired = f"""(
+        SELECT t.hsg_group, {VALID_GEOM}
+        FROM soil_hsg t JOIN watershed ON t.geom && watershed.geom
+    )"""
 
-    result = db.execute(sql, {"boundary_wkb": boundary_wkb_hex}).fetchall()
+    result = intersect(
+        db,
+        text(sql.format(soils="soil_hsg")),
+        text(sql.format(soils=repaired)),
+        {"boundary_wkb": boundary_wkb_hex},
+        CalculationError("soils_failed", reason="soils_failed"),
+    )
 
     if not result:
         return None

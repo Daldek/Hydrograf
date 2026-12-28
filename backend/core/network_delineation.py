@@ -97,9 +97,11 @@ from core.watershed_service import (
     flow_path_geojson,
     get_main_channel_feature_collection,
     main_channel_above,
+    measured,
 )
 from core.zonal_stats import ZonalSummary, zonal_summary
 from models.schemas import (
+    Gap,
     HypsometricPoint,
     MorphometricParameters,
     OutletInfo,
@@ -1351,9 +1353,16 @@ def _element_watershed(
     lc_tolerance = (
         _LAND_COVER_SIMPLIFY_M if area_km2 > _LAND_COVER_SIMPLIFY_ABOVE_KM2 else None
     )
-    land_cover = build_land_cover_stats(boundary, db, simplify_tolerance=lc_tolerance)
-    soils = build_hsg_stats(
-        boundary if lc_tolerance is None else boundary.simplify(lc_tolerance), db
+    gaps: set[Gap] = set()
+    land_cover = measured(
+        lambda: build_land_cover_stats(boundary, db, simplify_tolerance=lc_tolerance),
+        "land_cover_failed",
+        gaps,
+    )
+    soils = measured(
+        lambda: build_hsg_stats(boundary, db, simplify_tolerance=lc_tolerance),
+        "soils_failed",
+        gaps,
     )
     vertical_crs = instance_vertical_crs(get_settings().frontend_data_dir)
     morphometry = {
@@ -1433,7 +1442,7 @@ def _element_watershed(
                 is not None,
             )
         ),
-    )
+    ).with_gaps(gaps)
 
 
 _SHAPE_INDICES = (

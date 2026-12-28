@@ -4,6 +4,8 @@ The real Kartograf serves a stubbed county and SoilGrids layers. The watershed i
 1 km x 1 km; its land cover is read by kind, as the import of the pipeline reads it.
 """
 
+from contextlib import nullcontext
+
 import geopandas as gpd
 import kartograf
 import pytest
@@ -29,6 +31,9 @@ EMPTY = {"clay": 0.0, "sand": 0.0, "silt": 0.0}
 
 class _Database:
     """A database whose tables have nothing for the watershed."""
+
+    def begin_nested(self):
+        return nullcontext()
 
     def execute(self, *_):
         return self

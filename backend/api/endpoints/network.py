@@ -197,6 +197,12 @@ def _response(
     notices = (
         [NetworkNotice(code="over_scs_cn_limit", ids=over_limit)] if over_limit else []
     )
+    for gap in ("land_cover_failed", "soils_failed"):
+        without = [
+            e.subcatchment.id for e in network.subcatchments if gap in e.watershed.gaps
+        ]
+        if without:
+            notices.append(NetworkNotice(code=gap, ids=without))
     notices += _reach_notices(network.reach_notices)
     return DelineateNetworkResponse(
         threshold_m2=network.threshold_m2,

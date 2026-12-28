@@ -338,7 +338,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.1",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.2",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -354,7 +354,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.1",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.2",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -372,7 +372,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.1",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.2",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -401,7 +401,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.16.1", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
+ "services": [{"tool": "hydrograf", "version": "0.16.2", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
                "capabilities": ["watershed", "network", "hydrograph", "terrain", "point",
                                 "depressions", "layers", "instance", "catalog", "jobs"],
                "attribution": [...], "terms_notice": [...]}]}         // as layers attribution gives them
@@ -461,14 +461,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.16.1"
+  "version": "0.16.2"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "reason": "database_unavailable"
 }
 ```
@@ -514,7 +514,11 @@ Response: 200 OK, Cache-Control: public, max-age=3600; the envelope of `watershe
 The envelope's notices: [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]
 above 500 m; land_cover_incomplete when the land cover covers less than 99% of the watershed
 (land_cover_stats.covered_percent); reaches_data_edge when the watershed meets the edge of the
-terrain's data elsewhere than at its outlet (watershed.reaches_data_edge); [] otherwise.
+terrain's data elsewhere than at its outlet (watershed.reaches_data_edge); land_cover_failed or
+soils_failed when there are data that PostGIS cannot intersect with it, even repaired (land_cover_stats
+with the CN, or hsg_stats, is then null); boundary_coarse when the exact union of the sub-catchments was
+not ready in 30 s and the boundary is that of the 50 m grid; [] otherwise. An answer with one of the last
+three is `no-store`.
 `hydrograph generate` gives the same notices when it delineates the watershed itself
 
 Errors (application/problem+json):
@@ -663,7 +667,7 @@ Response: 200 OK; the envelope of `network preview`, its result:
     {"id": "R1", "from": "J1", "to": "P1", "length_km": 1.2969, "geojson": {"type": "Feature", ...}}
   ],
   "junctions": [...],          // as the full run's
-  "notices": [{"code": "over_scs_cn_limit", "ids": ["Z1"], "reach": null}],   // and the full run's reach_short_or_flat
+  "notices": [{"code": "over_scs_cn_limit", "ids": ["Z1"], "reach": null}],   // and the full run's reach_short_or_flat, land_cover_failed, soils_failed
   "attribution": [...], "terms_notice": []    // G of the network's drainage (ADR-085)
 }
 
@@ -960,7 +964,7 @@ Details: `core/catchment_graph.py`
 Delineation logic shared by two endpoints (watershed, hydrograph). It avoids expensive raster operations at runtime: all work is based on CatchmentGraph and pre-computed stats.
 
 **Key responsibilities:**
-- **Merge catchment boundaries** — 3 strategies: direct (small watersheds), batched ST_UnaryUnion, fallback to a coarser snap grid. Cascade threshold escalation for large watersheds (`cascade_escalate`): above 300 segments, the first coarser threshold of the graph with at most 300, else the coarsest
+- **Merge catchment boundaries** — 3 strategies: direct (small watersheds), batched ST_UnaryUnion within 30 s, fallback to a coarser snap grid, which the notice boundary_coarse names. Cascade threshold escalation for large watersheds (`cascade_escalate`): above 300 segments, the first coarser threshold of the graph with at most 300, else the coarsest
 - **Boundary smoothing** — `ST_SimplifyPreserveTopology(5.0)` + `ST_ChaikinSmoothing(3)` ([ADR-032](DECISIONS.md#adr-032-wygladzanie-granic-zlewni-chaikin-smoothing))
 - **Main channel FeatureCollection** — geometry of the main channel with the `is_real_stream` flag per segment ([ADR-044](DECISIONS.md#adr-044-bdot10k-stream-matching-w-preprocessingu))
 - **Flow path GeoJSON** — longest flow path + divide flow path ([ADR-048](DECISIONS.md#adr-048-droga-spływu-z-działu-wód-jako-osobna-geometria)) as geometries to display

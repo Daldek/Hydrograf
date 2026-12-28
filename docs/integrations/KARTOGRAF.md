@@ -10,7 +10,7 @@
 
 Hydrograf uses [Kartograf](https://github.com/Daldek/Kartograf) to download spatial data from
 Polish and European sources and to do the arithmetic of the map sheet codes (*godła*). Kartograf
-is a library dependency used through its public API. Hydrograf 0.16.1 pins its tag `v0.19.0`
+is a library dependency used through its public API. Hydrograf 0.16.1 and 0.16.2 pin its tag `v0.19.0`
 (0.19.0), with the range `>=0.19.0,<0.20`; Hydrograf 0.16.0 pinned `v0.18.0`, with `>=0.18.0,<0.19`; Hydrograf 0.15.0 pinned `v0.17.0`, with `>=0.17.0,<0.18`; Hydrograf 0.13.1 pinned `v0.16.1`, with `>=0.16.0,<0.17`; Hydrograf 0.13.0 pinned `v0.16.0` within the same range; Hydrograf 0.12.0 pinned `v0.15.0`, with `>=0.15.0,<0.16`; Hydrograf 0.11.0 pinned `v0.14.1` (commit `b965b8e`),
 with `>=0.14.1,<0.15`. Hydrograf 0.10.0 pins the tag
 `v0.14.0` (0.14.0, commit `cc95765`, Nogat's release set v0.11.0), with the range `>=0.14.0,<0.15`

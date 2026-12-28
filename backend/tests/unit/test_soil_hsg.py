@@ -1,5 +1,6 @@
 """Tests for HSG soil group queries."""
 
+from contextlib import nullcontext
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -82,6 +83,9 @@ class FakeSession:
     def __init__(self, rows):
         self.rows = rows
         self.executed = []
+
+    def begin_nested(self):
+        return nullcontext()
 
     def execute(self, sql, params):
         self.executed.append((str(sql), params))

@@ -5,6 +5,16 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.2] - 2026-12-28
+
+[Upgrading to 0.16.2](USAGE.md#upgrading-to-0162) has the steps.
+
+### Fixed
+
+- **A watershed no longer loses its land cover or its soils without a word.** The outline of a watershed above 5 km² is simplified for these statistics, and a hole beside its edge could then leave it; PostGIS refuses such an outline, and the answer came without `land_cover_stats` or `hsg_stats` and without the CN, as in an area without data. The outline is repaired now, and so is a damaged polygon of the data. Where that does not help, the notices `land_cover_failed` and `soils_failed` say so (of a network with the ids of its subcatchments), and `hydrograph generate` for a point refuses with `land_cover_failed`.
+- **A boundary that was not ready in time says that it is a coarse one** (the notice `boundary_coarse`). Above 100 sub-catchments the exact union may fail or run out of time, and the boundary then comes from polygons on a grid of 50 m. The exact one has 30 s now, not 300: a front gives up after 60 s, so the coarse one never reached the person.
+- An answer with one of these notices is `no-store`: asked again, it may be whole.
+
 ## [0.16.1] - 2026-12-28
 
 [Upgrading to 0.16.1](USAGE.md#upgrading-to-0161) has the steps.
@@ -1735,7 +1745,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.16.1...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.16.2...HEAD
+[0.16.2]: https://github.com/Daldek/Hydrograf/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/Daldek/Hydrograf/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Daldek/Hydrograf/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Daldek/Hydrograf/compare/v0.13.1...v0.15.0

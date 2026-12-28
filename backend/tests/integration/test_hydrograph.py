@@ -551,7 +551,7 @@ class TestGenerateHydrographEndpoint:
                 response = self._post(client)
 
             assert response.status_code == 200, response.text
-            mocks["merge"].assert_called_once_with(coarse, 100_000, mock_db)
+            mocks["merge"].assert_called_once_with(coarse, 100_000, mock_db, set())
         finally:
             app.dependency_overrides.clear()
 
