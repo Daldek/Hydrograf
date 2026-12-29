@@ -10,7 +10,9 @@ document,
 has ended (the envelope of a succeeded or cancelled job, the problem of a failed one),
 ``409 conflict`` before (``job_running``) and for a job a restart interrupted
 (``job_interrupted``); ``POST /api/v1/jobs/<id>/cancel`` cancels it. An id the server
-does not keep answers ``404 not_found``, ``job_expired`` (``api.jobs``).
+does not keep answers ``404 not_found``, ``job_expired`` (``api.jobs``), and so does the
+result of a job that newer results have displaced. No cache keeps an answer about a job
+(``Cache-Control: no-store``).
 """
 
 from typing import Any
@@ -24,9 +26,9 @@ from tuga import caller
 from api import catalog
 from api.envelope import Envelope
 from api.errors import hydrograf_problem, problem_responses
-from api.jobs import JobDocument, JobStart, JobStore
+from api.jobs import Job, JobDocument, JobStart, JobStore
 from api.traffic import too_many_jobs
-from core.errors import ConflictError, InvalidRequestError
+from core.errors import ConflictError, InvalidRequestError, NotFoundError
 
 router = APIRouter()
 
@@ -41,6 +43,12 @@ _JOB_EXAMPLE = {
     "finished_at": None,
 }
 _EXPIRED = ("not_found", "job_expired", {"reason": "job_expired", "job_id": "3f9c"})
+
+
+def _not_kept[R: Response](response: R) -> R:
+    """Return an answer about a job, which no cache may keep."""
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _store(request: Request) -> JobStore:
@@ -92,8 +100,10 @@ def start_job(request: Request, start: JobStart) -> Response:
     with slot:
         job = _store(request).start(command, options, slot)
         slot.keep()
-    return JSONResponse(
-        job.document(), status_code=202, headers={"Location": f"jobs/{job.id}"}
+    return _not_kept(
+        JSONResponse(
+            job.document(), status_code=202, headers={"Location": f"jobs/{job.id}"}
+        )
     )
 
 
@@ -107,8 +117,9 @@ def start_job(request: Request, start: JobStart) -> Response:
         **problem_responses(_EXPIRED),
     },
 )
-def job_status(request: Request, job_id: str) -> dict[str, Any]:
+def job_status(request: Request, job_id: str, response: Response) -> dict[str, Any]:
     """Return the job's document ``nogat-job/1``."""
+    _not_kept(response)
     return _store(request).get(job_id).document()
 
 
@@ -130,7 +141,10 @@ def job_status(request: Request, job_id: str) -> dict[str, Any]:
 )
 def job_result(request: Request, job_id: str) -> Response:
     """Return the job's result (see the module)."""
-    job = _store(request).get(job_id)
+    return _not_kept(_result(request, _store(request).get(job_id)))
+
+
+def _result(request: Request, job: Job) -> Response:
     if job.state in ("queued", "running"):
         return hydrograf_problem(
             request,
@@ -145,7 +159,14 @@ def job_result(request: Request, job_id: str) -> Response:
         )
     if job.error is not None:
         return hydrograf_problem(request, job.error, command=job.command)
-    return Response(job.body or b"", media_type="application/json")
+    body = job.body
+    if body is None:
+        return hydrograf_problem(
+            request,
+            NotFoundError("job_result_dropped", reason="job_expired", job_id=job.id),
+            command=job.command,
+        )
+    return Response(body, media_type="application/json")
 
 
 @router.post(
@@ -165,4 +186,4 @@ def job_result(request: Request, job_id: str) -> Response:
 def cancel_job(request: Request, job_id: str) -> Response:
     """Cancel the job and answer its document."""
     job = _store(request).cancel(job_id)
-    return JSONResponse(job.document(), status_code=202)
+    return _not_kept(JSONResponse(job.document(), status_code=202))

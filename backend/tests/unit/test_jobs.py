@@ -32,7 +32,7 @@ from jsonschema import Draft202012Validator
 from psycopg2.errors import QueryCanceled
 from sqlalchemy.exc import OperationalError
 
-from api import catalog
+from api import catalog, jobs
 from api.envelope import Notice, Outcome
 from api.jobs import ACTIVE, Job, JobStore
 from api.main import app
@@ -478,6 +478,46 @@ class TestExpiry:
             problem = response.json()
             assert problem["code"] == "not_found"
             assert problem["details"] == {"reason": "job_expired", "job_id": job_id}
+
+    def test_the_oldest_results_go_first_when_they_take_too_much_memory(
+        self, client, install, runs, monkeypatch
+    ):
+        monkeypatch.setattr(jobs, "RESULTS_BYTES", 1)
+        store = install()
+        ids = []
+        for number in (1, 2):
+            ids.append(client.post(JOBS, json=START).json()["id"])
+            runs.wait_started(number)
+            runs.finish()
+            _end_of(store.get(ids[-1]))
+        first, last = ids
+
+        dropped = client.get(f"{JOBS}/{first}/result")
+        kept = client.get(f"{JOBS}/{last}/result")
+
+        assert kept.status_code == 200
+        assert client.get(f"{JOBS}/{first}").json()["state"] == "succeeded"
+        assert dropped.status_code == 404
+        assert dropped.json()["code"] == "not_found"
+        assert dropped.json()["details"] == {"reason": "job_expired", "job_id": first}
+
+    def test_no_cache_keeps_an_answer_about_a_job(self, client, install, runs):
+        store = install()
+        started = client.post(JOBS, json=START)
+        job_id = started.json()["id"]
+        runs.wait_started(1)
+        early = client.get(f"{JOBS}/{job_id}/result")
+        runs.finish()
+        _end_of(store.get(job_id))
+        answers = [
+            started,
+            early,
+            client.get(f"{JOBS}/{job_id}"),
+            client.get(f"{JOBS}/{job_id}/result"),
+            client.post(f"{JOBS}/{job_id}/cancel"),
+        ]
+
+        assert {answer.headers["cache-control"] for answer in answers} == {"no-store"}
 
     def test_an_unknown_job_is_404_job_expired(self, client):
         job_id = "0123456789abcdef0123456789abcdef"

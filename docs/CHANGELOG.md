@@ -5,6 +5,21 @@ All notable changes to Hydrograf will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.3] - 2026-12-29
+
+[Upgrading to 0.16.3](USAGE.md#upgrading-to-0163) has the steps.
+
+### Changed
+
+- Hydrograf pins Hydrolog's tag `v0.20.1`, with Szkarpawa `v0.9.1` and Statystyk `v0.6.1`; no result changes.
+
+### Fixed
+
+- **A hydrograph no longer loses its notices of a value outside the range of a method** (`outside_applicability`, `outside_unverified_range`, `uh_substeps`). Two boundaries
+  traced by cells, made at the same moment, could switch them off for every later answer of the server, until it was started again; the numbers were right.
+- **The results of ended jobs no longer fill the server's memory.** They were kept for an hour whatever their size; now they take 64 MiB together, and above that the oldest goes first. `GET /api/v1/jobs/<id>/result` then answers `not_found`, `job_expired`, with a text of its own, while the job itself stays its hour. The last result always stays.
+- No cache keeps an answer about a job: `/api/v1/jobs` and its paths answer with `Cache-Control: no-store`.
+
 ## [0.16.2] - 2026-12-28
 
 [Upgrading to 0.16.2](USAGE.md#upgrading-to-0162) has the steps.
@@ -1745,7 +1760,8 @@ Changes since 0.5.0, to be released as 0.5.1: defect fixes only.
 - [DATA_MODEL.md](DATA_MODEL.md) - Database schema
 - [PRD.md](PRD.md) - Product requirements
 
-[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.16.2...HEAD
+[Unreleased]: https://github.com/Daldek/Hydrograf/compare/v0.16.3...HEAD
+[0.16.3]: https://github.com/Daldek/Hydrograf/compare/v0.16.2...v0.16.3
 [0.16.2]: https://github.com/Daldek/Hydrograf/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/Daldek/Hydrograf/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Daldek/Hydrograf/compare/v0.15.0...v0.16.0

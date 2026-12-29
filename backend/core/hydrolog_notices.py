@@ -2,12 +2,18 @@
 
 Hydrolog reports an observation of a computation, such as a value outside the typical
 range of a method, with ``warnings.warn``, which reached only the server log.
-:func:`install` puts one hook in front of ``warnings.showwarning`` for the process: it
+:func:`install` puts one function in front of ``warnings.warn`` for the process: it
 appends each warning of Hydrolog to the list of the context that issues it, when
-:func:`collect` gave the context one, and passes every warning on to the hook it
-replaced, so the log keeps them. FastAPI runs a sync endpoint in its threadpool in a
-copy of the request's context, so requests computed at the same time collect into
-lists of their own. :func:`notices` words the collected warnings in Polish.
+:func:`collect` gave the context one, and passes every warning on, so the log keeps
+them. It stands there and not at ``warnings.showwarning``, behind the filters:
+``warnings.catch_warnings`` swaps both for the whole process, and where two threads'
+blocks overlap the filters of one stay for good. Rasterio makes a raster in memory in a
+block that ignores every warning (``reproject``, ``features.shapes``): two boundaries
+traced at once, and the notices were missing from every later answer.
+
+FastAPI runs a sync endpoint in its threadpool in a copy of the request's context, so
+requests computed at the same time collect into lists of their own. :func:`notices`
+words the collected warnings in Polish.
 
 Hydrolog's warning class lives in its private module ``hydrolog._warnings``, and
 Hydrograf uses Hydrolog only through its public API, so a warning of Hydrolog is told
@@ -20,15 +26,11 @@ import warnings
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any, Final, TextIO
+from typing import Any, Final
 
 from hydrolog import NOTICES
 
 from models.schemas import HydrographNotice
-
-type ShowWarning = Callable[
-    [Warning | str, type[Warning], str, int, TextIO | None, str | None], None
-]
 
 # The warnings of Hydrolog with their codes that the context collects; None outside
 # the computation of a hydrograph
@@ -103,26 +105,25 @@ _RANGE_CODES: Final[Mapping[str, tuple[str, str]]] = {
 }
 
 
-class _Hook:
-    """The ``warnings.showwarning`` of the process that collects Hydrolog's warnings.
+class _Warn:
+    """The ``warnings.warn`` of the process that collects Hydrolog's warnings.
 
     Parameters
     ----------
-    passed_to : ShowWarning
-        The ``warnings.showwarning`` it replaced, which every warning still reaches.
+    passed_to : Callable[..., None]
+        The ``warnings.warn`` it replaced, which every warning still reaches.
     """
 
-    def __init__(self, passed_to: ShowWarning) -> None:
+    def __init__(self, passed_to: Callable[..., None]) -> None:
         self.passed_to = passed_to
 
     def __call__(
         self,
         message: Warning | str,
-        category: type[Warning],
-        filename: str,
-        lineno: int,
-        file: TextIO | None = None,
-        line: str | None = None,
+        category: type[Warning] | None = None,
+        stacklevel: int = 1,
+        source: Any = None,
+        **more: Any,
     ) -> None:
         """Append a warning of Hydrolog to the context's list, then pass it on."""
         collected = _COLLECTED.get()
@@ -130,22 +131,20 @@ class _Hook:
             code = _hydrolog_code(message)
             if code is not None:
                 collected.append((code, message))
-        self.passed_to(message, category, filename, lineno, file, line)
+        # One call further from the place that warns
+        self.passed_to(message, category, max(stacklevel, 1) + 1, source, **more)
 
 
 def install() -> None:
-    """Collect Hydrolog's warnings from now on; call it after the log has started.
+    """Collect Hydrolog's warnings from now on.
 
-    The log's ``logging.captureWarnings`` replaces ``warnings.showwarning`` without
-    calling the one it found, so the hook goes in front of it. Every ``UserWarning``,
-    which Hydrolog's warnings are, then reaches the hook each time it is issued: by
-    default a warning is shown only the first time at its place, so a request that
-    computes what an earlier one did would get no notice. A call while the hook is in
-    place only sets the filter again.
+    Every ``UserWarning``, which Hydrolog's warnings are, also reaches the log each time
+    it is issued: by default a warning is shown only the first time at its place. A call
+    while the function is in place only sets that filter again.
     """
     warnings.simplefilter("always", UserWarning)
-    if not isinstance(warnings.showwarning, _Hook):
-        warnings.showwarning = _Hook(warnings.showwarning)
+    if not isinstance(warnings.warn, _Warn):
+        setattr(warnings, "warn", _Warn(warnings.warn))  # noqa: B010 - mypy: a function
 
 
 @contextmanager
