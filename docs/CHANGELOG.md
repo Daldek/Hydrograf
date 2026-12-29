@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Hydrograf pins Hydrolog's tag `v0.20.1`, with Szkarpawa `v0.9.1` and Statystyk `v0.6.1`; no result changes.
+
 ### Fixed
 
 - **A hydrograph no longer loses its notices of a value outside the range of a method** (`outside_applicability`, `outside_unverified_range`, `uh_substeps`). Two boundaries
