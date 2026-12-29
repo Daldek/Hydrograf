@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A hydrograph no longer loses its notices of a value outside the range of a method** (`outside_applicability`, `outside_unverified_range`, `uh_substeps`). Two boundaries
+  traced by cells, made at the same moment, could switch them off for every later answer of the server, until it was started again; the numbers were right.
 - **The results of ended jobs no longer fill the server's memory.** They were kept for an hour whatever their size; now they take 64 MiB together, and above that the oldest goes first. `GET /api/v1/jobs/<id>/result` then answers `not_found`, `job_expired`, with a text of its own, while the job itself stays its hour. The last result always stays.
 - No cache keeps an answer about a job: `/api/v1/jobs` and its paths answer with `Cache-Control: no-store`.
 

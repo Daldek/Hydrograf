@@ -200,7 +200,7 @@ backend/
 │   ├── height_systems.py          # The system of the heights (`vertical_crs`, DAT-5.2) and the two parts of a compound CRS of a raster
 │   ├── formula_versions.py        # The formula_version of each of Hydrolog's formulas a hydrograph or a delineated watershed depends on, read from Hydrolog's specs (Nogat CMP-2.8)
 │   ├── handoff.py                 # The hand-off nogat-handoff/1 to Hydrolog's GUI: build_handoff (a watershed, ADR-068), build_network_handoff (a network, ADR-080)
-│   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one warnings.showwarning hook (api/main.py, after the log starts), a collector per request in a context variable (E5b-06)
+│   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one function in front of warnings.warn (api/main.py, after the log starts), where no catch_warnings of another thread can hide them, a collector per request in a context variable (E5b-06)
 │   ├── hydrolog_refusals.py       # Hydrolog's refusals of a hydrograph's inputs as problem documents by the standard's details.reason and details.constraint, in Polish (Nogat CMP-3.1, CMP-3.2)
 │   ├── hydrology.py               # Hydrology: fill, fdir, acc, burning, building raising (ADR-033)
 │   ├── land_cover.py              # Land cover analysis, determine_cn()

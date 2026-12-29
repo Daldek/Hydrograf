@@ -130,6 +130,29 @@ def test_a_deprecated_name_is_for_the_log_not_for_the_person(client, log_records
     assert any("'urban_pct' is deprecated" in message for message in logged)
 
 
+@pytest.mark.parametrize("record", [False, True], ids=["filters", "hook"])
+def test_blocks_of_other_threads_that_overlap_hide_no_notice(client, record):
+    """``warnings.catch_warnings`` of two threads can leave its own state behind.
+
+    The second block starts inside the first and ends after it, so it puts back what
+    the first had set for itself, for the rest of the process.
+    """
+    with warnings.catch_warnings():  # the state of this process, back at the end
+        first, second = (
+            warnings.catch_warnings(record=record),
+            warnings.catch_warnings(),
+        )
+        first.__enter__()
+        warnings.simplefilter("ignore")
+        second.__enter__()
+        first.__exit__(None, None, None)
+        second.__exit__(None, None, None)
+
+        messages = _messages(run_job(client, COMMAND, LARGE))
+
+    assert messages == [NRCS_AREA, SCS_AREA]
+
+
 def test_two_jobs_at_once_keep_their_own_notices(client, monkeypatch):
     # Each job waits for the other at each of numba's compiler locks it enters,
     # so both collect while the other computes; the lock still serialises them
