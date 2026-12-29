@@ -200,7 +200,7 @@ backend/
 │   ├── height_systems.py          # The system of the heights (`vertical_crs`, DAT-5.2) and the two parts of a compound CRS of a raster
 │   ├── formula_versions.py        # The formula_version of each of Hydrolog's formulas a hydrograph or a delineated watershed depends on, read from Hydrolog's specs (Nogat CMP-2.8)
 │   ├── handoff.py                 # The hand-off nogat-handoff/1 to Hydrolog's GUI: build_handoff (a watershed, ADR-068), build_network_handoff (a network, ADR-080)
-│   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one warnings.showwarning hook (api/main.py, after the log starts), a collector per request in a context variable (E5b-06)
+│   ├── hydrolog_notices.py        # Hydrolog's warnings of a hydrograph as the Polish notices of its response: one function in front of warnings.warn (api/main.py, after the log starts), where no catch_warnings of another thread can hide them, a collector per request in a context variable (E5b-06)
 │   ├── hydrolog_refusals.py       # Hydrolog's refusals of a hydrograph's inputs as problem documents by the standard's details.reason and details.constraint, in Polish (Nogat CMP-3.1, CMP-3.2)
 │   ├── hydrology.py               # Hydrology: fill, fdir, acc, burning, building raising (ADR-033)
 │   ├── land_cover.py              # Land cover analysis, determine_cn()
@@ -338,7 +338,7 @@ Each command is one route `/api/v1/<group>/<verb>` (`api/endpoints/commands.py`)
 A command answers the envelope `hydrograf-result/1` (`api/envelope.py`, Nogat AGI-4.2, `result-1`), synchronously or as the result of its job:
 
 ```
-{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.2",
+{"schema": "hydrograf-result/1", "tool": "hydrograf", "version": "0.16.3",
  "command": "watershed delineate", "check": false, "status": "ok",
  "result": {"schema": "hydrograf-watershed/1", "mode": "precomputed", "watershed": {...}, ...},
  "notices": [{"level": "warning", "code": "outlet_far_from_point", "message": "Ujście zlewni leży 1,9 km od wskazanego punktu, …"}]}
@@ -354,7 +354,7 @@ GET /api/v1/commands/list
 
 Response: 200 OK; the envelope of `commands list`, its result:
 {
-  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.2",
+  "schema": "hydrograf-command-list/1", "tool": "hydrograf", "version": "0.16.3",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "summary": "Delineate the watershed of a point in Poland and compute its parameters.",
@@ -372,7 +372,7 @@ GET /api/v1/commands/schema?command=watershed%20delineate    — one command
 
 Response: 200 OK; the envelope of `commands schema`, its result:
 {
-  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.2",
+  "schema": "hydrograf-commands/1", "tool": "hydrograf", "version": "0.16.3",
   "commands": [
     {"name": "watershed delineate", "operation_id": "hydrograf_watershed_delineate",
      "function": "api.endpoints.watershed.delineate_watershed", "summary": "…", "description": "…",
@@ -401,7 +401,7 @@ GET /api/v1/server
 
 Response: 200 OK (no envelope)
 {"schema": "nogat-server/1",
- "services": [{"tool": "hydrograf", "version": "0.16.2", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
+ "services": [{"tool": "hydrograf", "version": "0.16.3", "api": {"1": "../v1"}, "ogcapi": "../../ogcapi/",
                "capabilities": ["watershed", "network", "hydrograph", "terrain", "point",
                                 "depressions", "layers", "instance", "catalog", "jobs"],
                "attribution": [...], "terms_notice": [...]}]}         // as layers attribution gives them
@@ -461,14 +461,14 @@ Response: 200 OK, Cache-Control: no-store
 {
   "status": "ok",
   "app": "hydrograf",
-  "version": "0.16.2"
+  "version": "0.16.3"
 }
 
 Response, when the database does not answer: 503 Service Unavailable, Cache-Control: no-store
 {
   "status": "failed",
   "app": "hydrograf",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "reason": "database_unavailable"
 }
 ```
@@ -990,7 +990,7 @@ Details: `core/watershed_service.py`
 - `zonal_bincount`, `zonal_min`, `zonal_max`, `zonal_elevation_histogram` (`np.bincount`, scipy): `generate_depressions.py` and the reference of `zonal_summary` in the tests
 
 #### 2.4.7 Hydrolog library (external)
-**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.20.0` in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.20.0,<0.21`, REL-5.2; Hydrograf 0.15.0 pinned its tag `v0.19.0`; Hydrograf 0.13.1 pinned its tag `v0.18.1`; Hydrograf 0.13.0 pinned its tag `v0.18.0`; Hydrograf 0.11.0 and 0.12.0 pinned its tag `v0.17.0`; Hydrograf 0.10.0 pinned its tag `v0.16.0`; Hydrograf 0.9.0 pinned its tag `v0.15.0`; Hydrograf 0.8.3 and 0.8.4 pinned its tag `v0.14.2` within `>=0.11.0,<0.15`; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
+**Responsibilities:** (delegated to `hydrolog`, pinned by its tag `v0.20.1` in `backend/pyproject.toml`, REL-5.3, REL-6.4; range `>=0.20.0,<0.21`, REL-5.2; Hydrograf 0.15.0 pinned its tag `v0.19.0`; Hydrograf 0.13.1 pinned its tag `v0.18.1`; Hydrograf 0.13.0 pinned its tag `v0.18.0`; Hydrograf 0.11.0 and 0.12.0 pinned its tag `v0.17.0`; Hydrograf 0.10.0 pinned its tag `v0.16.0`; Hydrograf 0.9.0 pinned its tag `v0.15.0`; Hydrograf 0.8.3 and 0.8.4 pinned its tag `v0.14.2` within `>=0.11.0,<0.15`; Hydrograf 0.8.2 pinned its tag `v0.14.1` (candidate-22); Hydrograf 0.8.1 pinned its tag `v0.11.1` (candidate-20), which carries the names of the hyetograph Hydrograf imports ([ADR-093](decisions/0093-english-identifiers.md)), within `>=0.11.0,<0.12`; during that patch's work the commits `20b3f67` and earlier of Hydrolog's branch `hotfix/english-identifiers`; Hydrograf 0.8.0 pinned its tag `v0.11.0` (candidate-19), Hydrograf 0.7.3 pinned its tag `v0.10.2` (candidate-18) within `>=0.10.0,<0.11`, Hydrograf 0.7.2 pinned its tag `v0.10.1` (candidate-17), Hydrograf 0.7.0 pinned its tag `v0.10.0` (candidate-16), Hydrograf 0.6.1 pinned its tag `v0.9.1` within `>=0.9.0,<0.10`)
 - Hyetograph generation (Beta, Block)
 - SCS CN model (effective precipitation)
 - Unit hydrograph: SCS, Nash IUH, Snyder

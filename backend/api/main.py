@@ -93,8 +93,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         print(document, file=sys.stderr, flush=True)
         raise
     # Hydrolog's warnings of a hydrograph also become the notices of its response
-    # (E5b-06): the hook goes in after the log, whose captureWarnings replaces
-    # warnings.showwarning, and passes every warning on to it
+    # (E5b-06), and still reach the log
     hydrolog_notices.install()
     app.state.jobs.interrupt_previous()
 

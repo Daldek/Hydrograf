@@ -879,8 +879,8 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
 
         # ===== Time of concentration (Hydrolog, from the method's own inputs) =====
         # Hydrolog's warnings of the time of concentration and of the hydrograph are
-        # the notices of the response (E5b-06): the process's warnings hook collects
-        # those this request's context issues
+        # the notices of the response (E5b-06), collected as this request's context
+        # issues them
         with hydrolog_notices.collect() as caught:
             # The area the generator used: the full path takes it from the catchment
             # graph unrounded, while the morphometry carries it to 0.0001 km2
@@ -893,8 +893,7 @@ def generate_hydrograph(request: HydrographRequest, db: Session) -> Outcome:
                 # swaps the warning filters and handlers of the whole process while it
                 # holds the lock, takes the warnings of other threads for its own and
                 # emits them again from their text, from which no HydrologWarning can
-                # be made, so the compiling request failed with a TypeError; under the
-                # lock the warnings also reach the hook that collects them
+                # be made, so the compiling request failed with a TypeError
                 with global_compiler_lock:
                     tc_min = _calculate_tc(tc_method, watershed_fields, cn, request)
                 if request.uh_model == "snyder":

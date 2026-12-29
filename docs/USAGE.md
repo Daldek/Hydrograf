@@ -43,7 +43,7 @@ In `.env`, give `POSTGRES_PASSWORD` and `POSTGRES_API_PASSWORD` nonempty secrets
 page, name the file of its key (see [The admin key](#the-admin-key)).
 
 ```bash
-git clone --branch v0.16.2 --depth 1 https://github.com/Daldek/Hydrograf.git
+git clone --branch v0.16.3 --depth 1 https://github.com/Daldek/Hydrograf.git
 cd Hydrograf
 cp .env.example .env      # set POSTGRES_PASSWORD, POSTGRES_API_PASSWORD (and ADMIN_API_KEY_HOST_FILE for the operator's page)
 docker compose up -d --build   # PostGIS, API and nginx
@@ -431,6 +431,11 @@ nginx listens on port 8080 inside its container, without root, so a deployment's
 `docker/nginx.conf` says `listen 8080;`. The database is on a network without a way out and
 cannot be published on the host; for a query by hand use `docker compose exec db psql`.
 
+### Upgrading to 0.16.3
+
+From 0.16.0, 0.16.1 or 0.16.2: check out the release, build the API's image and start the stack; nothing is prepared or loaded again. An older
+instance does the steps of [Upgrading to 0.16.0](#upgrading-to-0160) with this release.
+
 ### Upgrading to 0.16.2
 
 From 0.16.0 or 0.16.1: check out the release, build the API's image and start the stack; nothing is prepared or loaded again. An older instance
@@ -745,8 +750,8 @@ of a pull request.
 
 ## Status, licence, author
 
-Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.16.2 comes with
-Hydrolog v0.20.0 and Kartograf v0.19.0.
+Alpha. Releases are the tags `vX.Y.Z` of `main`; v0.16.3 comes with
+Hydrolog v0.20.1 and Kartograf v0.19.0.
 Licence: MIT
 ([LICENSE](https://github.com/Daldek/Hydrograf/blob/main/LICENSE)). Author:
 [Piotr de Bever](https://www.linkedin.com/in/piotr-de-bever/).

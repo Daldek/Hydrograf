@@ -1,6 +1,6 @@
 [project]
 name = "hydrograf"
-version = "0.16.2"
+version = "0.16.3"
 description = "Web application for watershed delineation, catchment parameters and design hydrographs in Poland (FastAPI, PostGIS)."
 readme = {text = "Hydrological analysis system", content-type = "text/plain"}
 requires-python = ">=3.12"
@@ -105,7 +105,7 @@ build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 # The release tags (REL-5.3, REL-6.4) of Kartograf, Hydrolog, with its git dependencies
 # Szkarpawa and Statystyk at the tags it pins, and Tuga.
 kartograf = { git = "https://github.com/Daldek/Kartograf.git", tag = "v0.19.0" }
-hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.20.0" }
+hydrolog = { git = "https://github.com/Daldek/Hydrolog.git", tag = "v0.20.1" }
 tuga = { git = "https://github.com/Daldek/Tuga.git", tag = "v0.1.1" }
 
 [tool.ruff]
